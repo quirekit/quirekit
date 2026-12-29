@@ -19,6 +19,8 @@ export interface QuireWordDrawingTextStorySourceLayout extends QuireStorySourceL
   readonly opacity?: number;
   /** Axes that follow the reflowed text of an independent floating frame. */
   readonly autoFit?: DrawingTextFrameGrowth;
+  /** Whether a table cell holds the frame. */
+  readonly inTable?: boolean;
   /** Effective outer extent when content fitting changes the stored drawing frame. */
   readonly frameExtent?: DrawingExtent;
 }

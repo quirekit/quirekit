@@ -1,5 +1,5 @@
 import type { OFDDrawTextOptions, OFDGraphicObjectState } from "../model/types";
-import { createOFDTextCode } from "./layout";
+import { assertHorizontalScale, createOFDTextCode } from "./layout";
 
 /**
  * Resolves public convenience text options into immutable explicit placement.
@@ -21,6 +21,7 @@ export function resolveOFDDrawTextOptions(
     throw new RangeError("OFD text weight must be 100 through 900 in steps of 100.");
   }
   if (codes) {
+    assertHorizontalScale(common.horizontalScale);
     if (origin !== undefined || letterSpacing !== undefined) {
       throw new TypeError(
         "Explicit OFD TextCode placement cannot also use origin or letterSpacing."
@@ -41,6 +42,7 @@ export function resolveOFDDrawTextOptions(
         x: baseline.x,
         y: baseline.y,
         size: options.size,
+        ...(options.horizontalScale === undefined ? {} : { horizontalScale: options.horizontalScale }),
         ...(letterSpacing === undefined ? {} : { letterSpacing })
       })
     ]),

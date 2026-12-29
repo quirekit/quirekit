@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { QuireInput, QuireIcon, QuireListbox, QuireButton } from "@quirekit/ui/vue";
-import { SuggestionController } from "@quirekit/suggestion";
+import { createMdPeoplePicker, insertMdChoice, mdPeopleLabels, mdPeopleItems, startMdPeoplePicker } from "./controller";
 import type { MsfeEditor, SourceAnchor } from "@quirekit/msfe-core";
 import type { MdMention, MdMentionSource } from "../../commands/types";
-import { insertMdDocumentLink, insertMdMention } from "../../commands/portable";
-import { resolveMdMentions } from "./provider";
 import type { MdEditorLocale } from "../types";
 import { mdEditorMessages } from "../messages";
 
@@ -21,34 +19,19 @@ const emit = defineEmits<{ /** The source transaction completed. */ inserted: []
 const query = ref(""), error = ref(""), composing = ref(false), root = ref<HTMLElement>();
 const text = computed(() => mdEditorMessages[props.locale]);
 const documents = computed(() => props.kind === "document");
-const labels = computed(() => documents.value
-  ? { title: text.value.documentLink, search: text.value.searchDocuments, empty: text.value.noDocuments, loading: text.value.loadingDocuments, failed: text.value.failedDocuments }
-  : { title: text.value.mention, search: text.value.searchPeople, empty: text.value.noPeople, loading: text.value.loadingPeople, failed: text.value.failedPeople });
+const labels = computed(() => mdPeopleLabels(text.value,documents.value));
 // The public surface owns dismissal and focus. The shared controller owns request
 // correlation and aborts; no provider may directly mutate a document.
-const controller = new SuggestionController<SourceAnchor, MdMention>({
-  providers: [{ id: "contacts", group: "contacts", trigger: "mention",
-    /** @param request - Shared request correlation and abort signal. @returns Valid host actions. */
-    async provide(request) {
-    return (await resolveMdMentions(props.source, request)).map(item => ({ id: item.id, label: item.label, action: item }));
-  } }],
-  overlay: {
-    /** The containing public Menu already owns this mounted surface. */ open() {},
-    /** Surface unmount releases focus and source intent at the product boundary. */ release() {},
-  },
-});
+const controller = createMdPeoplePicker(() => props.source);
 const state = shallowRef(controller.state);
 const unsubscribe = controller.subscribe(value => { state.value = value; });
 const stop = props.editor.subscribeState({ select: next => next, change() {
   if (props.editor.state.readOnly || !props.anchor.target()) { controller.cancel(); error.value = text.value.conflict; }
 } });
-const items = computed(() => state.value.results.map(row => ({ value: row.result.id, label: row.result.label, ...(row.result.action.description ? { description: row.result.action.description } : {}) })));
+const items = computed(() => mdPeopleItems(state.value));
 /** Begins or retries the current query at the original source anchor. */
 function start(): void {
-  if (!props.anchor.target() || props.editor.state.readOnly) { error.value = text.value.conflict; return; }
-  error.value = "";
-  controller.start({ root: props.editor.element, trigger: { kind: "mention", text: "@" }, query: query.value,
-    target: { id: "mention", generation: props.editor.revision, bookmark: props.anchor }, restoreFocus() {} });
+  error.value = startMdPeoplePicker(controller, props.editor, props.anchor, query.value) ? "" : text.value.conflict;
 }
 onMounted(start);
 onBeforeUnmount(() => { unsubscribe(); stop(); controller.destroy(); });
@@ -64,8 +47,9 @@ function choose(id: string): void {
   const item = state.value.results.find(row => row.result.id === id)?.result.action;
   const target = props.anchor.target();
   if (!item || !target) { error.value = text.value.conflict; return; }
-  const command = documents.value ? insertMdDocumentLink(item) : insertMdMention(item);
-  if (!(props.insert ? props.insert(item) : props.editor.run(command, target).ok)) { error.value = text.value.conflict; return; }
+  if (!(props.insert ? props.insert(item) : insertMdChoice(props.editor, props.anchor, item, documents.value))) {
+    error.value = text.value.conflict; return;
+  }
   controller.cancel(); emit("inserted");
 }
 /** @param event - Search field navigation; the public listbox owns movement after entry. */

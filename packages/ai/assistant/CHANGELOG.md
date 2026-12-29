@@ -1,5 +1,61 @@
 # @quirekit/ai-assistant
 
+## 0.5.0
+
+### Patch Changes
+
+- Long conversations are compacted at a usable context of 400,000 tokens by default instead of the model's full window, or at a model's lower price tier when it has one. The limit can be chosen per model. Besides the summary, a compaction keeps earlier requests in the person's own words and the plan of an unfinished task. Compactions report their progress and sizes, and one started by the person can be stopped while the next request waits in the queue.
+
+  长对话默认在可用上下文达到 400K tokens 时压缩，不再等到接近模型上限；按长度分档计价的模型以低价档为准，也可以按模型调整。压缩除摘要外，还会保留较早的用户原话和未完成任务的计划。压缩过程会报告进度和前后大小，手动压缩可以停止，期间可以排队下一条请求。
+
+- The assistant now knows what became of its edits: accepted, rejected, decided one by one, undone or redone. The next request tells it what changed, and compaction summaries state the final result instead of calling settled edits pending. Review cards follow undo and redo. The assistant can also look at pages that were never scrolled into view, with either render backend.
+
+  AI 现在知道自己的修改最后怎么样了：接受、拒绝、逐条处理、撤销还是重做。下一次请求会告诉它有哪些变化，压缩摘要也按最终结果写，不再把处理过的修改说成待审阅。审阅卡会随撤销和重做更新。没有滚动到的页面，AI 也能直接查看，两种渲染方式都支持。
+
+- Document actions submitted while local history is opening now wait for the conversation to become ready. The first request can start immediately after restoration without losing a draft or silently failing to queue.
+
+  文档助手在恢复本地历史时会等待会话就绪再发送首条操作，避免覆盖草稿或漏掉首次点击的摘要和润色请求。
+
+- PDF and OFD hosts can use the same cancellable choice between local recognition and a configured vision model in Vue and React. Switching documents also closes a pending choice.
+
+  PDF 和 OFD 可以在 Vue 与 React 中共用识别方式选择，支持选择本机识别或已配置的视觉模型。切换文档会关闭尚未确认的选择。
+
+- Use the same shape previews, color menu focus behavior and model settings in both editors. React Classic now supports reopening, editing and removing phonetic guides and East Asian text layouts, plus table styles, border settings and AutoFit. Markdown version dialogs report busy state consistently.
+
+  两端共用形状预览、颜色菜单焦点处理和模型设置。React Classic 支持回填、编辑及移除拼音指南与中文排版，补齐表格样式、边框设置和自动调整。Markdown 版本对话框同步显示忙碌状态。
+
+- Connect to Open WebUI with an HTTPS API key or pair a signed-in browser tab through QuireKit Connect without entering your enterprise password in the editor.
+
+  可通过 HTTPS API 密钥连接 Open WebUI，或使用 QuireKit Connect 扩展配对已登录的标签页，无需在编辑器内输入企业密码。
+
+- Open WebUI setup now starts with browser pairing, shows HTTP transmission warnings and separates API key setup from paired model selection.
+
+  Open WebUI 默认引导用户配对浏览器标签页，使用 HTTP 时提示明文传输风险，并将 API 密钥设置与扩展选模流程分开。
+
+- PDF workspaces can use the same providers for proofreading, corrections, comments, page translation and translated PDF copies. Compact review tools prioritize proofreading and translation. Hosts can opt into low overhead for page batches without changing chat preferences.
+
+  PDF 工作区共用校对、原文修正、评论、逐页翻译和译文副本服务。窄屏审阅工具优先显示校对与翻译，宿主可为批量页面任务降低推理开销，保留原有对话设置。
+
+- React editors can connect a document to the assistant with the same model settings, permissions, attachments and conversation lifecycle as Vue. Choosing a suggested task now keeps text and references already in the draft, including tasks that select a skill.
+
+  React 编辑器可以把当前文档接入助手，和 Vue 共用模型设置、权限、附件及会话管理。选择常用任务会保留草稿中的文字和引用，带技能的任务也一样。
+
+- Allow hosts to offer a choice of vision and local recognition for explicit PDF and OFD OCR actions. The demos prefer a compatible vision model, require confirmation before sending page images, and keep local OCR available.
+
+  PDF 和 OFD 的主动文字识别支持选择视觉模型或本地引擎。演示应用优先提供可用视觉模型，发送页面图像前需用户确认，也可使用本地识别。
+
+- The whiteboard assistant retries interrupted downloads without reloading the board. It now distinguishes a blocked browser storage permission from a network failure.
+
+  白板助手下载中断后可原位重试，保留当前画布。浏览器拒绝访问本机存储时，助手会单独提示如何恢复。
+
+- Mark rectangles or frames as export regions to download one ZIP with a full-page PNG and a separate PNG for each region. Pages without regions still export as a single PNG. Whiteboard controls now follow the selection, text stays in place when editing starts, and asset creation and removal show a preview. AI drafts stay in the conversation for review, with page images matched to the draft and fewer duplicate error messages.
+
+  将矩形或分区框设为导出分区，即可一次下载包含整页总览和各分区独立 PNG 的 ZIP。未设置分区的页面仍导出一张 PNG。白板工具栏跟随选区，双击编辑时文字保持原位，创建和删除素材时可核对缩略图。AI 草稿在对应回复中审阅，查看画面时匹配草稿页面，并减少重复的错误提示。
+
+- Whiteboard extensions can run cancellable tasks on the current page or selection and link results back to unchanged source objects. The AI runtime can organize an isolated snapshot into paragraphs and tasks using the configured vision model.
+
+  白板扩展可针对当前页或选区执行可取消的任务，并从结果定位到尚未变动的原稿对象。AI 运行时可通过已配置的视觉模型，将独立快照整理为段落和待办。
+
 ## 0.4.0
 
 ### Patch Changes

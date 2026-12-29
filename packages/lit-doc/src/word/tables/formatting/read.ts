@@ -20,7 +20,7 @@ import { hasTablePropertyRevision } from '../revisions'
  */
 export function readRowFormat(operations: readonly PropertyOperation[], reader: PropertyReader): SourceRowFormat {
   hasTablePropertyRevision(operations)
-  const row: SourceRowFormat = { edges: [0], cells: [], table: { width: null, indent: null, alignment: 'start', layout: 'fixed' },
+  const row: SourceRowFormat = { edges: [0], cells: [], table: { width: null, indent: null, alignment: 'start', gap: null, centeredFromEdge: false, layout: 'fixed' },
     height: null, cantSplit: null, header: null, before: null, after: null, left: null, gapHalf: 0, unsupportedOpcodes: [] }
   const modernSplit = operations.some(operation => operation.opcode === 0x3466)
   reader.consume(operations.length)
@@ -52,6 +52,7 @@ export function readRowFormat(operations: readonly PropertyOperation[], reader: 
     else if (opcode === 0x9602) {
       row.gapHalf = tableDistance(source.u16(0))
       requireDoc(row.gapHalf >= 0, 'invalid-table-data', 'Negative source gap-half offset')
+      row.table.gap = row.gapHalf
     } else if (opcode === 0x3403 || opcode === 0x3466) {
       const value = tableBoolean(source.u8(0))
       if (opcode === 0x3466 || !modernSplit) row.cantSplit = value
@@ -68,6 +69,7 @@ export function readRowFormat(operations: readonly PropertyOperation[], reader: 
       const value = source.u16(0)
       requireDoc(value <= 2, 'invalid-table-data', 'Invalid table justification')
       row.table.alignment = (opcode === 0x5400 ? ['left', 'center', 'right'] : ['start', 'center', 'end'])[value] as SourceRowFormat['table']['alignment']
+      row.table.centeredFromEdge = opcode === 0x5400 && value === 1
     } else if (![0x560b, 0x5664, 0x7469, 0xd667, 0x3668].includes(opcode) && !tablePositionOpcodes.has(opcode)) row.unsupportedOpcodes.push(opcode)
   }
   if (row.left !== null) {

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from "vue";
 import { QuireButton, QuireDialogContent, QuireDialogRoot } from "@quirekit/ui/vue";
-import { layoutSeal, type SealLibraryItem } from "@quirekit/seal";
-import { rasterizeSealArtwork } from "@quirekit/seal/browser";
+import type { SealLibraryItem } from "@quirekit/seal";
+import { prepareSeal } from "../../controls/seal/appearance";
 import EditorSealForm from "./seal-form.vue";
 import SignatureForm from "./signature-form.vue";
-import { createEditorSealDraft } from "./draft";
+import { initialEditorSealDraft, editorSealTitle } from "./draft";
 import type { EditorSealDraft, EditorSealLibraryDraft, EditorSignatureFont, EditorSignatureFormHandle } from "./types";
 
 const props = defineProps<{
@@ -21,16 +21,14 @@ const open = defineModel<boolean>("open", { required: true });
 const emit = defineEmits<{ /** Reports successful persistence and any rasterization notice. */ saved: [draft: EditorSealLibraryDraft, notice: string] }>();
 const zh = computed(() => props.locale === "zh-CN");
 const signature = ref<EditorSignatureFormHandle>();
-const seal = shallowRef<EditorSealDraft>(createEditorSealDraft("legal-name"));
+const seal = shallowRef<EditorSealDraft>(initialEditorSealDraft(props.locale,props.item));
 const busy = ref(false), errorText = ref("");
-const title = computed(() => props.kind === "seal" ? (zh.value ? (props.item ? "编辑印章" : "制作印章") : "Seal")
-  : (zh.value ? (props.item ? "编辑签名" : "创建签名") : "Signature"));
+const title = computed(() => editorSealTitle(props.kind,props.locale,!!props.item));
 watch(open, value => {
   if (!value) return;
   errorText.value = "";
-  seal.value = props.item?.source.kind === "seal"
-    ? { preset: "legal-name", design: structuredClone(props.item.source.design) } : createEditorSealDraft("legal-name");
-}, { immediate: true });
+  seal.value = initialEditorSealDraft(props.locale, props.item);
+});
 
 /** Rasterizes the form and awaits the host's durable save before closing it. */
 async function save(): Promise<void> {
@@ -39,11 +37,7 @@ async function save(): Promise<void> {
   try {
     let draft: EditorSealLibraryDraft, notice = "";
     if (props.kind === "seal") {
-      const design = seal.value.design;
-      if (!design.name.text.trim()) throw new Error(zh.value ? "请填写名称。" : "Enter a name.");
-      const raster = await rasterizeSealArtwork(layoutSeal(design), { document: props.ownerDocument ?? document });
-      draft = { kind: "seal", name: design.name.text, png: raster.png, size: { width: design.width, height: design.height }, source: { kind: "seal", design } };
-      if (raster.missingFonts.length) notice = zh.value ? "本机缺少印章字体，图样使用了替代字体。" : "Some seal fonts were substituted.";
+      ({draft,notice} = await prepareSeal(seal.value.design, props.ownerDocument ?? document, zh.value));
     } else {
       if (!signature.value) return;
       draft = await signature.value.create();

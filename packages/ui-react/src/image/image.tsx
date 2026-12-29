@@ -66,7 +66,8 @@ function ImageRequest({ src, alt, srcSet, sizes, fallback, width, height, aspect
   return <QuireImagePreview {...previewOptions} items={[item]}>{({ open }) =>
     <span ref={root} {...attrs} title={title} className={cx("qk-image", className)} data-state={status}
       data-fallback={alternate || undefined} aria-busy={status === "loading" || undefined}
-      style={{ width, height, aspectRatio, minWidth: width === undefined ? undefined : 0, minHeight: height === undefined ? undefined : 0, ...style }}>
+      data-sized-width={width !== undefined || undefined} data-sized-height={height !== undefined || undefined}
+      style={{ width, height, aspectRatio, ...style }}>
       <img key={source + ":" + attempt} ref={media} src={source} alt={alt} srcSet={alternate ? undefined : srcSet}
         sizes={alternate ? undefined : sizes} {...{ decoding, loading, [fetchPriorityAttribute]: fetchPriority, crossOrigin, referrerPolicy }}
         width={typeof width === "number" ? width : undefined} height={typeof height === "number" ? height : undefined}

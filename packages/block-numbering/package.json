@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/block-numbering",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -30,10 +30,14 @@
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
+    },
+    "./controls": {
+      "types": "./dist/controls.d.mts",
+      "import": "./dist/controls.mjs"
     }
   },
   "scripts": {
-    "build": "tsdown src/index.ts --format esm --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/controls.ts --format esm --dts --clean --out-dir dist",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },
@@ -61,6 +65,9 @@
   },
   "peerDependenciesMeta": {
     "@quirekit/collab-contract": {
+      "optional": true
+    },
+    "vue": {
       "optional": true
     }
   }

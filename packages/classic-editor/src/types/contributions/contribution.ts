@@ -16,9 +16,9 @@ import type {
   ClassicEditorMenuItemContribution,
   ClassicEditorRibbonControlContribution,
   ClassicEditorRibbonGroupContribution,
-  ClassicEditorRibbonTabContribution,
-  ClassicEditorToolbarControlContribution
+  ClassicEditorRibbonTabContribution
 } from "./controls";
+import type { ClassicEditorRibbonLayoutContribution } from "./ribbon-layout";
 import type { ClassicEditorPopmenuContribution } from "./popmenu";
 import type { ClassicEditorBlockPresentationContribution, ClassicEditorBlockTypeContribution } from "./block-types/types";
 import type {
@@ -46,11 +46,11 @@ export type ClassicEditorContribution =
   | ClassicEditorDocumentServiceMenuContribution
   | ClassicEditorRibbonTabContribution
   | ClassicEditorRibbonGroupContribution
+  | ClassicEditorRibbonLayoutContribution
   | ClassicEditorRibbonControlContribution
   | ClassicEditorActionRibbonControlContribution
   | ClassicEditorRibbonWidgetContribution
   | ClassicEditorWorkspaceWidgetContribution
-  | ClassicEditorToolbarControlContribution
   | ClassicEditorActionToolbarControlContribution
   | ClassicEditorSidebarPanelContribution
   | ClassicEditorGlobalSettingsSectionContribution

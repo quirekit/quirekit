@@ -1,6 +1,6 @@
 import { requireDoc } from '../../errors'
 import { applyCharacterLayers } from '../../word/characters/formatting/apply'
-import { copyCharacterFormat } from '../../word/characters/formatting/defaults'
+import { copyCharacterFormat, defaultCharacterFormat } from '../../word/characters/formatting/defaults'
 import type { CharacterPropertyKey, CharacterToggleModes } from '../../word/characters/formatting/types'
 import { validateCharacterFormat } from '../../word/characters/formatting/values'
 import type { DocNumberingLevel } from '../../word/numbering/types'
@@ -35,11 +35,12 @@ export function readNumberingPropertyValues(level: DocNumberingLevel, styleIndex
   const cOperations = reader.read(level.characterProperties)
   requireDoc(cOperations.every(operation => (operation.opcode >>> 10 & 7) === 2),
     'invalid-formatting-data', 'Numbering marker payload contains a non-character operation')
-  const character = applyCharacterLayers(baseline, [cOperations], characters, reader, characterFields, toggles)
+  const character = applyCharacterLayers(baseline, [cOperations], characters, reader, characterFields, toggles,
+    source.context.diagnostics, { defaults: defaultCharacterFormat(0, source.context.fonts!), fontName: source.context.fontName })
   validateCharacterFormat(character)
   for (const slot of ['ascii', 'other', 'eastAsia', 'complex'] as const) {
     const index = character.fontIndexes[slot]
-    requireDoc(!characterFields.has(`font:${slot}`) || index === null || source.fonts[index],
+    requireDoc(!characterFields.has(`font:${slot}`) || index === null || source.fonts[index] || source.context.recoverProperties,
       'invalid-formatting-data', 'Numbering marker font slot points outside the source font table')
   }
   return { paragraph, paragraphFields, character, characterFields, toggles }

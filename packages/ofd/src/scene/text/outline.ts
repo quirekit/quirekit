@@ -1,8 +1,41 @@
 import { create, type Font, type FontCollection } from "fontkit";
 import type { OFDBox } from "../../model/types";
+import { ofdTextCodeAdvancesNaturally } from "../../text/natural-advance";
 import type { OFDSceneText, OFDSceneTextOutline } from "../types";
+import { ofdGlyphAdvance } from "./position";
 
 const faces = new WeakMap<Uint8Array, Font | null>();
+
+/**
+ * Table 46 leaves both coordinates fixed when neither displacement is given.
+ * Compatibility readers advance horizontally instead. Only the steps between
+ * glyphs need proof of equivalence, never the final insertion edge.
+ * @param text - Drawing including the original glyph mappings and embedded program.
+ * @returns Whether the two readings differ or cannot be proven identical.
+ */
+export function hasAmbiguousOFDTextAdvances(text: OFDSceneText): boolean {
+  if (!text.codes.some(ofdTextCodeAdvancesNaturally)) return false;
+  const face = text.font.data && faceOf(text.font.data);
+  if (!face || !(face.unitsPerEm > 0) || text.glyphTransforms.some(map => map.codeCount !== map.glyphs.length)) return true;
+  const lookup = glyphLookup(text);
+  let offset = 0;
+  try {
+    for (const code of text.codes) {
+      const scalars = Array.from(code.text);
+      if (ofdTextCodeAdvancesNaturally(code)) {
+        for (let i = 0; i + 1 < scalars.length; i++) {
+          const id = lookup(offset + i) ?? face.glyphForCodePoint(scalars[i]!.codePointAt(0)!).id;
+          if (id <= 0 || id >= face.numGlyphs || face.getGlyph(id).advanceWidth !== 0) return true;
+        }
+      }
+      offset += scalars.length;
+    }
+    return false;
+  } catch {
+    // A retained stamp may contain an outline-only face without a usable cmap or metrics.
+    return true;
+  }
+}
 
 /**
  * Measures solid glyph outline extrema. Archive mode applies the full affine transform to the curves.
@@ -10,7 +43,7 @@ const faces = new WeakMap<Uint8Array, Font | null>();
  * @param text - One fixed-layout text object from the scene reader.
  * @param mode - Base modes include whitespace and measure before synthetic emphasis. With require-visible
  * every nonempty glyph must also have a proven extremum inside the frame. The returned bounds are uncut.
- * @returns Local outline and glyph IDs when all written positions and outlines can be established.
+ * @returns Local outline and glyph IDs. Archive mode requires unambiguous glyph origins.
  */
 export function measureOFDTextOutline(text: OFDSceneText, mode?: "base" | "require-visible" | "archive"): OFDSceneTextOutline | undefined {
   const [a, b, c, d, tx, ty] = text.ctm;
@@ -21,11 +54,12 @@ export function measureOFDTextOutline(text: OFDSceneText, mode?: "base" | "requi
     || (text.readDirection ?? 0) !== 0) return undefined;
   const paint = text.paint;
   if (paint.stroke !== "none" && (mode !== "archive" || !Number.isFinite(paint.lineWidth) || paint.lineWidth <= 0)) return undefined;
-  if (paint.strokeShading || paint.fillPattern || paint.fillShading || paint.blendMode
+  if (paint.strokeShading || paint.fillPattern || paint.fillShading || paint.fillMesh || paint.strokeMesh || paint.blendMode
     || !(paint.opacity > 0 && paint.opacity <= 1) || (mode !== "archive" && paint.opacity !== 1)
     || !/^(?:#[\da-f]{6}|rgba\(\d+,\d+,\d+,1\))$/iu.test(paint.fill)) return undefined;
   const face = text.font.data && faceOf(text.font.data);
   if (!face || !Number.isFinite(face.unitsPerEm) || face.unitsPerEm <= 0) return undefined;
+  if (mode === "archive" && hasAmbiguousOFDTextAdvances(text)) return undefined;
   const scalarRuns = text.codes.map(code => Array.from(code.text));
   const count = scalarRuns.reduce((sum, run) => sum + run.length, 0);
   if (text.glyphTransforms.some(mapping => mapping.codeCount !== mapping.glyphs.length
@@ -37,12 +71,13 @@ export function measureOFDTextOutline(text: OFDSceneText, mode?: "base" | "requi
   for (const [run, code] of text.codes.entries()) {
     const scalars = scalarRuns[run]!;
     if ([code.deltaX, code.deltaY].some(delta => delta !== undefined && delta.length !== Math.max(0, scalars.length - 1))) return undefined;
+    const natural = ofdTextCodeAdvancesNaturally(code);
     let x = code.x, y = code.y;
     for (const [index, scalar] of scalars.entries()) {
       const id = lookup(glyphIds.length) ?? face.glyphForCodePoint(scalar.codePointAt(0)!).id;
       if (id <= 0 || id >= face.numGlyphs) return undefined;
       glyphIds.push(id);
-      const path = face.getGlyph(id).path;
+      const glyph = face.getGlyph(id), path = glyph.path;
       if (path.commands.length > 0) {
         // Transform the curve itself. Rotating its axis-aligned bounding box would enlarge
         // the result and could hide a pre-existing cut at a watermark's edge.
@@ -67,7 +102,9 @@ export function measureOFDTextOutline(text: OFDSceneText, mode?: "base" | "requi
         top = Math.min(top, y0);
         bottom = Math.max(bottom, y1);
       }
-      x += code.deltaX?.[index] ?? 0;
+      x += natural && index + 1 < scalars.length
+        ? ofdGlyphAdvance(text, glyph.advanceWidth, face.unitsPerEm)
+        : code.deltaX?.[index] ?? 0;
       y += code.deltaY?.[index] ?? 0;
     }
   }

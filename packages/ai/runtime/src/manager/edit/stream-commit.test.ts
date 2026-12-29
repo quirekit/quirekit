@@ -1,4 +1,4 @@
-import { Editor, Node, type QuireEditor } from "@quirekit/core";
+import { Editor, Extension, Node, refuseQuireTransaction, type QuireEditor } from "@quirekit/core";
 import { describe, expect, it } from "vitest";
 import type {} from "@quirekit/ai-contract";
 import { getQuireAi } from "../manager";
@@ -8,16 +8,25 @@ const paragraph = Node.create({
   name: "paragraph", group: "block", content: "inline*",
   addAiCapabilities: () => [{ kind: "format", name: "locked", level: "paragraph", description: "Never applies.",
     schema: { type: "boolean" }, read: () => undefined, apply: () => false },
-  // Accepts the command but changes nothing, as a tracked change the revision system will not record.
+  // A change the revision system refuses as one it cannot record.
   { kind: "format", name: "unrecorded", level: "paragraph", description: "Accepted but never recorded.",
-    schema: { type: "boolean" }, read: () => undefined, apply: () => true }]
+    schema: { type: "boolean" }, read: () => undefined, apply: ({ tr, from }) => { tr.insertText("x", from).setMeta(unrecorded, true); return true; } }]
+});
+const unrecorded = "test:unrecorded";
+/** Refuses what the revision system cannot record, as it does. */
+const revision = Extension.create({
+  name: "testRevision",
+  dispatchTransaction({ transaction, next }) {
+    if (transaction.getMeta(unrecorded) === true) refuseQuireTransaction(transaction.setMeta("quirekit:word-revision", { aiUnrecorded: ["horizontalRule"] }));
+    else next(transaction);
+  }
 });
 const body = Node.create({ name: "body", content: "block+", addAiCapabilities: () => [{ kind: "structure", node: "body", role: "body" }] });
 const doc = Node.create({ name: "doc", topNode: true, content: "body" });
 
 /** @returns Editor with paragraphs 一 (b1) and 二 (b2). */
 function createEditor(): QuireEditor {
-  return new Editor({ extensions: [doc, body, paragraph, text], content: { type: "doc", content: [{ type: "body", content: [
+  return new Editor({ extensions: [doc, body, paragraph, text, revision], content: { type: "doc", content: [{ type: "body", content: [
     { type: "paragraph", content: [{ type: "text", text: "一" }] },
     { type: "paragraph", content: [{ type: "text", text: "二" }] }
   ] }] } });
@@ -126,5 +135,6 @@ describe("document_edit commits while its arguments stream", () => {
     ] } });
     expect(result.summary).toMatch(/^Nothing was changed\. Left as they are — tracked changes cannot record these, so do not send them again/u);
     expect(result.summary).not.toContain("send only these again");
+    expect(result.summary).toContain("cannot be recorded as a tracked change (it cannot record horizontalRule).");
   });
 });

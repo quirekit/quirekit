@@ -12,11 +12,11 @@
 .qk-block-editor__header-divider { color: var(--qk-color-border-default); margin: 0 6px; }
 .qk-block-editor__filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qk-block-editor__toolbar { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 60px; padding: 8px; background: var(--qk-color-surface-raised); }
+:is([data-block-selection-toolbar], [data-block-media-tools])[data-compact] { width: min(360px, calc(100vw - 24px)); }
+:is([data-block-selection-toolbar], [data-block-media-tools])[data-compact] > .qk-toolbar { width: 100%; }
 .qk-block-editor__format-toolbar { display: flex; width: 100%; min-width: 0; min-height: 44px; }
 .qk-block-editor__body { position: relative; display: flex; min-height: 0; flex: 1; }
 .qk-block-editor__outline-reveal { position: absolute; inset: 0 auto auto 0; z-index: 4; padding: 6px; }
-.qk-block-editor__assistant > * { height: 100%; min-height: 0; }
-.qk-block-editor__assistant { width: var(--qk-ai-chat-resized-side, min(var(--qk-ai-chat-side-width, 340px), 40%)); flex: none; min-height: 0; background: var(--qk-color-surface-page); border-inline-start: 1px solid var(--qk-color-border-subtle); }
 .qk-block-editor__workspace { min-width: 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 0; }
 .qk-block-editor__workspace.is-outline-open { grid-template-columns: 224px minmax(0, 1fr); }
 .qk-block-editor__outline { padding: 26px 12px; background: var(--qk-color-surface-subtle); border-right: 1px solid var(--qk-color-border-subtle); overflow: auto; }
@@ -60,7 +60,7 @@
 .qk-block-editor__content hr[data-qk-horizontal-rule-variant="single"][data-qk-horizontal-rule-color="#111827"][data-qk-horizontal-rule-thickness-pt="1.5"][data-qk-horizontal-rule-width-percent="100"][data-qk-horizontal-rule-alignment="center"] {
   border-top: 1px solid var(--qk-color-border-subtle) !important;
 }
-.qk-block-editor__footer { display: flex; align-items: center; justify-content: space-between; height: 32px; flex: 0 0 32px; padding: 0 22px; border-top: 1px solid var(--qk-color-border-subtle); font-size: 11px; color: var(--qk-color-text-secondary); }
+.qk-block-editor__footer { display: flex; align-items: center; justify-content: space-between; min-height: 32px; flex: none; padding: 0 22px; border-top: 1px solid var(--qk-color-border-subtle); font-size: 11px; color: var(--qk-color-text-secondary); }
 .qk-block-link-form { display: grid; gap: var(--qk-space-surface); }
 .qk-block-link-form__actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--qk-space-inline); }
 .qk-block-link-form__remove { margin-inline-end: auto; }
@@ -96,7 +96,7 @@
 .qk-block-editor__content table { max-width: none; }
 .qk-block-data-view { margin: 16px 0; min-width: 0; max-width: 100%; outline: none; }
 .qk-block-gutter { position: relative; z-index: 20; display: flex; align-items: center; height: var(--qk-block-handle-size); }
-.qk-block-gutter__handle { height: var(--qk-block-handle-size); min-height: var(--qk-block-handle-size); }
+.qk-block-gutter__handle { touch-action: none; height: var(--qk-block-handle-size); min-height: var(--qk-block-handle-size); }
 .qk-block-gutter__insert { width: var(--qk-block-handle-size); height: var(--qk-block-handle-size); min-height: var(--qk-block-handle-size); }
 .qk-block-drag-ghost { position: relative; z-index: 100; pointer-events: none; overflow: hidden; border-radius: var(--qk-radius-control); background: var(--qk-color-surface-page); box-shadow: var(--qk-elevation-overlay); opacity: .88; }
 .qk-block-drag-ghost * { pointer-events: none !important; }
@@ -270,6 +270,7 @@
 .qk-block-note[data-note-status="未引用"]::after { content: var(--qk-block-note-unreferenced, "未引用"); }
 
 .qk-block-paragraph-settings { width: 280px; }
+.qk-block-editor[data-compact] .qk-editor-file-trigger { margin-inline: 0; }
 .qk-block-editor[data-compact] .qk-block-editor__header { height: 48px; flex-basis: 48px; padding-inline: 4px; gap: 0; }
 .qk-block-editor[data-compact] :is(.qk-block-editor__identity, .qk-block-editor__actions) { gap: 0; }
 .qk-block-editor[data-compact] :is(.qk-block-editor__brand, .qk-block-editor__product, .qk-block-editor__filename, .qk-block-editor__header-divider) { display: none; }

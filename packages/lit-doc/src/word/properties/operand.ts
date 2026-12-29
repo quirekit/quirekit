@@ -2,11 +2,11 @@ import { ByteView } from '../../binary/bytes'
 import { DocReadError, requireDoc } from '../../errors'
 
 /**
- * Reads a whole operand, allowing only a known structural property's malformed tail to stop a list.
+ * Reads a whole operand, or reports that an incomplete final property must be omitted.
  * @param source - Exact bounded property bytes.
  * @param position - Operand start after a complete opcode.
  * @param opcode - Full source opcode.
- * @param recover - Whether conversion permits local structural-prefix recovery.
+ * @param recover - Whether conversion keeps the complete properties before a damaged one.
  * @returns Complete original operand, or undefined when the remainder must be omitted.
  */
 export function readPropertyOperand(source: ByteView, position: number, opcode: number, recover: boolean): Uint8Array | undefined {
@@ -24,8 +24,7 @@ export function readPropertyOperand(source: ByteView, position: number, opcode: 
     }
     return operand
   } catch (error) {
-    const family = opcode >>> 10 & 7
-    if (recover && [1, 4, 5].includes(family) && error instanceof DocReadError && error.code === 'invalid-formatting-data') return undefined
+    if (recover && error instanceof DocReadError && error.code === 'invalid-formatting-data') return undefined
     throw error
   }
 }

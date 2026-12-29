@@ -1,4 +1,4 @@
-import type { MdEditorLocale } from "@quirekit/md-editor/vue";
+import type { MdEditorLocale } from "@quirekit/md-editor/controls";
 
 /** Labels of the comment workspace. */
 export interface MdCommentsMessages {

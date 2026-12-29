@@ -1,0 +1,164 @@
+[
+  {
+    "id": "word.ordered.default", "kind": "ordered", "scope": "multilevel",
+    "levels": [
+      { "format": "decimal", "text": "%1.", "start": 1, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 },
+      { "format": "decimal", "text": "%1.%2.", "start": 1, "suffix": "tab", "justification": "start", "indent": 720, "hanging": 360 },
+      { "format": "decimal", "text": "%1.%2.%3.", "start": 1, "suffix": "tab", "justification": "start", "indent": 1080, "hanging": 360 },
+      { "format": "decimal", "text": "%1.%2.%3.%4.", "start": 1, "suffix": "tab", "justification": "start", "indent": 1440, "hanging": 360 },
+      { "format": "decimal", "text": "%1.%2.%3.%4.%5.", "start": 1, "suffix": "tab", "justification": "start", "indent": 1800, "hanging": 360 },
+      { "format": "decimal", "text": "%1.%2.%3.%4.%5.%6.", "start": 1, "suffix": "tab", "justification": "start", "indent": 2160, "hanging": 360 },
+      { "format": "decimal", "text": "%1.%2.%3.%4.%5.%6.%7.", "start": 1, "suffix": "tab", "justification": "start", "indent": 2520, "hanging": 360 },
+      { "format": "decimal", "text": "%1.%2.%3.%4.%5.%6.%7.%8.", "start": 1, "suffix": "tab", "justification": "start", "indent": 2880, "hanging": 360 },
+      { "format": "decimal", "text": "%1.%2.%3.%4.%5.%6.%7.%8.%9.", "start": 1, "suffix": "tab", "justification": "start", "indent": 3240, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.decimal-dot", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "decimal", "text": "%1.", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.decimal-right-paren", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "decimal", "text": "%1)", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.parenthesized-decimal", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "decimal", "text": "(%1)", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.lower-letter-dot", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "lowerLetter", "text": "%1.", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.parenthesized-letter", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "lowerLetter", "text": "(%1)", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.upper-letter-dot", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "upperLetter", "text": "%1.", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.lower-roman-dot", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "lowerRoman", "text": "%1.", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.upper-roman-dot", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "upperRoman", "text": "%1.", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.enclosed-circle", "kind": "ordered", "scope": "singleLevel",
+    "levels": [
+      { "format": "decimalEnclosedCircleChinese", "text": "%1", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.mixed", "kind": "ordered", "scope": "multilevel",
+    "levels": [
+      { "format": "decimal", "text": "%1.", "start": 1, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 },
+      { "format": "lowerLetter", "text": "(%2)", "start": 1, "suffix": "tab", "justification": "start", "indent": 720, "hanging": 360 },
+      { "format": "lowerRoman", "text": "(%3)", "start": 1, "suffix": "tab", "justification": "start", "indent": 1080, "hanging": 360 },
+      { "format": "decimal", "text": "%4.", "start": 1, "suffix": "tab", "justification": "start", "indent": 1440, "hanging": 360 },
+      { "format": "lowerLetter", "text": "(%5)", "start": 1, "suffix": "tab", "justification": "start", "indent": 1800, "hanging": 360 },
+      { "format": "lowerRoman", "text": "(%6)", "start": 1, "suffix": "tab", "justification": "start", "indent": 2160, "hanging": 360 },
+      { "format": "decimal", "text": "%7.", "start": 1, "suffix": "tab", "justification": "start", "indent": 2520, "hanging": 360 },
+      { "format": "lowerLetter", "text": "(%8)", "start": 1, "suffix": "tab", "justification": "start", "indent": 2880, "hanging": 360 },
+      { "format": "lowerRoman", "text": "(%9)", "start": 1, "suffix": "tab", "justification": "start", "indent": 3240, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.mixed-enclosed", "kind": "ordered", "scope": "multilevel",
+    "levels": [
+      { "format": "decimal", "text": "%1.", "start": 1, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 },
+      { "format": "decimal", "text": "(%2)", "start": 1, "suffix": "tab", "justification": "start", "indent": 720, "hanging": 360 },
+      { "format": "decimalEnclosedCircleChinese", "text": "%3", "start": 1, "suffix": "tab", "justification": "start", "indent": 1080, "hanging": 360 },
+      { "format": "decimal", "text": "%4.", "start": 1, "suffix": "tab", "justification": "start", "indent": 1440, "hanging": 360 },
+      { "format": "decimal", "text": "(%5)", "start": 1, "suffix": "tab", "justification": "start", "indent": 1800, "hanging": 360 },
+      { "format": "decimalEnclosedCircleChinese", "text": "%6", "start": 1, "suffix": "tab", "justification": "start", "indent": 2160, "hanging": 360 },
+      { "format": "decimal", "text": "%7.", "start": 1, "suffix": "tab", "justification": "start", "indent": 2520, "hanging": 360 },
+      { "format": "decimal", "text": "(%8)", "start": 1, "suffix": "tab", "justification": "start", "indent": 2880, "hanging": 360 },
+      { "format": "decimalEnclosedCircleChinese", "text": "%9", "start": 1, "suffix": "tab", "justification": "start", "indent": 3240, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.ordered.office", "kind": "ordered", "scope": "multilevel",
+    "levels": [
+      { "format": "upperRoman", "text": "%1.", "start": 1, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 },
+      { "format": "upperLetter", "text": "%2.", "start": 1, "suffix": "tab", "justification": "start", "indent": 720, "hanging": 360 },
+      { "format": "decimal", "text": "%3.", "start": 1, "suffix": "tab", "justification": "start", "indent": 1080, "hanging": 360 },
+      { "format": "lowerLetter", "text": "%4)", "start": 1, "suffix": "tab", "justification": "start", "indent": 1440, "hanging": 360 },
+      { "format": "upperRoman", "text": "%5.", "start": 1, "suffix": "tab", "justification": "start", "indent": 1800, "hanging": 360 },
+      { "format": "upperLetter", "text": "%6.", "start": 1, "suffix": "tab", "justification": "start", "indent": 2160, "hanging": 360 },
+      { "format": "decimal", "text": "%7.", "start": 1, "suffix": "tab", "justification": "start", "indent": 2520, "hanging": 360 },
+      { "format": "lowerLetter", "text": "%8)", "start": 1, "suffix": "tab", "justification": "start", "indent": 2880, "hanging": 360 },
+      { "format": "upperRoman", "text": "%9.", "start": 1, "suffix": "tab", "justification": "start", "indent": 3240, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.bullet.default", "kind": "bullet", "scope": "multilevel",
+    "levels": [
+      { "format": "bullet", "text": "•", "start": 1, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 },
+      { "format": "bullet", "text": "◦", "start": 1, "suffix": "tab", "justification": "start", "indent": 720, "hanging": 360 },
+      { "format": "bullet", "text": "▪", "start": 1, "suffix": "tab", "justification": "start", "indent": 1080, "hanging": 360 },
+      { "format": "bullet", "text": "•", "start": 1, "suffix": "tab", "justification": "start", "indent": 1440, "hanging": 360 },
+      { "format": "bullet", "text": "◦", "start": 1, "suffix": "tab", "justification": "start", "indent": 1800, "hanging": 360 },
+      { "format": "bullet", "text": "▪", "start": 1, "suffix": "tab", "justification": "start", "indent": 2160, "hanging": 360 },
+      { "format": "bullet", "text": "•", "start": 1, "suffix": "tab", "justification": "start", "indent": 2520, "hanging": 360 },
+      { "format": "bullet", "text": "◦", "start": 1, "suffix": "tab", "justification": "start", "indent": 2880, "hanging": 360 },
+      { "format": "bullet", "text": "▪", "start": 1, "suffix": "tab", "justification": "start", "indent": 3240, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.bullet.disc", "kind": "bullet", "scope": "singleLevel",
+    "levels": [
+      { "format": "bullet", "text": "•", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.bullet.circle", "kind": "bullet", "scope": "singleLevel",
+    "levels": [
+      { "format": "bullet", "text": "◦", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.bullet.square", "kind": "bullet", "scope": "singleLevel",
+    "levels": [
+      { "format": "bullet", "text": "▪", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.bullet.diamond", "kind": "bullet", "scope": "singleLevel",
+    "levels": [
+      { "format": "bullet", "text": "◆", "start": 1, "restartAfterLevel": null, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 }
+    ]
+  },
+  {
+    "id": "word.task.default", "kind": "task", "scope": "multilevel",
+    "levels": [
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 360, "hanging": 360 },
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 720, "hanging": 360 },
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 1080, "hanging": 360 },
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 1440, "hanging": 360 },
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 1800, "hanging": 360 },
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 2160, "hanging": 360 },
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 2520, "hanging": 360 },
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 2880, "hanging": 360 },
+      { "format": "bullet", "text": "☐", "start": 1, "suffix": "tab", "justification": "start", "indent": 3240, "hanging": 360 }
+    ]
+  }
+]

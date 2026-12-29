@@ -1,5 +1,81 @@
 # @quirekit/ai-runtime
 
+## 0.5.0
+
+### Patch Changes
+
+- Long conversations are compacted at a usable context of 400,000 tokens by default instead of the model's full window, or at a model's lower price tier when it has one. The limit can be chosen per model. Besides the summary, a compaction keeps earlier requests in the person's own words and the plan of an unfinished task. Compactions report their progress and sizes, and one started by the person can be stopped while the next request waits in the queue.
+
+  长对话默认在可用上下文达到 400K tokens 时压缩，不再等到接近模型上限；按长度分档计价的模型以低价档为准，也可以按模型调整。压缩除摘要外，还会保留较早的用户原话和未完成任务的计划。压缩过程会报告进度和前后大小，手动压缩可以停止，期间可以排队下一条请求。
+
+- The assistant panel shows less noise and explains more. Compactions leave a marker that opens to the summary, the requests and the plan kept, with sizes before and after. Thinking, reading and editing steps share one line with their total time, while failed steps stay visible. Inserting a section counts as one change instead of also listing every renumbered section. A review that closed without a decision says whether its edits were written and what to do next. The header keeps the title, a new conversation and one menu; files, answer preferences, and context and usage have their own dialogs.
+
+  AI 助手面板更简洁，也把结果说得更清楚。压缩后会留下标记，展开可看摘要、保留的原话和计划，并显示压缩前后大小。思考、读取和修改合并成一行并显示总用时，失败的步骤仍单独显示。新增一节只算一处修改，不再把后面重新编号的节也算进去。未经决定就关闭的审阅会说明修改有没有写入、接下来怎么做。顶栏只留标题、新对话和一个菜单，对话资料、回答偏好、上下文与用量各有自己的对话框。
+
+- Reviews of assistant edits list a section it inserted, together with the empty paragraph that comes with it; before, such a section could be missing from the card. A compaction marker opens to your own words and the plan first, then a summary in your language without internal paragraph ids. Starting a compaction scrolls to its progress. While the assistant waits for your answer it says so, step titles are no longer cut short by a long status, and links to edited places always have a readable label.
+
+  审阅 AI 的修改时，会列出它新增的一节，随节带来的空段落并入同一处；此前这一节可能不出现在卡片里。展开压缩标记，先看到你的原话和计划，再看到用你的语言写的摘要，不再出现内部段落编号。开始压缩时会滚到进度处。AI 等你回答时会明说，步骤标题不再被较长的状态挤短，修改位置的链接都有可读的名称。
+
+- The AI asks before it accepts or rejects tracked changes in revision editing, and the review card says which: accept or reject, whose and what. Pictures, formulas, fields and note references inserted or deleted pending review show so in the document the AI reads, as text does, and a command on an object already deleted pending review says it awaits the user's decision.
+
+  修订编辑模式下，AI 接受或拒绝修订前先请求批准，预览卡写明接受还是拒绝、是谁的、是哪种修订。待插入、待删除的图片、公式、域、脚注号在 AI 读到的文档里和文字一样带修订标记；命令打到已经待删的对象上时，提示已经待审、需要用户决定。
+
+- With tracked changes on, each operation of an AI edit, and each replacement of its replace-all, is now its own change that can be accepted or rejected alone; adjacent changes of one AI run are still listed together.
+
+  开着修订时，AI 一次编辑里的每个操作、以及“全部替换”的每一处，各是一条修订，可以单独接受或拒绝；同一次 AI 执行里相邻的改动仍合成一条。
+
+- A tracked AI edit writes operations on one paragraph, such as inserting a chart and editing it, together again; only operations on one table are written one by one.
+
+  修订模式下，AI 一次编辑里作用在同一段落上的操作（比如插入图表再改它）重新合在一起写；只有作用在同一个表格上的操作才逐个写。
+
+- A tracked AI write falls back to a direct write, or to approval, only when the revision system refuses it as one it cannot record. One that records nothing new, as deleting what is already pending deletion, leaves the document as it is and tells the model it is already pending review.
+
+  修订模式下的 AI 写入，只有修订系统明确拒绝、说记不下时，才改为直接写入或请求批准。没有记下新修订的写入（比如再删已经待删的内容）不改文档，并告诉模型这些内容已经在等待审阅。
+
+- Text written by AI that contains many unclosed `[` or `*` markers is now parsed at once instead of freezing the page; markers that never close stay as ordinary text.
+
+  AI 写入的文字含大量未闭合的 `[` 或 `*` 时，现在会立即解析完成，不再让页面长时间无响应；没有闭合的标记照常作为普通文字保留。
+
+- When the revision system refuses an AI edit in revision editing, the AI is told which kinds of content it cannot record.
+
+  修订编辑模式下修订系统拒绝 AI 的编辑时，AI 会收到具体是哪类内容记不下。
+
+- The AI review card now lists a tracked request's changes as the review panel does, with the same entries, text and places, naming table rows and columns it adds or removes. A direct edit that adds or removes table rows or columns no longer shows the cells that stayed as changed.
+
+  AI 审阅卡片现在按审阅栏列出这次请求的修订：条数、文字、位置都一致，增删的表格行列会写明。直接编辑增删表格行列时，留着的单元格不再被写成修改或删除。
+
+- The assistant now knows what became of its edits: accepted, rejected, decided one by one, undone or redone. The next request tells it what changed, and compaction summaries state the final result instead of calling settled edits pending. Review cards follow undo and redo. The assistant can also look at pages that were never scrolled into view, with either render backend.
+
+  AI 现在知道自己的修改最后怎么样了：接受、拒绝、逐条处理、撤销还是重做。下一次请求会告诉它有哪些变化，压缩摘要也按最终结果写，不再把处理过的修改说成待审阅。审阅卡会随撤销和重做更新。没有滚动到的页面，AI 也能直接查看，两种渲染方式都支持。
+
+- An AI edit no longer deletes rows or columns that are already pending deletion for good, and says so; an operation on a row an earlier one of the same edit deleted fails with that reason. Deleting rows and columns takes an optional `count`. Every write of one AI request, over several edit calls, is one undo.
+
+  AI 编辑不再把已经待删的行、列真的删掉，并说明原因；同一次编辑里，前面已删掉的那一行再被指到，这一项报失败并写明原因。删行、删列可以带 `count` 一次删几行、几列。一次 AI 请求里的所有写入，即使分了几次编辑，按一次撤销就回到请求之前。
+
+- Rows and columns that several operations of one AI edit name are the ones the model read, so "delete row 2, then row 3" deletes those two rows; an operation whose row an earlier one deleted fails. In tracked mode operations on one table are written one after another, as two requests would, and one undo still takes the whole edit back.
+
+  AI 一次编辑里几项操作说的行号、列号都按读出时的表算，"删第 2 行、再删第 3 行"删的就是这两行；前面已删掉目标行的那一项报失败。修订模式下同一张表的几项操作依次分开写，结果和分两次请求相同，按一次撤销仍回到编辑之前。
+
+- Ask the assistant to draft a notice in a blank OFD, review all paragraphs together, and undo the insertion in one step. The editor keeps the title, recipient, body, issuing organization and date editable after reopening. Manual input takes precedence if the document changes during review.
+
+  在空白 OFD 中让助手起草通知，整篇预览后一次写入，也可以一步撤销。标题、主送、正文、落款单位和日期在保存重开后仍可编辑。审阅期间如有人工输入，编辑器保留人工内容，旧草稿不再写入。
+
+- A command now returns `false` when tracked changes refuse the AI edit it made, and the editor emits `transactionRefused`. Before, the document stayed as it was while the command reported success.
+
+  AI 的改动记不成修订而没有执行时，命令现在返回 `false`，编辑器同时发出 `transactionRefused` 事件。以前文档没有变，命令却报告成功。
+
+- Whiteboard extensions can run cancellable tasks on the current page or selection and link results back to unchanged source objects. The AI runtime can organize an isolated snapshot into paragraphs and tasks using the configured vision model.
+
+  白板扩展可针对当前页或选区执行可取消的任务，并从结果定位到尚未变动的原稿对象。AI 运行时可通过已配置的视觉模型，将独立快照整理为段落和待办。
+
+- Keep two-finger scrolling separate from zoom across floating controls. Select individual strokes inside frames, edit connector bends and ends, organize reusable groups, and choose sticky-note and web preview styles in Vue and React. The assistant now shows loading feedback immediately, reads the selected objects, lists supported operations, and automatically renders just the selection for visual requests, or the current page when nothing is selected. Applying edits still needs confirmation. Whiteboards, mind map relationships and text warping now share Bézier geometry.
+
+  双指滚动经过悬浮工具栏时继续平移，捏合才缩放。Vue 和 React 白板支持在分区内框选线条、拖动连线端点和弯曲位置、分组整理收藏，以及切换便签和网页预览样式。AI 助手打开时立即显示加载状态，可读取选中的对象、列出支持的操作，模型看图时自动提供发送消息时的选区，仅在未选中对象时提供本页。应用修改仍需确认。白板、导图关系线和艺术字共用贝塞尔几何计算。
+
+- Word text reads and queries now show the current value of a pending replacement. Review views keep both values and their authors. Exact searches and replacements no longer match a phrase assembled from deleted and inserted text.
+
+  Word 正文读取和查询现在显示待审修订的新值。审阅视图保留新旧值及作者。精确查找和替换不会再把删除内容与插入内容拼成一次命中。
+
 ## 0.4.0
 
 ### Patch Changes

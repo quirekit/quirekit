@@ -1,7 +1,8 @@
 export { createMdEditor, createMdEditorExtensions } from "./editor";
-export { MdProseStream } from "./reading/stream/session";
+export { MdProseStream, mdProseOptions } from "./reading/stream/session";
 export { ProsePresentation } from "./presentation/extension";
 export { getMdView, setMdView } from "./presentation/mode";
+export { mdViewControls } from "./workspace/view";
 export { ProseContainer, ProseCodeBlock } from "./presentation/features";
 export { highlightColors, parseHighlightAttributes, formatHighlightAttributes, updateMdHighlight } from "./highlight";
 export type { MdHighlightAttributes, MdHighlightColor, MdHighlightIconProps } from "./highlight";

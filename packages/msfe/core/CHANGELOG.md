@@ -1,5 +1,17 @@
 # @quirekit/msfe-core
 
+## 0.5.0
+
+### Patch Changes
+
+- Markdown code blocks now use the editor's configured language names, labels and aliases for highlighting, language selection and Enter. Both frameworks preserve existing fence spellings and load parsers only when needed.
+
+  Markdown 代码块的高亮、语言选择和回车补全现在共用编辑器配置的语言名称、标签和别名。Vue 和 React 都保留已有围栏的拼写，按需加载解析器。
+
+- Markdown search now handles Enter and Shift+Enter once per keystroke, so React no longer skips the first match. Vue and React use the same find and replace controls, count feedback and shortcut focus rules. MSFE preserves a field explicitly focused by a custom search panel.
+
+  Markdown 查找面板每次按 Enter 或 Shift+Enter 只移动一次，React 不再跳过首个匹配项。Vue 和 React 共用查找替换选项、计数提示和快捷键聚焦规则。MSFE 也会保留自定义查找面板主动设置的焦点。
+
 ## 0.4.0
 
 ### Patch Changes

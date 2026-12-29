@@ -41,5 +41,7 @@ export function createParagraphStyles(context: WordFormattingContext, limits: Do
     return result
   }
 
-  return { resolve: index => resolve(index, new Set()).format, resolveNumbering: index => resolve(index, new Set()).numbering }
+  /** @param index - Referenced slot. @returns The slot, or Normal when a damaged document refers to a missing paragraph style. */
+  const usable = (index: number) => context.recoverProperties && styles[index]?.kind !== 1 ? 0 : index
+  return { resolve: index => resolve(usable(index), new Set()).format, resolveNumbering: index => resolve(usable(index), new Set()).numbering }
 }

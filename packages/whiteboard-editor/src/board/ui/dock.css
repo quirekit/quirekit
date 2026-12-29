@@ -1,0 +1,68 @@
+/* In wide editors, let pages, drawing tools and zoom keep their independent positions. */
+.qk-board-dock { display:contents; }
+.qk-board .qk-board-view .qk-board-zoom-picker { display:none; }
+.qk-board .qk-board-zoom {
+  top:auto; bottom:70px; left:50%; transform:translateX(-50%); width:min(284px,calc(100% - 16px));
+  max-height:calc(100% - 78px); gap:6px; padding:8px;
+}
+.qk-board .qk-board-zoom-actions { display:flex; align-items:center; justify-content:space-between; font-variant-numeric:tabular-nums; }
+.qk-board .qk-board-zoom-actions .qk-board-button { height:40px; min-width:40px; }
+.qk-board .qk-board-zoom-actions .qk-board-reset { min-width:58px; background:var(--board-hover); }
+
+@container board (max-width:680px) or (max-height:520px) {
+  .qk-board .qk-board-dock {
+    position:absolute; z-index:4; bottom:8px; left:50%; transform:translateX(-50%); display:flex; align-items:center;
+    background:var(--board-bg); box-shadow:var(--board-shadow); border:1px solid var(--board-border);
+    width:max-content; max-width:calc(100% - 16px); border-radius:16px; padding:4px; gap:4px;
+  }
+  .qk-board .qk-board-dock .qk-board-bar {
+    position:static; transform:none; flex-direction:row; align-items:center; justify-content:center;
+    width:auto; max-width:none; max-height:none; padding:0; background:none; box-shadow:none; border:0; gap:0;
+  }
+  .qk-board .qk-board-dock .qk-board-button { height:42px; width:42px; min-width:0; padding:0; border-radius:11px; }
+  .qk-board .qk-board-dock .qk-board-button[aria-expanded=true] { color:var(--board-brand); background:var(--board-hover); }
+  .qk-board .qk-board-dock .qk-board-pages>.qk-board-overview-picker {
+    width:60px; height:42px; font-size:12px; flex-direction:row; padding:0; gap:4px;
+  }
+  .qk-board .qk-board-dock .qk-board-overview-picker svg { width:16px; }
+  .qk-board .qk-board-dock .qk-board-overview-picker[data-many] svg { display:none; }
+  .qk-board .qk-board-dock .qk-board-pages>:not(.qk-board-overview-picker),
+  .qk-board .qk-board-dock .qk-board-view>:not(.qk-board-zoom-picker) { display:none; }
+  .qk-board .qk-board-dock .qk-board-view .qk-board-zoom-picker { display:flex; width:52px; font-weight:500; font-size:12px; }
+  .qk-board-dock .qk-board-tool-rail { gap:0; overflow:visible; }
+  .qk-board .qk-board-dock .qk-board-tool-picker { display:flex; background:none; color:var(--board-text); }
+  .qk-board-dock .qk-board-tools::before,.qk-board-dock .qk-board-view::before {
+    content:""; height:21px; width:1px; margin-right:4px; background:var(--board-border);
+  }
+  /* Keep the most recent shape beside the pen even after the editor returns to selection. The full palette is always reachable. */
+  .qk-board .qk-board-dock .qk-board-tool-rail [data-tool]:not([data-tool=selection],[data-tool=freedraw],[data-tool=eraser],[data-tool=note],[aria-checked=true],[data-recent]),
+  .qk-board .qk-board-dock .qk-board-tool-rail:has(:is([aria-checked=true],[data-recent]):not([data-tool=selection],[data-tool=freedraw],[data-tool=eraser],[data-tool=note])) [data-tool=note] { display:none; }
+  .qk-board-dock [data-tool=selection] { order:-3; }
+  .qk-board-dock [data-tool=freedraw] { order:-2; }
+  .qk-board-dock [data-tool=eraser] { order:-1; }
+}
+@container board (max-width:366px) {
+  .qk-board .qk-board-dock .qk-board-view .qk-board-zoom-picker { width:46px; }
+  .qk-board .qk-board-dock { gap:2px; }
+  .qk-board-dock .qk-board-tools::before,.qk-board-dock .qk-board-view::before { margin-right:2px; }
+}
+@container board (max-width:359px) {
+  .qk-board .qk-board-dock .qk-board-tool-rail [data-tool=note]:not([aria-checked=true],[data-recent]),
+  .qk-board .qk-board-dock .qk-board-tool-rail:has(:is([aria-checked=true],[data-recent]):not([data-tool=selection],[data-tool=freedraw],[data-tool=eraser])) [data-tool=eraser] { display:none; }
+}
+@container board (max-width:319px) {
+  .qk-board .qk-board-dock .qk-board-tool-rail [data-tool]:not([data-tool=selection],[aria-checked=true]) { display:none; }
+  .qk-board .qk-board-dock .qk-board-tool-rail:has([data-tool=selection][aria-checked=true]) [data-recent],
+  .qk-board .qk-board-dock .qk-board-tool-rail:has([data-tool=selection][aria-checked=true]):not(:has([data-recent])) [data-tool=freedraw] { display:flex; }
+}
+/* A selected object and both its handles use the center of very short landscapes. */
+@container board (min-width:500px) and (min-height:174px) and (max-height:300px) {
+  .qk-board[data-selection] .qk-board-dock {
+    left:8px; top:calc(50% + 24px); bottom:auto; transform:translateY(-50%);
+    display:grid; grid-template-columns:auto auto; width:max-content; gap:0;
+  }
+  .qk-board[data-selection] .qk-board-dock .qk-board-view .qk-board-zoom-picker { width:42px; }
+  .qk-board[data-selection] .qk-board-dock .qk-board-tools { grid-area:1 / 1 / 2 / -1; }
+  .qk-board[data-selection] .qk-board-dock .qk-board-tool-rail [data-tool]:not([data-tool=selection],[data-tool=freedraw]),
+  .qk-board[data-selection] .qk-board-dock .qk-board-tools::before { display:none; }
+}

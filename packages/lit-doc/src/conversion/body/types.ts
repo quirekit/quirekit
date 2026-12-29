@@ -13,10 +13,10 @@ export interface BodyProjection {
    * Projects one source paragraph exactly once in story order.
    * @param index - Canonical source paragraph index.
    * @param section - Nonfinal section properties attached to this paragraph mark.
-   * @param tablePositioned - Whether the containing table overrides paragraph frame placement.
+   * @param table - Placement of the containing table, which replaces the frame of its paragraphs.
    * @returns A complete typed Word paragraph.
    */
-  paragraph(index: number, section?: DocxXmlElementPlan, tablePositioned?: boolean): DocxXmlElementPlan
+  paragraph(index: number, section?: DocxXmlElementPlan, table?: 'flow' | 'positioned'): DocxXmlElementPlan
   /**
    * Checks field closure and atomically removes unadmitted bookmark pairs.
    * @param blocks - Complete typed Story children.

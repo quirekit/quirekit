@@ -6,12 +6,11 @@ import { normalizeWordTableLength } from "./normalization";
 const defaultSideMargin = normalizeWordTableLength(wordTableNormalStyle.base.table!.cellMargins!.left!)!.value!;
 
 /**
- * Converts a legacy text-edge anchor into a neutral geometric reference expansion.
+ * Lines the cell text of a table up with the text around it, as Word does up to version 2010.
  * @param source - Normalized Word source with its resolved formatting cascade.
- * @returns Source whose placement moves all projected products together.
+ * @returns Source whose floating reference or in-flow room reaches past the text by the outer cell margins.
  */
 export function applyWordTableLegacyOrigin(source: QuireTableSource): QuireTableSource {
-  if (source.floating == null) return source;
   let first: QuireTableSourceCell | undefined;
   let last: QuireTableSourceCell | undefined;
   for (const cell of source.semanticCells) {
@@ -20,10 +19,10 @@ export function applyWordTableLegacyOrigin(source: QuireTableSource): QuireTable
     if (last === undefined || cell.gridRect.startColumn > last.gridRect.startColumn) last = cell;
   }
   if (first === undefined || last === undefined) return source;
-  return { ...source, floating: { ...source.floating, horizontal: {
-    ...source.floating.horizontal,
-    referenceExpansion: { start: edgeExpansion(source, first, "left"), end: edgeExpansion(source, last, "right") }
-  } } };
+  const outset = { start: edgeExpansion(source, first, "left"), end: edgeExpansion(source, last, "right") };
+  return source.floating == null ? { ...source, textEdgeOutset: outset } : { ...source, floating: { ...source.floating,
+    horizontal: { ...source.floating.horizontal, referenceExpansion: outset }
+  } };
 }
 
 /**

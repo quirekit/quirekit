@@ -1,5 +1,5 @@
 import type { MathColumnAlign, MathMatrix, MathMatrixEnvironment, MathSequence } from '../../model/types';
-import { mathEnvironmentLimits, mathEnvironments } from '../commands';
+import { mathBaselineEnvironments, mathEnvironmentLimits, mathEnvironments } from '../commands';
 import type { MathLatexReader } from '../reader';
 import type { MathStructureParser } from '../types';
 
@@ -35,6 +35,18 @@ function arrayColumns(reader: MathLatexReader): ArrayColumns {
   reader.offset++;
   if (!columns.length) reader.fail('missing-argument', 'An array needs at least one column.');
   return { columns, lines };
+}
+
+/**
+ * Reads the `[t]`, `[b]` or `[c]` option of an environment.
+ * @param reader - Source cursor after the environment name.
+ * @returns Row aligned with the surrounding baseline, or undefined for a centered environment.
+ */
+function baselineOption(reader: MathLatexReader): MathMatrix['baseline'] {
+  const matched = /^\s*\[\s*([tbc])\s*\]/u.exec(reader.source.slice(reader.offset, reader.offset + 32));
+  if (!matched) return undefined;
+  reader.offset += matched[0].length;
+  return matched[1] === 't' ? 'top' : matched[1] === 'b' ? 'bottom' : undefined;
 }
 
 /**
@@ -102,6 +114,13 @@ export function parseMathMatrix(parser: MathStructureParser, start: number): Mat
   reader.offset += name.length;
   reader.expect('}');
   const environment = name as MathMatrixEnvironment;
+  const baseline = mathBaselineEnvironments.has(environment) ? baselineOption(reader) : undefined;
+  if (environment === 'alignedat') {
+    // The column-pair count only matters to TeX's own spacing; the rows carry the columns.
+    const count = /^\s*\{\s*\d{1,2}\s*\}/u.exec(reader.source.slice(reader.offset, reader.offset + 16));
+    if (!count) return reader.fail('missing-argument', 'alignedat needs a number of column pairs.');
+    reader.offset += count[0].length;
+  }
   const array = environment === 'array' ? arrayColumns(reader) : undefined;
   const rules: number[] = [];
   const rows = cells(parser, '\\end', array ? rules : undefined);
@@ -115,6 +134,7 @@ export function parseMathMatrix(parser: MathStructureParser, start: number): Mat
   if (preset.maxRows && rows.length > preset.maxRows) reader.fail('unexpected-token', `Too many rows in ${name}.`);
   return {
     kind: 'matrix', environment, rows,
+    ...(baseline ? { baseline } : {}),
     ...(array ? { columns: array.columns, columnLines: array.lines } : {}),
     ...(rules.length ? { rowLines: rules } : {}),
     source: { start, end: reader.offset },

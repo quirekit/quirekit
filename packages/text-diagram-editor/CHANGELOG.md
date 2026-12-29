@@ -1,5 +1,25 @@
 # @quirekit/text-diagram-editor
 
+## 0.5.0
+
+### Patch Changes
+
+- Text diagrams notify the host of source changes in both frameworks. Closing the React dialog releases the editing request once.
+
+  文本绘图在两个框架中都会通知宿主源码变化。关闭 React 对话框时只释放一次编辑请求。
+
+- Embedded data views use the host language and the same compact dialog layout in Vue and React. In a text diagram, Escape closes source search without discarding the draft. Closing or replacing a React graphic editor releases its document selection once.
+
+  嵌入的多维表格沿用宿主语言，Vue 与 React 共用窄屏弹窗布局。编辑文本绘图时，按 Esc 可关闭源码搜索并保留草稿。关闭或切换 React 图形编辑器时，原文档选区只释放一次。
+
+- Use the same text diagram controller, source editor and styles in Vue and React. Share Word file filters, block formatting and insertion commands, table actions, whiteboard file handling, and spreadsheet structure and view controls. React also uses the product icons for slide actions and OFD formatting. Import `@quirekit/text-diagram-editor-react/styles.css` when embedding the diagram editor.
+
+  Vue 和 React 复用同一套文本绘图控制器、源码编辑器和样式。两端共享 Word 文件筛选、块格式和插入命令、块表格操作、白板文件处理、电子表格行列与视图工具。React 的演示文稿操作与 OFD 格式工具也使用统一图标。嵌入 React 文本绘图时请引入 `@quirekit/text-diagram-editor-react/styles.css`。
+
+- The Vue `TextDiagramEditor` emits `change` when the source, grammar or title is edited, so a host can track unsaved changes.
+
+  Vue 组件 `TextDiagramEditor` 在源码、绘图语言或标题被修改时发出 `change` 事件，宿主可以据此跟踪未保存的改动。
+
 ## 0.4.0
 
 ### Patch Changes

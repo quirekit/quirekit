@@ -1,4 +1,5 @@
 import type { MathSequence, MathStyled, MathStyleName, MathText, MathTextName, MathTextRun } from '../../model/types';
+import { mathEncloseNotations } from '../styles';
 import type { MathStructureParser } from '../types';
 
 /** Control words admitted inside text mode, with their literal output. */
@@ -6,6 +7,27 @@ const textCommands: Readonly<Record<string, string>> = Object.freeze({
   textbackslash: '\\', textasciitilde: '~', textasciicircum: '^', textendash: '–', textemdash: '—',
   quad: '\u2003', qquad: '\u2003\u2003', ldots: '…', dots: '…', S: '§', P: '¶', copyright: '©',
 });
+
+/**
+ * Reads the notation list of `\enclose` or the optional side of `\smash`.
+ * @param parser - Source authority.
+ * @param name - Command that owns the option.
+ * @returns Normalized option, or undefined when the command has none.
+ */
+function styleOption(parser: MathStructureParser, name: MathStyleName): string | undefined {
+  const { reader } = parser;
+  if (name !== 'enclose' && name !== 'smash') return undefined;
+  reader.whitespace();
+  const start = reader.offset;
+  const pattern = name === 'enclose' ? /^\{([a-z\s,]*)\}/u : /^\[\s*([tb])\s*\]/u;
+  const matched = pattern.exec(reader.source.slice(start, start + 256));
+  if (!matched) return name === 'enclose' ? reader.fail('missing-argument', 'Enclose needs a list of notations.') : undefined;
+  reader.offset += matched[0].length;
+  if (name === 'smash') return matched[1];
+  const notations = matched[1]!.split(/[\s,]+/u).filter(Boolean);
+  if (!notations.length || notations.some(item => !mathEncloseNotations.has(item))) reader.fail('unsupported-command', 'Unsupported enclose notation.', start);
+  return [...new Set(notations)].join(' ');
+}
 
 /**
  * Reads a font or box command with one editable argument.
@@ -21,8 +43,9 @@ export function parseMathStyled(parser: MathStructureParser, command: string, st
     reader.offset++;
     name = 'operatorname*';
   }
+  const option = styleOption(parser, name);
   const content = parser.argument();
-  return { kind: 'styled', name, content, source: { start, end: reader.offset } };
+  return { kind: 'styled', name, ...(option ? { option } : {}), content, source: { start, end: reader.offset } };
 }
 
 /** Mutable state while scanning one text argument. */

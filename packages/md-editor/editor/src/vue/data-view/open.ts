@@ -11,6 +11,7 @@ import type { MsfeDataViewOptions } from "@quirekit/msfe-data-view";
  */
 export const openMdDataView: NonNullable<MsfeDataViewOptions["open"]> = (request, editor) => openDataViewDialog({
   request,
+  locale: editor.element.closest<HTMLElement>("[lang]")?.lang ?? "zh-CN",
   ownerDocument: editor.element.ownerDocument,
   signal: editor.scope.signal,
   theme: mdDialogTheme(editor)

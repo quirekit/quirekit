@@ -1,29 +1,25 @@
 <script setup lang="ts">
 import { useFlowMessages } from "./messages";
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, ref, shallowRef, useTemplateRef } from "vue";
 import { QuireButton, QuireCollapsible, QuireIcon, QuireIconButton, QuireInput, QuireTooltipContent, QuireTooltipRoot, QuireTooltipTrigger } from "@quirekit/ui/vue";
 import type { FlowchartShape } from "@quirekit/flowchart";
-import { flowShapeGroups } from "../ui/shapes";
+import { createFlowPalette, flowGroupOpen, queryFlowPalette, toggleFlowGroup } from "../ui/palette/session";
+import { flowPaletteGroups, readFlowPaletteFold, saveFlowPaletteFold } from "../ui/workspace";
 
-const { t } = useFlowMessages();
+const { t, locale } = useFlowMessages();
 defineProps<{ disabled: boolean; compact?: boolean }>();
 const emit = defineEmits<{ insert: [shape: FlowchartShape]; drag: [shape: FlowchartShape, event: PointerEvent] }>();
-const query = ref(""), collapsed = reactive<Record<string, boolean>>(Object.fromEntries(flowShapeGroups.filter(group => group.folded).map(group => [group.label, true]))), searchCollapsed = reactive<Record<string, boolean>>({});
-watch(query, () => { for (const key of Object.keys(searchCollapsed)) delete searchCollapsed[key]; });
-/** Per-viewer preference; unavailable storage only forgets the choice. */
-const FOLDED_KEY = "quirekit:flow-editor:palette-folded";
-const folded = ref((() => { try { return window.localStorage.getItem(FOLDED_KEY) === "1"; } catch { return false; } })());
+const palette = shallowRef(createFlowPalette());
+const query = computed({ get: () => palette.value.query, set: value => { palette.value = queryFlowPalette(palette.value, value); } });
+const folded = ref(readFlowPaletteFold());
 const root = useTemplateRef<HTMLElement>("root");
 /** @param value - Whether the library shrinks to its expand button. Focus follows to the replacing toggle. */
 function fold(value: boolean): void {
   folded.value = value;
-  try { window.localStorage.setItem(FOLDED_KEY, value ? "1" : "0"); } catch { /* 存不了只是下次恢复展开 */ }
+  saveFlowPaletteFold(value);
   void nextTick(() => root.value?.querySelector<HTMLElement>("[data-palette-toggle]")?.focus());
 }
-const groups = computed(() => {
-  const search = query.value.trim().toLocaleLowerCase();
-  return flowShapeGroups.map(group => ({ ...group, shapes: group.shapes.filter(item => `${t(item.label)} ${item.label} ${item.shape}`.toLocaleLowerCase().includes(search)) })).filter(group => group.shapes.length);
-});
+const groups = computed(() => flowPaletteGroups(locale.value, query.value));
 </script>
 
 <template>
@@ -37,7 +33,7 @@ const groups = computed(() => {
     </div>
     <div class="qk-flow-editor__palette-groups">
       <QuireCollapsible v-for="group in groups" :key="group.label" :title="t(group.label)" variant="plain" class="qk-flow-editor__shape-group"
-        :open="!(query.trim() ? searchCollapsed : collapsed)[group.label]" @update:open="(query.trim() ? searchCollapsed : collapsed)[group.label] = !$event">
+        :open="flowGroupOpen(palette, group.label)" @update:open="palette = toggleFlowGroup(palette, group.label, !!$event)">
         <template #trigger><span class="qk-flow-editor__group-label">{{ t(group.label) }}<span aria-hidden="true">{{ group.shapes.length }}</span></span></template>
         <div class="qk-flow-editor__shapes">
           <QuireTooltipRoot v-for="item in group.shapes" :key="item.shape" placement="right">

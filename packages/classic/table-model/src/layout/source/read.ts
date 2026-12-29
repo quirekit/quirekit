@@ -114,7 +114,7 @@ export function createQuireTableSourceFromWordMap(
     borders: effectiveBorders ?? {
       top: null, right: null, bottom: null, left: null, insideH: null, insideV: null
     },
-    floating: normalizeQuireWordTableFloating(options.tableNode.attrs.floating),
+    floating: options.inFlow ? null : normalizeQuireWordTableFloating(options.tableNode.attrs.floating),
     ...(options.tableNode.attrs.bidiVisual === true ? { direction: "rtl" as const } : {}),
     semanticCells: options.tableMap.semanticCells.map((cell) =>
       createSourceCell(options, cell, explicitById, styleInputs)
@@ -133,7 +133,7 @@ export function createQuireTableSourceFromWordMap(
     rowHeightExcludesCellMargins: true
   };
   const placed = source.direction === "rtl" ? mirrorWordTableBorders(source) : source;
-  return options.legacyFloatingOrigin ? applyWordTableLegacyOrigin(placed) : placed;
+  return options.legacyOrigin ? applyWordTableLegacyOrigin(placed) : placed;
 }
 
 /**

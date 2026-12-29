@@ -10,3 +10,15 @@ export interface BlockWebLinkMetadata {
   /** Optional cover image from the metadata provider. */ readonly cover: string;
   /** Authored preview height in CSS pixels. */ readonly height: number;
 }
+
+/** Host actions for the currently mounted web card. */
+export interface BlockWebCardHost {
+  /** Clipboard writer scoped to the current canonical node. */
+  copy: ReturnType<typeof import("@quirekit/ui/shared").createClipboardWriter>["copy"];
+  /** Accessible status message, localized when presented. */
+  feedback: (message: string) => void;
+  /** Recreate the guest frame without changing the source document. */
+  reload: () => void;
+  /** Reopen the inline link after converting a card. */
+  openLink: (editing: boolean) => void;
+}

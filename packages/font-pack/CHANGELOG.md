@@ -1,5 +1,13 @@
 # @quirekit/font-pack
 
+## 0.5.0
+
+### Patch Changes
+
+- Use WOFF2 for the Noto Sans SC and Noto Serif SC web subsets. The same weights and Unicode ranges are available without shipping the duplicate legacy WOFF files. Browsers need WOFF2 support for these families.
+
+  思源黑体与思源宋体的简体中文网页分片只加载 WOFF2，保留原有字重和字符范围，避免同时打包旧版 WOFF 文件。使用这两套字体的浏览器需要支持 WOFF2。
+
 ## 0.4.0
 
 ### Patch Changes

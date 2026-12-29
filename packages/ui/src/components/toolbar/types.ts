@@ -13,9 +13,13 @@ export type QuireKitToolbarMode = "desktop" | "mobile" | "auto";
 /**
  * Horizontal overflow presentation; vertical toolbars keep their natural layout.
  * `scroll` scrolls the row with edge arrows; `collapse` moves trailing top-level entries into a
- * "more" panel (configured `items` only); `visible` lets content overflow its container.
+ * "more" panel (configured `items` only); `menu` moves them into a labelled menu at the end of the
+ * row, which also holds the entries marked `collapse: "always"`; `visible` lets content overflow its container.
  */
-export type QuireKitToolbarOverflow = "scroll" | "collapse" | "visible";
+export type QuireKitToolbarOverflow = "scroll" | "collapse" | "menu" | "visible";
+
+/** Where an entry goes in a toolbar that collapses: by width from the end of the row, by width before the others, never, or always into "more". */
+export type QuireKitToolbarCollapse = "auto" | "first" | "never" | "always";
 
 /** Measured toolbar control used by collapse layout; groups contribute one unit per child. */
 export interface QuireKitToolbarCollapseUnit {
@@ -48,7 +52,7 @@ export interface QuireKitToolbarContentAttributes extends QuireKitToolbarAttribu
 export interface QuireKitToolbarOverlayProps {
   /** Owning document's public portal target. */
   readonly portalTarget?: string | HTMLElement;
-  /** Whether an ordinary menu selection closes immediately; controlled hosts may close after success. */
+  /** Whether an ordinary menu selection closes immediately. A toggle in overflow closes the panel only when explicitly true. A menu of controls stays open for repeated choices when false. */
   readonly closeOnSelect?: boolean;
   /** Menu's fixed content width. */
   readonly width?: import("../menu/types").QuireKitMenuLength;
@@ -229,6 +233,8 @@ export interface QuireKitToolbarEntry {
   readonly overlayProps?: QuireKitToolbarOverlayProps;
   /** Optional text shown next to the icon. */
   readonly text?: string;
+  /** Name of the control as a menu row, for one whose text shows a value; defaults to the text, then the label. */
+  readonly rowLabel?: string;
   /**
    * Width in toolbar units, where one unit is an icon action and half units are
    * allowed. Omitted spans are derived from the entry kind in unit sizing; text
@@ -254,6 +260,13 @@ export interface QuireKitToolbarEntry {
   readonly contentRenderer?: string;
   /** Popup body inset; none lets a composed list or picker own its outer spacing. Defaults to default. */
   readonly contentPadding?: "default" | "none";
+  /**
+   * What the button under a bottom sheet says. `done` leaves a panel whose settings
+   * already apply; `cancel` leaves one that changes nothing until a choice or its own
+   * action runs. Menus derive it from their rows, a body with QuireToolbarSheetActions
+   * always reads `cancel`, and every other body defaults to `done`.
+   */
+  readonly dismissal?: QuireKitToolbarSheetDismissal;
   /** Controlled popup state; omission gives each mounted entry local state. */
   readonly expanded?: boolean;
   /** Optional accessible description element id. */
@@ -272,11 +285,21 @@ export interface QuireKitToolbarEntry {
   readonly disclosureDisabled?: boolean;
   /** Host-owned toggle state, also supported by a split entry primary action. */
   readonly pressed?: QuireKitToolbarToggleState;
-  /** Ordered children of a semantic group. */
+  /**
+   * Ordered children of a semantic group. On a menu, which then ignores `items`, these controls become its rows:
+   * they keep their own actions, and a control with a panel opens it below the menu's trigger.
+   */
   readonly children?: readonly QuireKitToolbarEntry[];
+  /** Placement when the row collapses; `first` leaves a narrowing row before its neighbours. In a `menu` toolbar `always` keeps an entry, or a group of them, in "more". */
+  readonly collapse?: QuireKitToolbarCollapse;
+  /** Inside another menu, show this menu's rows in place instead of behind a submenu. */
+  readonly inline?: boolean;
   /** Declarative menu entries for a menu trigger or split disclosure; takes precedence over split contentRenderer. */
   readonly items?: readonly import("../menu/types").QuireKitMenuEntry[];
 }
+
+/** Meaning of leaving a bottom sheet: keep the applied settings, or give up an unconfirmed choice. */
+export type QuireKitToolbarSheetDismissal = "done" | "cancel";
 
 /** An accepted intent; the host owns execution, permissions and editor targets. */
 export interface QuireKitToolbarExecuteEvent {

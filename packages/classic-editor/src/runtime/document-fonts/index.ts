@@ -13,3 +13,4 @@ export type {
   CreateClassicEditorDocumentFontReadinessOptions,
   GateClassicEditorFirstPaintOptions
 } from "./types";
+export { releaseClassicInitialRender } from "./initial";

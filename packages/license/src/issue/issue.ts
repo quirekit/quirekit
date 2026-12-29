@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from "uuid";
 import { isOfflineBinding, maxOfflineAddresses } from "../key/address";
 import { parseOemCertificate, parseSubLicense } from "../key/oem/codec";
 import { quireKitLicenseKeyPrefix, quireKitOemCertificatePrefix, quireKitSubLicensePrefix } from "../key/codec";
-import { isIsoDate, readLicenseTerm } from "../key/term";
+import { readLicenseTerm, readOemTerm } from "../key/term";
 import type { QuireKitLicensePayload, QuireKitOemCertificatePayload, QuireKitSubLicensePayload } from "../types";
 import { encodeBase64url, normalizeDomains, signToken, today } from "./token";
 import type { QuireKitIssued, QuireKitLicenseKeyInput, QuireKitOemCertificateInput, QuireKitSubLicenseInput, QuireKitVendorSigningKey } from "./types";
@@ -40,15 +40,16 @@ export async function issueQuireKitLicenseKey(issuerKey: CryptoKey, input: Quire
 export async function issueQuireKitOemCertificate(issuerKey: CryptoKey, input: QuireKitOemCertificateInput): Promise<QuireKitIssued<QuireKitOemCertificatePayload>> {
   for (const [value, field] of [[input.vendor, "vendor"], [input.vendorId, "vendorId"], [input.application, "application"]] as const) requireText(value, field);
   requireProducts(input.products);
-  if (!isIsoDate(input.updatesUntil)) throw new Error("updatesUntil must be YYYY-MM-DD.");
+  const term = readOemTerm(input);
+  if (!term) throw new Error("Provide updatesUntil (YYYY-MM-DD), or permanent: true with offline: true.");
   const publicKeys = input.publicKeys.map((key) => key.trim()).filter(Boolean);
   if (publicKeys.length === 0 || publicKeys.some((key) => !rawPublicKey.test(key))) throw new Error("Vendor public keys must be raw Ed25519 keys in base64url.");
   const countersignKey = input.countersignKey?.trim();
   if (countersignKey && !rawPublicKey.test(countersignKey)) throw new Error("The countersign key must be a raw Ed25519 key in base64url.");
   const payload: QuireKitOemCertificatePayload = {
     id: input.id ?? uuidv4(), vendor: input.vendor.trim(), vendorId: input.vendorId.trim(), application: input.application.trim(),
-    products: [...input.products], issuedAt: today(), updatesUntil: input.updatesUntil, publicKeys,
-    ...(countersignKey ? { countersignKey } : {}), ...(input.offline ? { offline: true } : {})
+    products: [...input.products], issuedAt: today(), ...term, publicKeys,
+    ...(countersignKey ? { countersignKey } : {})
   };
   return { payload, token: await signToken(quireKitOemCertificatePrefix, payload, issuerKey) };
 }
@@ -69,7 +70,7 @@ export async function signQuireKitSubLicense(vendorKey: JsonWebKey | QuireKitVen
   // Signing with a key the certificate does not list would produce sub-licenses that never verify.
   const publicKey = "privateKey" in vendorKey ? vendorKey.publicKey : vendorKey.x;
   if (!publicKey || !parsed.payload.publicKeys.includes(publicKey)) throw new Error("The vendor key is not one of the public keys in this certificate.");
-  if (today() > parsed.payload.updatesUntil) throw new Error(`The certificate expired on ${parsed.payload.updatesUntil}; renew it before issuing sub-licenses.`);
+  if (parsed.payload.updatesUntil !== undefined && today() > parsed.payload.updatesUntil) throw new Error(`The certificate expired on ${parsed.payload.updatesUntil}; renew it before issuing sub-licenses.`);
   const key = "privateKey" in vendorKey ? vendorKey.privateKey : await crypto.subtle.importKey("jwk", vendorKey, { name: "Ed25519" }, false, ["sign"]);
   const domains = normalizeDomains(input.domains);
   if (input.offline && parsed.payload.offline !== true) throw new Error("This certificate does not allow offline sub-licenses.");
@@ -95,7 +96,7 @@ export async function countersignQuireKitSubLicense(countersignKey: JsonWebKey, 
   if (!countersignKey.x || countersignKey.x !== cert.payload.countersignKey) throw new Error("The countersign key is not the one in this certificate.");
   // The countersignature vouches for the issue date, so only today's sub-licenses under a current certificate qualify.
   if (sub.payload.issuedAt !== today()) throw new Error("Only sub-licenses signed today can be countersigned.");
-  if (today() > cert.payload.updatesUntil) throw new Error(`The certificate expired on ${cert.payload.updatesUntil}; renew it before issuing sub-licenses.`);
+  if (cert.payload.updatesUntil !== undefined && today() > cert.payload.updatesUntil) throw new Error(`The certificate expired on ${cert.payload.updatesUntil}; renew it before issuing sub-licenses.`);
   const key = await crypto.subtle.importKey("jwk", countersignKey, { name: "Ed25519" }, false, ["sign"]);
   const signature = new Uint8Array(await crypto.subtle.sign({ name: "Ed25519" }, key, sub.body as Uint8Array<ArrayBuffer>));
   return `${subLicense.trim()}.${encodeBase64url(signature)}`;

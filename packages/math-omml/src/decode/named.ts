@@ -1,9 +1,8 @@
-import type { OmmlElement } from "../types";
-import { decodeMatrix } from "./arrays";
+import type { OmmlElement, OmmlNode } from "../types";
+import { joinTokens, visibleTokens } from "../tokens/tokenize";
 import type { DecodeContext } from "./context";
-import { OmmlDecodeError } from "./error";
-import { child, elementsOf, properties, slotsOf, tagOf } from "./nodes";
-import { delimiterSpellings, fencedMatrices, functionNames, limitOperators, naryCommands, sideOperators } from "./tables";
+import { child, properties, tagOf, toggle } from "./nodes";
+import { functionNames, limitOperators, naryCommands, sideOperators } from "./tables";
 
 /**
  * Decodes a large operator; limits that differ from the command default become `\limits`/`\nolimits`.
@@ -12,69 +11,55 @@ import { delimiterSpellings, fencedMatrices, functionNames, limitOperators, nary
  * @returns LaTeX source.
  */
 export function decodeNary(node: OmmlElement, ctx: DecodeContext): string {
-  const values = properties(node, "m:naryPr", ["m:chr", "m:limLoc", "m:grow", "m:subHide", "m:supHide"], "大型运算符");
-  if (values.get("m:grow") === "1") throw new OmmlDecodeError("不支持随内容伸缩的大型运算符");
-  const command = naryCommands[values.get("m:chr") ?? "∫"];
-  if (command === undefined) throw new OmmlDecodeError(`不支持的大型运算符“${values.get("m:chr")}”`);
-  const side = sideOperators.has(command);
+  const values = properties(node, "m:naryPr"), flags = child(node, "m:naryPr");
+  const character = values.get("m:chr") ?? "∫";
+  const command = naryCommands[character];
+  const side = command !== undefined && sideOperators.has(command);
   const location = values.get("m:limLoc");
   const placement = location === undefined || location === (side ? "subSup" : "undOvr") ? "" : location === "subSup" ? "\\nolimits" : "\\limits";
-  const lower = values.get("m:subHide") === "1" ? "" : `_${ctx.group(child(node, "m:sub"))}`;
-  const upper = values.get("m:supHide") === "1" ? "" : `^${ctx.group(child(node, "m:sup"))}`;
-  return `\\${command}${placement}${lower}${upper}${ctx.group(child(node, "m:e"))}`;
+  const lower = toggle(flags, "m:subHide") === true ? "" : `_${ctx.group(child(node, "m:sub"))}`;
+  const upper = toggle(flags, "m:supHide") === true ? "" : `^${ctx.group(child(node, "m:sup"))}`;
+  const name = command === undefined ? `\\mathop{${character === "" ? "" : ctx.slot({ "m:e": [{ "m:r": [{ "m:t": [{ "#text": character }] }] }] })}}` : `\\${command}`;
+  return `${name}${placement}${lower}${upper}${ctx.group(child(node, "m:e"))}`;
+}
+
+/** A function name with the scripts and limits peeled off it. */
+interface FunctionHead {
+  /** Slot that holds the bare name. */
+  readonly slot: OmmlNode | undefined;
+  /** Scripts or limits in LaTeX. */
+  readonly suffix: string;
+  /** Where they sit, absent when there are none. */
+  readonly placement?: "side" | "stacked";
 }
 
 /**
- * Decodes a delimiter pair, recognizing binomials and bracketed environments.
- * @param node - `m:d`.
+ * Peels limits, or one level of scripts, off a function name.
+ * @param slot - `m:fName`.
  * @param ctx - Slot decoders.
- * @returns LaTeX source.
+ * @returns Bare name and its scripts.
  */
-export function decodeDelimiter(node: OmmlElement, ctx: DecodeContext): string {
-  const values = properties(node, "m:dPr", ["m:begChr", "m:endChr", "m:sepChr", "m:grow", "m:shp"], "括号");
-  if (values.get("m:grow") === "0") throw new OmmlDecodeError("不支持固定大小的括号");
-  if ((values.get("m:shp") ?? "centered") !== "centered") throw new OmmlDecodeError("不支持与内容等高的括号形状");
-  const open = values.get("m:begChr") ?? "(", close = values.get("m:endChr") ?? ")", separator = values.get("m:sepChr") ?? "|";
-  const slots = slotsOf(node, "m:dPr");
-  const single = slots.length === 1 ? elementsOf(slots[0]!) : [];
-  const only = single.length === 1 ? single[0]! : undefined;
-  if (only !== undefined && open === "(" && close === ")" && tagOf(only) === "m:f"
-    && properties(only, "m:fPr", ["m:type"], "分数").get("m:type") === "noBar") {
-    return `\\binom${ctx.group(child(only, "m:num"))}${ctx.group(child(only, "m:den"))}`;
+function functionHead(slot: OmmlNode | undefined, ctx: DecodeContext): FunctionHead {
+  const only = (content: OmmlNode | undefined): OmmlElement | undefined => {
+    const tokens = visibleTokens(ctx.tokens(content, { name: true }));
+    return tokens.length === 1 ? tokens[0]!.node : undefined;
+  };
+  const head = only(slot);
+  const tag = head === undefined ? undefined : tagOf(head);
+  if (tag === "m:sSub" || tag === "m:sSup" || tag === "m:sSubSup") {
+    const sub = tag === "m:sSup" ? "" : `_${ctx.group(child(head!, "m:sub"))}`, sup = tag === "m:sSub" ? "" : `^${ctx.group(child(head!, "m:sup"))}`;
+    return { slot: child(head!, "m:e"), suffix: `${sub}${sup}`, placement: "side" };
   }
-  if (only !== undefined && tagOf(only) === "m:m") {
-    const environment = open === "{" && close === "" ? "cases" : fencedMatrices[`${open}|${close}`];
-    if (environment !== undefined) return decodeMatrix(only, environment, ctx);
-  }
-  const left = delimiterSpellings[open], right = delimiterSpellings[close], middle = delimiterSpellings[separator];
-  if (left === undefined || right === undefined || middle === undefined) throw new OmmlDecodeError("不支持该括号字符");
-  return `\\left${left}${slots.map(slot => ctx.slot(slot)).join(`\\middle${middle}`)}\\right${right}`;
-}
-
-/**
- * Reads plain upright name text of a function-name run.
- * @param node - Candidate run.
- * @returns Name, or undefined when the run is not a plain upright name.
- */
-function uprightName(node: OmmlElement | undefined): string | undefined {
-  if (node === undefined || tagOf(node) !== "m:r") return undefined;
-  const style = child(node, "m:rPr");
-  const sty = style === undefined ? undefined : elementsOf(style).find(item => tagOf(item) === "m:sty");
-  if ((sty?.[":@"] as Record<string, string> | undefined)?.["@_m:val"] !== "p") return undefined;
-  const text = child(node, "m:t");
-  return text === undefined ? undefined : elementsOf(text).length === 0
-    ? (text["m:t"] as { "#text"?: unknown }[]).map(item => String(item["#text"] ?? "")).join("") : undefined;
-}
-
-/**
- * Writes a function or limit-like operator name.
- * @param name - Upright name.
- * @returns LaTeX command.
- */
-function nameCommand(name: string): string {
-  if (functionNames.has(name)) return `\\${name}`;
-  const operator = limitOperators.get(name);
-  return operator === undefined ? `\\operatorname{${name}}` : `\\${operator}`;
+  if (tag !== "m:limLow" && tag !== "m:limUpp") return { slot, suffix: "" };
+  const inner = only(child(head!, "m:e"));
+  const other = tag === "m:limLow" ? "m:limUpp" : "m:limLow";
+  const nested = inner !== undefined && tagOf(inner) === other ? inner : undefined;
+  const lower = tag === "m:limLow" ? head! : nested, upper = tag === "m:limUpp" ? head! : nested;
+  return {
+    slot: child(nested ?? head!, "m:e"),
+    suffix: `${lower === undefined ? "" : `_${ctx.group(child(lower, "m:lim"))}`}${upper === undefined ? "" : `^${ctx.group(child(upper, "m:lim"))}`}`,
+    placement: "stacked"
+  };
 }
 
 /**
@@ -84,25 +69,13 @@ function nameCommand(name: string): string {
  * @returns LaTeX source.
  */
 export function decodeFunction(node: OmmlElement, ctx: DecodeContext): string {
-  properties(node, "m:funcPr", [], "函数");
-  const nameSlot = elementsOf(child(node, "m:fName") ?? {});
-  if (nameSlot.length !== 1) throw new OmmlDecodeError("不支持复合函数名");
-  const head = nameSlot[0]!;
-  const tag = tagOf(head)!;
-  let name: string | undefined, suffix = "";
-  if (tag === "m:r") {
-    name = uprightName(head);
-  } else if (tag === "m:limLow" || tag === "m:limUpp") {
-    name = uprightName(elementsOf(child(head, "m:e") ?? {})[0]);
-    if (name !== undefined && !limitOperators.has(name)) name = undefined;
-    suffix = `${tag === "m:limLow" ? "_" : "^"}${ctx.group(child(head, "m:lim"))}`;
-  } else if (tag === "m:sSub" || tag === "m:sSup" || tag === "m:sSubSup") {
-    name = uprightName(elementsOf(child(head, "m:e") ?? {})[0]);
-    const sub = child(head, "m:sub"), sup = child(head, "m:sup");
-    const placement = name !== undefined && limitOperators.has(name) ? "\\nolimits" : "";
-    suffix = `${placement}${sub === undefined ? "" : `_${ctx.group(sub)}`}${sup === undefined ? "" : `^${ctx.group(sup)}`}`;
-  }
-  if (name === undefined) throw new OmmlDecodeError("不支持该函数名写法");
-  return `${nameCommand(name)}${suffix}${ctx.group(child(node, "m:e"))}`;
+  const { slot, suffix, placement } = functionHead(child(node, "m:fName"), ctx);
+  const tokens = visibleTokens(ctx.tokens(slot, { name: true }));
+  const name = joinTokens(tokens);
+  const argument = ctx.group(child(node, "m:e"));
+  if (tokens.some(token => token.kind === "structure")) return `\\mathop{${name}}${placement === "side" ? "\\nolimits" : ""}${suffix}${argument}`;
+  const limit = limitOperators.get(name);
+  if (limit !== undefined) return `\\${limit}${placement === "side" ? "\\nolimits" : ""}${suffix}${argument}`;
+  if (placement === "stacked") return `\\operatorname*{${name}}${suffix}${argument}`;
+  return `${functionNames.has(name) ? `\\${name}` : `\\operatorname{${name}}`}${suffix}${argument}`;
 }
-

@@ -16,3 +16,19 @@ export interface QuireAiDiagramRequest {
   /** Lifetime of the request. */
   readonly signal: AbortSignal;
 }
+
+/** Minimal local geometry for the objects painted in a single preview. */
+export type WhiteboardNoteFact = {
+  readonly kind: string;
+  readonly bounds: readonly [number, number, number, number];
+  readonly text?: string;
+  readonly from?: number;
+  readonly to?: number;
+};
+/** The model cannot request document operations or choose block attributes. */
+export type WhiteboardNoteBlock = {
+  readonly kind: "paragraph" | "task" | "uncertain";
+  readonly text: string;
+  readonly sources: readonly number[];
+};
+export type WhiteboardNote = { readonly title: string; readonly blocks: readonly WhiteboardNoteBlock[] };

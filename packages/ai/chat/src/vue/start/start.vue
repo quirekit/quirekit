@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { QuireButton, QuireIcon, QuireSegmented, QuireTypography } from "@quirekit/ui/vue";
 import type { AiChatStartPage, AiChatStartTask, AiChatStartTemplate } from "../../start/types";
-import { defaultStartPage } from "./defaults";
+import { chatStartView } from "../../start/defaults";
 
 const props = defineProps<{
   /** Host greeting, tasks and templates; general document tasks when absent. */
@@ -23,34 +23,31 @@ defineSlots<{
   /** Document actions displayed with the introductory tasks. */ suggestions?(): unknown;
 }>();
 
-const content = computed(() => props.page ?? defaultStartPage(props.locale));
-const title = computed(() => content.value.title ?? (props.locale === "zh-CN" ? "今天想写什么？" : "What would you like to write today?"));
-const groups = computed(() => [...new Set((content.value.templates ?? []).map(template => template.group ?? ""))]);
 const group = ref<string | null>(null);
-watch(groups, value => { if (group.value === null || !value.includes(group.value)) group.value = value[0] ?? null; }, { immediate: true });
-const shown = computed(() => (content.value.templates ?? []).filter(template => groups.value.length < 2 || (template.group ?? "") === group.value));
+const content = computed(() => chatStartView(props.page, props.locale, group.value));
+watch(() => content.value.group, value => { group.value = value; }, { immediate: true });
 </script>
 
 <template>
   <div class="qk-ai-start" :data-layout="layout">
-    <QuireTypography as="h2" class="qk-ai-start__title" :variant="layout === 'side' ? 'sectionTitle' : 'pageTitle'">{{ title }}</QuireTypography>
+    <QuireTypography as="h2" class="qk-ai-start__title" :variant="layout === 'side' ? 'sectionTitle' : 'pageTitle'">{{ content.title }}</QuireTypography>
     <slot name="composer" />
     <slot name="suggestions" />
-    <div v-if="content.tasks?.length" class="qk-ai-start__tasks" role="group" :aria-label="locale === 'zh-CN' ? '常用任务' : 'Common tasks'">
+    <div v-if="content.tasks?.length" class="qk-ai-start__tasks" role="group" :aria-label="content.common">
       <QuireButton v-for="task in content.tasks" :key="task.id" class="qk-ai-start__task" variant="soft" size="sm" :data-ai-start-task="task.id" @click="emit('task', task)">
         <template v-if="task.icon" #leading><QuireIcon :name="task.icon" :size="16" /></template>
         {{ task.label }}
       </QuireButton>
     </div>
-    <section v-if="content.templates?.length" class="qk-ai-start__templates" :aria-label="content.templatesTitle ?? (locale === 'zh-CN' ? '模板' : 'Templates')">
+    <section v-if="content.shown.length" class="qk-ai-start__templates" :aria-label="content.label">
       <div class="qk-ai-start__templates-head">
-        <QuireTypography as="h3" variant="control" class="qk-ai-start__templates-title">{{ content.templatesTitle ?? (locale === 'zh-CN' ? '模板' : 'Templates') }}</QuireTypography>
-        <QuireSegmented v-if="groups.length > 1" v-model="group" size="sm" :items="groups.map(value => ({ value, label: value }))" :label="locale === 'zh-CN' ? '模板分组' : 'Template groups'" />
+        <QuireTypography as="h3" variant="control" class="qk-ai-start__templates-title">{{ content.label }}</QuireTypography>
+        <QuireSegmented v-if="content.groups.length > 1" v-model="group" size="sm" :items="content.groups" :label="content.grouping" />
       </div>
       <div class="qk-ai-start__grid">
-        <QuireButton layout="content" v-for="template in shown" :key="template.id" type="button" class="qk-ai-start__template" :data-ai-start-template="template.id"
+        <QuireButton layout="content" v-for="template in content.shown" :key="template.id" type="button" class="qk-ai-start__template" :data-ai-start-template="template.id"
           :title="template.description" @click="emit('template', template)">
-          <span class="qk-ai-start__preview" :style="{ aspectRatio: String(template.aspect ?? 16 / 9) }">
+          <span class="qk-ai-start__preview" :style="{ aspectRatio: template.ratio }">
             <img v-if="template.image" :src="template.image" alt="" loading="lazy" decoding="async" />
           </span>
           <span class="qk-ai-start__name">{{ template.label }}</span>

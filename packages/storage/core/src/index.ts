@@ -5,3 +5,4 @@ export { assertStoragePath, joinStoragePath, storageBaseName, storageParentPath 
 export { resolveStorageText } from "./text.js";
 export { writeStorageFile } from "./write.js";
 export * from "./registry/index.js";
+export * from "./authorization/index.js";

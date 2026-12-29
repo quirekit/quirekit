@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { createTheme, quireIconRegistry } from "@quirekit/ui";
 import { QuireButton, QuireDialogContent, QuireDialogRoot, QuireField, QuireInput, QuireIconProvider, QuireThemeProvider } from "@quirekit/ui/vue";
-import { WhiteboardError, readWhiteboardDocument } from "@quirekit/whiteboard";
+import { renameWhiteboard, whiteboardNameLimit } from "../ui/rename";
 import { useWhiteboardMessages } from "./messages";
 import type { WhiteboardDialogProps } from "./types";
 
@@ -10,25 +10,30 @@ const props = defineProps<WhiteboardDialogProps>(), emit = defineEmits<{ /** Ret
 const { text, failure } = useWhiteboardMessages();
 const title = ref(props.request.document.title), error = ref<unknown>();
 const theme = computed(() => props.theme ?? createTheme());
-/** Commits a title revision with the original scene and preview, using the host's exact target. */
+const busy = ref(false);
+watch(() => props.request, request => { title.value = request.document.title; error.value = undefined; busy.value = false; });
+/** Commit once and ignore receipts from a task that no longer owns this name field. */
 async function save(): Promise<void> {
-  const name = title.value.trim();
-  if (!name || name.length > 200) { error.value = new WhiteboardError("nameInvalid", "Invalid name"); return; }
-  if (name === props.request.document.title) { emit("close"); return; }
+  if (busy.value) return;
+  const {request} = props;
+  busy.value = true;
+  error.value = undefined;
   try {
-    const next = readWhiteboardDocument({ ...props.request.document, title: name, revision: props.request.document.revision + 1 });
-    const result = await props.request.commit(next);
-    if (result === "saved") emit("close");
-    else error.value = new WhiteboardError(result === "readonly" ? "nameReadonly" : "nameConflict", result);
-  } catch (reason) { error.value = reason; }
+    await renameWhiteboard(request,title.value);
+    if (request === props.request) emit("close");
+  } catch (reason) {
+    if (request === props.request) error.value = reason;
+  } finally {
+    if (request === props.request) busy.value = false;
+  }
 }
 </script>
 <template>
   <QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
-    <QuireDialogRoot :open="true" :close-on-interact-outside="false" @update:open="value => { if (!value) emit('close'); }">
-      <QuireDialogContent :title="text.renameBoard" size="mini" height="auto" class="qk-whiteboard-rename" :error-text="error ? failure(error) : ''">
-        <form @submit.prevent="save"><QuireField :label="text.name"><QuireInput v-model="title" :aria-label="text.name" :maxlength="200" autofocus /></QuireField></form>
-        <template #footer><QuireButton variant="ghost" @click="emit('close')">{{ text.cancel }}</QuireButton><QuireButton variant="solid" color="primary" @click="save">{{ text.saveName }}</QuireButton></template>
+    <QuireDialogRoot :open="true" :close-on-interact-outside="false" @update:open="value => { if (!value && !busy) emit('close'); }">
+      <QuireDialogContent :title="text.renameBoard" size="mini" height="auto" :busy="busy" :show-close="!busy" class="qk-whiteboard-rename" :error-text="error ? failure(error) : ''">
+        <form @submit.prevent="save"><QuireField :label="text.name"><QuireInput v-model="title" :aria-label="text.name" :maxlength="whiteboardNameLimit" :disabled="busy" autofocus /></QuireField></form>
+        <template #footer><QuireButton variant="ghost" :disabled="busy" @click="emit('close')">{{ text.cancel }}</QuireButton><QuireButton variant="solid" color="primary" :disabled="busy" @click="save">{{ text.saveName }}</QuireButton></template>
       </QuireDialogContent>
     </QuireDialogRoot>
   </QuireIconProvider></QuireThemeProvider>

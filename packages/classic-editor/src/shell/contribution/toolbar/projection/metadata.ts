@@ -12,7 +12,6 @@ export function sameClassicToolbarMetadata(previous: unknown, next: unknown): bo
   const after = next as ClassicToolbarEntryMeta | undefined;
   if (!before || !after || before.kind !== after.kind) return false;
   if (before.kind === "control" && after.kind === "control") return before.control === after.control;
-  if (before.kind === "widget" && after.kind === "widget") return before.contribution === after.contribution;
   if (before.kind === "menu" && after.kind === "menu") return before.groupId === after.groupId
     && before.controls.length === after.controls.length && before.controls.every((control, index) => control === after.controls[index]);
   return before.kind === "feature" && after.kind === "feature" && before.featureKey === after.featureKey

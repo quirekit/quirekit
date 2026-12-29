@@ -1,8 +1,7 @@
 import { ofdXmlElement, renderOFDXmlDocument, type OFDXmlElement } from "../xml";
 import type { OFDDocumentUsage } from "../document/types";
 import { formatOFDBox } from "./format";
-import type { OFDAssignedDocument, OFDAssignedPageBlockChild } from "./types";
-import { digestOFDText } from "../resources/digest";
+import type { OFDAssignedDocument } from "./types";
 import { ofdDefaultPaperSize } from "./page/area";
 import { appendDocumentSemantics, appendText } from "./semantics";
 
@@ -25,7 +24,7 @@ const standardUsage: Readonly<Record<OFDDocumentUsage, string>> = {
  */
 export function createOFDEntryXml(document: OFDAssignedDocument): string {
   const metadata = document.source.metadata;
-  const info: OFDXmlElement[] = [ofdXmlElement("ofd:DocID", {}, [resolveDocumentId(document)])];
+  const info: OFDXmlElement[] = [ofdXmlElement("ofd:DocID", {}, [metadata.documentId])];
   appendText(info, "ofd:Title", metadata.title);
   appendText(info, "ofd:Author", metadata.author);
   appendText(info, "ofd:Subject", metadata.subject);
@@ -104,7 +103,7 @@ export function createOFDDocumentXml(document: OFDAssignedDocument): string {
   ) {
     commonData.push(ofdXmlElement("ofd:PublicRes", {}, ["PublicRes.xml"]));
   }
-  if (document.images.length > 0 || document.compositeGraphicUnits.length > 0) {
+  if (document.images.length > 0 || document.media.length > 0 || document.compositeGraphicUnits.length > 0) {
     commonData.push(ofdXmlElement("ofd:DocumentRes", {}, ["DocumentRes.xml"]));
   }
 
@@ -140,46 +139,5 @@ export function createOFDDocumentXml(document: OFDAssignedDocument): string {
       },
       children
     )
-  );
-}
-
-/**
- * Resolves or derives a stable document identifier.
- *
- * @param document - Assigned document.
- * @returns Stable identifier.
- */
-function resolveDocumentId(document: OFDAssignedDocument): string {
-  const explicit = document.source.metadata.documentId?.trim();
-  if (explicit) {
-    return explicit;
-  }
-
-  const evidence = JSON.stringify({
-    metadata: document.source.metadata,
-    templates: document.templates.map(template => ({
-      width: template.source.options.width,
-      height: template.source.options.height,
-      objects: template.layers.map(layer => collectGraphicIds(layer.objects))
-    })),
-    pages: document.pages.map(page => ({
-      width: page.source.options.width,
-      height: page.source.options.height,
-      templates: page.source.templates.map(template => template.templateIdentity),
-      objects: page.layers.map(layer => collectGraphicIds(layer.objects))
-    }))
-  });
-  return digestOFDText(evidence).slice(0, 32);
-}
-
-/**
- * Collects assigned graphic IDs from a layer or nested page-block sequence.
- *
- * @param children - Ordered assigned graphic or page-block children.
- * @returns Ordered recursive graphic identifier evidence.
- */
-function collectGraphicIds(children: readonly OFDAssignedPageBlockChild[]): readonly unknown[] {
-  return children.map(child =>
-    "children" in child ? collectGraphicIds(child.children) : child.id
   );
 }

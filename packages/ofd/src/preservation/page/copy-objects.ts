@@ -1,5 +1,6 @@
 import { OFDSourceError } from "../error";
 import type { SourceBase } from "../model/types";
+import { sourceImageResource, sourceResources } from "../resources/read";
 import { editableSourceDocument, nextSourceObjectId } from "../structure/documents";
 import { applySourceEdits } from "../xml/edits";
 import { ofdNamespace, sourceChild, sourceChildren } from "../xml/parse";
@@ -9,7 +10,7 @@ import { sourceMovedResources } from "./resources";
 import type { OFDCopyObjectsChange } from "./types";
 
 /**
- * Copies text and path drawings onto a page of the same document under new IDs, keeping their XML and resources, so
+ * Copies drawings onto a page of the same document under new IDs, keeping their XML and resources, so
  * the copies look exactly like the originals. Coordinates are page-space; callers reposition copies with field changes.
  * @param base - Current source graph.
  * @param change - Validated copy intent.
@@ -48,17 +49,46 @@ export function copySourceObjects(
       !entry ||
       !entry.object.editable ||
       entry.object.documentPath !== target.documentPath ||
-      (entry.object.kind !== "TextObject" && entry.object.kind !== "PathObject") ||
       !Number.isSafeInteger(id) ||
       id < first ||
+      id > 0xffffffff ||
       String(id) !== change.ids[index] ||
       !entry.element.attributes.get("ID")
     ) {
-      throw new OFDSourceError("Copied objects require editable text or paths and new IDs.");
+      throw new OFDSourceError("Copied objects require editable drawings and new IDs.");
     }
     return entry;
   });
-  const layer = destinationLayer(base, change);
+  const references = copied.filter(entry => entry.object.kind === "ImageObject" || entry.object.kind === "CompositeObject");
+  const owner = references[0]?.element.parent;
+  const layer = owner && change.afterKey === undefined ? { parent: owner, after: undefined } : destinationLayer(base, change);
+  for (const entry of references) {
+    // A resource instance keeps its page scope and inherited drawing parameters.
+    // Only duplicate the placement. Its asset and the IDs in the resource stay unique.
+    if (entry.object.pagePath !== target.path || entry.element.parent !== layer.parent) {
+      throw new OFDSourceError("Referenced drawings require their original page and parent.");
+    }
+    const children = [...entry.element.children];
+    for (const child of children) {
+      if (child.attributes.has("ID") || child.localName === "Actions") {
+        throw new OFDSourceError("Cannot duplicate nested identities or actions.");
+      }
+      for (const nested of child.children) children.push(nested);
+    }
+    const id = entry.element.attributes.get("ResourceID")?.value;
+    if (entry.object.kind === "ImageObject") {
+      const { resource } = sourceImageResource(base, entry.object.key);
+      if (resource.node.attributes.get("Type")?.value !== "Image") throw new OFDSourceError("Invalid image resource.");
+    } else {
+      const unit = sourceResources(base, entry).get(String(Number(id)))?.node;
+      if (unit?.localName !== "CompositeGraphicUnit" || !sourceChild(unit, "Content")) {
+        throw new OFDSourceError("Missing composite resource.");
+      }
+    }
+  }
+  if (owner && copied.some(entry => entry.element.parent !== owner)) {
+    throw new OFDSourceError("Referenced drawings cannot be mixed across parents.");
+  }
   const scope = sourceNamespaceScope(layer.parent);
   // The copy keeps every byte but its ID; namespace declarations, if any, follow the start tag's attributes.
   const xml = copied

@@ -1,5 +1,5 @@
 import { mdEditorMessages } from "../messages";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import type { MdShortcut, MdShortcutGroup } from "./types";
 import { displayKeys, macKeys } from "./keys";
 

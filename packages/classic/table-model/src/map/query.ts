@@ -1,8 +1,11 @@
 import {
+  getRangeEndColumn,
+  getRectEndRow,
   rectsIntersect,
   unionRects
 } from "./range";
 import type {
+  WordTableCellRangeOptions,
   WordTableExplicitCellRef,
   WordTableGridRect,
   WordTableGridSlot,
@@ -68,9 +71,12 @@ export function createWordTableMapFromData(
   };
 
   const cellsInRect = (
-    rect: WordTableGridRect
+    rect: WordTableCellRangeOptions
   ): readonly WordTableSemanticCellRef[] => data.semanticCells.filter(
-    (cell) => rectsIntersect(cell.rect, rect)
+    (cell) => rect.wholeCellsOnly
+      ? cell.rect.startColumn >= rect.startColumn && getRangeEndColumn(cell.rect) <= getRangeEndColumn(rect)
+        && cell.rect.startRow >= rect.startRow && getRectEndRow(cell.rect) <= getRectEndRow(rect)
+      : rectsIntersect(cell.rect, rect)
   );
 
   const expandRectToMergedCells = (

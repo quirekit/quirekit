@@ -60,3 +60,39 @@ it("continues keyboard navigation from the hovered row with only one virtual hig
   expect(last.hasAttribute("data-virtual-focus")).toBe(true);
   expect(document.activeElement).toBe(f.input);
 });
+
+const nested: QuireKitCommandListItem[] = [{ key: "a", label: "A" }, { key: "show", label: "Display", value: "Auto", children: [
+  { key: "auto", label: "Auto", checked: true }, { key: "hide", label: "Hide", checked: false }] }];
+/** @param matches - Whether the viewport is wide enough for a side menu. */
+function viewport(matches: boolean) {
+  const original = window.matchMedia;
+  window.matchMedia = (() => ({ matches, addEventListener() {}, removeEventListener() {} })) as never;
+  cleanup.push(() => { window.matchMedia = original; });
+}
+it("turns to a page of options on a touch layout and returns to the same row", async () => {
+  viewport(false);
+  const f = await fixture(false);
+  f.items.value = nested; await nextTick();
+  /** @returns Rows on screen by accessible name. */
+  const names = () => [...f.host.querySelectorAll("button")].map(row => row.getAttribute("aria-label"));
+  expect(names()).toEqual(["A", "Display: Auto"]);
+  f.host.querySelectorAll("button")[1]!.click(); await nextTick(); await nextTick();
+  expect(names()).toEqual(["返回 · Display", "Auto", "Hide"]);
+  expect(document.activeElement?.getAttribute("data-command-key")).toBe("auto");
+  f.host.querySelectorAll("button")[0]!.click(); await nextTick(); await nextTick();
+  expect(document.activeElement?.getAttribute("data-command-key")).toBe("show");
+  f.host.querySelectorAll("button")[1]!.click(); await nextTick();
+  f.host.querySelectorAll("button")[2]!.click();
+  expect(f.selected).toEqual(["hide"]);
+});
+it("opens the options in a menu beside the row on a pointer layout", async () => {
+  viewport(true);
+  const f = await fixture(false);
+  f.items.value = nested; await nextTick();
+  const row = f.host.querySelectorAll("button")[1]!;
+  row.click(); await nextTick(); await nextTick();
+  expect(row.getAttribute("aria-expanded")).toBe("true");
+  expect(f.host.querySelectorAll("button")).toHaveLength(2);
+  const options = [...document.querySelectorAll('[role="menuitemradio"]')];
+  expect(options.map(option => option.textContent?.trim())).toEqual(["Auto", "Hide"]);
+});

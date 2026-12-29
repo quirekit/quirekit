@@ -17,10 +17,10 @@ export interface BrowserStorageOptions {
 export function browserStorage({ directory = "quirekit-files" }: BrowserStorageOptions = {}): StoragePlugin {
   return {
     id: "browser",
-    name: { en: "This browser", "zh-CN": "浏览器内" },
+    name: { en: "Browser storage", "zh-CN": "浏览器存储" },
     description: {
-      en: "Files stay inside this browser. Other programs cannot see them, and clearing the site's data deletes them.",
-      "zh-CN": "文件只保存在当前浏览器里，其他程序看不到；清除网站数据时会一起删除。"
+      en: "Files are visible only in this browser. Clearing the site's data deletes them.",
+      "zh-CN": "只在这个浏览器里能看到，清除网站数据会一并删除。"
     },
     fields: [],
     isAvailable: () => typeof navigator !== "undefined" && navigator.storage?.getDirectory !== undefined

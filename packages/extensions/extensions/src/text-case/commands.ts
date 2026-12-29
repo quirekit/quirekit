@@ -19,6 +19,11 @@ interface TextCaseChange {
 
 const cycle: readonly TextCaseMode[] = ["lower", "upper", "capitalize"];
 
+/** Every mode the command accepts; callers such as an agent may pass any string. */
+const modes: Readonly<Record<TextCaseMode, true>> = {
+  sentence: true, lower: true, upper: true, capitalize: true, toggle: true, halfwidth: true, fullwidth: true
+};
+
 /**
  * Creates the change-case commands.
  *
@@ -31,7 +36,9 @@ export function createTextCaseCommands(
   storage: TextCaseStorage
 ): { readonly changeTextCase: CommandSpec; readonly cycleTextCase: CommandSpec } {
   return {
-    changeTextCase: describeChangeTextCaseCommand((mode: TextCaseMode) => (context: CommandProps) => applyTextCase(context, mode, options) !== null),
+    changeTextCase: describeChangeTextCaseCommand((mode: TextCaseMode) => (context: CommandProps) => (
+      Object.hasOwn(modes, mode) && applyTextCase(context, mode, options) !== null
+    )),
     cycleTextCase: () => (context: CommandProps) => {
       const range = resolveTextCaseRange(context.tr);
       if (range === null) return false;

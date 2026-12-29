@@ -43,7 +43,7 @@ class DefaultQuireTableProductCache implements QuireTableProductCache {
   private tableEvictions = 0;
 
   /** @inheritdoc */
-  prepare(environment: QuireTableMeasurementEnvironment): void {
+  prepare(environment: Partial<QuireTableMeasurementEnvironment>): void {
     this.measurements.prepare(environment);
   }
 

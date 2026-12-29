@@ -864,8 +864,7 @@ describe("layoutQuireInlineTextFragmentsFromQuireLayout", () => {
         }
       }],
       lineHeight: 21.2,
-      lineHeightMode: "minimum",
-      lineHeightStep: 21.2,
+      lineSpacing: { mode: "multiple", value: 1, gridPitch: 21.2 },
       textBaselineOffset: 15.55,
       textMeasurer: fixedMeasurer,
       lineBreakMode: "word"
@@ -873,7 +872,7 @@ describe("layoutQuireInlineTextFragmentsFromQuireLayout", () => {
 
     expect(fragments[0]).toMatchObject({
       rect: { y: 20, height: 106 },
-      baseline: 20 + 88.45 + (106 - 88.45 - (21.2 - 15.55)) / 2,
+      baseline: 20 + 88.45 + (106 - 88.45) / 2,
       runAscent: 88.45,
       runDescent: 0
     });

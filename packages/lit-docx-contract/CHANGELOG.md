@@ -1,5 +1,61 @@
 # @quirekit/lit-docx-contract
 
+## 0.5.0
+
+### Patch Changes
+
+- With track changes on, deleting a table row another reviewer inserted and nobody has decided yet now records the deletion and keeps their insertion, saved as `w:ins` followed by `w:del` in the row properties. Rows Word saved that way open as a pending deletion over a pending insertion instead of an unmarked row. Rejecting only the deletion leaves the insertion pending; rejecting everything removes the row.
+
+  开着修订删除别人插入、还没决定的表格行时，记成删除并保留原来的插入，存盘时行属性里先写 `w:ins` 再写 `w:del`；以前删不掉。Word 这样存的行打开后也是“插入后又删除”，不再变成没有修订的普通行。只拒绝删除时插入仍待决定，全部拒绝时这一行去掉。
+
+- Remove the column fields from LitAST cell insertion, deletion and merge records: each cell mark carries only who made it and when, as `w:cellIns`, `w:cellDel` and `w:cellMerge` do.
+
+  去掉 LitAST 单元格插入、删除、合并记录里的列字段：每格的标记只带作者和时间，与 `w:cellIns`、`w:cellDel`、`w:cellMerge` 一致。
+
+- A footnote or endnote whose number is not in front of its text, such as "(1) See chapter 2", keeps the number where it is and with its own format, on the page and in the saved DOCX. Such notes used to be saved as "1() See chapter 2". Text pasted into another note comes without its number, so each note keeps its own. Notes with the number in front, and documents saved before, look and save as they did.
+
+  注号不在最前面的脚注和尾注，例如“(1) 见第二章”，注号会留在原位并保留自己的格式，页面显示和保存的 DOCX 都是如此；以前会存成“1() 见第二章”。把这样的文字贴进另一条注释时只带文字，不带注号，每条注释都保留自己的注号。注号在最前面的注释，以及以前保存的文档，显示与保存都不变。
+
+- Tracked changes other software leaves on numbering are listed and can be accepted or rejected. Rejecting a change of a list level restores its former indentation or number formatting in every list that uses the level. The marks `w:ins` and `w:numberingChange` among the numbering properties of a paragraph are listed too, and either decision takes them away, as in Word.
+
+  别的软件留在编号上的修订现在会列出来，可以接受或拒绝。拒绝列表级别的改动，会在用到这一级的每个列表里恢复原来的缩进或编号文字格式。段落编号属性里的 `w:ins`、`w:numberingChange` 标记也会列出，接受、拒绝都只去掉标记，和 Word 一样。
+
+- A Classic document no longer fails to save as DOCX because one part of it cannot be written. A change that has no Word form is saved as the document looks now, deleted content included, and everything else is saved as usual; numbering, notes, comments, headers and embedded parts that do not fit the document are repaired or left out one by one. The saving message says which kinds of changes were affected and how many, and the changes stay pending in the editor and in `.qdoc` files. When a file is opened, one damaged revision record no longer discards the others. Strict export still fails as before.
+
+  Classic 文档不会再因为有一处写不出来就存不成 DOCX。没有 Word 写法的修订按现在的样子保存，删除的内容也会留下，其余照常写；对不上的编号、注释、批注、页眉页脚和附带部件逐条修补或略去。存盘后的提示会写明是哪类修订、几处；编辑器和 `.qdoc` 文件里的修订不受影响。打开文件时，一条修订记录坏了，也不会连带丢掉其他记录。严格导出仍和以前一样报错。
+
+- Section attributes no longer accept `mirrorMargins` or the raw `_pgBordersRaw` envelope. Mirrored margins are read from and written to `meta.settings.mirrorMargins`, and page borders live in `pageBorders`.
+
+  分节属性不再接受 `mirrorMargins` 和原文形式的 `_pgBordersRaw`。镜像页边距只读写 `meta.settings.mirrorMargins`，页面边框只用 `pageBorders`。
+
+- A Format shape panel sets a shape's or text box's fill, outline and shadow. Each is one line that shows the current value and opens its settings: gradient stops, type, angle or starting point, a preset for each theme color of the document, patterns, outline width, dash, compound type and transparency, and the shadow's color, blur, distance and angle. All eleven standard dashes are kept when a document is saved, and drawn with the standard lengths.
+
+  新增“形状格式”面板，可以设置形状和文本框的填充、轮廓和阴影。每项一行，显示当前值，点开后设置：渐变的色标、类型、角度或起点，每个文档主题色一个预设，图案，轮廓的粗细、线型、复合类型和透明度，阴影的颜色、模糊、距离和角度。标准的 11 种线型保存后不再变成别的线型，虚线长度按标准绘制。
+
+- Read a deleted table cell that another reviewer inserted, whether Word wrote the insertion in the cell's former properties or beside the deletion: both changes are listed, accepting or rejecting everything removes the cell as Word does, and saving writes the insertion back into the former properties.
+
+  读入别人插入、又被删掉的单元格：Word 把插入写在旧属性里或挨着删除写都能认出，两条修订都会列出，接受全部或拒绝全部都和 Word 一样去掉这一格，存盘时插入写回旧属性。
+
+- Read a horizontal merge Word tracked as it is written: the widened cell's former properties and the deleted cells become their own records, so the merge is listed as one change, accepted and rejected as Word does, and saved with the ids the file had.
+
+  横向合并按 Word 的写法读入：变宽格的旧属性和被删的格各成记录，合并列为一条修订，接受、拒绝与 Word 一致，存盘保留文件原有的编号。
+
+- Read and save a tracked vertical merge through each cell's own record: every `w:cellMerge` becomes the former merge of its cell, so merges and splits Word wrote in part open as one change, and are decided and saved as Word has them.
+
+  纵向合并改为每格各记一条旧值：每个 `w:cellMerge` 读成所在格合并前的状态，Word 只写了一部分格的合并与拆分也能作为一条修订打开、接受、拒绝和存盘，结果与 Word 一致。
+
+- Text that one reviewer inserted and another deleted now opens struck through with its formatting, instead of turning the whole paragraph into plain text. Rejecting the deletion brings back the pending insertion, and saving writes both changes. Legacy DOC files keep both changes too. List numbers leave out referenced bullet levels, and levels without a number of their own keep their text, as in Word.
+
+  一位审阅者插入、另一位又删除的文字，现在打开后带删除线并保留格式，不再让整段变成纯文字；拒绝删除后回到待处理的插入，保存时两种修订都写出。旧版 DOC 文件同样保留两种修订。列表编号引用项目符号级别时该处留空，自身没有数字的级别照常显示级别文字，与 Word 一致。
+
+- Letters are kerned only where the document turns kerning on, adjacent full-width punctuation is squeezed only in kerned text, a line gives up at most 0.59 of a character to keep its last mark, and spaces beside Chinese text are half a character wide when the document balances full-width and half-width characters. Line breaks in imported Word documents move accordingly.
+
+  只有文档开启了字距调整的文字才调整西文字距、挤压相邻全角标点；一行最多让出 0.59 个字宽来收进行末标点；文档开启“平衡全角半角字符宽度”时，中文旁的空格为半个汉字宽。导入的 Word 文档换行位置随之变化。
+
+- Lines in Word documents are as tall as in Word, and text sits at Word's height in them: Western line heights are no longer rounded to whole pixels, the extra space of multiple line spacing goes below the text and that of a minimum above it, only the lines of a paragraph that hold larger text take more grid lines, and documents that leave out the fonts' line gap are laid out without it.
+
+  Word 文档的行高和文字在行里的高低与 Word 一致：西文行高不再取整到像素；倍数行距多出的空间放在字下，最小值行距多出的空间放在字上；有行网格时，一段里只有含大字的那几行多占格；文档设置“行高不含行间空隙”时按该设置排版。
+
 ## 0.4.0
 
 ### Patch Changes

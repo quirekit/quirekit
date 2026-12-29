@@ -24,7 +24,7 @@ interface MutableOutlineNode {
  * @returns Flat heading entries in document order.
  */
 export function collectClassicEditorOutlineEntries(
-  context: ClassicEditorRenderContext,
+  context: Pick<ClassicEditorRenderContext,"editor">,
   untitledLabel: string,
   resolveIdentity?: ClassicEditorOutlineIdentityResolver
 ): readonly ClassicEditorOutlineEntry[] {

@@ -87,7 +87,7 @@ export function createAdjustWordParagraphIndentationCommand(
 }
 
 /**
- * Applies one complete indentation target to every selected paragraph.
+ * Applies an indentation target, or its named fields, to every selected paragraph.
  *
  * @param context - Active editor command context.
  * @param paragraphNodeNames - Registered paragraph-like textblocks.
@@ -101,18 +101,22 @@ function setIndentation(
 ): boolean {
   const targets = collectSelectedWordParagraphs(context.state, paragraphNodeNames);
   let changed = false;
-  const targetSignature = JSON.stringify(options.indentation);
 
   for (const target of targets) {
     const formatting = resolveWordParagraphFormatting(
       target.node.attrs.wordParagraph
     );
-    if (JSON.stringify(formatting.indentation) === targetSignature) continue;
+    // Only the named fields replace each paragraph's own values, so differing paragraphs keep the rest.
+    const indentation = options.fields === undefined ? options.indentation : {
+      ...formatting.indentation,
+      ...Object.fromEntries(options.fields.map(field => [field, options.indentation[field]]))
+    };
+    if (JSON.stringify(formatting.indentation) === JSON.stringify(indentation)) continue;
     context.tr.setNodeMarkup(target.position, undefined, {
       ...target.node.attrs,
       wordParagraph: normalizeWordParagraphFormatting({
         ...formatting,
-        indentation: options.indentation
+        indentation
       })
     });
     changed = true;

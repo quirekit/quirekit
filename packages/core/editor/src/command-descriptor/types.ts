@@ -25,6 +25,27 @@ export interface QuireCommandAgentContext {
   readonly author: { readonly id: string; readonly name: string } | null;
   /** What `prepare` returned for these parameters; undefined without `prepare`. */
   readonly prepared: unknown;
+  /** The document as the Agent read it when the edit began; absent outside an Agent edit. */
+  readonly read?: QuireCommandAgentRead | null | undefined;
+}
+
+/** The document an Agent read, so numbers it counted there, such as rows of a table, keep their meaning through the edit. */
+export interface QuireCommandAgentRead {
+  /** The document as read. */
+  readonly doc: PMNode;
+  /** Position before the target block there, or null for a document-level call. */
+  readonly pos: number | null;
+  /**
+   * @param pos - A position in the document as read.
+   * @returns Where it is in the document the command runs on, or null when what held it is gone.
+   */
+  map(pos: number): number | null;
+  /**
+   * Says why the call cannot do what the Agent asked, such as a row an earlier call of the same edit deleted; `adapt`
+   * then returns null, and the Agent is told this instead of a general failure.
+   * @param message - One sentence for the Agent.
+   */
+  refuse(message: string): void;
 }
 
 /** Agent-facing description of one editor command. */

@@ -1,6 +1,6 @@
 import { querySourceBlockInsertion } from "@quirekit/msfe-core";
 import type { EditorState } from "@quirekit/cm-state";
-import type { MdEditorLocale } from "../../types";
+import type { MdEditorLocale } from "../../../types";
 
 const chinese = {
   readonly: "文档为只读，无法插入内容。",

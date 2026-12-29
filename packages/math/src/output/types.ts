@@ -4,4 +4,6 @@ export interface MathOutputOptions {
   readonly display?: 'inline' | 'block';
   /** Shows empty sequences as neutral boxes for template previews; false by default. */
   readonly placeholders?: boolean;
+  /** Draws kept content (`\qkobject`) by its identity; it is a neutral box by default. */
+  readonly objects?: (id: string) => string | undefined;
 }

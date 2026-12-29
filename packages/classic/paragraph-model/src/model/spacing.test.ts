@@ -19,9 +19,11 @@ describe("Word paragraph spacing projection", () => {
       )
     ).toEqual({
       lineHeight: 30,
-      baselineOffset: 20,
+      baselineOffset: 15,
       mode: "minimum"
     });
+    // A compressed line loses its room above the text.
+    expect(resolveWordParagraphLineMetrics({ rule: "auto", value: 180 }, 20, 15)).toMatchObject({ lineHeight: 15, baselineOffset: 10 });
   });
 
   it("keeps exact and at-least physical rules distinct", () => {
@@ -47,6 +49,8 @@ describe("Word paragraph spacing projection", () => {
       baselineOffset: 15,
       mode: "minimum"
     });
+    // The space a minimum adds goes above the text.
+    expect(resolveWordParagraphLineMetrics({ rule: "atLeast", value: 450 }, 20, 15).baselineOffset).toBe(25);
   });
 
   it("projects paragraph before and after twips into CSS pixels", () => {

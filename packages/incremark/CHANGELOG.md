@@ -1,5 +1,25 @@
 # @quirekit/incremark
 
+## 0.5.0
+
+### Patch Changes
+
+- The Vue reader’s public styles.css entry now resolves the same KaTeX fonts and preview rules already used by its components, including when imported directly by an application.
+
+  Vue 阅读器修复了 styles.css 公开入口，应用直接引入时可加载与组件相同的 KaTeX 字体和预览样式。
+
+- Vue and React readers now use the same rich prose components and localized code controls. Custom code renderers and safe HTML children stay inside collapsible source blocks, and streamed formulas and diagrams update their existing previews in place.
+
+  Vue 和 React 阅读视图统一使用富文本组件和本地化代码控件。可折叠的代码块会保留自定义代码渲染和净化后的 HTML 子节点。流式更新公式和图形时会复用当前预览。
+
+- Vue Markdown exposes the same `quire-markdown` class on the prose root as React, so both readers can use the same host styling without a wrapper.
+
+  Vue Markdown 与 React 在正文根节点上提供相同的 `quire-markdown` 类名，两端可直接共用宿主样式，无需额外容器。
+
+- React Markdown uses the shared reading styles and components, comment threads and file actions. Open embedded diagrams and tables for editing, review history and choose an export template in the workspace.
+
+  React Markdown 复用阅读样式与组件、批注会话和文件操作。可在工作区编辑内嵌图形及表格、查看历史记录并选择导出模板。
+
 ## 0.4.0
 
 ### Patch Changes

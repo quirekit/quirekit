@@ -1,0 +1,68 @@
+.qk-board-pages { bottom:16px; left:50%; transform:translateX(-50%); max-width:calc(100% - 352px); width:max-content; }
+.qk-board .qk-board-step { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; flex:none; }
+.qk-board .qk-board-pages .qk-board-overview-picker { gap:8px; min-width:0; white-space:nowrap; }
+.qk-board-page-caption { display:inline-flex; align-items:center; gap:8px; vertical-align:middle; }
+.qk-board-summary { font-weight:550; overflow:hidden; max-width:clamp(124px,18cqw,240px); text-overflow:ellipsis; }
+.qk-board-count { white-space:nowrap; flex:none; color:var(--board-subtle); font-size:12px; font-variant-numeric:tabular-nums; }
+.qk-board .qk-board-pages>.qk-board-new { border:1px dashed var(--qk-color-border-strong,#adbacd); min-width:30px; height:30px; padding:0; margin:0 4px; }
+.qk-board-reel {
+  display:flex; align-items:flex-start; gap:8px; padding:10px; position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:min(74cqw,740px); overflow:auto; scrollbar-width:thin; overscroll-behavior:contain;
+  background:var(--board-bg); box-shadow:var(--board-shadow); border:1px solid var(--board-border); border-radius:12px;
+}
+.qk-board .qk-board-page,.qk-board-add-tile { display:grid; gap:5px; flex:none; width:108px; padding:2px; text-align:center; color:var(--board-subtle); font-size:12px; min-width:0; }
+.qk-board .qk-board-page { position:relative; cursor:grab; touch-action:pan-y; }
+.qk-board-page-grip {
+  position:absolute; top:6px; left:6px; border-radius:6px; color:var(--board-subtle); background:var(--board-bg);
+  border:1px solid var(--board-border); display:grid; place-items:center; width:26px; height:30px; touch-action:none;
+}
+.qk-board-page-grip svg { width:16px; height:16px; pointer-events:none; }
+@media (hover:hover) and (pointer:fine) {
+  .qk-board-page:not(:hover,:focus-visible) .qk-board-page-grip { visibility:hidden; }
+}
+.qk-board-page[data-lifted] { opacity:.5; cursor:grabbing; }
+.qk-board-page[data-insert]::after { content:""; position:absolute; width:3px; height:100%; border-radius:4px; background:var(--board-brand); top:0; }
+.qk-board-page[data-insert=before]::after { left:-6px; }
+.qk-board-page[data-insert=after]::after { right:-6px; }
+.qk-board-page span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.qk-board-page canvas,.qk-board .qk-board-add-tile .qk-board-new { width:100%; aspect-ratio:5/3; height:auto; background:white; border-radius:6px; outline:1px solid var(--board-border); }
+.qk-board .qk-board-add-tile .qk-board-new { outline:1px dashed var(--qk-color-border-strong,#adbacd); background:var(--board-hover); }
+.qk-board-page:hover canvas { outline-color:var(--board-brand); }
+.qk-board .qk-board-page[aria-current=true] { color:var(--board-brand); font-weight:600; }
+.qk-board-page[aria-current=true] canvas { outline:2px solid var(--board-brand); }
+.qk-board-pages[data-compact] .qk-board-reel { display:none; }
+@container board (max-width:800px) {
+  .qk-board .qk-board-summary { max-width:64px; }
+}
+@container board (max-width:680px) or (max-height:520px) {
+  .qk-board .qk-board-summary { display:none; }
+  .qk-board .qk-board-overview-picker button { width:100%; min-width:0; height:42px; padding:0; }
+  .qk-board-page-caption { gap:4px; }
+}
+/* In narrow embeds the page counter opens the full overview. Reserve room for zoom before adding shortcuts. */
+@container board (min-width:320px) and ((max-width:680px) or (max-height:520px)) {
+  .qk-board .qk-board-dock .qk-board-pages[data-multiple]>.qk-board-step { display:inline-flex; width:32px; height:40px; }
+  .qk-board .qk-board-dock .qk-board-pages[data-multiple]>.qk-board-overview-picker { width:44px; }
+  .qk-board .qk-board-pages[data-multiple] .qk-board-overview-picker svg { display:none; }
+}
+@container board (width < 430px) {
+  .qk-board .qk-board-dock:has([data-multiple]) .qk-board-tool-rail [data-tool=note]:not([aria-checked=true]) { display:none; }
+  .qk-board .qk-board-dock:has([data-multiple]) .qk-board-tool-rail:has([aria-checked=true]:not([data-tool=selection],[data-tool=freedraw],[data-tool=eraser])) [data-tool=eraser] { display:none; }
+}
+@container board (width < 384px) {
+  .qk-board .qk-board-dock:has([data-multiple]) .qk-board-tool-rail [data-tool]:not([data-tool=selection],[aria-checked=true],[data-tool=freedraw]),
+  .qk-board .qk-board-dock:has([data-multiple]) .qk-board-tool-rail:has([aria-checked=true]:not([data-tool=selection],[data-tool=freedraw])) [data-tool=freedraw] { display:none; }
+}
+.qk-board .qk-board-page-menu[aria-expanded=true] { background:var(--board-hover); }
+.qk-board .qk-board-overview { left:50%; right:auto; top:50%; transform:translate(-50%,-50%); width:min(560px,calc(100% - 16px)); max-height:calc(100% - 30px); }
+.qk-board-pages-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(138px,44%),1fr)); gap:14px; overflow:auto; padding:5px; flex:1 1 auto; }
+.qk-board-pages-grid .qk-board-page { width:100%; font-size:13px; gap:6px; align-content:start; }
+.qk-board-pages-grid .qk-board-page span:not(.qk-board-page-grip) { white-space:normal; overflow-wrap:anywhere; }
+.qk-board .qk-board-page-dialog { width:min(360px,calc(100% - 32px)); padding:20px; border:1px solid var(--board-border); border-radius:12px; background:var(--board-bg); color:var(--board-text); box-shadow:var(--board-shadow); }
+.qk-board-page-dialog::backdrop { background:rgb(14 23 41 / 30%); }
+.qk-board-page-dialog form { display:grid; gap:16px; overflow-wrap:anywhere; }
+.qk-board-page-dialog strong { font-size:16px; }
+.qk-board-page-dialog input { width:100%; min-width:0; border-radius:8px; border:1px solid var(--board-border); background:var(--board-bg); color:inherit; padding:8px 10px; font:inherit; user-select:text; }
+.qk-board-page-dialog footer { display:flex; justify-content:flex-end; gap:8px; }
+.qk-board .qk-board-page-dialog button[type=submit] { background:var(--board-brand); color:white; padding-inline:16px; }
+.qk-board .qk-board-page-dialog button[data-action=remove] { background:var(--qk-color-danger-solid,#c42142); }

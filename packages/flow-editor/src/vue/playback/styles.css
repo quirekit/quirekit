@@ -42,6 +42,7 @@
 .qk-flow-editor__surface [data-flow-presenting] .x6-port-body { opacity:0; }
 @container (max-width:850px) {
   .qk-flow-editor__workspace:has(.qk-flow-playback) { flex-direction:column; }
-  .qk-flow-playback { width:100%; max-height:44%; border-inline-start:0; border-top:1px solid var(--qk-color-border-subtle); }
+  .qk-flow-playback { width:100%; max-height:min(72%, max(44%, 270px)); border-inline-start:0; border-top:1px solid var(--qk-color-border-subtle); }
+  .qk-flow-playback:has(.qk-flow-playback__compose) { max-height:min(78%, 540px); }
   .qk-flow-playback__scroll { gap:10px; }
 }

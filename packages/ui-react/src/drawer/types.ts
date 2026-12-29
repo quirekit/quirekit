@@ -20,6 +20,8 @@ export interface QuireDrawerRootProps extends QuireKitDrawerRootProps {
 
 /** Drawer surface and its task areas. */
 export interface QuireDrawerContentProps extends PortalOptions {
+  /** Host markers retained on the portalled drawer, including its close trigger. */
+  contentAttributes?: Record<`data-${string}`, string>;
   /** Accessible title. */
   title: string;
   /** Optional task instructions. */

@@ -1,5 +1,13 @@
 # @quirekit/proofing-hunspell
 
+## 0.5.0
+
+### Patch Changes
+
+- Spelling is now checked for English marked without a region (`en`) and for regional variants without their own dictionary, such as `en-SG`; a language without its own entry falls back through its primary language's fallback.
+
+  标为不带地区的英语（`en`）以及没有专属词典的地区英语（如 `en-SG`）现在也会查拼写；没有单独登记的语言按主语言的回退词典检查。
+
 ## 0.4.0
 
 ## 0.3.3

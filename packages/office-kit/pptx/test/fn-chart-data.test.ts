@@ -132,7 +132,7 @@ describe('setChartData', () => {
     ]);
   });
 
-  it('builds the chart again when the kind or the series change', async () => {
+  it('rebuilds on a change of kind and then accepts a series rename', async () => {
     const pres = await deckWith(COLUMN);
     withForeignFormatting(pres);
     setChartData(chartOf(pres), {
@@ -150,7 +150,6 @@ describe('setChartData', () => {
     expect(spec.series[0]!.color).toBe('#C00000');
     expect(chartXml(pres)).not.toContain('件');
 
-    // A series renamed is a series removed and another added.
     setChartData(chartOf(pres), {
       series: [
         { name: 'East', values: [1, 1] },
@@ -195,6 +194,26 @@ describe('setChartData', () => {
       }),
     ).toThrow(/distinct/);
     expect(chartXml(pres)).toBe(before);
+  });
+
+  it('retains a text X channel and writes labels as text cells even when they look numeric', async () => {
+    const pres = await deckWith({
+      kind: 'scatter', categories: [],
+      series: [{name: 'Observations', xValues: [1, 2], values: [7, 9]}],
+    });
+    editChartXml(pres, xml => xml.replace(/<c:xVal>[\s\S]*?<\/c:xVal>/, channel =>
+      channel.replaceAll('numRef', 'strRef').replaceAll('numCache', 'strCache')
+        .replace(/<c:formatCode>.*?<\/c:formatCode>/, '')
+        .replace('<c:v>1</c:v>', '<c:v>001</c:v>').replace('<c:v>2</c:v>', '<c:v>May</c:v>')));
+    const chart = chartOf(pres);
+    expect(chart.spec!.series[0]!.xLabels).toEqual(['001', 'May']);
+    expect(() => setChartData(chart, {series:[{name:'Revised', xValues:[1, 2], values:[3, 4]}]})).toThrow(/X channel/);
+    setChartData(chart, {series:[{name:'Revised', xLabels:['001', 'June'], values:[3, 4]}]});
+    const after = await loadPresentation(await savePresentation(pres));
+    expect(chartOf(after).spec!.series[0]).toMatchObject({name:'Revised',xLabels:['001', 'June'],values:[3,4]});
+    const sheet = strFromU8(unzipSync(readPackagePart(after, WORKBOOK_PART)!)['xl/worksheets/sheet1.xml']!);
+    expect(sheet).toContain('<t>001</t>');
+    expect(sheet).toContain('<t>June</t>');
   });
 
   it('throws on a chart whose values it cannot replace', async () => {

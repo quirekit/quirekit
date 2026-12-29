@@ -1,31 +1,12 @@
 import { Subscript, Superscript } from "@quirekit/extension-text-style";
-import { getBuiltinClassicEditorText } from "../../localization";
-import type { ClassicEditorActionDefinition } from "../../types";
+import { createTextAction } from "./action";
 import {
   createClassicEditorRibbonAction,
   createClassicEditorSelectionPopupAction
 } from "../surfaces";
 
-const superscriptAction: ClassicEditorActionDefinition = {
-  id: "format.superscript",
-  label: getBuiltinClassicEditorText("superscript"),
-  icon: "superscript",
-  group: "formatting",
-  order: 124.1,
-  run: ({ editor }) => editor.commands.toggleSuperscript(),
-  canExecute: ({ editor }) => editor.isEditable && editor.can().toggleSuperscript(),
-  isActive: ({ editor }) => editor.isActive("superscript")
-};
-const subscriptAction: ClassicEditorActionDefinition = {
-  id: "format.subscript",
-  label: getBuiltinClassicEditorText("subscript"),
-  icon: "subscript",
-  group: "formatting",
-  order: 124.2,
-  run: ({ editor }) => editor.commands.toggleSubscript(),
-  canExecute: ({ editor }) => editor.isEditable && editor.can().toggleSubscript(),
-  isActive: ({ editor }) => editor.isActive("subscript")
-};
+const superscriptAction = createTextAction("superscript");
+const subscriptAction = createTextAction("subscript");
 
 /** Superscript semantics and shortcuts with shared Classic action surfaces. */
 export const ClassicEditorSuperscript = Superscript.extend({

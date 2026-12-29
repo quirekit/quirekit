@@ -54,3 +54,11 @@ describe("model connection", () => {
     expect(plain.thinkingLevel).toBe("off");
   });
 });
+
+it("suggests a usable context for models priced by request length", async () => {
+  const [profile] = catalog.profiles;
+  const profiles = [profile!, { ...profile!, id: "qwen", model: "qwen3.7-plus" }];
+  const connection = await resolveQuireAiModelConnection({ browserCatalog: { ...catalog, profiles } });
+  expect(connection.primaryModel.suggestedContextTokens).toBeUndefined();
+  expect(connection.availableModels?.[0]?.suggestedContextTokens).toBe(256_000);
+});

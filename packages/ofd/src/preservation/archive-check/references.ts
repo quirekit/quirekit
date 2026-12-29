@@ -53,6 +53,7 @@ const knownRoots = new Set<string>([...sites.map(site => site.root), "PageAnnot"
  */
 export function inspectArchiveParts(base: SourceBase, excludeDigests = false) {
   const parts = new Map<string, ArchivePart>();
+  const image = archiveImageLookup(base.entries);
   for (const path of base.entries.keys()) if (/\.xml$/iu.test(path)) readPart(path);
   const reachability = readArchiveReachability(base.entries, readPart);
   return { parts, references: [...parts.values()].flatMap(part => part.references), reachability };
@@ -61,7 +62,7 @@ export function inspectArchiveParts(base: SourceBase, excludeDigests = false) {
   function readPart(path: string): ArchivePart {
     const existing = parts.get(path);
     if (existing) return existing;
-    const original = readPartReferences(base, path);
+    const original = readPartReferences(base, path, image);
     // A digital signature's protected appearance is addressed by its own Reference.
     const directory = path.slice(0, path.lastIndexOf("/") + 1);
     const result = excludeDigests && original.root?.localName === "Signature"
@@ -72,8 +73,12 @@ export function inspectArchiveParts(base: SourceBase, excludeDigests = false) {
   }
 }
 
-/** @param base - Source graph. @param path - Actual member. @returns Standard part and its file references, if recognized. */
-function readPartReferences(base: SourceBase, path: string): ArchivePart {
+/** @param base - Source graph. @param path - Actual member.
+ * @param image - Exact image binding for archival inspection. Ordinary version reading keeps compatible lookups.
+ * @returns Standard part and its file references, if recognized.
+ */
+export function readPartReferences(base: Pick<SourceBase, "entries" | "xml">, path: string,
+  image?: ReturnType<typeof archiveImageLookup>): ArchivePart {
   const bytes = base.entries.get(path);
   if (!bytes) return { references: [] };
   let root: SourceElement;
@@ -91,12 +96,61 @@ function readPartReferences(base: SourceBase, path: string): ArchivePart {
     for (const site of local) {
       if (site.element !== element.localName || ("parent" in site && site.parent !== parent?.localName)) continue;
       const location = ("attribute" in site ? element.attributes.get(site.attribute)?.value : leafText(element))?.trim();
+      if (image && site.element === "MediaFile" && parent?.localName === "MultiMedia" && parent.attributes.get("Type")?.value === "Image") {
+        references.push({ path, kind: site.kind, location: location ?? "", ...image(owner, location, root, parent) });
+        continue;
+      }
       if (!location) continue;
       const target = owner === undefined ? undefined : resolveReference(base, owner, location, site.root === "Res");
       references.push({ path, kind: site.kind, location, ...(target ? { target } : {}), ...("part" in site ? { part: site.part } : {}) });
     }
     for (const child of element.children) if (child.namespace === ofdNamespace) visit(child, element);
   }
+}
+
+/**
+ * Archive acceptance follows the case-sensitive ST_Loc in tables 2, 18 and 19.
+ * Only index filenames on a miss. The index never supplies file bytes or a reference target.
+ * @param entries - Members of this package snapshot.
+ * @returns A lookup shared across all resource parts in this inspection.
+ */
+function archiveImageLookup(entries: ReadonlyMap<string, Uint8Array>) {
+  let names: Map<string, string[]> | undefined;
+  /** @param name - Resolved member. @returns Comparison key for hints only. */
+  const basename = (name: string) => name.slice(name.lastIndexOf("/") + 1).toLowerCase();
+
+  /** @param owner - Synthetic owner under the resource BaseLoc.
+   * @param location - MediaFile as written.
+   * @param root - Resource declaration.
+   * @param media - Owner of this specific image.
+   * @returns Only an exact binding, otherwise an explanation for the report.
+   */
+  return function lookup(owner: string | undefined, location: string | undefined, root: SourceElement, media: SourceElement) {
+    const id = media.attributes.get("ID")?.value ?? "未声明";
+    const base = root.attributes.get("BaseLoc")?.value ?? "未声明";
+    const declaration = "图像资源 " + id + "（BaseLoc=" + base + "，MediaFile=" + (location || "空") + "）";
+    let target: string;
+    try {
+      if (!owner || !location) return { imageIssue: declaration + "缺少有效的包内地址。" };
+      target = resolveSourceLocation(owner, location);
+    } catch {
+      return { imageIssue: declaration + "不能解析为有效的包内地址。" };
+    }
+    if (entries.has(target)) return { target };
+    if (!names) {
+      names = new Map();
+      for (const path of entries.keys()) {
+        if (path.endsWith("/")) continue;
+        const key = basename(path), matches = names.get(key) ?? [];
+        matches.push(path);
+        names.set(key, matches);
+      }
+    }
+    const matches = names.get(basename(target)) ?? [];
+    const detail = matches.length === 1 ? "同名文件 " + matches[0] + " 与声明路径不符，不能据此认定为原图。"
+      : matches.length ? "包内另有 " + matches.length + " 个同名文件，无法确定原图。" : "请核对原始资源。";
+    return { imageIssue: declaration + "指向的文件 " + target + " 不存在。" + detail };
+  };
 }
 
 /**
@@ -117,7 +171,7 @@ function leafText(element: SourceElement): string | undefined {
  * @param resource - Whether it is a resource data file, which readers also look for elsewhere in its document folder.
  * @returns The actual member path, or undefined for a missing or external reference.
  */
-function resolveReference(base: SourceBase, owner: string, location: string, resource: boolean): string | undefined {
+function resolveReference(base: Pick<SourceBase, "entries">, owner: string, location: string, resource: boolean): string | undefined {
   let target: string;
   try { target = resolveSourceLocation(owner, location); } catch { return undefined; }
   return findSourceEntryPath(base.entries, target) ?? (resource ? findMisplacedSourceEntry(base.entries, target) : undefined);

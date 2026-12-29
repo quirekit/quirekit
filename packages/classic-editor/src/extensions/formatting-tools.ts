@@ -1,67 +1,8 @@
-import {
-  Formatting,
-  readFormatPainterState
-} from "@quirekit/extensions";
-import { readHighlighterPenState } from "@quirekit/extension-text-style";
+import { Formatting } from "@quirekit/extensions";
+import { clearFormattingAction, clearFormattingMenu, formatPainterAction } from "./formatting/actions";
 import { getBuiltinClassicEditorText } from "../localization";
-import type { ClassicEditorActionContextMenuItemContribution, ClassicEditorActionDefinition } from "../types";
+import type { ClassicEditorActionContextMenuItemContribution } from "../types";
 import { createClassicEditorRibbonAction, createClassicEditorSelectionPopupAction } from "./surfaces";
-
-/** WPS-style format-painter action placed beside history controls. */
-const formatPainterAction: ClassicEditorActionDefinition = {
-  id: "format.format-painter",
-  label: getBuiltinClassicEditorText("formatPainter"),
-  icon: "formatPainter",
-  group: "history",
-  order: 113,
-  // Only one brush tool owns selection gestures, so arming the painter stops the highlighter pen.
-  run: ({ editor }) => {
-    if (readHighlighterPenState(editor.state).active) editor.commands.stopHighlighterPen();
-    return editor.commands.toggleFormatPainter();
-  },
-  canExecute: ({ editor }) => editor.isEditable && editor.can().toggleFormatPainter(),
-  isActive: ({ editor }) => readFormatPainterState(editor.state).mode !== "off"
-};
-
-/** Unified clear-formatting action placed beside the format painter. */
-const clearFormattingAction: ClassicEditorActionDefinition = {
-  id: "format.clear-formatting",
-  label: getBuiltinClassicEditorText("clearFormatting"),
-  icon: "clearFormatting",
-  group: "history",
-  order: 114,
-  run: ({ editor }) => editor.commands.clearFormatting(),
-  canExecute: ({ editor }) => editor.isEditable && editor.can().clearFormatting()
-};
-
-/** Word ResetChar: drops direct character formatting and keeps styles. */
-const resetCharacterFormattingAction: ClassicEditorActionDefinition = {
-  id: "format.reset-character-formatting",
-  label: { "zh-CN": "清除字符格式", en: "Clear character formatting" },
-  icon: "clearFormatting",
-  group: "history",
-  order: 114.1,
-  run: ({ editor }) => editor.commands.resetCharacterFormatting(),
-  canExecute: ({ editor }) => editor.isEditable && editor.can().resetCharacterFormatting()
-};
-
-/** Word ResetPara: drops direct paragraph formatting and keeps the paragraph style. */
-const resetParagraphFormattingAction: ClassicEditorActionDefinition = {
-  id: "format.reset-paragraph-formatting",
-  label: { "zh-CN": "清除段落格式", en: "Clear paragraph formatting" },
-  icon: "clearFormatting",
-  group: "history",
-  order: 114.2,
-  run: ({ editor }) => editor.commands.resetParagraphFormatting(),
-  canExecute: ({ editor }) => editor.isEditable && editor.can().resetParagraphFormatting()
-};
-
-/** Clear-formatting family shown together in the text context menu. */
-const clearFormattingMenu = [
-  { action: clearFormattingAction, label: { "zh-CN": "清除所有格式", en: "Clear all formatting" }, shortcut: undefined },
-  { action: resetCharacterFormattingAction, label: resetCharacterFormattingAction.label, shortcut: { "zh-CN": "Ctrl+空格", en: "Ctrl+Space" } },
-  { action: resetParagraphFormattingAction, label: resetParagraphFormattingAction.label, shortcut: "Ctrl+Q" }
-] as const;
 
 /** Shared formatting behavior with Classic Home ribbon contributions. */
 export const ClassicEditorFormattingTools = Formatting.extend({
@@ -81,7 +22,7 @@ export const ClassicEditorFormattingTools = Formatting.extend({
         ...createClassicEditorSelectionPopupAction(`selection.${action.id}`, action),
         placement: "secondary" as const
       })),
-      ...[resetCharacterFormattingAction, resetParagraphFormattingAction].map(action => ({
+      ...clearFormattingMenu.slice(1).map(({action}) => ({
         ...createClassicEditorSelectionPopupAction(`selection.${action.id}`, action),
         placement: "overflow" as const,
         submenu: getBuiltinClassicEditorText("clearFormatting")

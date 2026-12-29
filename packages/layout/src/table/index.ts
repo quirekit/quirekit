@@ -3,6 +3,7 @@ export * from "./cache";
 export * from "./cell-clip";
 export * from "./content";
 export * from "./geometry";
+export { measureQuireTableIntrinsicContent, measureQuireTableIntrinsicWidth, quireTableIntrinsicInlineSize } from "./geometry/intrinsic";
 export * from "./grid";
 export * from "./metrics";
 export * from "./paint-model";

@@ -1,4 +1,13 @@
 import type { QuireListMarkerCollisionPolicy } from "@quirekit/view";
+import type { ClassicEditorPresentation } from "@quirekit/classic-editor/presentation";
+
+/** Values shared by ordinary extension sources, with reactive inputs supplied by the mounted host. */
+export type ClassicEditorInput<Value> = ClassicEditorPresentation<Value> extends { readonly binding: infer Binding }
+  ? Binding : Value | (() => Value);
+
+/** Components are opaque to file services, and checked against the renderer in a mounted host. */
+export type ClassicEditorComponent = ClassicEditorPresentation<never> extends { readonly component: infer Renderer }
+  ? Renderer : object;
 
 /** First-class document rendering backends exposed by the product shell. */
 export type ClassicEditorViewBackend = "canvas" | "svg";

@@ -105,6 +105,8 @@ describe("XSD subset interpreter", () => {
     expect(["+INF", "1,0", ""].some(of("double"))).toBe(false);
     expect(of("int")("2147483648")).toBe(false);
     expect(of("date")("2026-11-13")).toBe(true);
+    expect(["2000-02-29Z", "2024-02-29-08:00", "12000-02-29"].every(of("date"))).toBe(true);
+    expect(["0000-02-05", "1900-02-29", "2024-04-31+14:00", "2023-02-29Z", "2024-01-01+14:01"].some(of("date"))).toBe(false);
     expect(of("date")("2026-11-13T00:00:00")).toBe(false);
     expect(of("dateTime")("2026-11-13T10:00:00+08:00")).toBe(true);
     expect(of("dateTime")("2026-11-13 10:00:00")).toBe(false);

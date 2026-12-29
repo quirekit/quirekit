@@ -19,21 +19,25 @@ export function createQuireAiPiCoordinator(options: QuireAiPiCoordinatorOptions)
   if (maxIdleTurns !== undefined && (!Number.isInteger(maxIdleTurns) || maxIdleTurns < 1 || maxIdleTurns > maxModelTurns)) {
     throw new TypeError("The idle-turn budget must be an integer from 1 to the model-turn budget.");
   }
-  if (options.autoCompactWindow !== undefined && (!Number.isSafeInteger(options.autoCompactWindow) || options.autoCompactWindow <= 0)) {
-    throw new TypeError("The automatic compaction window must be a positive token count.");
-  }
+  requireWindow(options.autoCompactWindow);
   const maxHelpers = options.maxHelpers;
   if (maxHelpers !== undefined && (!Number.isInteger(maxHelpers) || maxHelpers < 2 || maxHelpers > 4)) throw new TypeError("The helper count must be an integer from 2 to 4.");
   const sessions = createPiSessionController(options);
   let active: ActivePiRun | undefined;
-  let compacting: Promise<boolean> | undefined;
+  let compacting: { readonly settled: Promise<boolean>; abort(): void } | undefined;
   let closed = false;
   let resetting: Promise<void> | undefined;
 
   /** @returns Settlement of all effects admitted by the current run. */
   async function waitForIdle(): Promise<void> {
     await active?.settled.catch(() => undefined);
-    await compacting?.catch(() => undefined);
+    await compacting?.settled.catch(() => undefined);
+  }
+
+  /** Cancels whatever currently calls the model. */
+  function abort(): void {
+    active?.abort();
+    compacting?.abort();
   }
 
   return {
@@ -49,7 +53,7 @@ export function createQuireAiPiCoordinator(options: QuireAiPiCoordinatorOptions)
       active = slot;
       return settled.finally(() => { if (active === slot) active = undefined; });
     },
-    abort() { active?.abort(); },
+    abort,
     async steer(text) {
       if (closed || active === undefined || text.trim() === "") return false;
       const state = await sessions.get();
@@ -58,24 +62,28 @@ export function createQuireAiPiCoordinator(options: QuireAiPiCoordinatorOptions)
       const queued = await state.lane.steer(text, undefined, BACKGROUND_CONTEXT);
       return queued.ok;
     },
-    async compact(focus, runtime, measured) {
+    async compact(focus, runtime, measured, control = {}) {
       if (closed) throw new QuireAiPiError("closed", "The document conversation is closed.");
       if (active !== undefined || resetting !== undefined || compacting) throw new QuireAiPiError("busy", "The document conversation already has active work.");
-      compacting = compactConversation(sessions, focus, runtime, measured);
-      try { return await compacting; } finally { compacting = undefined; }
+      requireWindow(control.autoCompactWindow);
+      const cancellation = new AbortController();
+      const signal = control.signal ? AbortSignal.any([control.signal, cancellation.signal]) : cancellation.signal;
+      const slot = { abort: () => cancellation.abort(), settled: compactConversation(sessions, focus, runtime, measured, { ...control, signal }) };
+      compacting = slot;
+      try { return await slot.settled; } finally { compacting = undefined; }
     },
     waitForIdle,
     reset() {
       if (closed) return Promise.reject(new QuireAiPiError("closed", "The document conversation is closed."));
       if (resetting !== undefined) return resetting;
-      active?.abort();
+      abort();
       resetting = waitForIdle().then(() => sessions.reset()).finally(() => { resetting = undefined; });
       return resetting;
     },
     async close() {
       if (closed) return;
       closed = true;
-      active?.abort();
+      abort();
       await waitForIdle();
       await resetting;
       await sessions.close();
@@ -87,4 +95,11 @@ export function createQuireAiPiCoordinator(options: QuireAiPiCoordinatorOptions)
     },
     async getSessionId() { return (await sessions.get()).session.metadata.id; }
   };
+}
+
+/** @param window - Usable context in tokens, when chosen. */
+function requireWindow(window: number | undefined): void {
+  if (window !== undefined && (!Number.isSafeInteger(window) || window <= 0)) {
+    throw new TypeError("The automatic compaction window must be a positive token count.");
+  }
 }

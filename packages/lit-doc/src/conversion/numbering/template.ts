@@ -7,7 +7,6 @@ import type { DocNumberingLevel } from '../../word/numbering/types'
  * @returns OOXML level text, without materializing a document counter.
  */
 export function numberingTemplate(level: DocNumberingLevel): string {
-  if (level.numberFormat === 255) return ''
   requireDoc(!/%[1-9]/u.test(level.template), 'unsupported-numbering', 'Literal percent-number text requires an unambiguous numbering template representation')
   const offsets = new Set(level.placeholderOffsets.map(value => value - 1))
   let result = ''

@@ -1,2 +1,2 @@
 declare module "katex/dist/katex.min.css";
-declare module "*/preview.css";
+declare module "@quirekit/incremark-core/preview.css";

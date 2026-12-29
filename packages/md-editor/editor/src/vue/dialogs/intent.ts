@@ -1,6 +1,9 @@
+import { textDiagramMarkdown, type TextDiagramLanguage } from "@quirekit/text-diagram";
+import { insertMarkdownBlock } from "../../commands/insert";
+import { replaceMdPreview } from "../../commands/preview";
 import { textDiagramLanguage, textDiagramTemplates } from "@quirekit/text-diagram";
 import { sourceDocument, readSourceDestination, decodeMarkdownString, type MsfeEditor, type MsfeTarget } from "@quirekit/msfe-core";
-import type { EditorState } from "@quirekit/cm-state";
+import { EditorSelection, type EditorState } from "@quirekit/cm-state";
 import type { MdDialogIntent, MdDialogKind } from "./types";
 import { mdMermaidEnabled } from "../../presentation/capabilities";
 import { canEditMdLink } from "../../commands/destination";
@@ -42,4 +45,33 @@ export function createDialogIntent(editor: MsfeEditor, kind: MdDialogKind, targe
     url: destination ? writtenUrl(editor.state, destination) : "", title: destination?.title ?? "",
     label: destination ? destination.kind === "autolink" ? editor.state.sliceDoc(destination.labelFrom, destination.labelTo)
       : decodeMarkdownString(editor.state.sliceDoc(destination.labelFrom, destination.labelTo)) : initial };
+}
+
+/**
+ * @param editor - Active source owner.
+ * @param intent - Captured math or diagram target.
+ * @param source - Validated exact source.
+ * @param language - Selected diagram dialect.
+ * @returns Whether the original selection accepted exactly one transaction.
+ */
+export function commitMdPreview(editor: MsfeEditor, intent: MdDialogIntent, source: string, language: TextDiagramLanguage = "mermaid"): boolean {
+  const diagram = intent.kind === "mermaid" || intent.kind === "textDiagram";
+  const target = intent.anchor.target();
+  if (!target || editor.state.readOnly) return false;
+  if (intent.insert) {
+    const payload = intent.kind === "inlineMath" ? `$${source}$` : intent.kind === "displayMath" ? `$$\n${source}\n$$` : textDiagramMarkdown(language, source);
+    return intent.insert(payload);
+  }
+  const command = intent.existing ? replaceMdPreview(source, diagram ? language : undefined)
+    : intent.kind === "inlineMath" ? () => ({ changes: { from: target.selection.main.from, to: target.selection.main.to, insert: `$${source}$` } })
+      : insertMarkdownBlock(intent.kind === "displayMath" ? `$$\n${source}\n$$`
+        : diagram ? textDiagramMarkdown(language, source) : source);
+  return editor.run(command, target).ok;
+}
+
+
+/** @param request - Source coordinates captured by the preview. @returns A draft anchored to that preview. */
+export function createPreviewIntent(request: import("@quirekit/msfe-markdown-extras").PreviewEditRequest): MdDialogIntent | null {
+  const target = { ...request.editor.captureTarget(), selection: EditorSelection.single(request.range.from, request.range.to) };
+  return createDialogIntent(request.editor, request.kind, target);
 }

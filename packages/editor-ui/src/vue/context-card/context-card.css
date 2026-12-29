@@ -1,4 +1,5 @@
 .qk-editor-context-card-surface { position: fixed; z-index: var(--qk-layer-overlay); width: max-content; }
+.qk-editor-context-card-surface[data-local] { position: absolute; }
 .qk-editor-context-card { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--qk-space-inline-tight) / 2);
   max-width: min(720px, calc(100vw - 24px)); padding: 6px var(--qk-space-surface-compact); border-radius: var(--qk-radius-overlay);
   box-shadow: var(--qk-elevation-overlay); pointer-events: auto; }

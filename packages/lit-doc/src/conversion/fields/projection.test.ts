@@ -79,6 +79,15 @@ it('omits private cached results during recovery and retains explicit strict ref
   expect(report.recovery?.cause).toBe('unsupported-field')
 })
 
+it('keeps the document around a linked picture whose field result is private', () => {
+  const { plan, report } = convert('A\u0013 INCLUDEPICTURE x \u0014\u0001\u0015Z\r', { tables: [{ kind: 'main', tokens: [
+    { position: 1, code: 19, value: 67 }, { position: 20, code: 20, value: 255 }, { position: 22, code: 21, value: 0xa0 },
+  ] }] })
+  expect(report.recovery).toBeUndefined()
+  expect(nodes(plan.parts[0]!.root!, 't').flatMap(node => node.children).join('')).toBe('AZ')
+  expect(report.diagnostics).toContainEqual(expect.objectContaining({ code: 'field-private-state-unprojected', kind: 'loss' }))
+})
+
 it('keeps a separator-free private field without inventing a visible cached result', () => {
   const { plan, report } = convert('\u0013 PAGE \u0015\r', { tables: [{ kind: 'main', tokens: [
     { position: 0, code: 19, value: 33 }, { position: 7, code: 21, value: 0x20 },

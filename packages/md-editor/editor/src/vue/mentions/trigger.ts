@@ -1,7 +1,7 @@
 import { EditorView } from "@quirekit/cm-view";
 import { syntaxTree } from "@quirekit/cm-language";
 import { Extension, sourceInputHasFocus, readSourcePresentation, type AnyExtension } from "@quirekit/msfe-core";
-import type { MdMentionTrigger } from "./types";
+import type { MdMentionSession, MdMentionTrigger } from "./types";
 
 /** @param open - Product-owned mapped contact picker. @returns A constant-work trigger listener; paste, composition, code and email text stay ordinary source. */
 export function createMdMentionTrigger(open: (request: MdMentionTrigger) => void): AnyExtension {
@@ -60,3 +60,21 @@ function createMdInputTrigger(name: string, sequence: string, before: RegExp | n
   });
 }
 
+
+/**
+ * @param contacts - Mount the single-@ typing observer when contacts are installed.
+ * @param documents - Mount the double-bracket typing observer for a host document catalog.
+ * @param enabled - Live sheet and permission guard evaluated before capturing a source anchor.
+ * @param open - Receives one owned, revision-mapped picker session.
+ * @returns Native trigger extensions for this product configuration.
+ */
+export function mdPickerTriggers(contacts:boolean,documents:boolean,
+  enabled:(kind:"document" | "mention") => boolean,open:(value:MdMentionSession) => void) {
+  /** @param request - Committed source range. @param kind - Identity to look up. */
+  function begin(request:MdMentionTrigger,kind:"document" | "mention"):void {
+    if (!enabled(kind)) return;
+    open({kind,anchor:request.editor.captureAnchor(request.range),point:{x:request.x,y:request.y,height:request.height}});
+  }
+  return [...(contacts ? [createMdMentionTrigger(request => begin(request,"mention"))] : []),
+    ...(documents ? [createMdDocumentLinkTrigger(request => begin(request,"document"))] : [])];
+}

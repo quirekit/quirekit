@@ -1,13 +1,12 @@
-import { Search } from "@quirekit/extension-search";
+import { classicGroups } from "../../preset/builtin/contributions/structure";
+import { ClassicSearchModel } from "./model";
 import type {} from "@quirekit/view/mounted-services";
-import { createClassicSearchActivationService } from "./activation";
 import type {
   ClassicEditorActionDefinition,
-  ClassicEditorRibbonGroupContribution,
   ClassicEditorWorkspaceWidgetContribution
 } from "@classic/types";
 import { createClassicEditorRibbonAction } from "../surfaces";
-import { classicSearchText } from "./localization";
+import { documentSearchText as classicSearchText } from "@quirekit/editor-ui/controls";
 import { mountClassicSearchProvider } from "./panel";
 import { getClassicSearchSession } from "./session";
 
@@ -18,12 +17,12 @@ const openSearchAction: ClassicEditorActionDefinition = {
   icon: "search",
   group: "search",
   order: 191,
-  shortcut: { en: "Ctrl+F", "zh-CN": "Ctrl+F" },
+  shortcut: "Ctrl/⌘+F",
   run: ({ editor, ownerDocument }) => getClassicSearchSession(editor).open(editor, "find", ownerDocument)
 };
 
 /** Classic find and replace: Home entry, shortcuts, and the unique Workspace Panel. */
-export const ClassicEditorSearch = Search.extend({
+export const ClassicEditorSearch = ClassicSearchModel.extend({
   /**
    * Opens find on Mod-f and replace on Ctrl-h, as Word does on every platform.
    *
@@ -39,20 +38,9 @@ export const ClassicEditorSearch = Search.extend({
     };
   },
 
-  /** @returns View service that lets search enter header, footer, and footnote sessions. */
-  addMountedViewServices() {
-    return [createClassicSearchActivationService()];
-  },
-
   /** @returns Home Editing group. */
   addRibbonGroups() {
-    return [{
-      kind: "ribbon-group",
-      id: "home-editing",
-      tabId: "home",
-      label: classicSearchText.group,
-      order: 190
-    }] satisfies readonly ClassicEditorRibbonGroupContribution[];
+    return [classicGroups.editing];
   },
 
   /** @returns Find and replace entry. */

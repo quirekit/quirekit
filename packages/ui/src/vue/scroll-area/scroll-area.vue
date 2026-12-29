@@ -135,7 +135,7 @@ defineExpose<Exposed>({ scrollTo, scrollToEdge, getViewportElement });
       :tabindex="label === undefined ? undefined : 0"
       :class="['qk-scroll-area__viewport', viewportClass]"
     >
-      <div ref="content" data-scope="scroll-area" data-part="content" role="presentation" :class="['qk-scroll-area__content', contentClass]" :style="axis === 'vertical' ? undefined : { minWidth: 'fit-content' }">
+      <div ref="content" data-scope="scroll-area" data-part="content" role="presentation" :class="['qk-scroll-area__content', contentClass]" :data-horizontal="axis !== 'vertical' || undefined">
         <slot />
       </div>
     </div>

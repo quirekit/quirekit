@@ -44,6 +44,36 @@ export interface AiChatConversationLibrary {
   remove(id: string): Promise<void>;
 }
 
+/** Context a conversation may use: a number of tokens, or everything the model accepts. */
+export type AiChatContextLimit = number | "model";
+
+/** One compaction of the conversation. The messages people see never change; only what the model reads does. */
+export interface AiChatCompaction {
+  /** Stable identity through all states. */
+  readonly id: string;
+  /** Current state. What the model reads is unchanged unless it completed. */
+  readonly status: "running" | "completed" | "stopped" | "failed";
+  /** Start in milliseconds since the Unix epoch. */
+  readonly startedAt: number;
+  /** End in milliseconds since the Unix epoch. */
+  readonly endedAt?: number | undefined;
+  /** Context in use before, in tokens. */
+  readonly before?: number | undefined;
+  /** Estimated context in use afterwards, in tokens. */
+  readonly after?: number | undefined;
+  /** Summary the model continues from. */
+  readonly summary?: string | undefined;
+  /** Earlier requests kept in the person's own words, oldest first. */
+  readonly requests?: readonly string[] | undefined;
+  /** Plan of the unfinished task, when it was carried over. */
+  readonly plan?: {
+    /** Finished steps, in order. */
+    readonly done: readonly string[];
+    /** Steps still to do, in order. */
+    readonly remaining: readonly string[];
+  } | undefined;
+}
+
 /** How much of the model's context window the conversation uses. */
 export interface AiChatContextUsage {
   /** Active size, estimated until a fresh measurement follows compaction. */
@@ -54,4 +84,12 @@ export interface AiChatContextUsage {
   readonly compactAt?: number | undefined;
   /** Whether this size was estimated after compaction. */
   readonly estimated?: boolean | undefined;
+}
+
+/** Conversations shown under one heading of the switcher. */
+export interface ConversationGroup {
+  /** Group identity. */
+  readonly id: "pinned" | "today" | "earlier";
+  /** Conversations in display order. */
+  readonly items: readonly AiChatConversationSummary[];
 }

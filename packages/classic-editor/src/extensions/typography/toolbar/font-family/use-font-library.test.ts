@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { defaultTheme } from "@quirekit/ui";
 import { createApp, defineComponent, h, nextTick, shallowReactive, watch } from "vue";
 import { QuireEditor, quireDefaultDocumentFontTheme, type CommandProps } from "@quirekit/core";
 import { FontFamily, TextStyle } from "@quirekit/extension-text-style";
@@ -304,7 +305,7 @@ function mountLibrary() {
   });
   const host = document.createElement("div");
   const state = shallowReactive<{ context: ClassicEditorToolbarContributionState["context"] }>({ context: {
-    editor, root: host, ownerDocument: document, locale: "en", backend: "canvas", features: {},
+    editor, root: host, ownerDocument: document, locale: "en", backend: "canvas", theme: defaultTheme, features: {},
     ui: new ClassicEditorUiControllerRuntime(false, false),
     instance: Object.assign({} as ClassicEditorInstance, { fontLibrary,
       documentFontStatus: { requestedFamily: null, renderedFamily: null, status: "pending", source: null }

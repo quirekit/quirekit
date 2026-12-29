@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
 import type { Ref } from 'vue';
-import { fitMathFontSize } from '@quirekit/math';
+import { measureMathSize } from './geometry';
 
 /**
  * Sizes the formula graphic so the whole formula fits its surface width.
@@ -18,10 +18,7 @@ export function useMathFit(surface: Ref<HTMLElement | undefined>, width: () => n
     const element = surface.value;
     const current = width();
     if (!element || !current) return;
-    const style = getComputedStyle(element);
-    const available = element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const minimum = parseFloat(style.getPropertyValue('--qk-math-editor-min-size'));
-    size.value = fitMathFontSize(current, { available, base: parseFloat(style.fontSize), ...(minimum > 0 ? { minimum } : {}) });
+    size.value = measureMathSize(element, current);
   }
   watch(width, update);
   onMounted(() => {

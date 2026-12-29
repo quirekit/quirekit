@@ -1,7 +1,7 @@
 import { computed, markRaw } from "vue";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { ClassicEditorToolbarContribution, ClassicEditorToolbarContributionState } from "@classic/types";
-import { resolveBuiltinClassicEditorMessage } from "@classic/localization";
+import { classicRuleTrigger } from "./controls";
 import Gallery from "./gallery.vue";
 
 /**
@@ -11,10 +11,6 @@ import Gallery from "./gallery.vue";
  */
 export function createClassicHorizontalRuleToolbar(state: ClassicEditorToolbarContributionState): ClassicEditorToolbarContribution {
   return {
-    items: computed<readonly QuireKitToolbarEntry[]>(() => {
-      const label = resolveBuiltinClassicEditorMessage(state.context.locale, "horizontalRule");
-      return [{ value: "rule", kind: "disclosure", indicator: true, label, text: label, icon: "horizontalRule",
-        disabled: !state.context.editor.isEditable, contentPadding: "none", contentRenderer: "gallery" }];
-    }), context: state, renderers: { gallery: markRaw(Gallery) }
+    items: computed<readonly QuireKitToolbarEntry[]>(() => [classicRuleTrigger(state.context.locale, state.context.editor)]), context: state, renderers: { gallery: markRaw(Gallery) }
   };
 }

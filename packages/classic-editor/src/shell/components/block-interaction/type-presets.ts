@@ -1,12 +1,12 @@
 import type { QuireEditor } from "@quirekit/core";
-import type { ClassicEditorBlockTypeContribution } from "@classic/types";
+import type { ClassicBlockPreset } from "../../../runtime/block-interaction/types";
 
 /**
  * Supplies ordinary textblock presets only when no feature owns block types.
  * @param editor - Current generic schema and command owner.
  * @returns Generic paragraph and installed heading presets.
  */
-export function createGenericBlockTypes(editor: QuireEditor): readonly ClassicEditorBlockTypeContribution[] {
+export function createGenericBlockTypes(editor: QuireEditor): readonly ClassicBlockPreset[] {
   return [0, 1, 2, 3, 4, 5, 6].filter(level => editor.schema.nodes[level ? "heading" : "paragraph"])
     .map(level => {
       const type = level ? "heading" : "paragraph";

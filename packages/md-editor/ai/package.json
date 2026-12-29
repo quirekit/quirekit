@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/md-editor-ai",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -26,6 +26,18 @@
     "THIRD_PARTY_NOTICES.md"
   ],
   "exports": {
+    "./react": {
+      "types": "./dist/react.d.mts",
+      "import": "./dist/react.mjs"
+    },
+    "./vue": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./controls": {
+      "types": "./dist/controls.d.mts",
+      "import": "./dist/controls.mjs"
+    },
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
@@ -33,13 +45,12 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "tsdown src/index.ts --format esm --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/controls.ts src/react.ts --format esm --dts --clean --out-dir dist",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },
   "dependencies": {
     "@quirekit/ai-assistant": "workspace:*",
-    "@quirekit/ai-orchestrator-pi": "workspace:*",
     "@quirekit/flow-editor": "workspace:*",
     "@quirekit/md-editor": "workspace:*",
     "@quirekit/mind-editor": "workspace:*",
@@ -51,13 +62,36 @@
     "uuid": "14.0.3"
   },
   "devDependencies": {
+    "@quirekit/ai-chat-react": "workspace:*",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "happy-dom": "20.10.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "vue": "3.5.40",
     "vue-tsc": "^3.3.7"
   },
+  "peerDependenciesMeta": {
+    "@quirekit/ai-chat-react": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "peerDependencies": {
+    "@quirekit/ai-chat-react": "workspace:*",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
     "vue": "^3.5.0"
   }
 }

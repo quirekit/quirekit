@@ -7,6 +7,7 @@ import type { MsfeEditor } from "@quirekit/msfe-core";
 import { createMdEditor } from "../../../editor";
 import { captureAdjacentInsertion } from "./adjacent";
 import { createBlockInsertionWriter } from "./writer";
+import { vueMdGraphics } from "../../extensions";
 import { openBlockWorkspace } from "./workspace";
 
 const opened = vi.hoisted(() => ({ request: null as DataViewEditRequest | null }));
@@ -27,7 +28,7 @@ function fixture() {
   const adjacent = captureAdjacentInsertion(editor, editor.captureTarget())!;
   const writer = createBlockInsertionWriter({ ...adjacent.target("after")!, value: "dataView" })!;
   adjacent.release();
-  const task = openBlockWorkspace("dataView", editor, writer, () => writer.release());
+  const task = openBlockWorkspace("dataView", editor, writer, () => writer.release(), vueMdGraphics);
   return { editor, task, request: opened.request! };
 }
 afterEach(() => { editors.splice(0).forEach(editor => editor.destroy()); document.body.replaceChildren(); opened.request = null; });

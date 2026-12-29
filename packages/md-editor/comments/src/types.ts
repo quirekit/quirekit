@@ -1,6 +1,6 @@
 import type { CommentPerson, CommentsOptions, CommentThreadView } from "@quirekit/msfe-comments";
 import type { CriticMarkupSuggestions } from "@quirekit/msfe-comments/critic-markup";
-import type { QuireKitCommentAuthor, QuireKitCommentMessage, QuireKitCommentQuoteState } from "@quirekit/ui/vue";
+import type { QuireKitCommentAuthor, QuireKitCommentMessage, QuireKitCommentQuoteState } from "@quirekit/ui/shared";
 
 /** Host comment configuration; storage and permission rules stay with the host. */
 export interface MdCommentsOptions extends Pick<CommentsOptions, "user" | "canComment" | "canResolve" | "canDelete" | "onChange"> {
@@ -100,3 +100,11 @@ export type MdCommentCardOptions = Pick<MdCommentsOptions, "user" | "canComment"
 
 /** Draft author shown before the first message exists. */
 export type MdCommentAuthor = QuireKitCommentAuthor;
+
+/** Safe comment markup, restricted to the inline tags supported by the card. */
+export type MdCommentPart = string | {
+  /** Element name chosen by the comment parser. */ tag: string;
+  /** Safe external destination, for links only. */ href?: string;
+  /** Shared visual treatment for mentions and links. */ className?: string;
+  /** Mark contents. */ children: MdCommentPart[];
+};

@@ -44,6 +44,16 @@ describe("TextCase", () => {
     expect(texts(instance)).toEqual(["hello big world", "second line"]);
   });
 
+  it("refuses an unknown mode without changing the text", () => {
+    const instance = editor();
+    instance.commands.setTextSelection({ from: 1, to: 6 });
+    const unknown = "bogus" as unknown as Parameters<typeof instance.commands.changeTextCase>[0];
+    expect(instance.can().changeTextCase(unknown)).toBe(false);
+    expect(instance.commands.changeTextCase(unknown)).toBe(false);
+    expect(texts(instance)).toEqual(["hello big world", "second line"]);
+    instance.destroy();
+  });
+
   it("uses the word at a collapsed caret", () => {
     const instance = editor();
     instance.commands.setTextSelection(3);

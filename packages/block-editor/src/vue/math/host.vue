@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { EditorToolDialog } from "@quirekit/editor-ui/vue/workspace";
 import { useBlockLocale } from "../localization/use-locale";
 import { defineAsyncComponent, onBeforeUnmount, ref, shallowRef } from "vue";
 import type { Editor } from "@quirekit/core";
-import { QuireDialogRoot, QuireDialogContent } from "@quirekit/ui/vue";
-import { registerBlockMathHost, commitBlockMath } from "../../math/tasks";
+import { registerBlockMathHost, commitBlockMath, blockMathTitle, observeBlockMath } from "../../math/tasks";
 import type { BlockMathRequest } from "../../math/types";
 
 const { t, locale } = useBlockLocale();
@@ -22,12 +22,7 @@ function close(): void {
 }
 const release = registerBlockMathHost(props.editor, source => {
   releaseChanges?.(); request.value = source; error.value = "";
-  /** Checks one immutable identity while the modal is open, without scanning the document. */
-  function changed(): void {
-    error.value = !props.editor.isEditable ? "当前是阅读模式，不能保存公式" : props.editor.state.doc !== source.doc ? "文档已变化，请关闭后重新打开公式" : "";
-  }
-  props.editor.on("transaction", changed);
-  releaseChanges = () => props.editor.off("transaction", changed);
+  releaseChanges = observeBlockMath(props.editor,source,value => error.value = value);
 });
 /** @param document - Complete formula from the common visual authoring panel. @returns True only after the source-bound command succeeds. */
 function save(document: { readonly latex: string }): boolean {
@@ -38,11 +33,10 @@ function save(document: { readonly latex: string }): boolean {
 onBeforeUnmount(() => { release(); releaseChanges?.(); request.value = null; });
 </script>
 <template>
-  <QuireDialogRoot v-if="request" open :restore-focus="false" @update:open="!$event && close()">
-    <QuireDialogContent :title="request.node ? t('编辑公式') : request.display ? t('插入块级公式') : t('插入行内公式')" size="large" :error-text="t(error)">
+  <EditorToolDialog v-if="request" open :restore-focus="false" @update:open="!$event && close()"
+    :title="t(blockMathTitle(request))" size="large" :error-text="t(error)">
       <div ref="surface" class="qk-block-math-dialog">
         <MathPanel :latex="request.latex" :commit="save" :popup-target="surface" :locale="locale" autofocus @committed="close" @cancel="close" />
       </div>
-    </QuireDialogContent>
-  </QuireDialogRoot>
+  </EditorToolDialog>
 </template>

@@ -19,6 +19,12 @@ describe('default paragraph tab grid', () => {
     expect(resolveTextTab(tabs, 70, 200, 20)).toEqual({ advance: 26 });
     expect(resolveTextTab({ stops: [] }, 70, 200, 20)).toBeUndefined();
   });
+  it('stops a hanging first line at the indent before a later explicit stop', () => {
+    const tabs = { stops: [{ position: 270, alignment: 'start' as const }], defaultInterval: 48, offset: 48 };
+    expect(resolveTextTab(tabs, 20, 600, 100)).toEqual({ advance: 28 });
+    expect(resolveTextTab(tabs, 60, 600, 100)).toEqual({ advance: 210 });
+    expect(resolveTextTab({ ...tabs, stops: [{ position: 30, alignment: 'start' as const }] }, 20, 600, 100)).toEqual({ advance: 10 });
+  });
   it('keeps adjacent tabs as single source clusters at successive grid points', () => {
     const result = layoutQuireText(options('a\t\tB'));
     expect(result.clusters.map(cluster => ({ from: cluster.offset, x: cluster.x, advance: cluster.advance }))).toEqual([

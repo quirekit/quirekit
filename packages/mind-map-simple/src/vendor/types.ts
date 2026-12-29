@@ -40,6 +40,7 @@ export interface SimpleNode {
     /** Pinned side of a main-topic branch in the balanced layout. */ dir?: "left" | "right" };
     /** Child data, including collapsed branches. */ children?: readonly unknown[] };
   /** @param active - Whether to render the selection outline. */ updateNodeByActive(active: boolean): void;
+  /** Draws this topic and its descendants. @param done - Called after the last one. */ render(done?: () => void): void;
   /**
    * Reads a vendor node field.
    * @param key - Vendor field key.
@@ -75,6 +76,8 @@ export interface SimpleInstance {
     /** @returns Untransformed content bounds in world coordinates. */
     bbox(): { /** Left. */ x: number; /** Top. */ y: number; /** Width. */ width: number; /** Height. */ height: number };
   };
+  /** Root SVG inside the mount. */
+  readonly svg: { /** Native element. */ readonly node: SVGSVGElement };
   /** Internal viewport transform API. */
   readonly view: {
     /** Current uniform scale. */ readonly scale: number;
@@ -133,6 +136,8 @@ export interface SimpleInstance {
     clearHistory(): void;
     /** Prevents pending history timers from collecting disposed state. */
     pause(): void;
+    /** @returns Detached copy of the render tree, read by both history and document capture. */
+    getCopyData(): SimpleTree | null;
   };
   /** @param callback - Called at the end of the coalesced layout. */
   render(callback: () => void): void;
@@ -221,6 +226,10 @@ export interface SimpleLayout {
   /** @param node - Outgoing connector owner. @param lines - Connector paths. @param style - Vendor styling callback.
    * @param lineStyle - Admitted line style. */
   renderLine(node: SimpleNode, lines: { /** @param path - SVG path. */ plot(path: string): void }[], style: unknown, lineStyle: unknown): void;
+  /** Owning vendor instance; only its live theme radius is read here. */
+  readonly mindMap: { /** Live theme values read on every draw. */ readonly themeConfig: { /** Elbow corner radius. */ lineRadius: number } };
+  /** @param list - Elbow vertices, with string path fragments spliced in by the vendor. @returns SVG path data. */
+  createFoldLine(list: ([number, number] | string)[]): string;
 }
 
 /** Vendor geometry of the canvas text the input replaces while editing. */

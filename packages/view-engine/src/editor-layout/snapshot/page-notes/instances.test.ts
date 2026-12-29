@@ -53,10 +53,10 @@ describe("page note occurrence placement", () => {
     ] });
     const result = attachQuirePageFootnoteInstances(options);
     expect(result.children.map(child => child.rect)).toEqual([
-      { x: 40, y: 360, width: 120, height: 20 }, { x: 210, y: 360, width: 120, height: 20 }
+      { x: 40, y: 360, width: 120, height: 20 }, { x: 210, y: 350, width: 120, height: 20 }
     ]);
     expect(result.pages[0]?.noteSeparators).toEqual([
-      { x: 40, y: 354, width: 80, height: 2 }, { x: 210, y: 349, width: 150, height: 2 }
+      { x: 40, y: 354, width: 80, height: 2 }, { x: 210, y: 344, width: 150, height: 2 }
     ]);
   });
 
@@ -68,13 +68,13 @@ describe("page note occurrence placement", () => {
     ] });
     const result = attachQuirePageEndnoteInstances(options);
     expect(result.children.map(child => child.rect)).toEqual([
-      { x: 20, y: 460, width: 120, height: 20 }, { x: 20, y: 620, width: 120, height: 10 }
+      { x: 20, y: 460, width: 120, height: 20 }, { x: 20, y: 610, width: 120, height: 10 }
     ]);
     expect(result.pages[0]?.noteSeparators).toEqual([
-      { x: 20, y: 454, width: 60, height: 2 }, { x: 20, y: 609, width: 180, height: 2 }
+      { x: 20, y: 454, width: 60, height: 2 }, { x: 20, y: 604, width: 180, height: 2 }
     ]);
     expect(result.children[1]).toMatchObject({ id: "second:page:3:second", range: { from: 126, to: 131 },
-      children: [{ id: "second-line-1:page:3:second", rect: { y: 620, height: 10 } }] });
+      children: [{ id: "second-line-1:page:3:second", rect: { y: 610, height: 10 } }] });
   });
 
   it.each(["footnote", "endnote"] as const)("ignores missing %s sources without adding phantom height", kind => {
@@ -155,13 +155,13 @@ function fixture(page: Partial<QuirePageFragment>) {
   };
   const sources: QuirePageFootnoteSourceLayout[] = [first, second].map((note, index) => {
     const from = 101 + index * 20;
-    return { noteId: note.id, storyId: note.id, referencePosition: index + 1, anchors: [], sourceCapabilities: [],
+    return { noteId: note.id, storyId: note.id, referencePosition: index + 1, anchors: [], sourceCapabilities: [], separatorHeight: 10,
       layout: { id: note.id, range: { from, to: from + 10 }, rect: { x: 0, y: 0, width: 120, height: 20 },
         children: [0, 1].map(line => ({ id: `${note.id}-line-${line}`, range: { from: from + line * 5, to: from + (line + 1) * 5 },
           rect: { x: 0, y: line * 10, width: 120, height: 10 } })) } };
   });
   return { layoutDocument, documentNode: schema.node("doc"), sources, section: createTestPageSection(1),
-    separatorHeight: 10, continuationSeparatorHeight: 20, pageCount: 4,
+    pageCount: 4,
     textMeasurer: { /** @returns Deterministic advance for these non-text fixtures. */ measureText() { return { width: 0 }; } },
     pageModel: { ...createTestPageModel(), footnoteSeparator: { length: 80, lineWidth: 2 } } };
 }

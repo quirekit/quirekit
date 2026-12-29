@@ -34,3 +34,9 @@ export function inlineWebMetadata(target: BlockLinkTarget): BlockWebLinkMetadata
 export function webLinkTitle(metadata: BlockWebLinkMetadata): string {
   return metadata.title || new URL(metadata.url).hostname;
 }
+
+
+/** @param metadata - Validated original location. @returns Browser-normalized domain without the common prefix. */
+export function webCardDomain(metadata: BlockWebLinkMetadata): string {
+  return new URL(metadata.url).hostname.replace(/^www\./u, "");
+}

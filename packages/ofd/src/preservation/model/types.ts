@@ -1,6 +1,7 @@
 import type { OFDSourceObject, OFDSourcePage, OFDSourceSignatureStatus } from "../types";
 import type { OFDBox, OFDMatrix, OFDTextCode } from "../../model/types";
 import type { SourceAttribute, SourceElement, SourceXml } from "../xml/types";
+import type { OFDSourceVersion } from "../versions/types";
 
 /** Original object paired with the precise attribute span that may change. */
 export interface IndexedSourceObject {
@@ -28,6 +29,14 @@ export interface SourceObjectChanges {
 
 /** Immutable base shared by all revisions of one opened source. */
 export interface SourceBase {
+  /** Caller-selected Version ID, retained across read-only policy changes. */
+  readonly versionId: string | undefined;
+  /** Version inventories for the whole package. */
+  readonly versions: readonly OFDSourceVersion[];
+  /** Versions currently being displayed, excluding independently opened direct roots. */
+  readonly selectedVersions: readonly OFDSourceVersion[];
+  /** Invalid auxiliary history when the direct root is still usable. */
+  readonly versionIssue: string | undefined;
   /** Root DocType declaration; its presence does not establish conformance. */
   readonly documentType: string | undefined;
   /** Document-level editing restrictions, including documents with no editable objects. */

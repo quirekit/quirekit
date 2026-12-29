@@ -11,6 +11,8 @@ export * from "./types";
 export * from "./word-heading";
 export * from "./column-break";
 export * from "./page-break";
+export * from "./ranges";
+export * from "./resources";
 export * from "./layout";
 export { patchWordParagraphAiValue, readWordParagraphAiValue, wordParagraphAiValues } from "./ai/values";
 export type { WordParagraphAiValueName } from "./ai/values";

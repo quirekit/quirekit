@@ -3,6 +3,7 @@ import type { DocReadError } from '../../errors'
 import type { DocStoryKind } from '../../types'
 import type { DocFieldEntry, DocFieldIndex } from '../../word/fields/types'
 import type { DocTableCell } from '../../word/tables/types'
+import type { EmbeddedObjectSource } from '../objects/types'
 import type { WordAllocationBudget } from '../../word/types'
 
 /** Once-read field index with constant-time source-token identity lookups. */
@@ -39,6 +40,8 @@ export interface FieldProjectionFrame {
   start: number
   /** Observed separator, or null while the field remains in its code region. */
   separator: number | null
+  /** Object whose data accompanies the displayed picture. */
+  object: EmbeddedObjectSource | undefined
   /** Exact indexed metadata when this source field belongs to its PLC. */
   entry: DocFieldEntry | undefined
   /** Closest physical cell owner; undefined denotes ordinary Story flow. */
@@ -53,6 +56,8 @@ export interface FieldProjection {
   readonly inInstruction: boolean
   /** Whether an unsupported resource field owns this code region, including its children. */
   readonly omitInstruction: boolean
+  /** Embedded object shown by the innermost open field. */
+  readonly object: EmbeddedObjectSource | undefined
   /** Runs whose field controls were consumed by this owner. */
   handledRuns: ReadonlySet<number>
   /** @param index - Canonical paragraph slot. Checks instruction continuity and enters its cell scope. */

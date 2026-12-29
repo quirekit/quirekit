@@ -1,6 +1,10 @@
 import Vue from "unplugin-vue/rolldown";
 import { defineConfig } from "tsdown";
 
+// The form adapter loads the devtools API lazily. Its kit and shared modules are
+// internal dependencies, so a Vue host only has to provide Vue and Ark.
+const vuePeers = [/^vue$/, /^@vue\/(?!devtools-)/, /^@ark-ui\/vue/];
+
 export default defineConfig({
   entry: {
     index: "src/index.ts",
@@ -17,7 +21,7 @@ export default defineConfig({
   outDir: "dist",
   plugins: [Vue({ isProduction: true })],
   deps: {
-    dts: { neverBundle: [/^vue$/, /^@vue\//, /^@ark-ui\/vue/] },
-    neverBundle: [/^vue$/, /^@vue\//, /^@ark-ui\/vue/]
+    dts: { neverBundle: vuePeers },
+    neverBundle: vuePeers
   }
 });

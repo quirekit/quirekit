@@ -19,8 +19,13 @@ export interface StaticPlan {
   readonly removed: Set<string>;
   /** Per-page annotation XML, ordered from links to stamps. */
   readonly additions: Map<string, string[]>;
-  /** Frozen parameters of Sign records keyed by the original ID. */
-  readonly references: Map<string, string>;
+  /** Original Sign evidence by ID. A null entry keeps the active reference during explicit retention. */
+  readonly references: Map<string, {
+    /** Serialized historical fields for a retained annotation. */
+    readonly parameters: string;
+    /** Files that cannot supply a reliable annotation or page mapping. */
+    readonly changed: ReadonlySet<string>;
+  } | null>;
   /** Report of applied rules. */
   readonly changes: OFDArchiveStructureChange[];
   /** Reasons to discard all pending work. */

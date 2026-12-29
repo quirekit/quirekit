@@ -220,6 +220,23 @@ function testSafeXmlEntityParsing(): void {
   expect(entries.get("Entity.xml")?.value).toMatchObject({
     Entity: { Value: "A&B" }
   });
+
+  // A page of code or HTML has many predefined entities; they never count against the expansion limit.
+  const code = "&lt;T&gt; &amp; ".repeat(200);
+  const many = parseOFDPackageXmlEntries(new Map([
+    ["Code.xml", new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8"?><Code><Value>${code}</Value></Code>`)]
+  ]), new TextDecoder(), issues);
+  expect(issues).toEqual([]);
+  expect(many.get("Code.xml")?.value).toMatchObject({ Code: { Value: "<T> & ".repeat(200) } });
+
+  // Entities a file declares still cannot amplify it beyond its own size.
+  const declared = parseOFDPackageXmlEntries(new Map([
+    ["Declared.xml", new TextEncoder().encode(
+      `<?xml version="1.0"?><!DOCTYPE Declared [<!ENTITY e "${"x".repeat(1_000)}">]><Declared>${"&e;".repeat(40)}</Declared>`
+    )]
+  ]), new TextDecoder(), issues);
+  expect(declared.has("Declared.xml")).toBe(false);
+  expect(issues.map(issue => issue.entryPath)).toEqual(["Declared.xml"]);
 }
 
 /**

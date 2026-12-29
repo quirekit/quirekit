@@ -65,4 +65,6 @@ export interface XmindCanvas {
   /** Topic role styles already projected once. */ readonly theme: ReadonlyMap<string, MindMapNodeStyle>;
   /** Group ranges awaiting complete child identity allocation. */ readonly groups: { /** Source owner. */ readonly source: Record<string, unknown>; /** Canonical owner. */ readonly node: MindMapNode; /** Field path. */ readonly path: string }[];
   /** Explicit caller resource boundary. */ readonly resources: XmindImportOptions;
+  /** Embedded image data already admitted on this canvas, bounded below the document content budget. */
+  readonly images: { /** Total data URL length. */ size: number; /** Total decoded pixels. */ pixels: number };
 }

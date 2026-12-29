@@ -6,7 +6,7 @@ import {
   type QuireMediaAssetInput,
   type QuireMediaAssetLease
 } from "@quirekit/media";
-import type { ClassicEditorImportExportService, ClassicEditorMediaServices } from "../../types";
+import type { ClassicEditorImportContext, ClassicEditorImportExportService, ClassicEditorMediaServices } from "../../types";
 
 /** File name suggested for exported document packages. */
 const packageFileName = "document.qdoc";
@@ -24,21 +24,42 @@ export const classicEditorDocumentPackageService: ClassicEditorImportExportServi
   // Property form: Vite rewrites a method named `import(...)` as a dynamic import.
   import: async (context, input) => {
     const bytes = typeof input.data === "string" ? new TextEncoder().encode(input.data) : input.data;
-    const contents = readQuireDocumentPackage(bytes);
-    const media = context.instance.media;
-    // Host identities replace packaged ones, so opening one package twice never collides.
-    const identities = new Map(contents.assets.map(asset => [asset.assetId, media.createAssetId(asset.kind)]));
-    const document = remapQuireMediaAssetIds(contents.document, identities) as QuireEditorContent;
-    const assets = contents.assets.map(asset => ({ ...asset, assetId: identities.get(asset.assetId)! }));
-    await context.prepareDocument?.(document as QuireJSONContent);
-    context.commit(() => writeWithAssets(media, assets,
-      () => context.editor.commands.replaceDocument(document, { errorOnInvalidContent: true })));
+    await readClassicPackage(context, bytes);
   },
   export: async (context) => {
-    const written = await writeQuireDocumentPackage(context.editor.getJSON(), context.instance.media.resolver);
-    return { data: written.bytes, fileName: packageFileName, mimeType: packageMimeType };
+    return writeClassicPackage(context);
   }
 };
+
+/**
+ * @param context - Session, resources and guarded commit for this file.
+ * @param bytes - Complete QuireKit package.
+ */
+export async function readClassicPackage(context: Pick<ClassicEditorImportContext, "editor" | "openDocument" | "prepareDocument" | "commit"> & {
+  instance: { media: ClassicEditorMediaServices }
+}, bytes: Uint8Array): Promise<void> {
+  const contents = readQuireDocumentPackage(bytes);
+  const media = context.instance.media;
+  // Host identities replace packaged ones, so opening one package twice never collides.
+  const identities = new Map(contents.assets.map(asset => [asset.assetId, media.createAssetId(asset.kind)]));
+  const remapped = remapQuireMediaAssetIds(contents.document, identities) as QuireJSONContent;
+  const document: QuireEditorContent = context.openDocument?.(remapped) ?? remapped;
+  const assets = contents.assets.map(asset => ({ ...asset, assetId: identities.get(asset.assetId)! }));
+  await context.prepareDocument?.(document as QuireJSONContent);
+  context.commit(() => writeWithAssets(media, assets,
+    () => context.editor.commands.replaceDocument(document, { errorOnInvalidContent: true })));
+}
+
+/**
+ * @param context - Document and its asset resolver.
+ * @returns A complete local package including every referenced resource.
+ */
+export async function writeClassicPackage(context: {
+  editor: ClassicEditorImportContext["editor"]; instance: { media: ClassicEditorMediaServices }
+}) {
+  const written = await writeQuireDocumentPackage(context.editor.getJSON(), context.instance.media.resolver);
+  return { data: written.bytes, fileName: packageFileName, mimeType: packageMimeType };
+}
 
 /**
  * Registers assets before the document references them and accepts them only after the write succeeds.

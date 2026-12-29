@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
-import { hideLineEdgeSeparators, quireKitEditorIconData, type QuireKitToolbarEntry } from "@quirekit/ui/shared";
+import { closesToolbarOverflow, hideLineEdgeSeparators, quireKitEditorIconData, type QuireKitToolbarEntry } from "@quirekit/ui/shared";
 import { QuireButton } from "../button/button";
 import { QuireIcon } from "../providers/icon";
 import { useQuireKitMessages } from "../providers/context";
@@ -43,9 +43,10 @@ export function ToolbarMore({ items, config, parent, open, mobile, change, mount
     <QuireIcon data={quireKitEditorIconData.moreHorizontal} />
   </QuireToolbarDisclosure>;
   const nested = <Toolbar label={label} items={items} {...{ renderers, context, renderItem, renderContent, onOpenChange }}
+    popupPresentation={config.popupPresentation ?? "anchored"}
     mode={mobile ? "mobile" : "desktop"} orientation={mobile ? "vertical" : "horizontal"} overflow="visible" align="start"
     className={mobile ? "qk-toolbar--overflow-sheet" : "qk-toolbar--overflow-panel"} onExecute={event => {
-      onExecute?.(event); if (event.source !== "toggle") toggle(false);
+      onExecute?.(event); if (closesToolbarOverflow(event)) toggle(false);
     }} />;
   const portal = parent.overflowPortalTarget ? { portalTarget: parent.overflowPortalTarget } : {};
   const shared = { open, onOpenChange: toggle, restoreFocus: parent.overflowRestoreFocus ?? true };

@@ -8,6 +8,7 @@ import {
   type Transaction
 } from "@quirekit/pm";
 import type {
+  WordTableCellRangeOptions,
   WordTableGridRect,
   WordTableSemanticCellRef
 } from "../map";
@@ -43,10 +44,13 @@ export class WordTableSelection extends Selection {
   /** Structural selection mode. */
   readonly mode: WordTableSelectionMode;
 
-  /** Expanded grid rect covered by the selection. */
+  /** Grid coverage for axis operations, including gaps at shared column headings. */
   readonly rect: WordTableGridRect;
 
-  /** Semantic cells selected by the expanded grid rect. */
+  /** Cell edit scope retained by menus even when focus moves off the selection. */
+  readonly cellRange: WordTableCellRangeOptions;
+
+  /** Whole semantic cells selected for painting and editing. */
   readonly cells: readonly WordTableSemanticCellRef[];
 
   /**
@@ -68,6 +72,12 @@ export class WordTableSelection extends Selection {
     this.mode = data.mode;
     this.rect = data.rect;
     this.cells = data.cells;
+    // A retained rectangle alone would expand back across shared headings.
+    // Compute coverage once, before toolbar queries start reading the selection.
+    const hasGaps = data.mode === "column" &&
+      data.cells.reduce((area, { rect }) => area + rect.rowSpan * rect.columnSpan, 0) !==
+        data.rect.rowSpan * data.rect.columnSpan;
+    this.cellRange = hasGaps ? { ...data.rect, wholeCellsOnly: true } : data.rect;
   }
 
   /**

@@ -5,7 +5,14 @@ import {
   readMountedHeaderFooterDistanceTwips,
   setMountedHeaderFooterDistanceTwips
 } from "../header-footer-editing/section-command";
-import { listMountedStoryInstances } from "../../../mounted-services/story-target";
+import {
+  listMountedStoryInstances,
+  pickNearestMountedStoryInstance,
+  resolveMountedStoryTextTarget
+} from "../../../mounted-services/story-target";
+import type { QuireInteractionSelectionTarget } from "@quirekit/view-engine";
+import { doQuireRectsIntersect } from "@quirekit/renderer";
+import { matchesHeaderFooterSession } from "../header-footer-editing/session-target";
 import type { createMountedInputBinding } from "../input-binding";
 import type { CreateMountedViewInteractionLifecycleOptions } from "./types";
 
@@ -18,6 +25,10 @@ export interface MountedHeaderFooterSessionLifecycleOptions extends Pick<
   readonly readInputBinding: () => ReturnType<typeof createMountedInputBinding> | undefined;
   /** Clears retained story routing and suspends story input. */
   readonly clearRouting: () => void;
+  /** @returns Whether a text box inside the story owns input instead. */
+  readonly isDrawingTextActive: () => boolean;
+  /** Routes input to the story occurrence that now holds the selection. */
+  readonly claimRouting: (target: QuireInteractionSelectionTarget) => void;
   /** Resumes keyboard input after the selection left the story. */
   readonly resumeInput: () => void;
 }
@@ -34,6 +45,8 @@ export interface MountedHeaderFooterSessionLifecycleOptions extends Pick<
  */
 export function createMountedHeaderFooterSessionLifecycle(options: MountedHeaderFooterSessionLifecycleOptions) {
   const bodySelection = createHeaderFooterBodySelectionMemory(options.editor);
+  /** Document the session was last matched against. */
+  let settledDoc: unknown;
   /** Returns the caret to the body; keyboard input resumes once the selection left the story. */
   const returnToBody = (): void => {
     if (bodySelection.restore()) options.resumeInput();
@@ -76,6 +89,7 @@ export function createMountedHeaderFooterSessionLifecycle(options: MountedHeader
       setMountedHeaderFooterDistanceTwips(options.editor, session, distanceTwips),
     onChange: (session) => {
       if (session !== null) bodySelection.remember();
+      settledDoc = options.editor.state.pm.doc;
       // Editing ownership changes persistent story presentation, so this must
       // bypass the selection-only retained-content reuse path.
       options.render("mode-change");
@@ -91,8 +105,48 @@ export function createMountedHeaderFooterSessionLifecycle(options: MountedHeader
     options.render("selection");
   };
 
+  /**
+   * Keeps the session on the story its page shows after a document change: a section can
+   * switch stories, or stop showing the one being edited, without any pointer gesture.
+   */
+  const follow = (): void => {
+    const session = controller.getSession();
+    const snapshot = options.getInteractionSnapshot();
+    const { doc, selection } = options.editor.state.pm;
+    if (session === null || snapshot === undefined || doc === settledDoc || snapshot.state.pm.doc !== doc
+      || options.isDrawingTextActive()) return;
+    const page = snapshot.pages?.find(({ pageIndex }) => session.visualInstanceId.startsWith(`page:${pageIndex}:`));
+    const shown = listMountedStoryInstances(snapshot, selection.head).filter(({ region }) => region.kind === session.region);
+    const instance = shown.find(({ region }) => region.visualInstanceId?.startsWith(`page:${page?.pageIndex}:`))
+      ?? pickNearestMountedStoryInstance(shown.filter(({ region }) =>
+        region.commandOwner?.position === session.commandOwner?.position), snapshot.viewportRect);
+    if (instance === undefined) {
+      // Bands are laid out only near the viewport, so a page out of sight proves nothing yet.
+      if (page !== undefined && !doQuireRectsIntersect(page.pageRect, snapshot.viewportRect)) return;
+      // A selection already back in a section, as undo can leave it, stays there.
+      const inBody = selection.$head.node(1)?.type.name === session.commandOwner?.nodeType;
+      if (inBody) bodySelection.forget();
+      exitAfterOwnershipLost();
+      if (inBody) options.resumeInput();
+      return;
+    }
+    settledDoc = doc;
+    const { region, sourceId } = instance;
+    if (region.visualInstanceId === session.visualInstanceId && matchesHeaderFooterSession(session,
+      { ...session, sourceId, commandOwner: region.commandOwner })) return;
+    const story = resolveMountedStoryTextTarget(snapshot, selection.head, instance);
+    if (story === null) return;
+    controller.follow(story.target);
+    options.claimRouting(story.target);
+    options.render("selection");
+  };
+
   return {
     controller,
+    /** Reprojects the chrome for a committed layout, then follows the story once the commit finished. */
+    refresh(): void {
+      if (controller.refreshChrome() && options.editor.state.pm.doc !== settledDoc) queueMicrotask(follow);
+    },
     /**
      * Reports a selection inside a header/footer story that no session owns, as
      * undo can leave it; typing there would edit the story outside its session.

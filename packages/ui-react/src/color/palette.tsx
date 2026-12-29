@@ -29,7 +29,7 @@ export const QuireColorPalette = /* @__PURE__ */ withRef(function QuireColorPale
   /** @param items - Flat color list in row order. @returns Selectable swatches. */
   function swatches(items: readonly string[]) {
     return items.map((color, index) => <ColorPicker.SwatchTrigger key={index} value={color} aria-label={swatchLabel?.(color) ?? color}
-      {...(resetActive && { "data-state": "unchecked" })} className="qk-color-picker__swatch-trigger" style={{ color }}
+      {...(resetActive && { "data-state": "unchecked" })} className="qk-color-picker__swatch-trigger" style={{ color: white(color) ? "var(--qk-color-border-strong)" : color }}
       onClick={() => {
         if (disabled) return;
         onCommit?.(color.toUpperCase());

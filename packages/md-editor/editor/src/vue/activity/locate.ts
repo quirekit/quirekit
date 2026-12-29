@@ -1,6 +1,6 @@
 import type { EditorState } from "@quirekit/cm-state";
 import type { ActivityEvent, ActivityTarget } from "@quirekit/edit-history";
-import type { MdCommentsBridge } from "../comments/types";
+import type { MdCommentsBridge } from "../../comments/types";
 import type { MdActivityLocation, MdActivityTargetResolver } from "./types";
 
 /**

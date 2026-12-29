@@ -5,11 +5,11 @@ import { WordTableSelection } from "../selection";
 import { usesLegacyWordTableOrigin } from "./compatibility";
 import { createQuireTableSourceFromWordMap } from "./source/read";
 import { applyWordTableUprightPlacement, isWordTableInVerticalSection, readWordVerticalSectionSignature } from "./upright";
-import type { WordTableAttributeImpact, WordTableLayoutContextToken, WordTableLayoutModel, WordTableLayoutSourceRequest } from "./types";
+import type { WordTableAttributeImpact, WordTableLayoutContextToken, WordTableLayoutModel } from "./types";
 
 /** Table, row and cell attributes that alter semantic grid identity. */
 const structuralAttributes = new Set([
-  "grid", "legacyColumns", "columns", "gridBefore", "gridAfter", "colspan", "gridSpan", "rowspan", "vMerge", "hMerge"
+  "grid", "gridBefore", "gridAfter", "colspan", "gridSpan", "rowspan", "vMerge", "hMerge"
 ]);
 
 /** Attributes whose earliest dependent product is narrower than full table style. */
@@ -45,16 +45,16 @@ export function createWordTableLayoutModel(): WordTableLayoutModel {
     },
     map: (table) => createWordTableMap(table),
     source: (request) => {
-      const document = (request.styleContext.token as WordTableLayoutContextToken | undefined)?.document;
+      const context = request.styleContext.token as WordTableLayoutContextToken | undefined;
       const source = createQuireTableSourceFromWordMap({
-      tableId: request.tableId,
-      tableRange: request.tableRange,
-      tableNode: request.tableNode,
-      tableMap: request.map as WordTableMap,
-      tableStyleRegistry: (request.styleContext.token as WordTableLayoutContextToken | undefined)?.registry,
-      legacyFloatingOrigin: usesLegacyOriginForTable(request)
+        tableId: request.tableId,
+        tableRange: request.tableRange,
+        tableNode: request.tableNode,
+        tableMap: request.map as WordTableMap,
+        tableStyleRegistry: context?.registry,
+        ...resolveTablePlace(context, request.tableRange.from)
       });
-      return document !== undefined && isWordTableInVerticalSection(document, request.tableRange.from)
+      return context !== undefined && isWordTableInVerticalSection(context.document, request.tableRange.from)
         ? applyWordTableUprightPlacement(source) : source;
     },
     cellStyleLayer: (doc, table, childPath) => resolveWordTableChildCellStyleLayer(doc, table, childPath),
@@ -68,16 +68,22 @@ export function createWordTableLayoutModel(): WordTableLayoutModel {
 }
 
 /**
- * Excludes nested tables with an ancestor walk rather than a document scan.
- * @param request - Table and its Word-owned document context.
- * @returns Whether this table uses the legacy text-edge reference.
+ * Finds where a table stands by walking its ancestors rather than scanning the document.
+ * @param context - Document of the table, absent for tables laid out on their own.
+ * @param position - Start of the table node.
+ * @returns Whether it lines up by its cell text, and whether it stays in the text flow.
  */
-function usesLegacyOriginForTable(request: WordTableLayoutSourceRequest): boolean {
-  const context = request.styleContext.token as WordTableLayoutContextToken | undefined;
-  if (!context?.legacyOrigin || request.tableNode.attrs.floating == null) return false;
-  const position = context.document.resolve(request.tableRange.from);
-  for (let depth = position.depth; depth > 0; depth--) {
-    if (position.node(depth).type.name === "wordTableCell") return false;
+function resolveTablePlace(context: WordTableLayoutContextToken | undefined, position: number): { readonly legacyOrigin: boolean; readonly inFlow: boolean } {
+  if (context === undefined || position > context.document.content.size) return { legacyOrigin: false, inFlow: false };
+  const resolved = context.document.resolve(position);
+  let nested = false;
+  for (let depth = resolved.depth; depth > 0; depth--) {
+    const node = resolved.node(depth);
+    nested ||= node.type.name === "wordTableCell";
+    // Notes have no page area for a floating table to be placed in or for text to wrap around.
+    if (node.type.name === "wordStory") {
+      return { legacyOrigin: context.legacyOrigin && !nested, inFlow: node.attrs.kind === "footnote" || node.attrs.kind === "endnote" };
+    }
   }
-  return true;
+  return { legacyOrigin: context.legacyOrigin && !nested, inFlow: false };
 }

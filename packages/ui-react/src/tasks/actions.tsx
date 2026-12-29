@@ -154,7 +154,7 @@ export const QuireActionMenu = /* @__PURE__ */ withRef(function QuireActionMenu(
         onQueryChange={search} onActivate={activate} />
     </div>
   </TaskSurface>;
-  return <span ref={node => { task.target.current = node; }} style={{ display: "contents" }}>
+  return <span ref={node => { task.target.current = node; }} className="qk-layout-contents">
     <QuireMenu ariaLabel={title} aria-labelledby={id} open={open && !bottom} initialFocus="menu" className="qk-action-menu__surface" aria-busy={busy || undefined}
       trigger={<ActionTrigger task={task} panelId={id}>{entry ?? <QuireButton variant="soft" disabled={disabled}>{title}</QuireButton>}</ActionTrigger>}
       {...(point && !bottom && { anchorPoint: point })}

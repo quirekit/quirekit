@@ -1,17 +1,17 @@
-import type { MathColumnAlign, MathExpression, MathMatrix, MathSequence } from "@quirekit/math";
+import type { MathColumnAlign, MathExpression, MathMarker, MathMatrix, MathSequence } from "@quirekit/math";
 import type { EncodeContext } from "./context";
 import { delimiterProperties } from "./structures";
 import { matrixFences } from "./tables";
 import type { OmmlElement, OmmlNode } from "../types";
-import { element, properties, property } from "../xml/build";
+import { element, properties, property, run } from "../xml/build";
 
 /** Environments Word writes as equation arrays, with whether alignment points are kept. */
 const equationArrays: Readonly<Record<string, boolean>> = {
-  aligned: true, split: true, align: true, "align*": true, gathered: false, gather: false, "gather*": false, substack: false
+  aligned: true, alignedat: true, split: true, align: true, "align*": true, gathered: false, gather: false, "gather*": false, substack: false
 };
 
-/** Placeholder source range for synthesized alignment markers. */
-const noSource = { start: 0, end: 0 };
+/** Alignment point between two cells of an equation-array row. */
+const alignmentPoint: MathExpression = { kind: "symbol", value: "&", source: { start: 0, end: 0 } };
 
 /**
  * Encodes matrix-like environments.
@@ -25,15 +25,84 @@ export function encodeMatrix(matrix: MathMatrix, context: EncodeContext): OmmlNo
   }
   const aligned = equationArrays[matrix.environment];
   if (aligned !== undefined) {
-    // Word keeps `&` as literal alignment text inside each row.
-    const rows = matrix.rows.map(row => element("m:e", context.encodeChildren(joinCells(row, aligned), context)));
-    return [element("m:eqArr", [properties("m:eqArrPr", aligned ? property("m:maxDist", "1") : undefined), ...rows])];
+    const rows = matrix.rows.map(row => equationRow(joinCells(row, aligned), context));
+    // Word pushes numbers to the margin only when the array spreads over the line; `alignedat` keeps its columns together.
+    const spread = aligned && matrix.environment !== "alignedat" || rows.some(row => row.numbered);
+    return [element("m:eqArr", [
+      properties("m:eqArrPr", baseline(matrix), spread ? property("m:maxDist", "1") : undefined), ...rows.map(row => row.element)
+    ])];
   }
   if (matrix.environment === "smallmatrix") context.losses.add("small-matrix");
   if (matrix.columnLines?.some(Boolean) === true || (matrix.rowLines?.length ?? 0) > 0) context.losses.add("array-rules");
-  const table = element("m:m", [properties("m:mPr", columns(matrix)), ...rows(matrix, context)]);
+  const table = element("m:m", [properties("m:mPr", baseline(matrix), columns(matrix)), ...rows(matrix, context)]);
   const fence = matrixFences[matrix.environment];
   return [fence === undefined ? table : element("m:d", [delimiterProperties(fence[0], fence[1]), element("m:e", [table])])];
+}
+
+/**
+ * Writes which row sits on the baseline.
+ * @param matrix - Environment.
+ * @returns `m:baseJc`, or undefined for a centered environment.
+ */
+function baseline(matrix: MathMatrix): OmmlElement | undefined {
+  return matrix.baseline === undefined ? undefined : property("m:baseJc", matrix.baseline === "top" ? "top" : "bot");
+}
+
+/**
+ * Encodes one equation-array row; Word reads `&` as an alignment point and `#` as the start of the number.
+ * @param children - Row content.
+ * @param context - Encoding context.
+ * @returns `m:e` element and whether the row has a number.
+ */
+function equationRow(children: readonly MathExpression[], context: EncodeContext): { readonly element: OmmlElement; readonly numbered: boolean } {
+  const tag = children.find(isNumber);
+  const content: OmmlNode[] = [];
+  let part: MathExpression[] = [];
+  const flush = (): void => {
+    content.push(...context.encodeChildren(part, { ...context, row: true }));
+    part = [];
+  };
+  for (const child of children) {
+    if (child === alignmentPoint) { flush(); content.push(run("&", context.style)); }
+    else if (!isNumber(child)) part.push(child);
+  }
+  flush();
+  if (tag !== undefined) content.push(run("#", context.style), ...numberContent(tag, context));
+  return { element: element("m:e", content), numbered: tag !== undefined };
+}
+
+/**
+ * Finds `\tag` and `\tag*`.
+ * @param expression - Row child.
+ * @returns Whether it is an equation number.
+ */
+function isNumber(expression: MathExpression): expression is MathMarker {
+  return expression.kind === "marker" && (expression.command === "tag" || expression.command === "tag*");
+}
+
+/**
+ * Writes the number of an equation as Word builds it after `#`.
+ * @param tag - Number marker.
+ * @param context - Encoding context.
+ * @returns Parentheses around the number for `\tag`, plain text for `\tag*`.
+ */
+function numberContent(tag: MathMarker, context: EncodeContext): OmmlNode[] {
+  const text = tag.text ?? "";
+  const content = text === "" ? [] : [run(text, context.style)];
+  return tag.command === "tag*" ? content : [element("m:d", [delimiterProperties("(", ")"), element("m:e", content)])];
+}
+
+/**
+ * Encodes the whole formula; a number outside an environment makes it a one-row equation array.
+ * @param root - Formula content.
+ * @param context - Encoding context.
+ * @returns OMML nodes.
+ */
+export function encodeNumbered(root: MathSequence, context: EncodeContext): OmmlNode[] {
+  const only = root.children.length === 1 ? root.children[0]! : undefined;
+  const children = only?.kind === "matrix" && only.environment.startsWith("equation") ? only.rows.flatMap(row => row.flatMap(cell => cell.children)) : root.children;
+  if (!children.some(isNumber)) return context.encodeSequence(root, context);
+  return [element("m:eqArr", [properties("m:eqArrPr", property("m:maxDist", "1")), equationRow(children, context).element])];
 }
 
 /**
@@ -44,7 +113,7 @@ export function encodeMatrix(matrix: MathMatrix, context: EncodeContext): OmmlNo
  */
 function joinCells(row: readonly MathSequence[], aligned: boolean): MathExpression[] {
   return row.flatMap((cell, index) => [
-    ...(index > 0 && aligned ? [{ kind: "symbol" as const, value: "&", source: noSource }] : []),
+    ...(index > 0 && aligned ? [alignmentPoint] : []),
     ...cell.children
   ]);
 }
@@ -56,7 +125,9 @@ function joinCells(row: readonly MathSequence[], aligned: boolean): MathExpressi
  */
 function columns(matrix: MathMatrix): OmmlElement {
   const count = Math.max(...matrix.rows.map(row => row.length));
-  const aligns: MathColumnAlign[] = Array.from({ length: count }, (_, index) => matrix.columns?.[index] ?? "center");
+  // Word's own LaTeX input centers `cases`; the columns are written left as the environment draws them.
+  const fallback: MathColumnAlign = matrix.environment === "cases" ? "left" : "center";
+  const aligns: MathColumnAlign[] = Array.from({ length: count }, (_, index) => matrix.columns?.[index] ?? fallback);
   const groups: { align: MathColumnAlign; count: number }[] = [];
   for (const align of aligns) {
     const last = groups.at(-1);

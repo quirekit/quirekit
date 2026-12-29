@@ -1,20 +1,19 @@
 import {
   Extension,
-  textblockTypeInputRule,
   type CommandSpec,
   type CommandProps,
   type AnyCommands
 } from "@quirekit/core";
-import { canSplit, TextSelection } from "@quirekit/pm";
+import { canSplit, TextSelection, type Node as ProseMirrorNode } from "@quirekit/pm";
 import {
   defaultWordHeadingStyleId,
-  defaultWordParagraphFormatting,
   normalizeWordParagraphFormatting,
   resolveWordHeadingLevel,
   resolveWordParagraphFormatting,
   type WordHeadingLevel
 } from "./model";
 import { collectSelectedWordParagraphs } from "./selection/collect";
+import { createWordHeadingInputRules, resolveWordHeadingPresetStyleId } from "./commands/heading-style";
 
 /** Options for Word heading paragraph presets and authoring shortcuts. */
 export interface WordHeadingOptions {
@@ -26,6 +25,10 @@ export interface WordHeadingOptions {
   readonly levels: readonly WordHeadingLevel[];
   /** Paragraph style identifiers associated with heading levels. */
   readonly styles: Readonly<Partial<Record<WordHeadingLevel, string>>>;
+  /** Finds the level's style in a document's own style sheet, ahead of `styles`; null falls back to `styles`. */
+  readonly resolveStyleId?: ((doc: ProseMirrorNode, level: WordHeadingLevel) => string | null) | undefined;
+  /** Finds the style of the paragraph after one in the given style; null is the body style, which also follows without this resolver. */
+  readonly resolveNextStyleId?: ((doc: ProseMirrorNode, styleId: string) => string | null) | undefined;
   /** Whether Enter at the end of a heading should continue the heading. */
   readonly keepHeadingOnEnter: boolean;
 }
@@ -84,17 +87,7 @@ export const WordHeading = Extension.create<WordHeadingOptions>({
   },
 
   addInputRules() {
-    return this.options.levels.map((level) => textblockTypeInputRule({
-      find: new RegExp(`^(#{${level}})\\s$`),
-      type: this.options.paragraphType,
-      getAttributes: {
-        wordParagraph: {
-          ...defaultWordParagraphFormatting,
-          styleId: resolveHeadingStyleId(this.options, level),
-          outlineLevel: level - 1
-        }
-      }
-    }));
+    return createWordHeadingInputRules(this.options);
   }
 });
 
@@ -118,7 +111,7 @@ function createWordHeadingCommands(
  * Creates the Word-style heading exit command used by the Enter shortcut.
  *
  * @param options - Resolved Word heading options.
- * @returns Command that creates one body paragraph after a heading.
+ * @returns Command that creates the paragraph after a heading in its next style.
  */
 function createExitWordHeadingAtEndCommand(
   options: WordHeadingOptions
@@ -143,12 +136,15 @@ function createExitWordHeadingAtEndCommand(
     const formatting = resolveWordParagraphFormatting(
       $from.parent.attrs.wordParagraph
     );
+    const { styleId } = formatting;
+    const nextStyleId = styleId === null ? null : options.resolveNextStyleId?.(context.tr.doc, styleId) ?? null;
     const nextAttrs = {
       ...$from.parent.attrs,
       wordParagraph: normalizeWordParagraphFormatting({
         ...formatting,
-        styleId: null,
-        outlineLevel: null
+        styleId: nextStyleId,
+        // The level belongs to the heading unless the same style goes on.
+        outlineLevel: styleId !== null && nextStyleId === styleId ? formatting.outlineLevel : null
       })
     };
     const splitTypes = [{ type: paragraphType, attrs: nextAttrs }];
@@ -223,7 +219,7 @@ function updateHeadings(
     );
     const nextFormatting = {
       ...formatting,
-      styleId: clear ? null : resolveHeadingStyleId(options, level),
+      styleId: clear ? null : resolveWordHeadingPresetStyleId(options, level, context.tr.doc),
       outlineLevel: clear ? null : level - 1
     };
     if (
@@ -244,20 +240,6 @@ function updateHeadings(
   if (!changed) return false;
   context.dispatch?.(context.tr.scrollIntoView());
   return true;
-}
-
-/**
- * Resolves a configured style identifier with a built-in Word fallback.
- *
- * @param options - Resolved Word heading options.
- * @param level - Requested heading level.
- * @returns Paragraph style identifier for the level.
- */
-function resolveHeadingStyleId(
-  options: WordHeadingOptions,
-  level: WordHeadingLevel
-): string {
-  return options.styles[level] ?? defaultWordHeadingStyleId(level);
 }
 
 /**

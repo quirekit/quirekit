@@ -11,14 +11,16 @@ import type { SceneContext } from "./types";
 import { readPageSignatures } from "../signatures/page";
 import { readPageAnnotations } from "../annotations/page";
 import { readScenePageRotation, rotateScenePage } from "./rotation";
+import { readSceneActions } from "../actions/read";
 
 /**
  * Derives a complete page without sharing its local interpretation state.
  * @param page - Current native page identity.
  * @param context - Current page's resource and dependency owner.
+ * @param firstInDocument - Whether to publish document open actions on this page.
  * @returns Complete display output in page millimetres.
  */
-export function readScenePage(page: OFDSourcePage, context: SceneContext): OFDScenePage {
+export function readScenePage(page: OFDSourcePage, context: SceneContext, firstInDocument: boolean): OFDScenePage {
   const document = context.xml(page.documentPath);
   const root = context.xml(page.path);
   const area = context.source.getPageArea(page.path);
@@ -35,6 +37,13 @@ export function readScenePage(page: OFDSourcePage, context: SceneContext): OFDSc
 
   const templates = readTemplates(root, document, page.documentPath, page.path, context);
   const resources = readSceneResources(context, document, page.documentPath, root, page.path);
+  /** @param message - Unresolved open action, independent of page painting. */
+  const report = (message: string): void => { context.diagnostics.push({ pagePath: page.path, message }); };
+  const documentActions = firstInDocument && sourceChild(document, "Actions")
+    ? readSceneActions(document, "DO", readSceneResources(context, document, page.documentPath, document, page.documentPath),
+      context.source, page.documentPath, report) : undefined;
+  const pageActions = readSceneActions(root, "PO", resources, context.source, page.documentPath, report);
+  const actions = { ...(documentActions && { documentActions }), ...(pageActions && { pageActions }) };
   const content = sourceChild(root, "Content");
   const graphics = content
     ? readSceneGraphics(content, context, resources, page.documentPath, page.path, true)
@@ -56,6 +65,7 @@ export function readScenePage(page: OFDSourcePage, context: SceneContext): OFDSc
     const turned = rotateScenePage(box, drawn, rotation);
     return Object.freeze({
       path: page.path,
+      ...actions,
       box: turned.box,
       contentBox: turned.box,
       fonts: resources.fonts,
@@ -64,6 +74,7 @@ export function readScenePage(page: OFDSourcePage, context: SceneContext): OFDSc
   }
   return Object.freeze({
     path: page.path,
+    ...actions,
     box,
     contentBox: area.contentBox ?? box,
     fonts: resources.fonts,
@@ -117,22 +128,14 @@ function readTemplates(
     }
 
     const resources = readSceneResources(context, document, documentPath, root, path);
-    const graphics = readSceneGraphics(content, context, resources, documentPath, pagePath, false);
+    const name = entry!.attributes.get("Name")?.value;
+    const graphics = readSceneGraphics(content, context, resources, documentPath, pagePath, false, 0, undefined,
+      { id, ...(name && { name }) });
     const order =
       reference.attributes.get("ZOrder")?.value ??
       entry!.attributes.get("ZOrder")?.value ??
       "Background";
-    (order === "Foreground" ? foreground : background).push(
-      ...graphics.map(graphic => ({
-        ...graphic,
-        template: {
-          id: id!,
-          ...(entry!.attributes.get("Name")?.value
-            ? { name: entry!.attributes.get("Name")!.value }
-            : {})
-        }
-      }))
-    );
+    (order === "Foreground" ? foreground : background).push(...graphics);
   }
   return { background, foreground };
 }

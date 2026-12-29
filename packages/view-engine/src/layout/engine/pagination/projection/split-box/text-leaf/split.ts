@@ -5,17 +5,11 @@ import { forwardQuireLayoutSignature } from "@quirekit/layout/block-flow";
 import { sliceQuireInlineTextRunsToRange } from "@quirekit/layout/inline";
 import { sliceQuireInlineSourceProductsToRange } from "../../../../inline/source-capability";
 import { readQuireTextFragmentFlowOrderMetadata } from "@quirekit/layout/text";
-import {
-  createQuireProjectionSourceFlowClip,
-  hasQuireMeasuredSourceFlowClip
-} from "@quirekit/layout/pagination";
+import { createQuireOrderedLineClips } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../../types";
 import { splitOrderedMeasuredTextFragmentsIntoBuckets } from "./bucket";
 import { projectTextBlockBand } from "./geometry";
-import type {
-  QuireOrderedMeasuredProjectionClip,
-  QuireTextLeafPageBucket
-} from "./types";
+import type { QuireTextLeafPageBucket } from "./types";
 import { traceQuireLayoutPhase } from "../../../../trace";
 import { resolveQuireProjectionOccurrence } from "../../occurrence";
 
@@ -49,7 +43,7 @@ export function trySplitOrderedMeasuredTextLeafAcrossPages(
   const measuredClips = traceQuireLayoutPhase(
     trace,
     "layout:paginate:project:boxes:project-loop:split-leaf:ordered:create-clips",
-    () => createOrderedMeasuredProjectionClips(projections)
+    () => createQuireOrderedLineClips(projections)
   );
   if (measuredClips === undefined) {
     return undefined;
@@ -129,38 +123,4 @@ function createOrderedTextLeafPageBox(
   };
 
   return forwardQuireLayoutSignature(pageBox, box);
-}
-
-/**
- * Creates ordered measured clips for page projections.
- *
- * @param projections - Candidate page projections.
- * @returns Ordered clips, or undefined when generic measured bucketing is required.
- */
-function createOrderedMeasuredProjectionClips(
-  projections: readonly QuirePageBodyProjection[]
-): readonly QuireOrderedMeasuredProjectionClip[] | undefined {
-  const clips: QuireOrderedMeasuredProjectionClip[] = [];
-  let previousBottom = -Infinity;
-
-  for (let index = 0; index < projections.length; index += 1) {
-    const projection = projections[index]!;
-    if (!hasQuireMeasuredSourceFlowClip(projection)) {
-      return undefined;
-    }
-
-    const clip = createQuireProjectionSourceFlowClip(projection);
-    if (
-      !Number.isFinite(clip.top) ||
-      !Number.isFinite(clip.bottom) ||
-      clip.top < previousBottom
-    ) {
-      return undefined;
-    }
-
-    clips.push({ projection, clip });
-    previousBottom = clip.bottom;
-  }
-
-  return clips;
 }

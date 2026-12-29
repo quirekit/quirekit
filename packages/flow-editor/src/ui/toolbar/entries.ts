@@ -1,3 +1,5 @@
+import type { FlowNavigation } from "../navigation/types";
+import { projectCanvasZoomTools, projectHistoryTools } from "@quirekit/editor-ui/workspace";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { FlowchartEditorState } from "@quirekit/flowchart-x6";
 import { flowStructureItems } from "../structure";
@@ -18,8 +20,7 @@ export function flowEditorToolbar(state: FlowchartEditorState, ready: boolean): 
   return [
     { value: "files", label: "文件", icon: "menu", kind: "menu", trigger: "disclosure", indicator: false, attributes: { "data-flow-file-actions": "true" }, disabled: !ready || state.composing, items: flowFileItems(state) },
     { value: "sep-files", label: "", kind: "separator" },
-    { value: "undo", label: "撤销", icon: "undo", disabled: disabled || !state.canUndo, tooltip: "撤销 · Ctrl/⌘ Z" },
-    { value: "redo", label: "重做", icon: "redo", disabled: disabled || !state.canRedo, tooltip: "重做 · Ctrl/⌘ Shift Z" },
+    ...projectHistoryTools(state, disabled, { undo: "撤销", redo: "重做", undoHint: "撤销 · Ctrl/⌘ Z", redoHint: "重做 · Ctrl/⌘ Shift Z" }),
     { value: "sep-history", label: "", kind: "separator" },
     { value: "structure", label: "插入与结构", text: "插入", icon: "insert", kind: "menu", trigger: "disclosure", disabled, items: flowStructureItems(state) },
     { value: "sep-insert", label: "", kind: "separator" },
@@ -33,21 +34,19 @@ export function flowEditorToolbar(state: FlowchartEditorState, ready: boolean): 
     { value: "sep-objects", label: "", kind: "separator" },
     { value: "object", label: "图形属性", icon: "hexagon", kind: "disclosure", indicator: true, contentRenderer: "object", disabled: selected || !state.selectedShapes.length },
     { value: "line", label: "连线设置", icon: "spline", kind: "custom", renderer: "style", disabled: selected || !state.selectedStyle.edgeCount },
-    { value: "alignment", label: "对齐与尺寸", icon: "alignStartVertical", kind: "disclosure", indicator: true, contentRenderer: "alignment", disabled: selected || state.selectedShapes.length < 2 },
+    { value: "alignment", label: "对齐与尺寸", icon: "alignStartVertical", kind: "disclosure", indicator: true, contentRenderer: "alignment", dismissal: "cancel", disabled: selected || state.selectedShapes.length < 2 },
     { value: "arrange", label: "排列图形", icon: "layers", kind: "menu", trigger: "disclosure", disabled, items: flowArrangeItems(state) },
   ];
 }
-/** @param state - Viewport projection. @param ready - Mount availability. @returns Compact viewport controls. */
-export function flowViewportToolbar(state: FlowchartEditorState, ready: boolean): readonly QuireKitToolbarEntry[] {
+/** @param state - Viewport projection. @param ready - Mount availability. @param open - Current navigation panels. @returns Compact viewport controls. */
+export function flowViewportToolbar(state: FlowchartEditorState, ready: boolean, open: FlowNavigation = {}): readonly QuireKitToolbarEntry[] {
   const disabled = !ready || state.composing;
   return [
-    { value: "zoom-out", label: "缩小", icon: "zoomOut", disabled: disabled || state.scale <= 0.1 },
-    { value: "zoom-reset", label: "恢复 100%", text: `${Math.round(state.scale * 100)}%`, disabled },
-    { value: "zoom-in", label: "放大", icon: "zoomIn", disabled: disabled || state.scale >= 3 },
+    ...projectCanvasZoomTools(state.scale, disabled, { zoomOut: "缩小", zoomReset: "恢复 100%", zoomIn: "放大" }),
     { value: "sep-zoom", label: "", kind: "separator" },
     { value: "fit", label: "适应画布", icon: "maximize", disabled },
     { value: "fit-selection", label: "适应选区", icon: "scan", disabled: disabled || !state.selectedIds.length },
-    { value: "view-search", label: "查找图形", icon: "textSearch", disabled },
-    { value: "view-overview", label: "画布缩略图", icon: "panelBottom", disabled },
+    { value: "view-search", label: "查找图形", icon: "textSearch", kind: "toggle", pressed: !!open.search, disabled },
+    { value: "view-overview", label: "画布缩略图", icon: "panelBottom", kind: "toggle", pressed: !!open.overview, disabled },
   ];
 }

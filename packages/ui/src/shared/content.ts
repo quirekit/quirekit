@@ -14,5 +14,6 @@ export { mediaTime } from "../components/media-player/time";
 export { createMessageListScroll } from "../components/chat/message-list/scroll";
 export { localActions, actionState } from "../components/chat/shared/part-actions";
 export { stateIcon as chatStateIcon } from "../components/chat/shared/state-icon";
+export { isPlainText as isChatPlainText } from "../components/chat/shared/plain-text";
 export { chatQuestionModel, updateChatAnswer } from "../components/chat/question/answers";
 export { chatActionPresentation } from "../components/chat/message-actions/presentation";

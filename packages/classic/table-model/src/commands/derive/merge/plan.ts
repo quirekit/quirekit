@@ -57,6 +57,7 @@ export function createMergePlan(
   const nodeTypes = getWordTableCommandNodeTypesFromTable(tableNode);
   const rows = tableNode.children.map((row, rowIndex) => {
     let addedContinuation = false;
+    const affected = row.children.filter((_, cellIndex) => cellPlan.affectedCellKeys.has(getCellKey(rowIndex, cellIndex))).length;
     const cells: PMNode[] = [];
 
     row.children.forEach((cell, cellIndex) => {
@@ -73,12 +74,9 @@ export function createMergePlan(
       }
 
       if (rowIndex > cellPlan.rect.startRow && !addedContinuation) {
-        cells.push(createEmptyWordTableCellNode(nodeTypes, {
-          colspan: cellPlan.rect.columnSpan,
-          gridSpan: cellPlan.rect.columnSpan,
-          rowspan: 1,
-          vMerge: "continue",
-        }));
+        const shape = { colspan: cellPlan.rect.columnSpan, gridSpan: cellPlan.rect.columnSpan, rowspan: 1, vMerge: "continue" };
+        // The one cell of a row a vertical merge covers stays, emptied to its last paragraph, as Word keeps it (§17.4.84).
+        cells.push(affected === 1 ? continuedCell(cell, shape) : createEmptyWordTableCellNode(nodeTypes, shape));
         addedContinuation = true;
       }
     });
@@ -87,6 +85,27 @@ export function createMergePlan(
   });
 
   return { rect: cellPlan.rect, rows };
+}
+
+/**
+ * @param tableNode - Source table node.
+ * @param map - Derived table map.
+ * @param rect - Expanded merge rectangle.
+ * @returns The cells a merge changes, by row and by place in the row, or null when it has no origin cell.
+ */
+export function mergedCells(tableNode: PMNode, map: WordTableMap, rect: WordTableGridRect): { row: number; cell: number }[] | null {
+  const plan = createMergeCellPlan(tableNode, map, rect);
+  return plan === null ? null : [...plan.affectedCellKeys].map(key => {
+    const [row, cell] = key.split(":").map(Number);
+    return { row: row!, cell: cell! };
+  });
+}
+
+/** @param cell - A cell a merge covers. @param shape - Its place in the merge. @returns It emptied to its last paragraph. */
+function continuedCell(cell: PMNode, shape: Readonly<Record<string, unknown>>): PMNode {
+  const last = cell.lastChild!;
+  const empty = last.isTextblock ? last.type.create(last.attrs, null, last.marks) : last.type.createAndFill()!;
+  return cell.type.create({ ...cell.attrs, ...shape }, empty, cell.marks);
 }
 
 /**

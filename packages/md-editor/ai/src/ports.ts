@@ -1,7 +1,7 @@
-import { createQuireAiPicturePort, rasterizeQuireAiSvg } from "@quirekit/ai-assistant";
-import { renderFlowchartPicture } from "@quirekit/flow-editor";
+import { createQuireAiPicturePort, rasterizeQuireAiSvg } from "@quirekit/ai-assistant/headless";
+import { renderFlowchartPicture } from "@quirekit/flow-editor/controls";
 import type { MdImageStorage } from "@quirekit/md-editor";
-import { renderMindMapPicture } from "@quirekit/mind-editor";
+import { renderMindMapPicture } from "@quirekit/mind-editor/controls";
 import { msfeFlowchartRenderPort } from "@quirekit/msfe-flowchart";
 import { msfeMindMapRenderPort } from "@quirekit/msfe-mind-map";
 import { createTheme } from "@quirekit/ui";

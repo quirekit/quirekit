@@ -16,8 +16,8 @@ import type { TableDocumentOptions, TableFixtureRow } from './types'
 export function tableDocument(rows: readonly TableFixtureRow[], options: TableDocumentOptions = {}): Uint8Array {
   const member = [...operation(0x2416, 1), ...(options.implicitDepth ? [] : operation(0x6649, 1, 0, 0, 0))]
   const paragraphs = rows.flatMap(row => [
-    ...row.texts.map(text => ({ text: `${text}\u0007`, properties: member })),
-    { text: '\u0007', properties: [...member, ...operation(0x2417, 1), ...tableDefinition(row.edges, row.cells), ...(row.properties ?? [])] },
+    ...row.texts.map(text => ({ text: `${text}\u0007`, properties: [...member, ...(row.paragraphProperties ?? [])] })),
+    { text: '\u0007', properties: [...member, ...operation(0x2417, 1), ...tableDefinition(row.edges, row.cells), ...(row.paragraphProperties ?? []), ...(row.properties ?? [])] },
   ])
   paragraphs.push({ text: '\r', properties: [] })
   const units = paragraphs.flatMap(paragraph => Array.from({ length: paragraph.text.length }, (_, index) => paragraph.text.charCodeAt(index)))

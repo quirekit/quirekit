@@ -16,7 +16,7 @@ export interface ClassicEditorSelectionPopupActionState {
 }
 
 /**
- * Executes one direct or legacy selection action with its normalized trigger.
+ * Executes one direct or behavior-backed selection action with its normalized trigger.
  *
  * @param item - Selection-popup contribution to execute.
  * @param context - Mounted product render context.
@@ -44,7 +44,7 @@ export async function executeClassicEditorSelectionPopupAction(
 }
 
 /**
- * Projects direct and legacy action state through one selection-popup contract.
+ * Projects direct and behavior-backed action state through one selection-popup contract.
  *
  * @param item - Candidate selection-popup contribution.
  * @param context - Mounted product render context.

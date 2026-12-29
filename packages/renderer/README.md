@@ -393,5 +393,3 @@ The public surface is the root export plus the subpath entries declared in
 `@quirekit/renderer/text-case` exposes `convertTextCaseUnits`, `mapTextWidth`, `TextCaseMode` and `TextCaseUnit` for Change Case without editor dependencies. Classic commands and the OFD editor share one conversion; callers own range selection, text replacement and history.
 
 `@quirekit/renderer/text-decoration` exposes `resolveTextUnderlineGeometry` and `resolveTextWaveCurves`, the size-relative underline widths, offsets, dash patterns and wave shape shared by Classic rendering and the OFD editor in any length unit.
-
-`@quirekit/renderer/text-counters` exposes `formatTextCounter` and the `TextCounterFormat` value space for generated list and heading numbers, shared by Classic numbering and the OFD editor.

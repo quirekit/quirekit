@@ -1,4 +1,4 @@
-import type { QuireKitComboboxItem } from "@quirekit/ui";
+import type { QuireKitComboboxItem } from "@quirekit/ui/shared";
 
 /** Browser metadata used for lookup. File contents are deliberately outside the contract. */
 export interface LocalFace {

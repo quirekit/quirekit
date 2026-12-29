@@ -1,0 +1,52 @@
+@import "./picker/locations.css";
+
+.storage-text { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+
+.storage-link { color: var(--qk-color-action-primary); text-decoration: none; }
+.storage-link:hover { text-decoration: underline; }
+
+.storage-picker__layout { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: var(--qk-space-surface); height: 100%; min-height: 0; }
+.storage-picker__sidebar { display: flex; flex-direction: column; gap: var(--qk-space-inline); min-height: 0; overflow-y: auto; }
+/* Lines up with the names in the list above. */
+.storage-picker__add { align-self: start; margin-inline-start: 14px; }
+.storage-place { display: grid; flex: 1; min-width: 0; }
+.storage-place__mark { flex: 0 0 16px; height: 16px; }
+.storage-picker__files { display: flex; flex-direction: column; gap: var(--qk-space-group); min-width: 0; min-height: 0; }
+.storage-picker__remove { margin-inline-end: auto; }
+
+.storage-conflict { display: grid; gap: var(--qk-space-group); min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.storage-conflict__file { display: flex; gap: var(--qk-space-group); align-items: center; overflow-wrap: anywhere; }
+.storage-conflict__icon { flex: none; }
+.storage-conflict__hint { margin: 0; color: var(--qk-color-text-muted); }
+.storage-conflict__actions { display: flex; flex-wrap: wrap; gap: var(--qk-space-inline); margin-block-start: var(--qk-space-group); }
+.storage-conflict__actions > button { flex: 1 1 auto; }
+/* Failures stay beside the action that caused them, ahead of the footer buttons. */
+.storage-picker__error { flex: 1 1 12em; min-width: 0; margin: 0; text-align: end; overflow-wrap: anywhere; color: var(--qk-color-danger-foreground); font-size: var(--qk-font-size-helper); line-height: var(--qk-line-height-helper); }
+
+.storage-picker__choose { flex: 1; }
+
+.storage-save__place { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.storage-browser { display: flex; flex: 1; flex-direction: column; gap: var(--qk-space-inline); min-height: 0; }
+.storage-browser__bar { flex-shrink: 0; }
+.storage-browser__path { flex: 1; min-width: 0; white-space: nowrap; overflow-x: auto; }
+.storage-browser__list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.storage-browser__state { padding-block: 48px; text-align: center; }
+.storage-browser__more { margin-block-start: var(--qk-space-inline); }
+
+.storage-entry { display: flex; align-items: center; gap: var(--qk-space-inline); width: 100%; min-width: 0; }
+.storage-entry--disabled { opacity: .5; }
+.storage-entry__icon { flex: 0 0 20px; }
+.storage-entry__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.storage-entry__details { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .storage-picker { --storage-picker-height: calc(100dvh - 32px); }
+  .storage-picker__layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--qk-space-group); }
+  .storage-picker__sidebar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; max-height: 96px; }
+  .storage-picker__add { align-self: center; margin-inline-start: 0; }
+  .storage-browser__bar { flex-wrap: wrap; }
+  .storage-browser__path { flex-basis: 100%; }
+  .storage-entry { flex-wrap: wrap; row-gap: 0; }
+  .storage-entry__details { flex-basis: 100%; padding-inline-start: 28px; }
+}

@@ -26,7 +26,7 @@ export function createWordTableTableEditorCommands(): AnyCommands {
       createTableTransformCommand<SetWordTableAttrsCommandOptions>(
         setWordTableAttrs,
         undefined,
-        { preserveSelectionWithinTable: true }
+        { preserveSelectionWithinTable: true, granularity: "minimal" }
       ),
     repairWordTable:
       createTableTransformCommand<RepairWordTableCommandOptions>(

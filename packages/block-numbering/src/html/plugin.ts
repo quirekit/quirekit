@@ -1,3 +1,4 @@
+import type { BlockTaskRenderer } from "@quirekit/block-editor/controls";
 import type { Editor } from "@quirekit/core";
 import { resolveWordNumberingMarkers } from "@quirekit/classic-numbering-model";
 import { AddMarkStep, RemoveMarkStep, ReplaceStep, AttrStep, Decoration, DecorationSet, Plugin, PluginKey, type EditorState, type Node, type Transaction } from "@quirekit/pm";
@@ -19,8 +20,8 @@ export function preservesNumberingStructure(transaction: Transaction): boolean {
   });
 }
 
-/** @param doc - Accepted canonical document. @param editor - Owning session. @param readonly - Readonly presentation identity. @returns Derived marker widgets with no stored text. */
-function decorations(doc: Node, editor: Editor, readonly = false): DecorationSet {
+/** @param doc - Accepted canonical document. @param editor - Owning session. @param renderTask - Widget mount for this host. @param readonly - Readonly presentation identity. @returns Derived marker widgets with no stored text. */
+function decorations(doc: Node, editor: Editor, renderTask: BlockTaskRenderer, readonly = false): DecorationSet {
   const result: Decoration[] = [];
   for (const [position, marker] of resolveWordNumberingMarkers(doc)) {
     const node = doc.nodeAt(position);
@@ -34,7 +35,7 @@ function decorations(doc: Node, editor: Editor, readonly = false): DecorationSet
       "data-block-list-level": String(marker.level),
       style: `padding-inline-start:${indent.start}px;padding-inline-end:${indent.end}px;text-indent:0`
     }));
-    result.push(Decoration.widget(position + 1, (view, getPos) => createMarker(view.dom.ownerDocument, editor, marker, getPos, readonly), {
+    result.push(Decoration.widget(position + 1, (view, getPos) => createMarker(view.dom.ownerDocument, editor, marker, getPos, readonly, renderTask), {
       key: `block-list:${readonly ? "read" : "edit"}:${position}:${JSON.stringify(marker)}`, side: -1,
       stopEvent: () => true, ignoreSelection: true, destroy: releaseMarker
     }));
@@ -42,22 +43,22 @@ function decorations(doc: Node, editor: Editor, readonly = false): DecorationSet
   return DecorationSet.create(doc, result);
 }
 
-/** @param editor - Owning session. @returns Cached presentation; selection and inline edits never recompute counters. */
-export function createListDecorations(editor: Editor): Plugin<ListPresentation> {
+/** @param editor - Owning session. @param renderTask - Widget mount for this host. @returns Cached presentation; selection and inline edits never recompute counters. */
+export function createListDecorations(editor: Editor, renderTask: BlockTaskRenderer): Plugin<ListPresentation> {
   const key = new PluginKey<ListPresentation>("blockListMarkers");
   return new Plugin({ key,
     state: {
       /** @param _config - Plugin configuration. @param state - Initial state. @returns Initial presentation. */
-      init(_config, state) { return { editable: editor.isEditable, decorations: decorations(state.doc, editor, !editor.isEditable) }; },
+      init(_config, state) { return { editable: editor.isEditable, decorations: decorations(state.doc, editor, renderTask, !editor.isEditable) }; },
       /** @param tr - Accepted change. @param previous - Retained presentation. @returns Mapped or freshly resolved markers. */
       apply(tr, previous) {
         const permission = tr.getMeta(key);
         if (typeof permission === "boolean" && permission !== previous.editable) {
-          return { editable: permission, decorations: decorations(tr.doc, editor, !permission) };
+          return { editable: permission, decorations: decorations(tr.doc, editor, renderTask, !permission) };
         }
         if (!tr.docChanged) return previous;
         return { editable: previous.editable, decorations: preservesNumberingStructure(tr)
-          ? previous.decorations.map(tr.mapping, tr.doc) : decorations(tr.doc, editor, !previous.editable) };
+          ? previous.decorations.map(tr.mapping, tr.doc) : decorations(tr.doc, editor, renderTask, !previous.editable) };
       }
     },
     /** @returns Permission changes enter the retained renderer through plugin state, never DOM writes. */

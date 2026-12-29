@@ -4,18 +4,18 @@ import type { SourceEdit, SourceElement } from "../xml/types";
 import { readMappings } from "./mappings";
 
 /**
- * Reads complete one-to-one character mappings without interpreting complex clusters.
+ * Checks one-to-one character mappings without interpreting complex clusters.
  * A mapping applies to the TextCode that follows it and its CodePosition counts within that TextCode
  * (GB/T 33190-2016 11.4). Two older forms stay readable: mappings after the last TextCode, and mappings
  * that all precede the first TextCode, both counted across the whole object.
  * @param node - Native text object.
  * @param counts - Unicode scalar count of each TextCode in order.
- * @returns Explicit glyph IDs for the whole object, or undefined when the source uses the font cmap.
+ * @returns Complete IDs, "partial" for valid local runs with gaps, or undefined for the font cmap.
  */
 export function readSourceGlyphs(
   node: SourceElement,
   counts: readonly number[]
-): readonly number[] | undefined {
+): readonly number[] | "partial" | undefined {
   const mappings = readMappings(node);
   if (!mappings.length) {
     return undefined;
@@ -53,6 +53,8 @@ export function readSourceGlyphs(
     });
   }
   if (Array.from(result).some(id => id === undefined)) {
+    // Only locally addressed runs can retain every original mapping across an origin change.
+    if (relative) return "partial";
     throw new OFDSourceError("Partial CGTransform mappings require a dedicated glyph editor.");
   }
   return Object.freeze(result);

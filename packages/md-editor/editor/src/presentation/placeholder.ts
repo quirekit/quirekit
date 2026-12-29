@@ -1,4 +1,4 @@
-import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@quirekit/cm-view";
+import { Decoration, EditorView, ViewPlugin, placeholder, type DecorationSet, type ViewUpdate } from "@quirekit/cm-view";
 import type { Range } from "@quirekit/cm-state";
 import { syntaxTree } from "@quirekit/cm-language";
 import { readSourcePresentation } from "@quirekit/msfe-core";
@@ -58,4 +58,16 @@ export function linePlaceholders(paragraph: string) {
       }
     }
   }, { decorations: value => value.decorations });
+}
+
+/**
+ * @param readOnly - Suppress writing hints for a view originally opened read-only.
+ * @param custom - Host label or an explicit empty string to disable all hints.
+ * @param labels - Current product language.
+ * @returns Whole-document and visible-line hints mounted as one optional extension.
+ */
+export function mdPlaceholderExtensions(readOnly:boolean,custom:string | undefined,labels:{placeholder:string;linePlaceholder:string}) {
+  return readOnly || custom === "" ? [] : [{ id:"md-placeholder",extensions:[
+    placeholder(custom ?? labels.placeholder),linePlaceholders(labels.linePlaceholder),
+  ] }];
 }

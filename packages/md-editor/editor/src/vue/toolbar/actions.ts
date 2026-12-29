@@ -7,7 +7,7 @@ import { toggleMdInlineCode } from "../../commands/inline";
 import { toggleMdList } from "../../commands/list";
 import { insertionBlocks } from "./blocks";
 import { getMdCommentsBridge } from "../comments/bridge";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import { mdExportFileName } from "../files/name";
 
 /** @param editor - Guarded source owner. @param value - Public toolbar intent. @param locale - New content language. @param target - Captured menu selection. @returns Format acceptance when applicable; other actions retain their own feedback. */

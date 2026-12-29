@@ -18,6 +18,8 @@ export function isWordStyleTextProperties(value: unknown): value is WordStyleTex
     if (metric !== undefined && (typeof metric !== "string" || !/^-?(?:\d+(?:\.\d+)?|\.\d+)(pt|px)$/u.test(metric)
       || (name !== "letterSpacing" && Number.parseFloat(metric) <= 0))) return false;
   }
+  const kerning = value.kerningMinimum;
+  if (kerning !== undefined && (typeof kerning !== "number" || !Number.isFinite(kerning) || kerning < 0)) return false;
   const enums: Record<string, readonly string[]> = {
     fontHint: ["default", "eastAsia", "cs"],
     fontWeight: ["normal", "bold"], fontWeightComplexScript: ["normal", "bold"], fontStyle: ["normal", "italic"],
@@ -25,7 +27,7 @@ export function isWordStyleTextProperties(value: unknown): value is WordStyleTex
     verticalAlignment: ["baseline", "superscript", "subscript"], emphasisMark: ["none", "dot", "underDot", "circle", "comma"]
   };
   for (const [name, allowed] of Object.entries(enums)) if (value[name] !== undefined && !allowed.includes(value[name] as string)) return false;
-  for (const name of ["hidden", "rightToLeft", "strike", "doubleStrike", "characterGrid"]) if (value[name] !== undefined && typeof value[name] !== "boolean") return false;
+  for (const name of ["hidden", "rightToLeft", "strike", "doubleStrike", "characterGrid", "kerning"]) if (value[name] !== undefined && typeof value[name] !== "boolean") return false;
   for (const name of ["fontFamily", "fontFamilyLatin", "fontFamilyHighAnsi", "fontFamilyEastAsia", "fontFamilyComplexScript",
     "languageLatin", "languageEastAsia", "languageComplexScript", "highlight", "color", "backgroundColor"]) {
     if (value[name] !== undefined && (typeof value[name] !== "string" || !value[name].trim())) return false;

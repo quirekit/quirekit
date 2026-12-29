@@ -10,6 +10,7 @@ import type { OFDSfntType } from "./types";
  * @param sourceType - Source outline flavor.
  * @param codePoints - Required Unicode scalar values.
  * @param glyphIds - Glyphs addressed by ID that a numbering-preserving subset must keep unchanged.
+ * @returns Reopened subset face for any additional consumer checks.
  */
 export function validateSubset(
   sourceData: Uint8Array,
@@ -17,7 +18,7 @@ export function validateSubset(
   sourceType: OFDSfntType,
   codePoints: readonly number[],
   glyphIds: readonly number[] = []
-): void {
+): Font {
   if (detectSfntType(subsetData) !== sourceType) {
     throw new TypeError(
       `The OFD font subset did not preserve the source ${sourceType.toUpperCase()} flavor.`
@@ -55,6 +56,7 @@ export function validateSubset(
     }
     validateGlyphFidelity(source.getGlyph(id), subset.getGlyph(id), id);
   }
+  return subset;
 }
 
 /**

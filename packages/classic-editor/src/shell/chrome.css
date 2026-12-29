@@ -1,0 +1,498 @@
+.qk-classic-editor,
+.qk-classic-editor__header {
+  font-family: var(--qk-type-compact-font-family);
+  font-size: var(--qk-type-compact-font-size);
+  line-height: var(--qk-type-compact-line-height);
+  text-rendering: optimizeLegibility;
+}
+
+.qk-classic-editor__header {
+  position: relative;
+  z-index: 6;
+  min-width: 0;
+  background: var(--qk-color-surface-subtle);
+
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.qk-classic-editor__document-title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+}
+
+.qk-classic-editor__task-navigation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  height: var(--qk-classic-shell-task-height, 44px);
+  min-width: 0;
+  align-items: center;
+  gap: var(--qk-space-inline);
+  padding-inline: var(--qk-space-surface);
+  background: var(--qk-color-surface-raised);
+  border-bottom: 1px solid var(--qk-color-border-subtle);
+}
+
+.qk-classic-editor__task-left,
+.qk-classic-editor__task-center,
+.qk-classic-editor__task-right {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--qk-space-inline-tight);
+}
+.qk-classic-editor__task-left { overflow: hidden; }
+.qk-classic-editor__task-right { justify-content: flex-end; }
+.qk-classic-editor__task-center { justify-content: center; }
+
+.qk-classic-editor__ribbon-tabs {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+  height: var(--qk-classic-shell-task-height, 44px);
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qk-space-inline-tight);
+  padding: 0;
+  scrollbar-width: none;
+}
+
+.qk-classic-editor__ribbon {
+  min-width: 0;
+  contain: paint;
+  overflow: clip;
+  padding: 8px;
+  background: var(--qk-color-surface-raised);
+}
+
+.qk-classic-editor__ribbon-panels { min-width: 0; }
+.qk-classic-editor__ribbon-panel {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.qk-classic-editor__workspace-header {
+  position: relative;
+  z-index: 4;
+  min-width: 0;
+  block-size: 32px;
+  overflow: clip;
+  background: var(--qk-color-surface-workspace);
+}
+
+.qk-classic-editor__ruler {
+  position: relative;
+  block-size: 100%;
+  overflow: clip;
+  user-select: none;
+  color: var(--qk-color-text-secondary);
+  background: var(--qk-color-surface-workspace);
+  border-bottom: 0;
+  box-shadow: none;
+  font-size: 9px;
+}
+
+.qk-classic-editor__workspace-viewport {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Canvas geometry and explicit reveal requests own this scroll position. */
+  overflow-anchor: none;
+  background: var(--qk-color-surface-workspace);
+}
+
+:is(.qk-classic-editor, .qk-classic-editor__workspace-viewport) .qk-canvas-editor__page,
+:is(.qk-classic-editor, .qk-classic-editor__workspace-viewport) .qk-svg-editor__page { overflow: hidden; background: var(--qk-color-surface-page); border: 1px solid var(--qk-color-border-subtle); box-shadow: var(--qk-elevation-raised); }
+
+@media (max-width: 820px) {
+  .qk-classic-editor__task-navigation {
+    grid-template-columns: minmax(60px, 1fr) minmax(56px, 1fr) auto;
+    padding-inline: var(--qk-space-surface-compact);
+  }
+  .qk-classic-editor__ribbon-tabs { justify-content: flex-start; }
+}
+
+/* An embedded editor has no file actions. Compact workspaces keep the file trigger next to scrollable tabs. */
+.qk-classic-editor__task-navigation[data-compact] {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 0;
+  padding-inline: 0;
+}
+.qk-classic-editor__task-navigation[data-embedded] { grid-template-columns: minmax(0, 1fr); }
+.qk-classic-editor__task-center.qk-scrollbars { overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
+.qk-classic-editor__task-center.qk-scrollbars > .qk-classic-editor__ribbon-tabs {
+  flex: none;
+  min-width: max-content;
+  max-width: none;
+}
+.qk-classic-editor__ribbon[data-compact] { padding: var(--qk-space-inline-tight); }
+.qk-classic-editor__ruler[data-disabled] { pointer-events: none; }
+.qk-classic-editor__document-scroll-content > .qk-classic-editor__canvas-mount,
+.qk-classic-editor__workspace-viewport > .qk-classic-editor__page-mount {
+  height: auto;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.qk-classic-editor__brand-mark {
+  display: grid;
+  width: var(--qk-control-compact);
+  height: var(--qk-control-compact);
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--qk-color-text-on-accent);
+  background: var(--qk-color-action-primary);
+  border-radius: var(--qk-radius-control);
+  box-shadow: var(--qk-elevation-raised);
+}
+
+.qk-classic-editor__brand-mark svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  overflow: visible;
+}
+
+.qk-classic-editor__document-identity {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: var(--qk-space-surface-compact);
+}
+
+.qk-classic-editor__product-name {
+  flex: 0 0 auto;
+  color: var(--qk-color-text-primary);
+  font-weight: var(--qk-type-heading-font-weight);
+  letter-spacing: .01em;
+}
+
+.qk-classic-editor__identity-separator {
+  width: 1px;
+  height: calc(var(--qk-control-default) / 2);
+  flex: 0 0 auto;
+  background: var(--qk-color-border-strong);
+}
+
+.qk-classic-editor__product-switches {
+  display: flex;
+  align-items: center;
+  gap: var(--qk-space-inline-tight);
+  justify-self: end;
+}
+
+.qk-classic-editor__menu-bar { display: flex; align-items: center; }
+
+/* Always-mounted plugin bridges use real root-sized boxes without intercepting
+   document input. Their rendered surfaces opt back into pointer interaction. */
+.qk-classic-editor__workspace-widgets,
+.qk-classic-editor__workspace-widget {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.qk-classic-editor__workspace-widget > *,
+.qk-classic-editor__workspace-widgets > :not(.qk-classic-editor__workspace-widget) {
+  pointer-events: auto;
+}
+
+.qk-classic-editor, .qk-editor-workspace {
+  --qk-classic-left-sidebar-width: 236px;
+  --qk-classic-right-sidebar-width: 340px;
+}
+.qk-editor-workspace__body > .qk-classic-editor__sidebar--right { flex: 0 0 var(--qk-classic-right-sidebar-width); }
+.qk-editor-workspace__body > .qk-classic-editor__sidebar--right:empty { display: none; }
+.qk-editor-workspace__body > .qk-classic-editor__sidebar--left { flex: 0 0 var(--qk-classic-left-sidebar-width); }
+.qk-classic-editor__sidebar { position: relative; z-index: 3; min-width: 0; min-height: 0; overflow: auto; background: var(--qk-color-surface-raised); }
+.qk-classic-editor__sidebar--left { grid-column: 1; border-right: 1px solid var(--qk-color-border-subtle); }
+.qk-classic-editor__sidebar--right { grid-column: 3; border-left: 1px solid var(--qk-color-border-subtle); }
+.qk-classic-editor__sidebar-panel { padding: var(--qk-space-surface-compact) var(--qk-space-surface); }
+.qk-classic-editor__global-settings-host { min-width: 0; }
+.qk-classic-editor__global-settings { display: grid; gap: var(--qk-space-section); }
+.qk-classic-editor__document-font-settings { display: grid; gap: var(--qk-space-group); }
+.qk-classic-editor__document-font-settings-error {
+  margin: 0;
+  color: var(--qk-color-danger-text);
+  font-size: var(--qk-type-helper-font-size);
+}
+.qk-classic-editor__sidebar--right .qk-classic-editor__sidebar-panel {
+  padding: var(--qk-space-group);
+}
+.qk-classic-editor__document-sidebar .qk-classic-editor__sidebar-panel {
+  min-height: 100%;
+  padding: var(--qk-space-group);
+}
+.qk-classic-editor__document-sidebar .qk-classic-editor__sidebar-panel-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-block: var(--qk-space-group);
+  background: var(--qk-color-surface-workspace);
+}
+.qk-classic-editor__sidebar-panel[data-presentation="bare"] {
+  height: 100%;
+  padding: 0;
+}
+.qk-classic-editor__sidebar-panel[data-presentation="bare"] > .qk-classic-editor__sidebar-panel-header[hidden] { display: none; }
+.qk-classic-editor__sidebar-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qk-space-inline);
+  margin-bottom: var(--qk-space-surface);
+}
+.qk-classic-editor__sidebar--left .qk-classic-editor__sidebar-panel-header {
+  margin-bottom: var(--qk-space-inline);
+}
+.qk-classic-editor__sidebar-panel-header h2 {
+  min-width: 0;
+  margin: 0;
+  color: var(--qk-color-text-primary);
+  font-size: 15px;
+  font-weight: var(--qk-type-heading-font-weight);
+}
+.qk-classic-editor__outline-host { min-width: 0; }
+.qk-classic-editor__outline { width: 100%; }
+.qk-classic-editor__outline-empty { min-height: 112px; }
+
+/* Only page layers stack below document widgets. A compact task beside the
+   paper must stay above them so its composer remains usable down to 320px. */
+.qk-editor-workspace:has(> .qk-classic-editor__workspace-widgets) > .qk-editor-workspace__body > .qk-editor-workspace__center {
+  isolation: isolate;
+}
+
+.qk-classic-editor__document-scroll-content {
+  --qk-classic-right-sidebar-width: 0px;
+  position: relative;
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  align-items: stretch;
+  justify-content: start;
+  padding-inline-start: var(--qk-classic-stage-start, 0px);
+  grid-template-columns: var(--qk-classic-stage-width, 100%) var(--qk-classic-right-sidebar-width, 0px);
+}
+
+.qk-classic-editor__canvas-mount {
+  position: relative;
+  width: var(--qk-classic-view-width, 100%);
+  min-width: 0;
+  min-height: 0;
+  margin-inline: auto;
+}
+
+.qk-classic-editor__canvas-mount > .qk-canvas-editor,
+.qk-classic-editor__canvas-mount > .qk-svg-editor {
+  width: var(--qk-classic-view-width, 100%);
+  margin-inline: auto;
+}
+
+.qk-classic-editor__zoom {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--qk-space-inline-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.qk-classic-editor__workspace-toolbar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  max-inline-size: 100%;
+  padding-inline: 12px;
+  background: var(--qk-color-surface-workspace);
+}
+.qk-classic-editor__workspace-toolbar:empty { display: none; }
+:is(.qk-classic-editor, .qk-editor-workspace)[data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"] .qk-classic-editor__workspace-toolbar {
+  inline-size: var(--qk-classic-companion-width, var(--qk-classic-right-sidebar-width));
+  inset-inline-start: var(--qk-classic-companion-start, 100%);
+  inset-inline-end: auto;
+  transform: translateX(calc(-1 * var(--qk-classic-workspace-scroll-left, 0px)));
+}
+
+/* 随文档滚动的批注栏属于页边空间，直接落在工作区底色上，不作为独立面板。 */
+.qk-classic-editor__document-sidebar {
+  position: relative;
+  z-index: 3;
+  min-width: 0;
+  min-height: 100%;
+  overflow: visible;
+  background: transparent;
+}
+
+.qk-classic-editor__document-sidebar[hidden] { display: none; }
+
+/* Where a panel has no room beside the paper, its marks stand over the gutter and stay in the window. */
+:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"]
+  .qk-classic-editor__document-scroll-content {
+  grid-template-columns: var(--qk-classic-stage-width, 100%) 0;
+  /* Marks held at the window edge still count where they would stand otherwise. */
+  overflow-x: clip;
+}
+:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"] .qk-classic-editor__canvas-mount { grid-area: 1 / 1 / 2 / 2; }
+:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"] .qk-classic-editor__document-sidebar {
+  position: sticky;
+  z-index: var(--qk-layer-overlay);
+  inset-inline-end: 0;
+  grid-area: 1 / 1 / 2 / 2;
+  justify-self: end;
+  inline-size: var(--qk-classic-marks-width, 28px);
+  margin-inline-end: calc(var(--qk-classic-marks-inset, 0px) - var(--qk-classic-marks-width, 28px));
+  pointer-events: none;
+}
+:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"] .qk-classic-editor__document-sidebar > .qk-classic-editor__sidebar-panel { padding: 0; }
+/* Paper that would reach under the marks ends at a strip of their own, beside which all of it can be scrolled into view. */
+:is(.qk-classic-editor, .qk-editor-workspace)[data-companion-strip][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"]
+  .qk-classic-editor__document-scroll-content { grid-template-columns: var(--qk-classic-stage-width, 100%) 28px; }
+:is(.qk-classic-editor, .qk-editor-workspace)[data-companion-strip] .qk-classic-editor__document-sidebar { grid-area: 1 / 1 / 2 / 3; margin-inline-end: 0; }
+:is(.qk-classic-editor, .qk-editor-workspace)[data-companion-strip] .qk-classic-editor__document-sidebar::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 28px;
+  background: var(--qk-color-surface-workspace);
+  pointer-events: auto;
+}
+:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"] .qk-classic-editor__workspace-toolbar {
+  /* The controls cover the end of the ruler, with its indent handles. */
+  z-index: 5;
+  inline-size: auto;
+  inset-inline: auto 0;
+  transform: none;
+}
+.qk-classic-editor__workspace-header:empty { display: none; }
+
+.qk-classic-selection-tools { width: max-content; max-width: 100%; }
+
+.qk-classic-editor__icon,
+.qk-classic-editor__icon > span { display: inline-grid; width: 17px; height: 17px; place-items: center; }
+.qk-classic-editor__icon svg { display: block; width: 17px; height: 17px; }
+.qk-classic-editor__popup-menu {
+  max-width: min(720px, calc(100vw - 24px));
+  pointer-events: auto;
+}
+
+.qk-classic-editor__popup-menu-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--qk-space-inline-tight) / 2);
+  padding: 6px var(--qk-space-surface-compact);
+  border-radius: var(--qk-radius-overlay);
+  box-shadow: var(--qk-elevation-overlay);
+}
+
+.qk-classic-editor__popup-menu-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.qk-classic-editor__popup-menu-leading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 2px;
+}
+
+.qk-classic-editor__popup-menu-actions {
+  min-width: 0;
+}
+
+.qk-classic-editor__popup-menu-body {
+  min-width: 0;
+  margin: 6px -8px -6px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--qk-color-border-subtle);
+}
+
+.qk-classic-editor__popup-menu-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 2px 5px;
+  background: var(--qk-color-border-subtle);
+}
+
+.qk-classic-editor__popup-menu-dropdown-icon,
+.qk-classic-editor__popup-menu-dropdown-icon > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.qk-classic-editor__popup-menu-dropdown-swatch {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--qk-color-border-strong);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
+}
+
+.qk-classic-editor__document-status {
+  min-width: 0;
+  margin-inline-start: var(--qk-space-inline);
+  overflow: hidden;
+  color: var(--qk-color-text-secondary);
+  font-size: var(--qk-font-size-helper);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qk-classic-editor__font-picker-menu {
+  width: 240px;
+  max-height: 330px;
+  overflow: auto;
+  color: var(--qk-color-text-primary);
+  font: 13px/1.45 var(--qk-type-compact-font-family);
+}
+
+/* The script name takes the room of the icon, so the button keeps its width. */
+[data-font-target]:not([data-font-target="all"]) {
+  padding-inline: 3px 1px;
+  gap: 0;
+  font-size: 12px;
+}
+
+.qk-classic-editor__font-library-error {
+  display: block;
+  max-width: 244px;
+  color: var(--qk-color-danger-foreground) !important;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.qk-classic-editor__tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qk-classic-editor__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

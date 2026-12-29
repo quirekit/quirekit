@@ -1,7 +1,6 @@
 import type { QuireCommandPosition, QuireJSONContent } from "@quirekit/core";
 import type { Node as PMNode } from "@quirekit/pm";
-import type { WordCellInsertDeleteRoute } from "@quirekit/classic-revision-contract";
-import type { WordTableMapDiagnostic } from "../map";
+import type { WordTableCellRangeOptions, WordTableMapDiagnostic } from "../map";
 import type {
   RepairWordTableOptions,
   WordTableRepairMode,
@@ -160,28 +159,24 @@ export interface MoveWordTableColumnsOptions extends WordTableCommandRepairOptio
   readonly targetIndex: number;
 }
 
-/** Options used to add one explicit boundary or routed interior cell. */
+/** Options used to add one cell, shifting the cells from it right (Word's "shift cells right"). */
 export interface AddWordTableCellOptions extends WordTableCommandRepairOptions {
   /** Target source row index. */
   readonly rowIndex: number;
-  /** Positive logical grid span consumed by the inserted cell. Defaults to one. */
+  /** Positive grid span of the new cell, taken from the row's trailing grid offset. Defaults to one. */
   readonly gridSpan?: number;
-  /** Boundary whose existing grid offset supplies the new cell slot. */
+  /** Row start or end; give this or `cellIndex`. */
   readonly side?: WordTableInsertSide;
-  /** Direct insertion index for an explicitly routed interior cell. */
+  /** Direct index the new cell takes, from 0 to the row's cell count. */
   readonly cellIndex?: number;
-  /** Exact row-local route; required for an interior insertion. */
-  readonly route?: WordCellInsertDeleteRoute;
 }
 
-/** Options used to delete one explicit boundary or routed interior cell. */
+/** Options used to delete one cell, shifting the cells after it left (Word's "shift cells left"). */
 export interface DeleteWordTableCellOptions extends WordTableCommandRepairOptions {
   /** Target source row index. */
   readonly rowIndex: number;
   /** Direct cell index within the row. */
   readonly cellIndex: number;
-  /** Exact row-local route; required for an interior deletion. */
-  readonly route?: WordCellInsertDeleteRoute;
 }
 
 /** Options used to merge a rectangular grid region. */
@@ -279,15 +274,7 @@ export interface DistributeWordTableRowsOptions {
 }
 
 /** Options used to update attrs over a Word table cell grid rect. */
-export interface SetWordTableCellAttrsOptions extends WordTableCommandRepairOptions {
-  /** First row in the requested formatting rectangle. */
-  readonly startRow: number;
-  /** First grid column in the requested formatting rectangle. */
-  readonly startColumn: number;
-  /** Number of rows covered by the requested formatting rectangle. */
-  readonly rowSpan: number;
-  /** Number of grid columns covered by the requested formatting rectangle. */
-  readonly columnSpan: number;
+export interface SetWordTableCellAttrsOptions extends WordTableCellRangeOptions, WordTableCommandRepairOptions {
   /** Attrs merged onto every explicit cell covered by the semantic rectangle. */
   readonly attrs: Readonly<Partial<WordTableCellAttrs>>;
 }
@@ -296,15 +283,7 @@ export interface SetWordTableCellAttrsOptions extends WordTableCommandRepairOpti
 export type WordTableCellMarginSide = "top" | "right" | "bottom" | "left";
 
 /** Options used to update one margin side over a Word table cell grid rect. */
-export interface SetWordTableCellMarginOptions extends WordTableCommandRepairOptions {
-  /** First row in the requested formatting rectangle. */
-  readonly startRow: number;
-  /** First grid column in the requested formatting rectangle. */
-  readonly startColumn: number;
-  /** Number of rows covered by the requested formatting rectangle. */
-  readonly rowSpan: number;
-  /** Number of grid columns covered by the requested formatting rectangle. */
-  readonly columnSpan: number;
+export interface SetWordTableCellMarginOptions extends WordTableCellRangeOptions, WordTableCommandRepairOptions {
   /** Exact margin side updated on every covered explicit cell. */
   readonly side: WordTableCellMarginSide;
   /** Direct margin value, or null to clear that side. */
@@ -351,32 +330,13 @@ export interface SetWordTableCellBorderFormatOptions extends Omit<SetWordTableCe
 }
 
 /** Options used to clear styling attrs over a Word table cell grid rect. */
-export interface ClearWordTableCellFormattingOptions {
-  /** First row in the requested formatting rectangle. */
-  readonly startRow: number;
-  /** First grid column in the requested formatting rectangle. */
-  readonly startColumn: number;
-  /** Number of rows covered by the requested formatting rectangle. */
-  readonly rowSpan: number;
-  /** Number of grid columns covered by the requested formatting rectangle. */
-  readonly columnSpan: number;
-}
+export interface ClearWordTableCellFormattingOptions extends WordTableCellRangeOptions {}
 
 /** Options used to delete one complete logical Word table. */
 export type DeleteWordTableOptions = Readonly<Record<never, never>>;
 
 /** Options used to clear cell bodies over a Word table grid rect. */
-export interface ClearWordTableCellContentsOptions
-  extends WordTableCommandRepairOptions {
-  /** First row in the requested content rectangle. */
-  readonly startRow: number;
-  /** First grid column in the requested content rectangle. */
-  readonly startColumn: number;
-  /** Number of rows covered by the requested content rectangle. */
-  readonly rowSpan: number;
-  /** Number of grid columns covered by the requested content rectangle. */
-  readonly columnSpan: number;
-}
+export interface ClearWordTableCellContentsOptions extends WordTableCellRangeOptions, WordTableCommandRepairOptions {}
 
 /** Options used to toggle a boolean row policy attr. */
 export interface ToggleWordTableRowPolicyOptions {

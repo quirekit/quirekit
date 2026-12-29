@@ -10,6 +10,7 @@ it("searches hidden and free topics with case-insensitive literal matching", () 
   expect(findMindEditorTopics(entries, "[1]").map(entry => entry.id)).toEqual(["a"]);
   expect(findMindEditorTopics(entries, "中文").map(entry => entry.id)).toEqual(["a"]);
   expect(findMindEditorTopics(entries, "   ")).toEqual([]);
+  expect(findMindEditorTopics([{ ...entries[2]!, text: "👍🏽" }], "👍")).toEqual([]);
 });
 it("keeps complete canonical hierarchy separate from outline expansion state", () => {
   expect(mindEditorOutlineNodes(entries)).toEqual([

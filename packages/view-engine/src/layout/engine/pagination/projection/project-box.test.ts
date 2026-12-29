@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { QuireTextFragment } from "@quirekit/layout/text";
+import { markQuireTextFragmentsSortedByLineTop, type QuireTextFragment } from "@quirekit/layout/text";
 import type { QuirePageFragment } from "@quirekit/layout/pagination";
 import type { QuireLayoutBox } from "../../types";
 import { projectQuireLayoutBoxes } from "./project-box";
@@ -108,6 +108,27 @@ describe("canvas page box projection", () => {
         ]
       }
     ]);
+  });
+
+  it.each([true, false])("draws a line on the next page when its top rounds below the page edge, ordered pass %s", (ordered) => {
+    // The same edge summed in two orders after an edit moved the paragraph as a whole.
+    const edge = 2050.4729927580297;
+    const lineTop = 2050.4729927580292;
+    const fragments = [
+      createFragment({ from: 1, to: 4, y: 2024.8 }),
+      createFragment({ from: 4, to: 8, y: lineTop })
+    ];
+    const box = { ...createBox({ fragments: ordered ? markQuireTextFragmentsSortedByLineTop(fragments) : fragments }),
+      rect: { x: 0, y: 2024.8, width: 200, height: 36 } };
+    const range = { from: 0, to: 10 };
+
+    const projected = projectQuireLayoutBoxes([box], [
+      createProjection({ pageIndex: 0, range, bodyY: 100, dy: -1332.6, sourceFlowY: 1432.6, sourceFlowHeight: edge - 1432.6 }),
+      createProjection({ pageIndex: 1, range, bodyY: 1200, dy: 1200 - edge, sourceFlowY: edge, sourceFlowHeight: 800 })
+    ]);
+
+    expect(projected.map((page) => page.textFragments?.map((fragment) => fragment.range.from))).toEqual([[1], [4]]);
+    expect(projected[1]?.rect.y).toBeCloseTo(1200, 6);
   });
 
   it("emits aggregate project-loop diagnostics for complete and split boxes", () => {

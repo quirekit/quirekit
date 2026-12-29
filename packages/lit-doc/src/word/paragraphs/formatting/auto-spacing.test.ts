@@ -54,6 +54,14 @@ describe('DOC East Asian automatic spacing source fields', () => {
       .toMatchObject({ autoSpaceLatin: false, autoSpaceNumber: false })
   })
 
+  it('reads automatic space before and after the paragraph', () => {
+    const format = defaultParagraphFormat(0), fields = new Set<ParagraphPropertyKey>()
+    applyParagraphProperties(format, [{ opcode: 0x245b, operand: Uint8Array.of(1) }, { opcode: 0x245c, operand: Uint8Array.of(0) }],
+      createPropertyReader(undefined, resolveLimits({})), fields)
+    expect([...fields]).toEqual(['autoSpacingBefore', 'autoSpacingAfter'])
+    expect(format).toMatchObject({ autoSpacingBefore: true, autoSpacingAfter: false, unsupportedOpcodes: [] })
+  })
+
   it('replaces both flags at PIstd before applying later direct writes', () => {
     const bytes = [...flags([1, 0]), ...op(0x4600, 16, 0), ...flags([undefined, 1])]
     const source = withStyleDefinitions(withParagraphRecords(wordStreams([{ units: [65, 13], unicode: false }]), [{

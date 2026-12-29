@@ -56,24 +56,26 @@ function synchronizeVerticalMergeProjection(
       [`${cell.rowIndex}:${cell.cellIndex}`, cell] as const
     )
   );
-  const rows = tableNode.children.map((row, rowIndex) =>
-    cloneRowWithAttrs(row, {}, row.children.map((cell, cellIndex) => {
+  const rows = tableNode.children.map((row, rowIndex) => {
+    // Members of a legacy horizontal group share the vertical role of the group's first cell in that row.
+    let groupVMerge: "restart" | "continue" | null = null;
+    return cloneRowWithAttrs(row, {}, row.children.map((cell, cellIndex) => {
       const explicitCell = explicitCellsByKey.get(`${rowIndex}:${cellIndex}`);
       const semanticCell = explicitCell?.semanticCellId
         ? semanticCellsById.get(explicitCell.semanticCellId)
         : null;
 
       if (!explicitCell || !semanticCell) return cell;
+      const origin = semanticCell.originExplicitCellId === explicitCell.id;
+      if (explicitCell.role !== "horizontalContinuation") {
+        groupVMerge = origin ? semanticCell.rowSpan > 1 ? "restart" : null : "continue";
+      }
       return cloneCellWithAttrs(cell, {
-        rowspan: semanticCell.originExplicitCellId === explicitCell.id
-          ? semanticCell.rowSpan
-          : 1,
-        vMerge: semanticCell.originExplicitCellId === explicitCell.id
-          ? semanticCell.rowSpan > 1 ? "restart" : null
-          : "continue"
+        rowspan: origin ? semanticCell.rowSpan : 1,
+        vMerge: groupVMerge
       });
-    }))
-  );
+    }));
+  });
 
   return cloneTableWithRows(tableNode, {}, rows);
 }

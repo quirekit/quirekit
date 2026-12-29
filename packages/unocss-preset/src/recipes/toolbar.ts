@@ -9,6 +9,8 @@ export const toolbarRecipeCatalog = Object.freeze([
   "qk-toolbar--elevated",
   "qk-toolbar--mobile",
   "qk-toolbar--overflow-sheet",
+  "qk-toolbar__sheet-footer",
+  "qk-toolbar__sheet-actions",
   "qk-toolbar--horizontal",
   "qk-toolbar--vertical",
   "qk-toolbar--align-start",
@@ -27,6 +29,8 @@ export const toolbarRecipeCatalog = Object.freeze([
   "qk-toolbar__overflow-popover",
   "qk-toolbar--overflow-panel",
   "qk-toolbar__unit",
+  "qk-toolbar__menu",
+  "qk-toolbar__menu-panel",
   "qk-toolbar__scroll-button",
   "qk-toolbar__group",
   "qk-toolbar__group--horizontal",
@@ -58,6 +62,9 @@ export const toolbarShortcuts = [
     [toolbarCssVariableNames.geometry.itemPaddingInline]: "8px"
   }, "[&_[data-qk-toolbar-item]]:min-w-44px"], { layer: "qk-recipes" }],
   ["qk-toolbar--overflow-sheet", "w-full [&_[data-qk-toolbar-item]]:justify-start [&_[data-qk-toolbar-item]]:min-h-[44px] [&_[data-qk-toolbar-item]]:h-auto [&_[data-qk-toolbar-item]]:py-2 [&_[data-qk-toolbar-item]]:text-start [&_.qk-toolbar\\_\\_label]:whitespace-normal [&_.qk-toolbar\\_\\_label]:[overflow-wrap:anywhere] [&_.qk-toolbar\\_\\_group]:items-stretch", { layer: "qk-recipes" }],
+  // Cancel and the panel's own actions share one row of equal touch targets; a longer label takes the width it needs.
+  ["qk-toolbar__sheet-footer", "flex w-full min-w-0 flex-wrap gap-qk-inline [&_button]:h-auto [&_.qk-button:not(.qk-icon-button)]:min-w-max [&_button]:min-h-[var(--qk-control-touch-target)] [&_button]:flex-1 [&_button]:[font-size:var(--qk-type-body-font-size)]", { layer: "qk-recipes" }],
+  ["qk-toolbar__sheet-actions", "contents", { layer: "qk-recipes" }],
   ["qk-toolbar--plain", "[&.qk-toolbar]:bg-transparent", { layer: "qk-recipes" }],
   ["qk-toolbar--outlined", "rounded-qk-overlay border border-solid border-qk-border-default bg-qk-surface-page p-qk-inline", { layer: "qk-recipes" }],
   ["qk-toolbar--elevated", "rounded-qk-overlay border border-solid border-qk-border-default p-qk-inline [&.qk-toolbar]:bg-qk-surface-overlay [&.qk-toolbar]:[box-shadow:var(--qk-elevation-raised)]", { layer: "qk-recipes" }],
@@ -105,6 +112,9 @@ export const toolbarShortcuts = [
   ["qk-toolbar__overflow-popover", [{ "--qk-popover-padding": "var(--qk-space-inline)" }], { layer: "qk-recipes" }],
   ["qk-toolbar--overflow-panel", "flex-wrap max-w-[min(90vw,30rem)] [&.qk-toolbar]:bg-transparent [&_.qk-toolbar\\_\\_group]:flex-wrap [&_.qk-toolbar\\_\\_group]:max-w-full", { layer: "qk-recipes" }],
   ["qk-toolbar__unit", "inline-flex shrink-0 items-center self-stretch [&>.qk-toolbar\\_\\_separator]:self-stretch", { layer: "qk-recipes" }],
+  ["qk-toolbar__menu", "inline-flex shrink-0 items-center", { layer: "qk-recipes" }],
+  // Names decide the width; an explanation wraps inside it.
+  ["qk-toolbar__menu-panel", "[--qk-anchored-surface-limit:100dvh] [&_.qk-menu\\_\\_description]:w-0 [&_.qk-menu\\_\\_description]:min-w-full", { layer: "qk-recipes" }],
   ["qk-toolbar__scroll-button", ["shrink-0 [&&]:p-0", { width: variable.geometry.splitDisclosureWidth, "min-width": variable.geometry.splitDisclosureWidth }], { layer: "qk-recipes" }],
   [
     "qk-toolbar__group",

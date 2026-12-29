@@ -1,3 +1,4 @@
+import type { Editor } from "@quirekit/core";
 import type { BlockParagraphValues } from "../../paragraph/types";
 import type { Node } from "@quirekit/pm";
 
@@ -47,4 +48,24 @@ export interface BlockOutlineEntry {
   readonly level: number;
   /** Immutable source retained to avoid rereading unchanged heading text. */
   readonly node: Node;
+}
+
+/** Scope of a font family edit, shared by the main and selection toolbars. */
+export type BlockFontTarget = "all" | "eastAsia" | "latin" | "complexScript";
+
+/** Visual extent of a completed selection in viewport CSS pixels. */
+export type BlockSelectionRect = Readonly<Pick<DOMRect, "x" | "y" | "width" | "height">>;
+
+/** Toolbar inputs share one precomputed selection projection. */
+export interface BlockToolbarContext {
+  /** Canonical command target. */
+  readonly editor: Editor;
+  /** Shared format summary. */
+  readonly format: BlockFormattingState;
+  /** Current editing policy. */
+  readonly editable: boolean;
+  /** Undo availability. */
+  readonly undo: boolean;
+  /** Redo availability. */
+  readonly redo: boolean;
 }

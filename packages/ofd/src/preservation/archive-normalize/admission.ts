@@ -10,6 +10,30 @@ const securityEnvelopes = new Map([
 ]);
 
 /**
+ * Capture image errors before projection. A new stamp or extension could otherwise create
+ * a member at the missing address. Digest lists must never import another root's resources.
+ * @param base - Original single document.
+ * @param parts - Original XML declarations.
+ * @returns Missing exact bindings from document, physical page and template resource lists.
+ */
+export function originalImageBlockers(base: SourceBase, parts: ReadonlyMap<string, ArchivePart>): OFDArchiveStructureBlocker[] {
+  const sites = new Set(base.documents.keys()), resources = new Set<string>();
+  for (const path of sites) {
+    for (const ref of parts.get(path)?.references ?? []) {
+      if (ref.target && ref.part === "Page") sites.add(ref.target);
+      if (ref.target && ref.part === "Res") resources.add(ref.target);
+    }
+  }
+  const issues: OFDArchiveStructureBlocker[] = [];
+  for (const path of resources) {
+    for (const ref of parts.get(path)?.references ?? []) {
+      if (ref.imageIssue) issues.push({ clause: "6.1", path, message: ref.imageIssue });
+    }
+  }
+  return issues;
+}
+
+/**
  * Finds security envelopes explicitly rooted at the ZIP level before reading potentially encrypted XML parts.
  * @param entries - Independently owned source members.
  * @returns Reasons the source ZIP must remain intact.
@@ -66,16 +90,26 @@ export function archiveAdmissionBlockers(base: SourceBase, parts: ReadonlyMap<st
 
   for (const documentPath of base.documents.keys()) {
     const document = base.xml.get(documentPath)!.root;
-    const policy = readSourcePermissions(base, documentPath);
     const permissions = sourceChildren(document, "Permissions");
     const flags = permissions[0]?.children ?? [];
     const allowedNames = flags.every(flag => flag.namespace === ofdNamespace && permissionSequence.includes(flag.localName));
     const uniqueNames = new Set(flags.map(flag => flag.localName)).size === flags.length;
     const exportElement = permissions[0] && sourceChildren(permissions[0], "Export")[0];
-    if (!policy.export || policy.validPeriod || permissions.length > 1 || !allowedNames || !uniqueNames
-      || exportElement?.children.length || permissions[0]?.text.trim()) {
-      blockers.push({ clause: "6.2.2 a", path: documentPath, message: "导出被禁止或权限有效性无法确认，须保留原权限声明。" });
+    const policy = permissions.length <= 1 && uniqueNames ? readSourcePermissions(base, documentPath) : undefined;
+    // The permission reader fails closed on malformed values. Only a unique, explicit
+    // false value establishes that the producer actually prohibited export.
+    let message: string | undefined;
+    if (!policy || exportElement?.children.length || permissions[0]?.text.trim()
+      || (!policy.export && !["false", "0"].includes(exportElement?.text.trim() ?? ""))) {
+      message = "原件权限声明重复或无效，归档前请核对原件。";
+    } else if (!policy.export) {
+      message = "原件已禁止导出，无法生成归档副本。";
+    } else if (!allowedNames) {
+      message = "原件包含未识别的权限项，归档前须核实其限制。";
+    } else if (policy.validPeriod) {
+      message = "原件设置了权限有效期，归档前须核实授权范围。";
     }
+    if (message) blockers.push({ clause: "6.2.2 a", path: documentPath, message });
   }
   return blockers;
 }

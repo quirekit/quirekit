@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Menu, useMenuContext } from "@ark-ui/vue/menu";
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useMenuContext } from "@ark-ui/vue/menu";
+import { computed, mergeProps, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { bindContextMenuPress, contextMenuRegionBindings } from "../../../components/menu/context/press";
 import { trackContextMenuRegion } from "../../../components/menu/context/anchor";
-import { collectContextMenuSurfaces } from "../../../components/menu/context/focus";
+import { collectContextMenuSurfaces, firstEnabledMenuValue } from "../../../components/menu/context/focus";
 import { contextMenuKeyboardPoint, isContextMenuKey } from "../../../components/menu/context/keyboard";
 
 /** Adapter-owned context region and focus-return options. */
@@ -26,6 +27,10 @@ const props = defineProps<Props>();
 defineSlots<Slots>();
 const menu = useMenuContext();
 const element = ref<HTMLDivElement>();
+const bindings = computed((): Record<string, unknown> => ({ ...contextMenuRegionBindings(menu.value.getContextTriggerProps()) }));
+watch([element, () => props.disabled], ([target, disabled], _previous, cleanup) => {
+  if (target && !disabled) cleanup(bindContextMenuPress(target));
+}, { flush: "post" });
 let anchorOrigin: "region" | "pointer" | undefined;
 let dispatchingRegion = false;
 let stopRegionTracking: (() => void) | undefined;
@@ -72,26 +77,6 @@ function prepareContext(event: MouseEvent): void {
 }
 
 /**
- * Marks Ark's touch/pen long-press anchor without changing its timing behavior.
- * @param event - Pointer-down event captured by the region.
- */
-function preparePointer(event: PointerEvent): void {
-  if (props.disabled) event.stopImmediatePropagation();
-  else if (event.pointerType !== "mouse") {
-    anchorOrigin = "pointer";
-    stopRegionTracking?.();
-  }
-}
-
-/**
- * Clears a cancelled long-press anchor without disturbing mouse context events.
- * @param event - Pointer completion from the context region.
- */
-function finishPointer(event: PointerEvent): void {
-  if (event.pointerType !== "mouse" && !menu.value.open) anchorOrigin = undefined;
-}
-
-/**
  * Resolves controlled opening only after the context region and surface exist.
  * @returns A promise that settles after positioning has been requested.
  */
@@ -109,8 +94,7 @@ async function positionOpenMenu(): Promise<void> {
     const contentId = menu.value.getContentProps().id;
     const content = typeof contentId === "string" ? element.value?.ownerDocument.getElementById(contentId) : null;
     // The Menu API keeps virtual focus; inspect its rendered rows without focusing an item DOM node.
-    const first = content?.querySelector<HTMLElement>('[role^="menuitem"][data-value]:not([data-disabled])');
-    const value = first?.dataset.value;
+    const value = firstEnabledMenuValue(content);
     if (value !== undefined) menu.value.setHighlightedValue(value);
   }
 }
@@ -160,25 +144,20 @@ onBeforeUnmount(() => stopRegionTracking?.());
 </script>
 
 <template>
-  <Menu.ContextTrigger as-child>
-    <div
-      ref="element"
-      v-bind="$attrs"
-      class="qk-menu__context-trigger"
-      role="group"
-      :tabindex="disabled ? -1 : 0"
-      :aria-label="label"
-      aria-haspopup="menu"
-      :aria-expanded="menu.open"
-      :aria-controls="menu.getContentProps().id"
-      :aria-disabled="disabled || undefined"
-      :data-disabled="disabled || undefined"
-      @contextmenu.capture="prepareContext"
-      @contextmenu.stop
-      @pointerdown.capture="preparePointer"
-      @pointerup.capture="finishPointer"
-      @pointercancel.capture="finishPointer"
-      @keydown="handleKeydown"
-    ><slot /></div>
-  </Menu.ContextTrigger>
+  <div
+    ref="element"
+    v-bind="mergeProps(bindings, $attrs)"
+    class="qk-menu__context-trigger"
+    role="group"
+    :tabindex="disabled ? -1 : 0"
+    :aria-label="label"
+    aria-haspopup="menu"
+    :aria-expanded="menu.open"
+    :aria-controls="menu.getContentProps().id"
+    :aria-disabled="disabled || undefined"
+    :data-disabled="disabled || undefined"
+    @contextmenu.capture="prepareContext"
+    @contextmenu.stop
+    @keydown="handleKeydown"
+  ><slot /></div>
 </template>

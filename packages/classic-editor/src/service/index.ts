@@ -6,6 +6,7 @@ export {
   type ClassicEditorDocumentServiceDiagnostic,
   type ClassicEditorDocumentServiceErrorDetail,
   type ClassicEditorDocumentServiceImpact,
+  type ClassicEditorSettledRevisionKind,
   type ClassicEditorDocumentServiceReportDetail,
   type ClassicEditorDocumentServiceStartDetail,
   type ClassicEditorDocumentServiceSuccessDetail,

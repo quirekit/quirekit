@@ -1,6 +1,7 @@
 import type { DocxXmlElementPlan } from '@quirekit/lit-docx-contract'
 import type { SourceCellFormat, SourceRowTableFormat, SourceTableWidth } from '../../word/tables/formatting'
 import type { ProjectionContext } from '../xml/types'
+import { sourceTablePlacement } from './placement'
 import type { CompiledTableGeometry, CompiledTableRow } from './types'
 
 const sides = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'] as const
@@ -24,11 +25,12 @@ export function tableDefaults(rows: readonly CompiledTableRow[]): SourceRowTable
 /**
  * Compares row property values independent of operand order and absent trailing margins.
  * @param format - One complete set of direct table preferences.
+ * @param geometry - Shared table edges the placement depends on.
  * @returns Stable comparison value for deciding whether the row needs an exception.
  */
-export function tablePropertySignature(format: SourceRowTableFormat): string {
+export function tablePropertySignature(format: SourceRowTableFormat, geometry: CompiledTableGeometry): string {
   const margins = sides.slice(0, 4).map((_, side) => format.margins?.[side])
-  return JSON.stringify([format.width, format.indent, format.alignment, format.layout, format.borders, margins])
+  return JSON.stringify([format.width, sourceTablePlacement(format, geometry), format.layout, format.borders, margins])
 }
 
 /** @param name - Word property name. @param value - Exact source preferred dimension. @param context - XML budget. @returns Width element. */
@@ -39,15 +41,15 @@ function width(name: string, value: SourceTableWidth, context: ProjectionContext
 /**
  * Builds table or row-exception properties in schema order.
  * @param format - Row-owned preferred settings.
- * @param origin - Common logical-page origin, used only without a preferred indent.
+ * @param geometry - Shared table edges, used only without a preferred indent.
  * @param context - XML budget.
  * @returns Table property children, excluding the separately owned direction flag.
  */
-export function tableProperties(format: SourceRowTableFormat, origin: number, context: ProjectionContext): DocxXmlElementPlan[] {
+export function tableProperties(format: SourceRowTableFormat, geometry: CompiledTableGeometry, context: ProjectionContext): DocxXmlElementPlan[] {
   const children: DocxXmlElementPlan[] = []
   if (format.width) children.push(width('tblW', format.width, context))
-  children.push(context.element('jc', { val: format.alignment }))
-  const indent = format.indent && format.indent.type !== 'nil' ? format.indent : { type: 'dxa' as const, value: origin }
+  const { alignment, indent } = sourceTablePlacement(format, geometry)
+  children.push(context.element('jc', { val: alignment }))
   children.push(width('tblInd', indent, context))
   if (format.borders) children.push(context.element('tblBorders', {},
     format.borders.map((line, index) => context.element(sides[index]!, line))))

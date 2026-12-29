@@ -1,6 +1,6 @@
-import type { ClassicEditorDocumentFontStatus, ClassicEditorLocale } from "@classic/types";
+import type { ClassicEditorDocumentFontStatus, ClassicEditorLocale, ClassicEditorFontLibrary } from "@classic/types";
 import { resolveBuiltinClassicEditorMessage } from "@classic/localization";
-import { resolveClassicFontAvailabilityDiagnostic } from "@classic/shell/components/font-library/model";
+import { createClassicFontOptionKey, resolveClassicFontAvailabilityDiagnostic } from "@classic/shell/components/font-library/model";
 
 /** Non-imported family identity is independent of the local Font Hub catalog. */
 export const logicalClassicFontOptionPrefix = "logical:";
@@ -43,4 +43,22 @@ export function resolveFontOptionAvailabilityMessage(
  */
 export function createLogicalClassicFontOptionKey(family: string): string {
   return `${logicalClassicFontOptionPrefix}${family}`;
+}
+
+/** @param key - Font option or provider identifier. @returns The original logical name for a non-provider choice. */
+export function classicLogicalFontName(key:string): string | undefined {
+  return key.startsWith(logicalClassicFontOptionPrefix) ? key.slice(logicalClassicFontOptionPrefix.length) : undefined;
+}
+
+/** @param key - Selected value. @param library - Current installation authority. @returns An exact family known to the active host. */
+export function classicFontChoiceName(key:string, library?: ClassicEditorFontLibrary): string | undefined {
+  return classicLogicalFontName(key) ?? library?.importedFamilies.find(font => createClassicFontOptionKey(font) === key)?.family;
+}
+
+/** @param status - Host diagnostic. @param locale - Product language. @returns Copy for a substitute or unresolved font. */
+export function classicHostFontMessage(status:ClassicEditorDocumentFontStatus | undefined, locale:ClassicEditorLocale):string {
+  if (status?.status === "substituted" && status.renderedFamily !== null) {
+    return resolveBuiltinClassicEditorMessage(locale,"fontOptionSubstituted",{rendered:status.renderedFamily});
+  }
+  return status?.status === "unresolved" ? resolveBuiltinClassicEditorMessage(locale,"fontOptionUnresolved") : "";
 }

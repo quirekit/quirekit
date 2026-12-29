@@ -8,5 +8,5 @@ export function registerBlockContainerRenderer(editor: QuireEditor, render: Quir
 }
 /** @param props - Retained content environment. @returns Product controls or a framework-free disclosure fallback. */
 export function renderBlockContainer(props: QuireNodeViewRendererProps): unknown {
-  return renderers.get(props.editor)?.(props) ?? createBlockContainerSurface(props, () => {}, () => {});
+  return renderers.get(props.editor)?.(props) ?? createBlockContainerSurface(props);
 }

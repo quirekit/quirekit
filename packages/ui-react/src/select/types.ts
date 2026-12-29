@@ -3,7 +3,7 @@ import type { ComponentPropsWithRef, HTMLAttributes, ReactNode } from "react";
 import type { PortalOptions } from "../providers/types";
 
 /** A single-value select with native form submission. */
-export interface QuireSelectProps extends SelectSurface, PortalOptions, Pick<ComponentPropsWithRef<"div">, "ref" | "className" | "style" | "id" | "dir"> {
+export interface QuireSelectProps extends SelectSurface, PortalOptions, Pick<ComponentPropsWithRef<"div">, "ref" | "className" | "style" | "title" | "id" | "dir"> {
   /** Accessible name for trigger and list. */
   label: string;
   /** Register the trigger with its enclosing horizontal toolbar. */

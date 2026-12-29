@@ -1,6 +1,6 @@
 import { cbc } from '@noble/ciphers/aes'
-import { sha512 } from '@noble/hashes/sha2'
-import { concatBytes } from '@noble/hashes/utils'
+import { agileDerive } from './scheme'
+import type { AgileScheme } from './types'
 
 export const agileSegmentBytes = 4096
 export const agileYieldBytes = 512 * 1024
@@ -13,9 +13,8 @@ export async function yieldToOfficeHost(signal?: AbortSignal): Promise<void> {
   signal?.throwIfAborted()
 }
 
-/** @param key - Intermediate package key. @param salt - Package IV seed.
+/** @param scheme - Package key declaration. @param key - Intermediate package key. @param salt - Package IV seed.
  * @param block - Integrity field key or little-endian segment number. @returns AES-CBC for that field. */
-export function agilePayloadCipher(key: Uint8Array, salt: Uint8Array, block: Uint8Array) {
-  const iv = sha512(concatBytes(salt, block)).subarray(0, 16)
-  return cbc(key, iv, { disablePadding: true })
+export function agilePayloadCipher(scheme: AgileScheme, key: Uint8Array, salt: Uint8Array, block: Uint8Array) {
+  return cbc(key, agileDerive(scheme, [salt, block], 16), { disablePadding: true })
 }

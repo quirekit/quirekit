@@ -1,3 +1,4 @@
+import type { Node } from "@quirekit/pm";
 import { materializeQuireAiNestedFormats } from "./materialize";
 import { prepareQuireAiActions } from "./prepare";
 import { QuireDocumentSdkError } from "../../document-sdk/error";
@@ -10,6 +11,7 @@ import type { QuireAiManager } from "../types";
 import { appendQuireAiEdit, type QuireAiEditReport } from "./execute";
 import { operationName } from "./operation-check";
 import { findRemovableQuireAiParent } from "./blocks";
+import { followQuireAiEditOrigin, type QuireAiEditOrigin } from "./origin";
 import { planQuireAiEdit } from "./plan";
 import { describeQuireAiEditOutcome, quireAiUntrackableCode, settleQuireAiEditPlan, type QuireAiEditOutcome } from "./settle";
 import type { QuireAiEditOperationSchema } from "./schema";
@@ -49,6 +51,7 @@ export interface QuireAiAppliedEdit {
  * @param onPlanned - Receives the settled plan before the write, such as to preview it.
  * @param allowUntrackedFallback - Whether a refused tracked write may fall back to approval.
  * @param isolated - Whether this is already one isolated part, which reports a refusal instead of splitting further.
+ * @param part - For one isolated part: the document the whole edit was planned on, and where its target was there.
  * @returns Write facts; throws when no operation can apply.
  */
 export async function applyQuireAiEdit(
@@ -59,20 +62,52 @@ export async function applyQuireAiEdit(
   context: QuireDocumentToolContext,
   onPlanned?: (plan: readonly QuireAiPlannedOperation[]) => void,
   allowUntrackedFallback = true,
-  isolated = false
+  isolated = false,
+  part?: QuireAiEditPart
 ): Promise<QuireAiAppliedEdit> {
   // Pictures and other host work happen before the synchronous chain; failures stay with their operations.
   const prepared = await prepareQuireAiActions(manager, host, operations);
+  const origin = part?.origin ?? host.read(context.signal, followQuireAiEditOrigin);
+  try {
+    return await applyPlanned(manager, host, operation, operations, context, prepared, onPlanned, allowUntrackedFallback, isolated, { ...part, origin });
+  } finally {
+    if (part === undefined) origin.stop();
+  }
+}
+
+/** For one part of an edit written in parts: the document the whole edit was planned on, and where its target was there. */
+interface QuireAiEditPart {
+  /** The followed document. */
+  readonly origin: QuireAiEditOrigin;
+  /** Position before the target block there; undefined for the whole edit, whose targets are planned there. */
+  readonly readPos?: number | null | undefined;
+}
+
+/** Plans and writes an edit whose actions count on the followed document. */
+async function applyPlanned(
+  manager: QuireAiManager,
+  host: QuireAiToolHost,
+  operation: QuireAiEditOperationSchema,
+  operations: readonly unknown[],
+  context: QuireDocumentToolContext,
+  prepared: Awaited<ReturnType<typeof prepareQuireAiActions>>,
+  onPlanned: ((plan: readonly QuireAiPlannedOperation[]) => void) | undefined,
+  allowUntrackedFallback: boolean,
+  isolated: boolean,
+  part: QuireAiEditPart
+): Promise<QuireAiAppliedEdit> {
+  const { origin } = part;
+  const pending = (node: Node) => manager.registry.removals.some(fact => fact.removedInline?.(node) === true);
   const baseline = host.read(context.signal, editor => {
     // The settlement dry run fails every command on a read-only editor; report the real cause instead.
     if (!editor.isEditable) throw new QuireAiToolWriteError("editor-read-only", "The editor is read-only; document Tools cannot write.");
     const selection = { from: editor.state.pm.selection.from, to: editor.state.pm.selection.to };
-    const planning = materializeQuireAiNestedFormats(
-      planQuireAiEdit(operations, { doc: editor.state.doc, registry: manager.registry, identity: manager.identity, operation, prepared,
-        tracked: host.peekWrite({ toolCallId: context.callId, capabilityId: "quire.ai.document-edit", target: { kind: "document-blocks", id: "plan" } })?.mode === "tracked" }),
-      () => editor.can().chain()
-    );
+    const planned = planQuireAiEdit(operations, { doc: editor.state.doc, registry: manager.registry, identity: manager.identity, operation, prepared,
+      tracked: host.peekWrite({ toolCallId: context.callId, capabilityId: "quire.ai.document-edit", target: { kind: "document-blocks", id: "plan" } })?.mode === "tracked" });
+    const planning = materializeQuireAiNestedFormats({ ...planned, planned: planned.planned.map(entry => entry.kind !== "action" ? entry
+      : { ...entry, readPos: part.readPos === undefined ? entry.pos : part.readPos }) }, () => editor.can().chain());
     return {
+      doc: editor.state.doc,
       revision: createQuireAiDocumentRevision(editor.state.doc),
       selection,
       partitions: partitionQuireAiDeletions(operations, id => {
@@ -84,7 +119,7 @@ export async function applyQuireAiEdit(
         const wrapper = findRemovableQuireAiParent(editor.state.doc.resolve(pos), manager.registry);
         return wrapper === null ? "" : `wrapper:${wrapper.pos}`;
       }),
-      ...settleQuireAiEditPlan(planning, operations, (plan, report) => appendQuireAiEdit(editor.can().chain(), plan, selection, report))
+      ...settleQuireAiEditPlan(planning, operations, (plan, report) => appendQuireAiEdit(editor.can().chain(), plan, selection, Object.assign(report, { origin, pending })))
     };
   });
   const outcome: QuireAiEditOutcome = { total: operations.length, plan: baseline.plan, failures: baseline.failures, unprocessed: baseline.unprocessed };
@@ -95,11 +130,12 @@ export async function applyQuireAiEdit(
   const divisible = !isolated && (sources.length > 1 || sources.some(source => splitQuireAiOperation(operations[source]) !== null));
   const tracked = !isolated
     && host.peekWrite({ toolCallId: context.callId, capabilityId: "quire.ai.document-edit", target: { kind: "document-blocks", id: baseline.revision } })?.mode === "tracked";
-  // Deleting a container block such as a table together with other blocks is never one write.
-  if (tracked && baseline.partitions.size > 0) {
-    return isolateQuireAiEdit(manager, host, operation, operations, context, sources, outcome, baseline.partitions);
+  // Deleting a container block such as a table together with other blocks is never one write; neither are actions on one
+  // block, such as rows and columns of one table, each of which has to see what revision tracking kept of the ones before.
+  if (tracked && (baseline.partitions.size > 0 || !isolated && sharesTarget(baseline.plan, baseline.doc))) {
+    return isolateQuireAiEdit(manager, host, operation, operations, context, sources, outcome, origin, baseline.partitions);
   }
-  const report: QuireAiEditReport = { alreadySatisfied: false };
+  const report: QuireAiEditReport = { alreadySatisfied: false, origin, pending };
   onPlanned?.(baseline.plan);
   let result: QuireAiToolWriteResult;
   try {
@@ -107,7 +143,7 @@ export async function applyQuireAiEdit(
       toolCallId: context.callId,
       executionId: context.requestId,
       allowUntrackedFallback,
-      risk: baseline.plan.some(entry => entry.kind === "action" && entry.action.risk === "policy") ? "policy" : "write",
+      risk: riskOf(baseline.plan),
       capabilityId: "quire.ai.document-edit",
       target: { kind: "document-blocks", id: baseline.revision },
       signal: context.signal,
@@ -123,7 +159,7 @@ export async function applyQuireAiEdit(
     });
   } catch (error) {
     if (divisible && !context.signal.aborted && !(error instanceof QuireAiToolWriteError && error.code === "stale-target")) {
-      return isolateQuireAiEdit(manager, host, operation, operations, context, sources, outcome);
+      return isolateQuireAiEdit(manager, host, operation, operations, context, sources, outcome, origin);
     }
     const failed = report.failed;
     if (failed !== undefined && error instanceof QuireAiToolWriteError
@@ -135,7 +171,7 @@ export async function applyQuireAiEdit(
     throw error;
   }
   if (!result.applied && result.reason === "unchanged" && !report.alreadySatisfied && divisible) {
-    return isolateQuireAiEdit(manager, host, operation, operations, context, sources, outcome);
+    return isolateQuireAiEdit(manager, host, operation, operations, context, sources, outcome, origin);
   }
   const edit = {
     applied: sources.length,
@@ -160,6 +196,7 @@ export async function applyQuireAiEdit(
  * @param context - Operation identity, request and cancellation.
  * @param sources - Indexes of the operations that settled.
  * @param settled - Outcome of the joint attempt, holding its planning failures.
+ * @param origin - The document the edit was planned on, followed since.
  * @param partitions - Parts some operations are written in from the start, by operation index.
  * @returns Combined write facts, numbered as the model wrote the operations.
  */
@@ -171,6 +208,7 @@ async function isolateQuireAiEdit(
   context: QuireDocumentToolContext,
   sources: readonly number[],
   settled: QuireAiEditOutcome,
+  origin: QuireAiEditOrigin,
   partitions: ReadonlyMap<number, readonly unknown[]> = new Map()
 ): Promise<QuireAiAppliedEdit> {
   let result: QuireAiToolWriteResult = { applied: false, receipt: null, reason: "unchanged" };
@@ -188,7 +226,9 @@ async function isolateQuireAiEdit(
     let reason: string;
     let code = "command-rejected";
     try {
-      const single = await applyQuireAiEdit(manager, host, operation, [part], context, undefined, false, true);
+      const planned = settled.plan.find(entry => entry.source === source);
+      const readPos = planned?.kind === "action" ? planned.readPos ?? planned.pos : undefined;
+      const single = await applyQuireAiEdit(manager, host, operation, [part], context, undefined, false, true, { origin, readPos });
       if (single.result.applied || single.alreadySatisfied) {
         if (single.result.applied) result = single.result;
         untracked ||= single.outcome.untracked === true;
@@ -196,12 +236,13 @@ async function isolateQuireAiEdit(
         plan.push(...single.outcome.plan.map(entry => ({ ...entry, source })));
         return;
       }
-      // Only a tracked write is refused by revision admission; a direct one that changed nothing has no such cause.
-      const tracked = host.peekWrite({ toolCallId: context.callId, capabilityId: "quire.ai.document-edit", target: { kind: "document-blocks", id: "isolated" } })?.mode === "tracked";
-      if (tracked) code = quireAiUntrackableCode;
-      reason = tracked
-        ? "this change cannot be recorded as a tracked change."
-        : "this change leaves the document as it is here; check the target, or tell the user it stays.";
+      // Only a tracked write is refused by revision admission; one that changed nothing has no such cause.
+      const refused = !single.result.applied && single.result.refused === true;
+      if (refused) code = quireAiUntrackableCode;
+      const kinds = refused && single.result.unrecorded !== undefined && single.result.unrecorded.length > 0 ? ` (it cannot record ${single.result.unrecorded.join(", ")})` : "";
+      reason = refused
+        ? `this change cannot be recorded as a tracked change${kinds}.`
+        : pendingSummary(host, context) ?? "this change leaves the document as it is here; check the target, or tell the user it stays.";
     } catch (error) {
       if (context.signal.aborted) throw error;
       // A block an earlier part already removed is gone, which is what deleting it asks for.
@@ -274,4 +315,35 @@ function partitionQuireAiDeletions(operations: readonly unknown[], groupOf: (id:
     if (parts.length > 1) partitions.set(index, parts.map(part => ({ ...entry, blocks: part.blocks })));
   });
   return partitions;
+}
+
+/**
+ * @param plan - Settled plan.
+ * @param doc - Document it was planned on.
+ * @returns Whether two actions of it act on one container block, such as a table; actions on one paragraph, such as
+ *   inserting a chart and editing it, stay one write.
+ */
+function sharesTarget(plan: readonly QuireAiPlannedOperation[], doc: Node): boolean {
+  const targets = plan.flatMap(entry => {
+    if (entry.kind !== "action" || entry.pos === null) return [];
+    const node = doc.nodeAt(entry.pos);
+    return node !== null && !node.isTextblock && !node.isLeaf ? [entry.pos] : [];
+  });
+  return new Set(targets).size < targets.length;
+}
+
+/**
+ * @param host - Tool host of the edit.
+ * @param context - Tool call it runs in.
+ * @returns What to tell the model about a tracked write that recorded nothing new, or null in direct mode.
+ */
+function pendingSummary(host: QuireAiToolHost, context: QuireDocumentToolContext): string | null {
+  const tracked = host.peekWrite({ toolCallId: context.callId, capabilityId: "quire.ai.document-edit", target: { kind: "document-blocks", id: "isolated" } })?.mode === "tracked";
+  return tracked ? "this is already so with the changes pending review, as deleting what is already pending deletion; nothing new was recorded." : null;
+}
+
+/** @param plan - Settled plan. @returns The weightiest side effect of its actions. */
+function riskOf(plan: readonly QuireAiPlannedOperation[]): "write" | "policy" | "decision" {
+  const risks = new Set(plan.map(entry => entry.kind === "action" ? entry.action.risk : undefined));
+  return risks.has("policy") ? "policy" : risks.has("decision") ? "decision" : "write";
 }

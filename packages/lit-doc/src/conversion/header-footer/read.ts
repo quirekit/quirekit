@@ -19,7 +19,8 @@ export function readHeaderFooterInput(source: ConversionSource, context: Project
   const refusals = new Map<number, DocReadError>()
   const diagnostics: DocReadDiagnostic[] = []
   let directory
-  try { directory = readHeaderFooterRecords(source.table, source.header, source.storage, source.limits, diagnostics) } catch (error) {
+  try { directory = readHeaderFooterRecords(source.table, source.header, source.storage, source.limits, diagnostics,
+    source.context.recoverProperties) } catch (error) {
     if (!recoverStorySource(error, context)) throw error
     context.diagnose({ code: 'header-footer-directory-unprojected', kind: 'loss', source: 'story:header',
       start: aggregate.start, end: aggregate.end, message: `Header/footer directory is omitted (${error.code}: ${error.message}).` })

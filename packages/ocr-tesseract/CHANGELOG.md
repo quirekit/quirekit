@@ -1,5 +1,13 @@
 # @quirekit/ocr-tesseract
 
+## 0.5.0
+
+### Patch Changes
+
+- OFD hosts can now share recognition and PDF conversion controls. Users can skip recognition, run it locally, or approve a configured vision model for a requested scan. Browser builds can load the local recognition engine from either module format.
+
+  OFD 两端共用文字识别与 PDF 转换操作。用户可以跳过识别、使用本地识别，或明确选择已配置的视觉模型识别当前任务。修复浏览器构建中本地识别引擎因模块格式不同而加载失败的问题。
+
 ## 0.4.0
 
 ## 0.3.3

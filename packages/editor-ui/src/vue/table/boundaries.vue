@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { projectEditorUITableBoundaries } from "../../controls/table/rail/neighborhood";
+import { createEditorUITableInsertionLabel, createEditorUITableResizeLabel } from "./rail/label";
 import type {
   QuireMountedTableChromeAnchor,
   QuireMountedTableChromeFragment,
@@ -63,47 +65,14 @@ const emit = defineEmits<{
 const resizeController = createEditorUITableResizeController();
 const previewedInsertionId = ref<string | null>(null);
 const hoveredResizeId = ref<string | null>(null);
-const activeIndex = computed(() => props.activeAxis === "row"
-  ? props.activeRowIndex
-  : props.activeColumnIndex
-);
-const activeInsertion = computed(() => (
-  props.fragment.insertions.find(anchor => (
-    anchor.kind === `insert-${props.activeAxis}`
-    && anchor.boundaryIndex === props.activeBoundaryIndex
-  )) ?? null
+const boundaries = computed(() => projectEditorUITableBoundaries(
+  props.fragment, props.activeAxis, props.activeRowIndex, props.activeColumnIndex, props.activeBoundaryIndex
 ));
-const railResize = computed(() => {
-  const crossAnchor = props.activeAxis === "row"
-    ? props.fragment.columns.find(
-        anchor => anchor.columnIndex === props.activeColumnIndex
-      )
-    : props.fragment.rows.find(
-        anchor => anchor.rowIndex === props.activeRowIndex
-      );
-  const crossCoordinate = crossAnchor === undefined
-    ? null
-    : props.activeAxis === "row"
-      ? (crossAnchor.rect.left + crossAnchor.rect.right) / 2
-      : (crossAnchor.rect.top + crossAnchor.rect.bottom) / 2;
-  const candidates = props.fragment.resizes.filter(anchor => (
-    anchor.kind === `resize-${props.activeAxis}`
-    && (props.activeAxis === "row"
-      ? anchor.rowIndex === activeIndex.value
-      : anchor.columnIndex === activeIndex.value)
-  ));
-  return candidates.find(anchor => crossCoordinate !== null && (
-    props.activeAxis === "row"
-      ? crossCoordinate >= anchor.rect.left
-        && crossCoordinate <= anchor.rect.right
-      : crossCoordinate >= anchor.rect.top
-        && crossCoordinate <= anchor.rect.bottom
-  )) ?? candidates[0] ?? null;
-});
+const activeInsertion = computed(() => boundaries.value.insertion);
 const resizeAnchors = computed(() => new Map(props.fragment.resizes.map(anchor => [anchor.id, anchor])));
 const activeResize = computed(() => (
   (props.pointerResizeId === null ? null : resizeAnchors.value.get(props.pointerResizeId))
-  ?? railResize.value
+  ?? boundaries.value.resize
 ));
 const previewedInsertion = computed(() => (
   activeInsertion.value?.id === previewedInsertionId.value
@@ -150,42 +119,6 @@ function hideInsertionPreview(anchor: QuireMountedTableChromeAnchor): void {
   if (previewedInsertionId.value === anchor.id) {
     previewedInsertionId.value = null;
   }
-}
-
-/**
- * Resolves indexed insertion copy for the one materialized gap.
- *
- * @param anchor - Canonical boundary anchor projected by the mounted View.
- * @returns Localized label containing the exact before/after result.
- */
-function insertionLabel(anchor: QuireMountedTableChromeAnchor): string {
-  const boundary = anchor.boundaryIndex ?? 0;
-  const noun = props.activeAxis === "row" ? "row" : "column";
-  if (props.locale === "zh-CN") {
-    return boundary === 0
-      ? `在第 1 ${noun === "row" ? "行" : "列"}前插入一${noun === "row" ? "行" : "列"}`
-      : `在第 ${boundary} ${noun === "row" ? "行" : "列"}后插入一${noun === "row" ? "行" : "列"}`;
-  }
-  return boundary === 0
-    ? `Insert ${noun} before ${noun} 1`
-    : `Insert ${noun} after ${noun} ${boundary}`;
-}
-
-/**
- * Resolves indexed resize copy for the one materialized boundary segment.
- *
- * @param anchor - Canonical resize segment projected by the mounted View.
- * @returns Localized label containing the exact source axis index.
- */
-function resizeLabel(anchor: QuireMountedTableChromeAnchor): string {
-  const axis = anchor.kind === "resize-row" ? "row" : "column";
-  const index = (axis === "row"
-    ? anchor.rowIndex
-    : anchor.columnIndex) ?? 0;
-  if (props.locale === "zh-CN") {
-    return `调整第 ${index + 1} ${axis === "row" ? "行高" : "列宽"}`;
-  }
-  return `Resize ${axis} ${index + 1}`;
 }
 
 /**
@@ -250,7 +183,7 @@ onBeforeUnmount(() => resizeController.cancel());
           data-table-scroll-position
           :data-table-insert="activeAxis"
           :data-table-boundary="activeInsertion.boundaryIndex"
-          :aria-label="insertionLabel(activeInsertion)"
+          :aria-label="createEditorUITableInsertionLabel(locale, activeInsertion)"
           @pointerenter="showInsertionPreview(activeInsertion)"
           @pointerleave="hideInsertionPreview(activeInsertion)"
           @pointerdown.prevent.stop
@@ -262,7 +195,7 @@ onBeforeUnmount(() => resizeController.cancel());
         </button>
       </QuireTooltipTrigger>
         <QuireTooltipContent :show-arrow="false" :portal-target="teleportTarget">
-      {{ insertionLabel(activeInsertion) }}
+      {{ createEditorUITableInsertionLabel(locale, activeInsertion) }}
     </QuireTooltipContent>
       </QuireTooltipRoot>
   </template>
@@ -293,7 +226,7 @@ onBeforeUnmount(() => resizeController.cancel());
         :data-table-resize="activeResize.kind === 'resize-row' ? 'row' : 'column'"
         :data-table-resize-id="activeResize.id"
         :data-table-index="activeResize.rowIndex ?? activeResize.columnIndex"
-        :aria-label="resizeLabel(activeResize)"
+        :aria-label="createEditorUITableResizeLabel(locale, activeResize)"
         tabindex="-1"
         @pointerenter="showResizeHover(activeResize)"
         @pointerleave="hideResizeHover(activeResize)"
@@ -306,7 +239,7 @@ onBeforeUnmount(() => resizeController.cancel());
       />
     </QuireTooltipTrigger>
         <QuireTooltipContent :show-arrow="false" :portal-target="teleportTarget">
-    {{ resizeLabel(activeResize) }}
+    {{ createEditorUITableResizeLabel(locale, activeResize) }}
   </QuireTooltipContent>
       </QuireTooltipRoot>
 

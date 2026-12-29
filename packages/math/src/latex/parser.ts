@@ -1,5 +1,5 @@
 import type { MathExpression, MathFractionCommand, MathSequence } from '../model/types';
-import { mathInfixFractions } from './commands';
+import { mathAnnotatedAccents, mathInfixFractions } from './commands';
 import { MathLatexReader } from './reader';
 import { parseMathCommand, parseMathScripts } from './structures';
 import type { MathStructureParser } from './types';
@@ -129,7 +129,7 @@ export class MathLatexParser implements MathStructureParser {
     reader.whitespace();
     const postfix = reader.source[reader.offset];
     // A brace annotation already owns its script role; TeX rejects a second one.
-    if (base.kind === 'accent' && base.annotation && (base.name === 'overbrace' && postfix === '^' || base.name === 'underbrace' && postfix === '_')) {
+    if (base.kind === 'accent' && base.annotation && postfix && mathAnnotatedAccents[base.name] === postfix) {
       reader.fail('duplicate-script', 'Repeated brace annotation.');
     }
     const scripts = parseMathScripts(this);

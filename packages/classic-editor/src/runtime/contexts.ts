@@ -1,5 +1,5 @@
 import type { QuireEditor } from "@quirekit/core";
-import { defaultTheme, type QuireKitTheme } from "@quirekit/ui";
+import type { QuireKitTheme } from "@quirekit/ui";
 import { registerClassicEditorPresentationScope } from "./ui/presentation/scope";
 import type {
   ClassicEditorBehaviorContext,
@@ -26,8 +26,8 @@ export interface ClassicEditorMountedContextOptions {
   readonly workspaceToolbarHost?: HTMLElement | undefined;
   /** Sheets of the mounted document, owned by the shell. */
   readonly paper?: ClassicEditorPaperGeometry | undefined;
-  /** Immutable resolved theme, with a default for older context-factory callers. */
-  readonly theme?: QuireKitTheme | undefined;
+  /** Immutable resolved theme. */
+  readonly theme: QuireKitTheme;
   /** Current resolved feature map. */
   readonly features: ClassicEditorResolvedFeatures;
   /** Current resolved product-interface locale. */
@@ -55,7 +55,7 @@ export function createClassicEditorRenderContext(
     workspaceToolbarHost: options.workspaceToolbarHost,
     paper: options.paper,
     ownerDocument: options.root.ownerDocument,
-    theme: options.theme ?? defaultTheme,
+    theme: options.theme,
     features: options.features,
     locale: options.locale,
     backend: options.backend,

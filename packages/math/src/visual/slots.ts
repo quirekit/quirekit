@@ -25,7 +25,8 @@ export function mathSlotChildren(expression: MathExpression): readonly MathSlotC
     case 'fraction': return [{ role: 'numerator', expression: expression.numerator }, { role: 'denominator', expression: expression.denominator }];
     case 'radical': return [...(expression.degree ? [{ role: 'degree', expression: expression.degree }] : []), { role: 'radicand', expression: expression.radicand }];
     case 'scripts': return [{ role: 'base', expression: expression.base }, ...scriptRoles(expression.subscript, expression.superscript, ['subscript', 'superscript'])];
-    case 'operator': return [...scriptRoles(expression.lower, expression.upper, ['lower', 'upper']), ...(expression.body ? [{ role: 'body', expression: expression.body }] : [])];
+    case 'prescript': return [{ role: 'superscript', expression: expression.superscript }, { role: 'subscript', expression: expression.subscript }, { role: 'base', expression: expression.base }];
+    case 'operator': return [...(expression.symbol ? [{ role: 'symbol', expression: expression.symbol }] : []), ...scriptRoles(expression.lower, expression.upper, ['lower', 'upper']), ...(expression.body ? [{ role: 'body', expression: expression.body }] : [])];
     case 'function': return [...scriptRoles(expression.subscript, expression.superscript, ['subscript', 'superscript']), ...(expression.argument ? [{ role: 'argument', expression: expression.argument }] : [])];
     case 'fence': return [{ role: 'content', expression: expression.content }];
     case 'accent': return [{ role: 'content', expression: expression.content }, ...(expression.annotation ? [{ role: 'annotation', expression: expression.annotation }] : [])];
@@ -37,6 +38,7 @@ export function mathSlotChildren(expression: MathExpression): readonly MathSlotC
     case 'space':
     case 'delimiter':
     case 'switch':
+    case 'object':
     case 'marker': return [];
   }
 }

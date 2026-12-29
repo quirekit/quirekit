@@ -41,6 +41,7 @@ export * from "./injectExtensionAttributesToParseRule";
 export * from "./isActive";
 export * from "./isAtEndOfNode";
 export * from "./isAtStartOfNode";
+export * from "./positionAnchor";
 export * from "./isExtensionRulesEnabled";
 export * from "./isList";
 export * from "./isMarkActive";

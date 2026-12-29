@@ -1,25 +1,24 @@
-import type { QuireKitMenuEntry, QuireKitToolbarEntry } from "@quirekit/ui";
-import type { ClassicFontLibraryToolbarController } from "./types";
+import type { QuireKitMenuEntry, QuireKitToolbarEntry } from "@quirekit/ui/shared";
 
 /**
- * Presents the font field on the touch edit bar as a current-value menu: the
- * script scope comes first and keeps the sheet open, then one radio group of fonts.
- *
- * @param controller - Font library state shared with the desktop field.
- * @param editable - Whether the document accepts formatting.
- * @returns Menu entry whose sheet lists scopes and fonts.
+ * @param label - Localized font command.
+ * @param text - Current effective family label.
+ * @param editable - Whether formatting is permitted.
+ * @param targets - Active script choices and document settings.
+ * @param selected - Selected font key.
+ * @param fonts - Available families, including the document family.
+ * @returns A single disclosure presenting script scope and font in the same sheet.
  */
-export function createClassicFontFamilyTouchEntry(controller: ClassicFontLibraryToolbarController, editable: boolean): QuireKitToolbarEntry {
-  const label = controller.message("fontFamily");
-  const scopes = controller.targetOptions.value.map((entry): QuireKitMenuEntry => entry.kind === "radio-group"
+export function classicMobileFontMenu(label:string, text:string, editable:boolean, targets:readonly QuireKitMenuEntry[],
+  selected:string | number | null, fonts:readonly {value:string|number; label:string; disabled?:boolean|undefined}[]): QuireKitToolbarEntry {
+  const scopes = targets.map((entry): QuireKitMenuEntry => entry.kind === "radio-group"
     ? { ...entry, children: entry.children?.map(child => ({ ...child, closeOnSelect: false })) }
     : entry);
-  const selected = controller.currentFamilyOptionKey.value;
   return {
-    value: "family", label, kind: "menu", text: controller.currentFamilyLabel.value, disabled: !editable,
+    value: "family", label, kind: "menu", text, disabled: !editable,
     items: [...scopes, { value: "fonts-separator", label: "", kind: "separator" }, {
       value: "fonts", label, kind: "radio-group", ...(selected === null ? {} : { selectedValue: String(selected) }),
-      children: controller.fontPickerOptions.value.map(option => ({ value: String(option.value), label: option.label, disabled: option.disabled }))
+      children: fonts.map(option => ({ value: String(option.value), label: option.label, disabled: option.disabled }))
     }]
   };
 }

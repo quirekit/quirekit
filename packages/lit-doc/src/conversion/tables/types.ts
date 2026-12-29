@@ -22,6 +22,8 @@ export interface CompiledTableGeometry {
   origin: number
   /** Final logical-page coordinate, avoiding repeated full-grid summation per row. */
   end: number
+  /** Width of the single text column holding the table, absent when unknown or floating. */
+  column?: number | undefined
   /** Positive widths of all unified coordinate intervals. */
   grid: readonly number[]
   /** Validated rows in source order. */

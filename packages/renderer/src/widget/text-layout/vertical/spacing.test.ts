@@ -71,11 +71,11 @@ describe("per-line spacing independent of glyph bounds", () => {
     expect(result[0]!.baselineOffset).toBe(-2);
   });
 
-  it("centers text within larger exact and minimum boxes", () => {
-    for (const mode of ["exact", "at-least"] as const) {
+  it("centers text within a larger exact box and puts the extra space of a minimum above it", () => {
+    for (const [mode, baseline] of [["exact", 16], ["at-least", 20]] as const) {
       const result = lines({ lineSpacing: { mode, value: 24 } });
       expect(result[0]!.rect.height).toBe(24);
-      expect(result[0]!.baselineOffset).toBe(16);
+      expect(result[0]!.baselineOffset).toBe(baseline);
     }
     expect(lines({ lineSpacing: { mode: "at-least", value: 8 } })[0]!.rect.height).toBe(16);
   });

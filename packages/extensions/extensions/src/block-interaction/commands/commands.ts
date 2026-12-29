@@ -33,7 +33,7 @@ export function selectBlockRange(range: BlockRangeRef | null) {
 export function moveBlockRange(request: BlockMoveRequest, options: BlockInteractionOptions) {
   return (context: CommandProps): boolean => {
     const plan = planBlockMove(context, options, request);
-    if (!plan) return false;
+    if ("rejection" in plan) return false;
     if (context.dispatch) {
       closeHistory(context.tr);
       for (const step of plan.transform.steps) context.tr.step(step);

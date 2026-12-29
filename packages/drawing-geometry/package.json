@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/drawing-geometry",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -28,6 +28,11 @@
     "src"
   ],
   "exports": {
+    "./bezier": {
+      "types": "./dist/bezier.d.mts",
+      "import": "./dist/bezier.mjs",
+      "require": "./dist/bezier.cjs"
+    },
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs",
@@ -37,7 +42,7 @@
   "types": "./dist/index.d.mts",
   "scripts": {
     "generate": "python3 scripts/generate.py",
-    "build": "tsdown src/index.ts --format esm,cjs --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/bezier.ts --format esm,cjs --dts --clean --out-dir dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },

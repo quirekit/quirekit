@@ -26,7 +26,9 @@ export function alignWordTableChildren(
 
   for (let nextIndex = 0; nextIndex < next.childCount; nextIndex += 1) {
     const child = next.child(nextIndex);
-    const match = findLineageMatch(previous, lineage, child, previousIndex);
+    // Of as many children as before, one sharing nothing with them updates the one in its place, such as an emptied cell.
+    const match = findLineageMatch(previous, lineage, child, previousIndex)
+      ?? (previous.childCount === next.childCount && nextIndex >= previousIndex && previous.child(nextIndex).type === child.type ? nextIndex : null);
     if (match === null) {
       gap ??= { previousFrom: previousIndex, previousTo: previousIndex, nextFrom: nextIndex, nextTo: nextIndex };
       gap.nextTo = nextIndex + 1;

@@ -37,6 +37,8 @@ export interface QuirePopconfirmProps extends Omit<QuireKitPopconfirmProps, "des
 
 /** A named set of inspector controls. */
 export interface QuireInspectorSectionProps {
+  /** Shared workspace layout classes for the section or its enclosing inspector. */
+  className?: string;
   /** Visible heading. */
   title: string;
   /** Section identity. */

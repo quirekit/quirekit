@@ -7,11 +7,9 @@ import {
   type QuireNodeCanvasTextStyle,
   type QuireNodeCanvasTextStyleMap
 } from "@quirekit/core";
-import {
-  resolveWordParagraphFormatting,
-  wordHeadingCanvasFontScales
-} from "@quirekit/classic-paragraph-model";
+import { resolveWordParagraphFormatting } from "@quirekit/classic-paragraph-model";
 import { createWordParagraphStyleCommands } from "./commands";
+import { splitWordParagraphIntoNextStyle } from "./commands/next-style";
 import {
   createDefaultWordParagraphStyleRegistry,
   resolveWordParagraphAppearance,
@@ -30,6 +28,8 @@ import type {} from "@quirekit/collab-contract";
 export const WordStyles = Extension.create<WordStylesOptions, WordStylesStorage>({
   name: "wordStyles",
   priority: 120,
+  // Above the heading preset's Enter, which knows only built-in heading identifiers.
+  keyboardShortcutPriority: 115,
   /** @returns Identity-preserving character style support. */
   addExtensions() { return [WordCharacterStyle]; },
   /** @returns Collaboration rules: styles are keyed by id, so concurrent edits merge style by style and field by field. */
@@ -67,7 +67,8 @@ export const WordStyles = Extension.create<WordStylesOptions, WordStylesStorage>
     return [{
       types: ["doc"],
       attributes: {
-        wordStyleRegistry: { default: null, rendered: false }
+        // Undo of the first custom style must remove its id, not the entire table shared by collaborators.
+        wordStyleRegistry: { default: createDefaultWordParagraphStyleRegistry(), rendered: false }
       }
     }];
   },
@@ -79,6 +80,11 @@ export const WordStyles = Extension.create<WordStylesOptions, WordStylesStorage>
    */
   addAiCapabilities() {
     return wordStylesAiCapabilities;
+  },
+
+  /** @returns Enter at the end of a styled paragraph continues in the style's next style. */
+  addKeyboardShortcuts() {
+    return { Enter: context => splitWordParagraphIntoNextStyle(context, this.options.types) };
   },
 
   addCommands() {
@@ -169,11 +175,9 @@ export function resolveWordStylesNodeTextStyle(
     ...text,
     documentFontRole: "heading",
     ...(outlineLevel === 9 ? {} : { documentOutlineLevel: outlineLevel === null ? headingLevel : outlineLevel + 1 }),
-    fontScale:
-      appearance.text.fontScale ?? (registry.textPropertiesVersion === 1 ? 1 : wordHeadingCanvasFontScales[headingLevel]),
-    lineHeightScale:
-      appearance.text.lineHeightScale ?? (registry.textPropertiesVersion === 1 ? 1 : wordHeadingCanvasFontScales[headingLevel]),
-    fontWeight: appearance.text.fontWeight ?? (registry.textPropertiesVersion === 1 ? "normal" : "bold"),
+    fontScale: appearance.text.fontScale ?? 1,
+    lineHeightScale: appearance.text.lineHeightScale ?? 1,
+    fontWeight: appearance.text.fontWeight ?? "normal",
     ...(appearance.text.fontStyle !== undefined
       ? { fontStyle: appearance.text.fontStyle }
       : {}),

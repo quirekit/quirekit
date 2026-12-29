@@ -71,8 +71,8 @@ export interface WordParagraphModelFrame {
 }
 
 export interface WordParagraphModelFormatting {
-  /** Replaces an East Asian face box with Word's single-line extents in CSS pixels. */
-  readonly fontLineExtents?: ((font: string, measured: WordFontLineExtents) => WordFontLineExtents | null) | undefined;
+  /** Single line Word makes of a face box and its line gap, in CSS pixels. */
+  readonly fontLineExtents?: WordFontLineExtentsResolver | undefined;
   /** Word-resolved policies for fitting whitespace and CJK punctuation. */
   readonly lineFit?: {
     /** Whether ordinary trailing spaces stay on the current line. */
@@ -81,6 +81,8 @@ export interface WordParagraphModelFormatting {
     readonly compressPunctuation?: boolean | undefined;
     /** Whether adjacent full-width marks drop the blank half between them. */
     readonly compressAdjacentPunctuation?: boolean | undefined;
+    /** Whether spaces beside East Asian text and in rows are half an em wide. */
+    readonly balanceSpaces?: boolean | undefined;
     /** Whether a full-width closing mark may extend past the line end. */
     readonly hangPunctuation?: boolean | undefined;
     /** Vertical alignment of runs of different heights on a line; absent keeps the shared baseline. */
@@ -172,6 +174,12 @@ export interface WordParagraphModelFormatting {
   } | null;
 }
 
+/** Document fact an indentation token may carry for `resolveIndentation`. */
+export interface WordParagraphIndentationPitch {
+  /** Size of the default paragraph style in CSS pixels, in which start and end indents count characters. */
+  readonly sideCharacterPitch?: number | undefined;
+}
+
 /**
  * Word paragraph semantics shaped for a layout engine's paragraph model.
  *
@@ -181,7 +189,10 @@ export interface WordParagraphModelFormatting {
 export interface WordParagraphModelSemantics {
   /** Reads a paragraph node's direct Word indentation. */
   readonly nodeIndentation: (node: Node) => unknown;
-  /** Resolves Word indentation into CSS pixels for a character pitch in CSS pixels, inside a flow of the given width. */
+  /**
+   * Resolves Word indentation into CSS pixels inside a flow of the given width. The character pitch is the size of the
+   * paragraph's first text in CSS pixels; the token may carry another one for start and end.
+   */
   readonly resolveIndentation: (indentation: unknown, characterPitch: number,
     characterGrid?: WordParagraphModelCharacterGrid | null, containerWidth?: number) => WordParagraphModelIndentation;
   /** Reads whether justified lines ending in a soft break stretch. */
@@ -203,6 +214,18 @@ export interface WordFontLineExtents {
   /** Extent below the baseline. */
   readonly descent: number;
 }
+
+/**
+ * Decides the single line of one font.
+ * @param font - CSS font shorthand of the measured run.
+ * @param measured - Measured face box and the gap the font asks for between lines.
+ * @param onGrid - Whether the line sits on the section's line grid.
+ * @param sample - Glyph that was measured.
+ * @returns Extents of the single line, gap included, or null to split the gap around the face box.
+ */
+export type WordFontLineExtentsResolver = (
+  font: string, measured: WordFontLineExtents & { readonly lineGap: number }, onGrid: boolean, sample: string
+) => WordFontLineExtents | null;
 
 /** Neutral container allocation used only to resolve relative paragraph geometry. */
 export interface WordParagraphModelCharacterGrid {

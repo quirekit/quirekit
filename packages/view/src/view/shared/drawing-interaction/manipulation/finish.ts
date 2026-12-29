@@ -19,13 +19,7 @@ export function finishMountedDrawingManipulation(options: CreateMountedDrawingIn
   const source = readCurrentMountedDrawingSource(options, session);
   const reanchor = intent === null || source === undefined
     ? { kind: "rejected" } as const
-    : resolveMountedDrawingCommitReanchor(
-        options,
-        session,
-        source,
-        intent,
-        relocation
-      );
+    : resolveMountedDrawingCommitReanchor(options, session, source, intent, relocation);
   return intent !== null
     && source !== undefined
     && reanchor.kind !== "rejected"

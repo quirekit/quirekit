@@ -1,4 +1,4 @@
-import type { AiChatAttachment } from "@quirekit/ai-chat";
+import type { AiChatAttachment } from "@quirekit/ai-chat/session";
 import type { QuireAiReferenceQuery } from "@quirekit/ai-runtime";
 import { coordinates, parts, rectangle } from "../references";
 

@@ -10,7 +10,7 @@ export function projectTextblockLineOptions(
   request: Pick<ShapeTextblockFragmentsRequest, "metrics" | "options" | "baseDirection" | "avoidPunctuationBreaks" | "lineFit" | "autoSpacing" | "fontLineExtents">
 ): Pick<
   QuireInlineLayoutOptions,
-  "lineHeight" | "lineHeightMode" | "lineHeightStep" | "lineSpacing" | "textBaselineOffset"
+  "lineHeight" | "lineHeightMode" | "lineSpacing" | "textBaselineOffset"
   | "textMeasurer" | "lineBreakMode" | "avoidPunctuationBreaks" | "lineFit" | "autoSpacing" | "baseDirection" | "trace" | "lineBreaker"
   | "fontLineExtents"
 > {
@@ -18,7 +18,6 @@ export function projectTextblockLineOptions(
   return {
     lineHeight: metrics.lineHeight,
     lineHeightMode: metrics.lineHeightMode,
-    lineHeightStep: metrics.lineHeightStep,
     lineSpacing: metrics.lineSpacing,
     textBaselineOffset: metrics.baselineOffset,
     textMeasurer: options.textMeasurer,

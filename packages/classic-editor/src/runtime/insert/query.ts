@@ -3,6 +3,7 @@ import type {
   ClassicEditorInsertItemDefinition,
   ClassicEditorInsertQuery
 } from "../../types/insert";
+import type { ClassicEditorInsertSearchSource } from "../../types/insert/types";
 import { getClassicEditorInsertTextVariants } from "./localize";
 
 /**
@@ -13,7 +14,7 @@ import { getClassicEditorInsertTextVariants } from "./localize";
  * @returns Whether label, description, or aliases contain the query.
  */
 export function matchesClassicEditorInsertQuery(
-  definition: ClassicEditorInsertItemDefinition,
+  definition: ClassicEditorInsertSearchSource,
   query: Pick<ClassicEditorInsertQuery, "locale" | "value">
 ): boolean {
   const normalizedQuery = normalizeClassicEditorInsertSearchValue(
@@ -57,7 +58,7 @@ export function normalizeClassicEditorInsertRecentLimit(value: number | undefine
  * @returns Normalized searchable content.
  */
 function createSearchHaystack(
-  definition: ClassicEditorInsertItemDefinition,
+  definition: ClassicEditorInsertSearchSource,
   locale: ClassicEditorInsertQuery["locale"]
 ): string {
   const values: ClassicEditorText[] = [
@@ -83,4 +84,23 @@ function normalizeClassicEditorInsertSearchValue(
   locale: ClassicEditorInsertQuery["locale"]
 ): string {
   return value.normalize("NFKC").trim().toLocaleLowerCase(locale);
+}
+
+/** @param item - Current paragraph preset. @param value - Committed panel query.
+ * @returns Whether the visible label or the stable preset id matches. */
+export function matchesClassicBlockPreset(item: { label: string; value: string }, value: string): boolean {
+  return (item.label + " " + item.value).toLocaleLowerCase().includes(value.trim().toLocaleLowerCase());
+}
+
+/** @param items - Matching insert actions, after resolving availability.
+ * @param group - Maps a framework binding to its group, leaving quick choices in the grid.
+ * @param english - Active language.
+ * @returns Non-empty groups in menu order. */
+export function classicBlockInsertGroups<T>(
+  items: readonly T[], group: (item: T) => "general" | "control" | undefined, english: boolean
+) {
+  return [
+    { id: "general", label: english ? "General" : "通用", items: items.filter(item => group(item) === "general") },
+    { id: "control", label: english ? "Content controls" : "内容控件", items: items.filter(item => group(item) === "control") }
+  ].filter(section => section.items.length);
 }

@@ -2,18 +2,18 @@
 import { useFlowMessages } from "../messages";
 import { computed, ref, watch } from "vue";
 import { QuirePresetGallery, QuireEmptyState, QuireInput, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
-import { canReplaceFlowchartShape, type FlowchartShape } from "@quirekit/flowchart";
+import type { FlowchartShape } from "@quirekit/flowchart";
+import { flowPaletteGroups } from "../../ui/workspace";
 import { flowShapeGroups } from "../../ui/shapes";
-import type { FlowFormattingContext, FlowShapeIntent } from "./types";
+import type { FlowFormattingContext, FlowShapeIntent } from "../../ui/formatting/types";
 import "./styles.css";
 
-const { t } = useFlowMessages();
+const { t, locale } = useFlowMessages();
 const props = defineProps<{ /** Public toolbar popup and neutral controller. */ scope: QuireKitToolbarRendererScope }>();
 const context = computed(() => props.scope.context as FlowFormattingContext), query = ref("");
 const owner = context.value.editor!, expected = owner.getGeometry();
 const selected = new Set(context.value.state.selectedShapes);
-const groups = computed(() => flowShapeGroups.map(group => ({ ...group, shapes: group.shapes.filter(item => canReplaceFlowchartShape(item.shape)
-  && `${t(item.label)} ${item.label} ${item.shape}`.toLocaleLowerCase().includes(query.value.trim().toLocaleLowerCase())) })).filter(group => group.shapes.length));
+const groups = computed(() => flowPaletteGroups(locale.value, query.value, true));
 const presets = computed(() => groups.value.map(group => ({
   label: t(group.label),
   items: group.shapes.map(item => ({ value: item.shape, label: t(item.label) })),

@@ -2,7 +2,7 @@ import { EditorSelection } from "@quirekit/cm-state";
 import { EditorView } from "@quirekit/cm-view";
 import { sourceBlockAt, readSourcePresentation, type MsfeEditor, type MsfeTarget } from "@quirekit/msfe-core";
 import type { QuireKitActionMenuEntry } from "@quirekit/ui";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import { mdEditorMessages } from "../messages";
 
 /** @param editor - Current source owner. @param target - Versioned chrome intent. @param value - Explicit range shortcut. @returns Admitted source selection without changing history or content. */

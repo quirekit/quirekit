@@ -1,5 +1,13 @@
 # @quirekit/storage-local
 
+## 0.5.0
+
+### Patch Changes
+
+- The storage picker no longer selects a storage by itself: without a default folder, choose one first, also when adding a storage of several kinds. Each storage explains itself on hover, and the list follows the order of the host's plugins. Storage inside the browser is now called Browser storage.
+
+  存储选择器不再自动选中某个存储：没有默认文件夹时，先由用户选择；添加存储时有多种可选，也不再预选。悬停在存储上会显示说明，列表按宿主提供的顺序排列。“浏览器内”改名为“浏览器存储”。
+
 ## 0.4.0
 
 ### Patch Changes

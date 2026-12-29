@@ -109,6 +109,8 @@ export type QuireAiPlannedOperationBody =
       readonly range: QuireAiEditRange | null;
       /** Schema-valid parameters. */
       readonly params: unknown;
+      /** Position before the target block in the document the model read. */
+      readonly readPos?: number | null | undefined;
       /** What the action's `prepare` produced for these parameters. */
       readonly prepared?: unknown;
       /** Text a text-target operation named, or null for the whole block. */

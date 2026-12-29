@@ -37,7 +37,7 @@ export async function verifyOemChain(subLicense: string, certificate: string, is
   if (!signed) return { ok: false, reason: "signature" };
   if (sub.payload.vendorId !== cert.payload.vendorId) return { ok: false, reason: "vendor" };
   // A lapsed certificate stops new issuance: only a renewed certificate covers later sub-licenses.
-  if (sub.payload.issuedAt > cert.payload.updatesUntil) return { ok: false, reason: "certificate-lapsed" };
+  if (cert.payload.updatesUntil !== undefined && sub.payload.issuedAt > cert.payload.updatesUntil) return { ok: false, reason: "certificate-lapsed" };
 
   // Phase 3: the console countersignature proves the issue date; without it only an offline
   // certificate admits the sub-license, and then only bound to a few narrow addresses.

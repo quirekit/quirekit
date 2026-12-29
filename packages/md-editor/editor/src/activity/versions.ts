@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from "uuid";
 import type { ChangeSpec } from "@quirekit/cm-state";
 import { activityKinds, diffLines, splitLines, type VersionRecord } from "@quirekit/edit-history";
 import { withSourceOperation, type MsfeEditor } from "@quirekit/msfe-core";
+import { mdVersionSource, readMdVersion } from "./read";
 import type { MdActivityRecorder } from "./recorder";
 import type { MdActivityOptions, MdVersionRestoreResult } from "./types";
 
@@ -11,8 +12,9 @@ import type { MdActivityOptions, MdVersionRestoreResult } from "./types";
  * controller only records `version.create` itself when it writes the activity store directly.
  */
 export class MdVersions {
-  /** @param editor - Owning editor. @param options - Late-bound options. @param recorder - Recorder whose confirmed sequence versions refer to. */
-  constructor(private readonly editor: MsfeEditor, private readonly options: () => MdActivityOptions, private readonly recorder: MdActivityRecorder) {}
+  /** @param editor - Owning editor. @param options - Late-bound options. @param recorder - Recorder whose confirmed sequence versions refer to. @param active - Whether the mounted editor still owns this controller. */
+  constructor(private readonly editor: MsfeEditor, private readonly options: () => MdActivityOptions, private readonly recorder: MdActivityRecorder,
+    private readonly active: () => boolean = () => true) {}
 
   /**
    * Saves the current source. An unnamed save is automatic and reuses the latest version when nothing changed.
@@ -20,6 +22,7 @@ export class MdVersions {
    * @returns The new or reused version.
    */
   async save(name?: string): Promise<VersionRecord> {
+    if (!this.active()) throw new Error("The editor is no longer active.");
     const trimmed = name?.trim();
     const record = await this.create(trimmed ? "named" : "auto", this.editor.state.doc.toString(), trimmed);
     const { store, actor, hints, documentId, epoch, sessionId, onError } = this.options();
@@ -37,16 +40,21 @@ export class MdVersions {
    * @returns Whether the document changed, or why the restore was refused.
    */
   async restore(id: string): Promise<MdVersionRestoreResult> {
-    const versions = this.options().versions;
-    if (!versions) return { ok: false, reason: "unavailable" };
+    const { versions, documentId, epoch } = this.options();
+    if (!versions || !this.active()) return { ok: false, reason: "unavailable" };
     if (this.editor.state.readOnly) return { ok: false, reason: "readonly" };
-    const found = await versions.read(id);
-    if (!found || found.record.documentId !== this.options().documentId) return { ok: false, reason: "missing" };
-    if (found.content.format !== "markdown") return { ok: false, reason: "format" };
-    const target = found.content.value.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
-    if (target === this.editor.state.doc.toString()) return { ok: true, changed: false };
-    await this.create("auto", this.editor.state.doc.toString());
-    // The source may have changed while the store answered, so the change set is planned against the dispatch state.
+    /** @returns Whether the active editor and its version authority still match the restore request. */
+    const owned = () => this.active() && this.options().versions === versions && this.options().documentId === documentId && this.options().epoch === epoch;
+    const found = await readMdVersion(versions, documentId, id);
+    if (!owned()) return { ok: false, reason: "unavailable" };
+    if (typeof found === "string") return { ok: false, reason: found };
+    const target = mdVersionSource(found.content.value);
+    const before = this.editor.state.doc;
+    if (target === before.toString()) return { ok: true, changed: false };
+    await this.create("auto", before.toString());
+    if (!owned()) return { ok: false, reason: "unavailable" };
+    // A concurrent edit is absent from the recovery copy. Never overwrite it on a late save response.
+    if (!before.eq(this.editor.state.doc)) return { ok: false, reason: "rejected" };
     const result = this.editor.run(withSourceOperation(state => ({ changes: restoreChanges(state.doc.toString(), target), scrollIntoView: true }),
       { kind: activityKinds.versionRestore, facts: { versionId: id, ...(found.record.name ? { name: found.record.name } : {}) } }));
     if (!result.ok) return { ok: false, reason: result.reason === "readonly" ? "readonly" : "rejected" };

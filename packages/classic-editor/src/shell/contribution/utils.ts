@@ -53,7 +53,7 @@ export function resolveClassicEditorContributionActionState(
 }
 
 /**
- * Executes a direct typed contribution action without using legacy behavior dispatch.
+ * Executes a direct typed contribution action without behavior dispatch.
  *
  * @param contribution - Direct action contribution.
  * @param context - Mounted product render context.

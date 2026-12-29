@@ -20,12 +20,13 @@ afterEach(() => editors.splice(0).forEach(value => value.destroy()));
 describe("named style lifecycle", () => {
   it("creates both linked identities in a single undoable transaction", () => {
     const value = editor();
+    const originalStyles = value.state.doc.attrs.wordStyleRegistry;
     expect(value.commands.createWordNamedStyle({ id: "Notice", name: "提示", kind: "linked", basedOn: "Normal", text: { color: "#123456" } })).toBe(true);
     const registry = resolveWordParagraphStyleRegistry(value.state.doc.attrs.wordStyleRegistry);
     expect(registry.styles.Notice?.link).toBe("NoticeChar");
     expect(registry.characterStyles?.NoticeChar).toMatchObject({ link: "Notice", kind: "character", text: { color: "#123456" } });
     expect(value.commands.undo()).toBe(true);
-    expect(value.state.doc.attrs.wordStyleRegistry).toBeNull();
+    expect(value.state.doc.attrs.wordStyleRegistry).toEqual(originalStyles);
   });
   it("applies linked character identity to a partial selection and paragraph identity to the whole paragraph", () => {
     const value = editor();
@@ -42,6 +43,23 @@ describe("named style lifecycle", () => {
     expect(remaining).toEqual([]);
     expect(value.commands.undo()).toBe(true);
     expect(value.state.doc.child(0).child(1).marks[0]?.attrs.styleId).toBe("NoticeChar");
+  });
+  it("does not rename a style to the name of another one", () => {
+    const value = editor();
+    value.commands.createWordNamedStyle({ id: "Notice", name: "提示", kind: "paragraph" });
+    value.commands.createWordNamedStyle({ id: "Strong", name: "着重", kind: "character" });
+    const styles = () => resolveWordParagraphStyleRegistry(value.state.doc.attrs.wordStyleRegistry);
+    for (const name of ["Heading 1", "着重", " 着重 "]) {
+      expect(value.commands.updateWordParagraphStyle({ style: { ...styles().styles.Notice!, name } })).toBe(false);
+    }
+    expect(value.commands.updateWordCharacterStyle({ style: { ...styles().characterStyles!.Strong!, name: "提示" } })).toBe(false);
+    expect(value.commands.updateWordParagraphStyle({ style: { ...styles().styles.Notice!, name: "说明" } })).toBe(true);
+    expect(styles().styles.Notice!.name).toBe("说明");
+  });
+  it("still edits a style whose name the file already gives to another one", () => {
+    const value = editor(), registry = resolveWordParagraphStyleRegistry(null), notice = { ...registry.styles.Subtitle!, id: "Notice", name: "Title" };
+    value.commands.setWordParagraphStyleRegistry({ registry: { ...registry, styles: { ...registry.styles, Notice: notice } } });
+    expect(value.commands.updateWordParagraphStyle({ style: { ...notice, text: { color: "#123456" } } })).toBe(true);
   });
   it("creates and applies a named style within one command chain", () => {
     const value = editor();

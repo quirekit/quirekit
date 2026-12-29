@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, watch } from "vue";
+import { computed, onBeforeUnmount, watch } from "vue";
 import { QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui/vue";
 import type { EditorUITableChromeProps, EditorUITableInsertionRequest, EditorUITableMoveRequest, EditorUITableResizeRequest } from "./types";
 import { createEditorUITableColumnBarStyle, createEditorUITableRowBarStyle, createEditorUITableMoveGuideStyle } from "./geometry";
 import { createEditorUITableMoveController } from "./reorder-session";
+import { createEditorUITableGridGuideStyle, createEditorUITableRailStyles } from "../../controls/table/rail/geometry";
 import { createEditorUITableRailLabel } from "./rail/label";
 import { useEditorUITableRailNeighborhood } from "./rail/neighborhood";
 import { useTableResizeHover } from "./rail/hit/hover";
@@ -14,6 +15,9 @@ const emit = defineEmits<{
  select: [mode: "row" | "column" | "table", index: number | undefined, extend: boolean];
  insert: [request: EditorUITableInsertionRequest]; resize: [request: EditorUITableResizeRequest]; move: [request: EditorUITableMoveRequest];
 }>();
+const railStyles = computed(() => createEditorUITableRailStyles(
+ props.fragment.tableRect, props.rowBackground, props.columnBackground
+));
 const moveController = createEditorUITableMoveController();
 const pointerResizeId = useTableResizeHover(() => props.hitFragment, () => props.interactionRoot ?? props.teleportTarget, () => props.documentRoot);
 const { activeAxis, activeBoundaryIndex, activeColumn, activeRow, activateRailNeighbor, moveRovingHandle } = useEditorUITableRailNeighborhood(
@@ -40,6 +44,16 @@ function activateBar(
     return;
   }
   emit("select", mode, index, event.shiftKey && mode !== "table");
+}
+
+/**
+ * Touch can click the rail before hover has mounted a handle.
+ * @param event - Completed rail click.
+ * @param axis - Rail receiving the click.
+ */
+function selectRail(event: MouseEvent, axis: "row" | "column"): void {
+  const index = activateRailNeighbor(event, axis);
+  if (index !== undefined) activateBar(event, axis, index);
 }
 
 /**
@@ -92,12 +106,7 @@ onBeforeUnmount(() => moveController.cancel());
         :key="guide.id"
         class="qk-editor-table__grid-guide"
         :class="`is-${guide.orientation}`"
-        :style="{
-          left: `${guide.rect.left}px`,
-          top: `${guide.rect.top}px`,
-          width: `${guide.rect.right - guide.rect.left}px`,
-          height: `${guide.rect.bottom - guide.rect.top}px`
-        }"
+        :style="createEditorUITableGridGuideStyle(guide.rect)"
         data-table-scroll-position
         data-table-grid-guide
         aria-hidden="true"
@@ -105,10 +114,7 @@ onBeforeUnmount(() => moveController.cancel());
 
       <span
         class="qk-editor-table__corner-anchor"
-        :style="{
-          left: `${fragment.tableRect.left - 13}px`,
-          top: `${fragment.tableRect.top - 13}px`
-        }"
+        :style="railStyles.corner"
         data-table-scroll-position
       >
         <slot name="corner" :selected="selected('table')" :activate="(event: MouseEvent) => activateBar(event, 'table')">
@@ -121,32 +127,22 @@ onBeforeUnmount(() => moveController.cancel());
       <div
         class="qk-editor-table__column-rail"
         :class="{ 'is-yielding': columnRailYields }"
-        :style="{
-          left: `${fragment.tableRect.left}px`,
-          top: `${fragment.tableRect.top - 13}px`,
-          width: `${fragment.tableRect.right - fragment.tableRect.left}px`,
-          backgroundImage: columnBackground,
-          pointerEvents: 'auto'
-        }"
+        :style="railStyles.column"
         data-table-scroll-position
         data-table-rail="column"
         aria-hidden="true"
         @pointermove="activateRailNeighbor($event, 'column')"
+        @click.prevent.stop="selectRail($event, 'column')"
       />
 
       <div
         class="qk-editor-table__row-rail"
-        :style="{
-          left: `${fragment.tableRect.left - 13}px`,
-          top: `${fragment.tableRect.top}px`,
-          height: `${fragment.tableRect.bottom - fragment.tableRect.top}px`,
-          backgroundImage: rowBackground,
-          pointerEvents: 'auto'
-        }"
+        :style="railStyles.row"
         data-table-scroll-position
         data-table-rail="row"
         aria-hidden="true"
         @pointermove="activateRailNeighbor($event, 'row')"
+        @click.prevent.stop="selectRail($event, 'row')"
       />
 
       <QuireTooltipRoot :open-delay="420" v-if="activeAxis === 'column' && activeColumn">

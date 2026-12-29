@@ -57,6 +57,8 @@ export interface TextWrapState {
   seek(width: number, allowOverflow: boolean, leadingSpacing?: number, graphemes?: readonly RunGrapheme[]): void;
   /** @param graphemes - Source graphemes. @param width - Their measured advance. */
   append(graphemes: readonly RunGrapheme[], width: number): void;
+  /** @param graphemes - Candidate group. @returns Reduction the slot's full-width marks may give with the group added. */
+  reducible(graphemes: readonly RunGrapheme[]): number;
   /** @param grapheme - Final appended grapheme that hangs past the slot end. */
   hang(grapheme: RunGrapheme): void;
   /** @param ending - Source row termination. */

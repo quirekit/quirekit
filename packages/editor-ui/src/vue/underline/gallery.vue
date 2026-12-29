@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { UnderlineStyle } from "@quirekit/extension-underline";
 import { QuireListbox } from "@quirekit/ui/vue";
-import { editorUnderlineStyleLabel, editorUnderlineStyleLabels } from "../../formatting/underline-copy";
+import { editorUnderlineGallery } from "../../formatting/underline";
 import Preview from "./preview.vue";
 import "./gallery.css";
 const props = defineProps<{
@@ -19,11 +19,10 @@ defineEmits<{
   /** Explicit activation of a native underline style. */
   select: [value: string];
 }>();
-// Label keys follow the canonical order, so the gallery needs no editor extension at runtime.
-const items = computed(() => (props.styles ?? Object.keys(editorUnderlineStyleLabels) as UnderlineStyle[]).map(value => ({ value, label: editorUnderlineStyleLabel(props.locale, value) })));
+const gallery = computed(() => editorUnderlineGallery(props.locale, props.styles));
 </script>
 <template>
-  <QuireListbox :label="locale === 'zh-CN' ? '下划线' : 'Underline'" hide-label :items="items" :model-value="[...modelValue]" :disabled="disabled"
+  <QuireListbox :label="gallery.label" hide-label :items="gallery.items" :model-value="[...modelValue]" :disabled="disabled"
     layout="grid" :column-count="4" content-class="qk-editor-underline-gallery" @select="$emit('select', $event)">
     <template #item="{ item }"><span class="qk-editor-underline-gallery__choice" :title="item.label"><Preview :value="item.value" /></span></template>
   </QuireListbox>

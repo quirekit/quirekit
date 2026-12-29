@@ -45,8 +45,8 @@ export function importLitAstTextStyleSnapshot(
   );
   copyPointSize(source, builtIn, path);
   copyNamedPointSize(source, "fontSizeComplexScript", builtIn, path);
-  copyHexColor(source, "color", builtIn, path);
-  copyHexColor(source, "backgroundColor", builtIn, path);
+  copyHexColor(source, "color", builtIn, path, "import");
+  copyHexColor(source, "backgroundColor", builtIn, path, "import");
   importTextBorder(source, builtIn, path);
   importTextEffect(source, builtIn, path);
   copyLetterSpacing(source, builtIn, path);
@@ -103,8 +103,8 @@ export function exportLitAstTextStyleSnapshot(
   settleThemeResolvedFonts(builtIn);
   copyPointSize(source, builtIn, path);
   copyNamedPointSize(source, "fontSizeComplexScript", builtIn, path);
-  copyHexColor(source, "color", builtIn, path);
-  copyHexColor(source, "backgroundColor", builtIn, path);
+  copyHexColor(source, "color", builtIn, path, "export");
+  copyHexColor(source, "backgroundColor", builtIn, path, "export");
   exportTextBorder(source, builtIn, path);
   exportTextEffect(source, builtIn, path);
   copyLetterSpacing(source, builtIn, path);

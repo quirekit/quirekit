@@ -1,4 +1,4 @@
-import type { QuireKitToolbarEntry } from "@quirekit/ui";
+import type { QuireKitMenuEntry, QuireKitToolbarEntry } from "@quirekit/ui";
 import type { Editor } from "@quirekit/core";
 import type { BlockTableTarget, BlockTableAction } from "./types";
 import { executeTableAction } from "./actions";
@@ -8,7 +8,7 @@ export function tableToolbarItems(editor: Editor, target: BlockTableTarget): rea
   /** @param value - Existing canonical operation. @param label - Accessible name. @param icon - Shared table icon. @returns Admitted toolbar action. */
   const action = (value: BlockTableAction, label: string, icon: string) => ({ value, label, icon, disabled: !executeTableAction(editor, target, value, true) });
   return [
-    { value: "styles", label: "表格样式", icon: "tableProperties", kind: "disclosure", contentRenderer: "styles", overlayProps: { width: "auto" } },
+    { value: "styles", label: "表格样式", icon: "tableProperties", kind: "disclosure", contentRenderer: "styles", dismissal: "cancel", overlayProps: { width: "auto" } },
     { value: "appearance", kind: "separator", label: "" },
     { value: "rows", label: "行操作", icon: "tableSelectRow", kind: "menu", trigger: "disclosure", items: [
       action("rowBefore", "在上方插入行", "tableInsertRowAbove"), action("rowAfter", "在下方插入行", "tableInsertRowBelow"), action("selectRow", "选择整行", "tableSelectRow"), action("deleteRows", "删除选中行", "tableDeleteRow")
@@ -27,4 +27,25 @@ export function tableToolbarItems(editor: Editor, target: BlockTableTarget): rea
       { ...action("deleteTable", "删除表格", "tableDelete"), tone: "danger" }
     ] }
   ];
+}
+
+/**
+ * Project command entries only. Fill and style pickers depend on toolbar slots
+ * and cannot execute as bare corner commands.
+ * @param editor - Command owner.
+ * @param target - Exact captured table range.
+ * @returns Menu groups sharing the toolbar's operation admission and labels.
+ */
+export function blockTableCornerItems(editor: Editor, target: BlockTableTarget): QuireKitMenuEntry[] {
+  const entries: QuireKitMenuEntry[] = [];
+  for (const item of tableToolbarItems(editor, target)) {
+    if (item.kind === "custom" || item.kind === "disclosure") continue;
+    if (item.kind === "separator") {
+      if (entries.length) entries.push({ value: item.value, label: "", kind: "separator" });
+      continue;
+    }
+    const action = { value: item.value, label: item.label, icon: item.icon ?? "moreHorizontal", disabled: item.disabled === true };
+    entries.push(item.kind === "menu" ? { ...action, kind: "submenu", children: item.items ?? [] } : action);
+  }
+  return entries;
 }

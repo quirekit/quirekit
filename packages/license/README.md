@@ -24,7 +24,11 @@ Set your issued license with `setQuireKitLicense()` during application startup. 
 
 Use commercial component versions that support the new terms for time-limited or permanent keys. After a renewal, call `setQuireKitLicense(newKey)` to recheck mounted components. An issuer can issue an address-unbound key for desktop or Node use. Offline expiry uses the host clock.
 
+Use the `whiteboard` product for professional whiteboard tools and AI notes. The MIT editor requires no key.
+
 ### OEM vendors
+
+A permanent OEM certificate requires explicit offline permission for a trusted vendor. An offline sub-license still needs one to five bound addresses.
 
 A vendor that ships QuireKit inside its own product to many customers holds an OEM certificate and signs one sub-license per customer:
 

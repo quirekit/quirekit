@@ -1,6 +1,7 @@
 import type { EditorState } from "@quirekit/pm";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type {
+  ClassicEditorRenderContext,
   ClassicEditorRibbonItemContribution,
   ClassicEditorRibbonWidgetContribution,
   ClassicEditorToolbarContribution
@@ -35,8 +36,10 @@ export interface ClassicToolbarContext {
 export type ClassicToolbarEntryMeta =
   | { readonly kind: "control"; readonly control: ClassicToolbarControl }
   | { readonly kind: "menu"; readonly groupId: string; readonly controls: readonly ClassicToolbarControl[] }
-  | { readonly kind: "widget"; readonly contribution: ClassicEditorRibbonWidgetContribution }
   | { readonly kind: "feature"; readonly featureKey: string; readonly original: QuireKitToolbarEntry; readonly path: readonly string[] };
+
+/** Editor and the chrome holding its toolbar, whichever framework renders them. */
+export type ClassicToolbarFocusContext = Pick<ClassicEditorRenderContext, "editor" | "root">;
 
 /** Document facts a toolbar popup may change while it is open. */
 export type ClassicToolbarEditState = Pick<EditorState, "doc" | "selection" | "storedMarks">;

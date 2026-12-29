@@ -1,35 +1,51 @@
 import type { OmmlElement } from "../types";
+import { visibleTokens } from "../tokens/tokenize";
+import { mathCharacter } from "../tokens/characters";
+import { bracketArgument } from "./basic";
 import type { DecodeContext } from "./context";
-import { OmmlDecodeError } from "./error";
-import { child, elementsOf, properties, tagOf } from "./nodes";
-import { accentCommands } from "./tables";
+import { child, properties, tagOf } from "./nodes";
+import { accentCommands, annotatedGroups, extensibleArrows, overGroups, underGroups } from "./tables";
 
-/** Arrows drawn under their base. */
-const underArrows: Readonly<Record<string, string>> = { "→": "underrightarrow", "←": "underleftarrow", "↔": "underleftrightarrow" };
-
-/**
- * Reads group-character properties.
- * @param node - `m:groupChr`.
- * @returns Character, position and vertical justification with Word's defaults.
- */
-function groupProperties(node: OmmlElement): { readonly chr: string; readonly pos: string; readonly vertJc: string } {
-  const values = properties(node, "m:groupChrPr", ["m:chr", "m:pos", "m:vertJc"], "分组符号");
-  return { chr: values.get("m:chr") ?? "⏟", pos: values.get("m:pos") ?? "bot", vertJc: values.get("m:vertJc") ?? "top" };
+/** How a group character reads in LaTeX. */
+interface GroupReading {
+  /** Accent or arrow command, when there is one. */
+  readonly command?: string;
+  /** Whether the character sits on the baseline and its base is the label. */
+  readonly label: boolean;
+  /** Whether the character is above the base. */
+  readonly above: boolean;
+  /** LaTeX of the character. */
+  readonly character: string;
 }
 
 /**
- * Reads the base of an extensible arrow: a group character whose base is a box.
+ * Reads the character, side and baseline of a group character, with Word's defaults.
  * @param node - `m:groupChr`.
- * @returns Arrow command and boxed base, or undefined.
+ * @returns Reading of the structure.
  */
-function extensibleArrow(node: OmmlElement): { readonly command: string; readonly base: OmmlElement | undefined } | undefined {
-  const { chr, pos, vertJc } = groupProperties(node);
-  const content = elementsOf(child(node, "m:e") ?? {});
-  if (pos !== "bot" || vertJc !== "bot" || content.length !== 1 || tagOf(content[0]!) !== "m:box") return undefined;
-  const command = chr === "→" ? "xrightarrow" : chr === "←" ? "xleftarrow" : undefined;
-  if (command === undefined) return undefined;
-  properties(content[0]!, "m:boxPr", [], "公式组合框");
-  return { command, base: child(content[0]!, "m:e") };
+function groupReading(node: OmmlElement): GroupReading {
+  const values = properties(node, "m:groupChrPr");
+  const character = values.get("m:chr") ?? "⏟";
+  const above = values.get("m:pos") === "top";
+  // The character is on the baseline when the aligned edge is its own side.
+  const label = (values.get("m:vertJc") ?? "top") === (above ? "top" : "bot");
+  const command = label ? extensibleArrows[character] : (above ? overGroups : underGroups)[character];
+  const [first] = character;
+  return { ...(command === undefined ? {} : { command }), label, above, character: first === undefined ? "" : mathCharacter(first) ?? "" };
+}
+
+/**
+ * Writes an accent whose arrow is short over one item and long over several.
+ * @param command - Accent command.
+ * @param node - Structure with an `m:e`.
+ * @param ctx - Slot decoders.
+ * @returns LaTeX source.
+ */
+function accented(command: string, node: OmmlElement, ctx: DecodeContext): string {
+  const slot = child(node, "m:e");
+  const arrow = command === "vec" || command === "overrightarrow";
+  const name = arrow ? visibleTokens(ctx.tokens(slot)).length > 1 ? "overrightarrow" : "vec" : command;
+  return `\\${name}${ctx.group(slot)}`;
 }
 
 /**
@@ -39,15 +55,14 @@ function extensibleArrow(node: OmmlElement): { readonly command: string; readonl
  * @returns LaTeX source.
  */
 export function decodeGroupCharacter(node: OmmlElement, ctx: DecodeContext): string {
-  const arrow = extensibleArrow(node);
-  if (arrow !== undefined) return `\\${arrow.command}${ctx.group(arrow.base)}`;
-  const { chr, pos, vertJc } = groupProperties(node);
+  const { command, label, above, character } = groupReading(node);
   const base = ctx.group(child(node, "m:e"));
-  if (chr === "⏞" && pos === "top" && vertJc === "bot") return `\\overbrace${base}`;
-  if (chr === "⏟" && pos === "bot" && vertJc === "top") return `\\underbrace${base}`;
-  const under = underArrows[chr];
-  if (under !== undefined && pos === "bot" && vertJc === "top") return `\\${under}${base}`;
-  throw new OmmlDecodeError("不支持该分组符号");
+  if (label) {
+    if (command === undefined) return `\\${above ? "underset" : "overset"}${base}{${character}}`;
+    return above ? `\\${command}${bracketArgument(base.slice(1, -1))}{}` : `\\${command}${base}`;
+  }
+  if (command !== undefined) return accented(command, node, ctx);
+  return `\\${above ? "overset" : "underset"}{${character}}${base}`;
 }
 
 /**
@@ -58,32 +73,33 @@ export function decodeGroupCharacter(node: OmmlElement, ctx: DecodeContext): str
  * @returns LaTeX source.
  */
 export function decodeLimit(node: OmmlElement, tag: string, ctx: DecodeContext): string {
-  properties(node, `${tag}Pr`, [], "上下限");
   const lower = tag === "m:limLow";
-  const base = elementsOf(child(node, "m:e") ?? {});
+  const slot = child(node, "m:e");
   const limit = ctx.group(child(node, "m:lim"));
-  const inner = base.length === 1 && tagOf(base[0]!) === "m:groupChr" ? base[0]! : undefined;
+  const base = visibleTokens(ctx.tokens(slot));
+  const inner = base.length === 1 && base[0]!.node !== undefined && tagOf(base[0]!.node) === "m:groupChr" ? base[0]!.node : undefined;
   if (inner !== undefined) {
-    const arrow = lower ? extensibleArrow(inner) : undefined;
-    if (arrow !== undefined) return `\\${arrow.command}[${limit.slice(1, -1)}]${ctx.group(arrow.base)}`;
-    const { chr, pos, vertJc } = groupProperties(inner);
-    if (!lower && chr === "⏞" && pos === "top" && vertJc === "bot") return `\\overbrace${ctx.group(child(inner, "m:e"))}^${limit}`;
-    if (lower && chr === "⏟" && pos === "bot" && vertJc === "top") return `\\underbrace${ctx.group(child(inner, "m:e"))}_${limit}`;
+    const { command, label, above } = groupReading(inner);
+    const content = ctx.group(child(inner, "m:e"));
+    if (command !== undefined && label && above !== lower) {
+      return above ? `\\${command}${bracketArgument(content.slice(1, -1))}${limit}` : `\\${command}${bracketArgument(limit.slice(1, -1))}${content}`;
+    }
+    if (command !== undefined && annotatedGroups.has(command) && above === !lower) return `\\${command}${content}${lower ? "_" : "^"}${limit}`;
   }
-  return `\\${lower ? "underset" : "overset"}${limit}${ctx.group(child(node, "m:e"))}`;
+  return `\\${lower ? "underset" : "overset"}${limit}${ctx.group(slot)}`;
 }
 
 /**
- * Decodes an accent.
+ * Decodes an accent; a character without a command is set above its base.
  * @param node - `m:acc`.
  * @param ctx - Slot decoders.
  * @returns LaTeX source.
  */
 export function decodeAccent(node: OmmlElement, ctx: DecodeContext): string {
-  const character = properties(node, "m:accPr", ["m:chr"], "重音").get("m:chr") ?? "̂";
+  const character = properties(node, "m:accPr").get("m:chr") ?? "\u0302";
   const command = accentCommands[character];
-  if (command === undefined) throw new OmmlDecodeError(`不支持的重音符号“${character}”`);
-  return `\\${command}${ctx.group(child(node, "m:e"))}`;
+  if (command !== undefined) return accented(command, node, ctx);
+  return `\\overset{${[...character].slice(0, 1).map(item => mathCharacter(item) ?? "").join("")}}${ctx.group(child(node, "m:e"))}`;
 }
 
 /**
@@ -93,6 +109,5 @@ export function decodeAccent(node: OmmlElement, ctx: DecodeContext): string {
  * @returns LaTeX source.
  */
 export function decodeBar(node: OmmlElement, ctx: DecodeContext): string {
-  const position = properties(node, "m:barPr", ["m:pos"], "横线").get("m:pos") ?? "bot";
-  return `\\${position === "top" ? "overline" : "underline"}${ctx.group(child(node, "m:e"))}`;
+  return `\\${properties(node, "m:barPr").get("m:pos") === "top" ? "overline" : "underline"}${ctx.group(child(node, "m:e"))}`;
 }

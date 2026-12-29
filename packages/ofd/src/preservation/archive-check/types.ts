@@ -1,5 +1,8 @@
 import type { SourceElement } from "../xml/types";
 
+/** Status of the document-local target named by one Goto. */
+export type ArchiveGotoStatus = "present" | "missing" | "ambiguous";
+
 /** How firmly GB/T 42133-2022 asks for an item. */
 export type OFDArchiveCheckLevel = "required" | "recommended" | "external";
 
@@ -45,8 +48,10 @@ export interface ArchiveReference {
   readonly kind: string;
   /** Location as written. */
   readonly location: string;
-  /** Resolved package member, including compatible case or resource-path matches. */
+  /** Resolved package member. Archive image bindings require an exact declared path. */
   readonly target?: string;
+  /** Why the declared image is unavailable. Other same-name entries are diagnostic evidence only. */
+  readonly imageIssue?: string;
   /** Expected standard root, `auto` for a signed or versioned XML member, or `opaque` for private data. */
   readonly part?: string;
 }

@@ -1,5 +1,17 @@
 # @quirekit/md-editor-ai
 
+## 0.5.0
+
+### Patch Changes
+
+- Use the Markdown assistant in React with the same document actions and provider settings as Vue. The React and framework-neutral entry points load independently of Vue.
+
+  Markdown 助手提供独立的 React 入口，与 Vue 共用文档操作和服务设置。React 入口和无框架入口均可独立于 Vue 加载。
+
+- React Markdown uses the shared reading styles and components, comment threads and file actions. Open embedded diagrams and tables for editing, review history and choose an export template in the workspace.
+
+  React Markdown 复用阅读样式与组件、批注会话和文件操作。可在工作区编辑内嵌图形及表格、查看历史记录并选择导出模板。
+
 ## 0.4.0
 
 ### Patch Changes

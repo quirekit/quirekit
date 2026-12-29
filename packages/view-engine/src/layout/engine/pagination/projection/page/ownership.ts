@@ -4,7 +4,9 @@ import type { QuireLayoutBox } from "../../../types";
 import {
   doesQuireTextFragmentStartInFlowBand,
   findQuirePageBodyProjectionForRange,
+  createQuireProjectionLineClip,
   createQuireProjectionSourceFlowClip,
+  doesQuireRectFitProjectionFlow,
   hasQuireMeasuredSourceFlowClip
 } from "@quirekit/layout/pagination";
 import { doQuireDocumentRangesIntersect } from "@quirekit/renderer";
@@ -37,7 +39,7 @@ export function findQuirePageBodyProjectionForCompleteBox(
     return projection;
   }
 
-  return doesQuireLayoutBoxFitProjectionFlow(box, projection)
+  return doesQuireRectFitProjectionFlow(box.rect, projection)
     ? projection
     : undefined;
 }
@@ -57,9 +59,7 @@ export function findQuirePageBodyProjectionForTextFragment(
   projections: readonly QuirePageBodyProjection[]
 ): QuirePageBodyProjection | undefined {
   return projections.find((projection) => {
-    const flowClip = createQuireProjectionSourceFlowClip(projection);
-
-    return doesQuireTextFragmentStartInFlowBand(fragment, flowClip);
+    return doesQuireTextFragmentStartInFlowBand(fragment, createQuireProjectionLineClip(projection));
   });
 }
 
@@ -217,21 +217,4 @@ function isQuireSplittableLayoutBox(box: QuireLayoutBox): boolean {
     readQuireSubLayoutFragments(box).length > 0 ||
     isQuireLayoutContainer(box)
   );
-}
-
-/**
- * Checks whether a box fits inside a projection's accepted source-flow band.
- *
- * @param box - Layout box in source-flow coordinates.
- * @param projection - Page-body projection with measured source-flow ownership.
- * @returns Whether the whole box can be translated without recursive splitting.
- */
-function doesQuireLayoutBoxFitProjectionFlow(
-  box: QuireLayoutBox,
-  projection: QuirePageBodyProjection
-): boolean {
-  const flowClip = createQuireProjectionSourceFlowClip(projection);
-  const boxBottom = box.rect.y + box.rect.height;
-
-  return box.rect.y >= flowClip.top && boxBottom <= flowClip.bottom;
 }

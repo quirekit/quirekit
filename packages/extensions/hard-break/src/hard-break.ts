@@ -66,19 +66,6 @@ export const HardBreak = Node.create<HardBreakOptions>({
     return hardBreakDocxCodec;
   },
 
-  /** @returns Shared mark strategy with the owner-proven DOCX projection. */
-  addWordRevisions() {
-    return [{
-      id: "extension.hard-break.revision",
-      nodePolicies: [{
-        nodeType: this.name,
-        insertion: "mark",
-        deletion: "mark",
-        docx: "projected"
-      }]
-    }];
-  },
-
   addCommands() {
     const setHardBreak = () => (
       { commands, chain, state, editor }: CommandProps

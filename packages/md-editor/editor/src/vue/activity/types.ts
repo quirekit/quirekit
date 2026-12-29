@@ -1,5 +1,5 @@
 import type { ActivityEvent, ActivityStore, ActivityTarget, VersionStore } from "@quirekit/edit-history";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 
 /** Where an activity happened now; ranges are present only when the place could be found. */
 export type MdActivityLocation =

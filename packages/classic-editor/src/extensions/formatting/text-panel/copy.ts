@@ -1,4 +1,4 @@
-import { editorUnderlineStyleLabels } from "@quirekit/editor-ui";
+import { editorUnderlineStyleLabels } from "@quirekit/editor-ui/formatting";
 import type { TextPanelMessage } from "./types";
 /** Localized inspector copy; keys are stable across mounted theme changes. */
 const textPanelCopy = {
@@ -12,17 +12,13 @@ const textPanelCopy = {
   dot: ["圆点", "Dot"], underDot: ["下方圆点", "Dot below"], circle: ["空心圆", "Circle"], comma: ["逗号", "Comma"],
   effects: ["文字效果", "Text effects"], allCaps: ["全部大写字母", "All caps"], smallCaps: ["小型大写字母", "Small caps"],
   outline: ["轮廓", "Outline"], shadow: ["阴影", "Shadow"], emboss: ["浮雕", "Emboss"], imprint: ["凹印", "Imprint"],
-  hidden: ["隐藏文字", "Hidden text"], hiddenDescription: ["在“视图”中开启“显示隐藏文字”可查看和取消隐藏。", "Use View → Show hidden text to reveal and unhide it."],
+  hidden: ["隐藏文字", "Hidden text"], hiddenDescription: ["在“视图 → 显示标记”中勾选“隐藏文字”可查看和取消隐藏。", "Turn on View → Show marks → Hidden text to reveal and unhide it."],
   scale: ["字符宽度缩放", "Character width scale"], restoreScale: ["恢复继承", "Restore inherited scale"],
   scaleDescription: ["100% 为正常字宽，缩放时字高不变。", "100% is normal width. Character height stays the same."],
   position: ["位置", "Position"], restorePosition: ["恢复继承", "Restore inherited position"],
   positionDescription: ["正值提升、负值降低文字，字号不变。", "Positive values raise and negative values lower the text without resizing it."],
   spacing: ["字符间距", "Character spacing"], unit: ["单位", "Unit"],
-  wordArt: ["艺术字效果", "WordArt effects"], wordArtFill: ["文本填充", "Text fill"], wordArtOutline: ["文本轮廓", "Text outline"],
-  wordArtShadow: ["文本阴影", "Text shadow"], wordArtPlain: ["无", "None"], wordArtCustom: ["自定义", "Custom"],
-  fillSunset: ["橙红渐变", "Orange to red gradient"], fillOcean: ["蓝色渐变", "Blue gradient"], fillNone: ["无填充", "No fill"],
-  outlineThin: ["深灰细线", "Thin dark gray"], outlineBold: ["深蓝粗线", "Bold dark blue"],
-  shadowOffset: ["右下偏移", "Offset bottom right"], shadowSoft: ["柔和阴影", "Soft"]
+  wordArt: ["艺术字", "WordArt"]
 } as const satisfies Record<TextPanelMessage, readonly [string, string]>;
 /** @param locale - Product locale. @param key - Message identity. @returns Localized text. */
 export function textPanelMessage(locale: string, key: TextPanelMessage): string { return textPanelCopy[key][locale === "zh-CN" ? 0 : 1]; }

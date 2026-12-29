@@ -1,6 +1,7 @@
 import { createBlockTableExtensions } from "../extension";
 import { afterEach, expect, it } from "vitest";
 import { createBlockEditor, type BlockEditorInstance } from "@quirekit/block-editor";
+import { selectTableBar } from "../chrome/selection";
 import { captureTableTarget, executeTableAction } from "./actions";
 import { createWordTableMap } from "@quirekit/classic-table-model";
 
@@ -71,4 +72,24 @@ it("replaces a slash paragraph in a chain and selects the first new cell", () =>
   expect(editor.state.pm.selection.from).toBe(4);
   editor.commands.insertContent("First");
   expect(editor.state.doc.firstChild?.firstChild?.firstChild?.textContent).toBe("First");
+});
+
+it("keeps menu and rail column selection below a shared heading", () => {
+  const editor = setup();
+  expect(executeTableAction(editor, captureTableTarget(editor)!, "selectRow")).toBe(true);
+  expect(executeTableAction(editor, captureTableTarget(editor)!, "merge")).toBe(true);
+  const merged = captureTableTarget(editor)!;
+  editor.commands.setTextSelection(merged.tablePos + merged.map.positionAt(1, 1)! + 2);
+  expect(executeTableAction(editor, captureTableTarget(editor)!, "selectColumn")).toBe(true);
+  const middle = captureTableTarget(editor)!;
+  expect(middle.rect).toEqual({ startRow: 0, rowSpan: 2, startColumn: 1, columnSpan: 1, wholeCellsOnly: true });
+  expect(executeTableAction(editor, middle, "split", true)).toBe(false);
+  expect(selectTableBar(editor, middle, "column", 2)).toBe(true);
+  expect(captureTableTarget(editor)!.rect).toEqual({ ...middle.rect, startColumn: 2 });
+  // A popup can retain the middle column after the current selection has moved.
+  expect(executeTableAction(editor, middle, "shadeBlue")).toBe(true);
+  const table = editor.state.doc.nodeAt(middle.tablePos)!;
+  expect(table.child(0).eq(middle.doc.nodeAt(middle.tablePos)!.child(0))).toBe(true);
+  expect(table.child(1).child(1).attrs.shading.fill).toBe("DBEAFE");
+  expect(table.child(1).child(2).attrs.shading).toBeNull();
 });

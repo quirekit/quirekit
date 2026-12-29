@@ -12,7 +12,7 @@ import type { DocParagraphTabs, DocTabStop } from './types'
  */
 export function applyTabOperation(tabs: DocParagraphTabs, operation: PropertyOperation, reader: PropertyReader): DocParagraphTabs {
   reader.consume(operation.operand.length)
-  const edits = readTabOperation(operation)
+  const edits = readTabOperation(operation, reader.recoverProperties)
   reader.consume(tabs.stops.length + tabs.changes.length)
   const stops = new Map(tabs.stops.map(stop => [stop.position, stop]))
   const changes = new Map<number, DocTabStop | null>(tabs.changes.map(change => [change.position, change.value]))

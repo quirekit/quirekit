@@ -14,7 +14,7 @@ import { readWorkspace } from "../licensing/workspace.mjs";
 import { checkPackedFiles, collectEntries } from "./install/entries.mjs";
 import { runtimeSkips, thirdPartyExtensions } from "./install/allowances.mjs";
 import { checkDeclarations } from "./install/types.mjs";
-import { checkNpmResolution } from "./install/npm.mjs";
+import { checkNpmResolution, registrySettings } from "./install/npm.mjs";
 
 const run = promisify(execFile);
 const root = resolve(import.meta.dirname, "../..");
@@ -83,13 +83,15 @@ try {
   // keeps pnpm's hidden hoisting from satisfying dependencies a package forgot to declare.
   const local = Object.fromEntries(packed.map(({ name, file }) => [name, `file:${file}`]));
   const typescript = rootManifest.devDependencies.typescript;
+  // Only the Vue surface needs Ark. This consumer exercises both framework entry points.
+  const arkVue = publishable.find(entry => entry.manifest.name === "@quirekit/ui").manifest.devDependencies["@ark-ui/vue"];
   writeFileSync(join(consumer, "package.json"), `${JSON.stringify({
     name: "quirekit-install-check", private: true, type: "module",
     packageManager: rootManifest.packageManager,
-    dependencies: local, devDependencies: { typescript }, pnpm: { overrides: local, packageExtensions: thirdPartyExtensions }
+    dependencies: local, devDependencies: { typescript, "@ark-ui/vue": arkVue }, pnpm: { overrides: local, packageExtensions: thirdPartyExtensions }
   }, null, 2)}\n`);
   writeFileSync(join(consumer, ".npmrc"), [
-    "registry=https://registry.npmjs.org/", "auto-install-peers=true", "strict-peer-dependencies=false", "hoist=false", ""
+    ...registrySettings, "auto-install-peers=true", "strict-peer-dependencies=false", "hoist=false", ""
   ].join("\n"));
   process.stdout.write("Installing tarballs with pnpm install --ignore-scripts\n");
   await run("pnpm", ["install", "--ignore-scripts", "--reporter=append-only"], {

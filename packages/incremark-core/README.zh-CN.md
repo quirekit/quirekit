@@ -31,7 +31,7 @@ console.log(stream.content)
 ## 相关说明
 
 - [Vue 阅读组件](../incremark/README.zh-CN.md)
-- [React 阅读组件](../incremark-react/README.zh-CN.md)
+- [React 18 和 19 阅读组件](../incremark-react/README.zh-CN.md)
 
 ## 许可
 

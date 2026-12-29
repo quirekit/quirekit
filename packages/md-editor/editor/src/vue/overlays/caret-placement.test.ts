@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { mdFloatingGap, mdFloatingMargin } from "../toolbar/floating-placement";
+import { mdFloatingGap, mdFloatingMargin } from "../../workspace/selection/placement";
 import { mdCaretPopupMinHeight, placeMdCaretPopup, type MdCaretAnchor } from "./caret-placement";
 
 const size = { width: 256, height: 360 };

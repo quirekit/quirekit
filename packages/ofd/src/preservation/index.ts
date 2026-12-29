@@ -11,6 +11,8 @@ export { readOFDArchiveInventory } from "./archive-check/inventory";
 export { archiveImageDimensions, rasterSignature as ofdArchiveImageFormat } from "./archive-check/raster/inspect";
 export type { OFDArchiveAttachmentChange, OFDArchiveExtension, OFDArchivePaint, OFDArchiveProjection, OFDArchiveStructureBlocker, OFDArchiveStructureChange, OFDArchiveStructureResult } from "./archive-normalize";
 export { openOFDSource, OFDSourceDocument, setOFDSourceApplyReuse } from "./source";
+export { listOFDVersions } from "./versions/read";
+export type { OFDSourceVersion, OFDVersionFile } from "./versions/types";
 export type {
   OFDSetOutlinesChange,
   OFDSourceDestination,
@@ -43,7 +45,7 @@ export type {
 export type { OFDDocumentMediaImage, OFDSetDocumentMediaChange } from "./media/types";
 export type { OFDDocumentPermissions, OFDRestrictEditingChange } from "./permissions/types";
 export type { OFDSourceAttachment } from "./attachments/types";
-export type { OFDSourceCustomTag } from "./structure/custom-data/types";
+export type { OFDSourceCustomTag, OFDAddObjectTagsChange, OFDObjectReference, OFDObjectTags, OFDObjectTagNode } from "./structure/custom-data/types";
 export type {
   OFDSetObjectActionsChange,
   OFDReplaceRectanglesChange,

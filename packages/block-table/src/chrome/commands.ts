@@ -1,5 +1,5 @@
 import type { Editor, QuireMountedTableChromeModel } from "@quirekit/core";
-import type { EditorUITableInsertionRequest, EditorUITableMoveRequest, EditorUITableResizeRequest } from "@quirekit/editor-ui/vue";
+import type { EditorUITableInsertionRequest, EditorUITableMoveRequest, EditorUITableResizeRequest } from "@quirekit/editor-ui/controls";
 import type { WordTableGridColumn } from "@quirekit/classic-table-model";
 import type { BlockTableTarget } from "../ui/types";
 

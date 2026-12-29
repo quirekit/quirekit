@@ -1,0 +1,181 @@
+# @quirekit/whiteboard-editor-react
+
+## 0.5.0
+
+### Patch Changes
+
+- React block documents can edit embedded diagrams and data views, work with a document assistant, and use the formatting controls on phones. Both frameworks share the underlying diagram actions, record operations and selection rules.
+
+  React 块文档支持直接编辑内嵌图形与多维表格、使用文档助手和手机排版工具。两端共用图形命令、记录操作与选区规则。
+
+- Keep office menus inside their editor and use the same icon registry in embedded workspaces and dialogs. Flowchart alignment now closes when the selection or document changes, so a pending command cannot move different shapes.
+
+  办公菜单挂载到各自编辑器内，嵌入工作区和弹窗使用相同的图标库。流程图选区或文档变化时关闭对齐面板，防止误改其他图形。
+
+- Vue and React now share Classic ribbon groups, ruler sizing and color actions. The React Word preset uses the same highlighter palette and repeat action as Vue. React editor surfaces and shared UI controls use the distributed layout styles. Load the Editor UI stylesheet after the base UI stylesheet.
+
+  Vue 与 React 共用 Classic 功能区分组、标尺尺寸和颜色操作。React 的 Word 预设采用与 Vue 相同的荧光笔色板和重复应用行为。React 编辑器和公共控件复用随包发布的布局样式。请在基础 UI 样式之后加载 Editor UI 样式。
+
+- Embedded whiteboards use shared preview actions and load the drawing editor on demand. On small screens the table toolbar follows the selected row so the following block stays accessible.
+
+  内嵌白板共用预览操作，按需加载绘图编辑器。小屏幕下表格工具栏跟随选中行，避免遮挡下一个内容块。
+
+- Keep diagram drafts editable after a save conflict in Vue and React. Mind maps restore the selected topics or annotation, including multiple visible topics through the optional selectTopics method. Both adapters use the same preview upload and revision checks for mind maps, flowcharts and whiteboards.
+
+  Vue 和 React 嵌入式图形保存发生冲突时，草稿仍可继续编辑。思维导图会恢复选中的主题或标注，宿主也可通过可选的 selectTopics 方法同时选中多个可见主题。两套框架在思维导图、流程图和白板上共用预览上传和版本校验。
+
+- Register toolbar plugins with the same command contract in Vue and React mind maps, flowcharts and whiteboards. Embedded diagrams can keep their commands when the title is hidden, and whiteboard file actions follow one layout policy on desktop and phones.
+
+  思维导图、流程图和白板在 Vue 与 React 中使用同一套工具栏插件接口。嵌入图形时隐藏标题仍可使用工具，白板的文件操作在桌面和手机共用布局规则。
+
+- Organize whiteboards into searchable pages in Vue and React, reuse editable layouts and stickers, point with a fading laser and preview erasures. Opt into AI suggestions for the current page. Save the whole board as .qboard or export a single .excalidraw scene or PNG. Existing single-page scenes keep their format. The legacy adapter refuses page collections to prevent losing other pages.
+
+  Vue 和 React 灵感白板支持多页、搜索、可编辑模板和贴纸，新增渐隐激光笔、橡皮擦除预览和可选的当前页 AI 助手。可用 .qboard 保存整本，或单独导出一页 .excalidraw 和 PNG。原单页场景继续沿用原格式，旧版适配器拒绝打开页集以免丢失其他页。
+
+- Vue and React now use QuireKit’s native infinite whiteboard for drawing, sticky notes, connected shapes, local assets, web cards and PNG previews. Existing whiteboard documents and supported .excalidraw scenes remain editable. The previous Excalidraw adapter remains available separately.
+
+  Vue 和 React 默认使用 QuireKit 自研无限白板，支持手绘、便签、图形连线、本机素材、网页卡片和 PNG 预览。已有白板文档和受支持的 .excalidraw 场景仍可继续编辑，原 Excalidraw 适配器保留独立入口。
+
+- Use shared file menus, appearance preferences and renderer choices in Classic. Word conversion notices no longer displace the document title. React workspaces now use the product toolbars, outlines and layout styles for block documents, Markdown, diagrams and tables. The React stylesheet entry points reuse the corresponding product CSS. The editor components remain available for embedding without a workspace.
+
+  Classic 共用文件菜单、外观偏好与渲染方式，Word 转换提示不再挤占文档标题。React 的块文档、Markdown、图形及表格工作区复用产品工具栏、目录与布局样式。React 样式入口直接使用对应产品的 CSS，仍可单独嵌入不带工作区的编辑器。
+
+- Add native React workspaces for rich text, Markdown, diagrams, whiteboards and data views, with shared editor controls, chat, storage and math integrations. Reuse toolbar projections, field conversions and session contracts across frameworks. Block table commands now bind to the current document after a history boundary, including when a trailing paragraph is appended.
+
+  新增富文本、Markdown、图形、白板和多维表格的原生 React 工作区，以及共享编辑器控件、对话、存储和公式组件。Vue 与 React 共用工具栏状态、字段转换和会话契约。块表格在划分撤销记录后使用最新文档执行命令，修复自动补齐末尾段落时首次插行失败的问题。
+
+- Use the same text diagram controller, source editor and styles in Vue and React. Share Word file filters, block formatting and insertion commands, table actions, whiteboard file handling, and spreadsheet structure and view controls. React also uses the product icons for slide actions and OFD formatting. Import `@quirekit/text-diagram-editor-react/styles.css` when embedding the diagram editor.
+
+  Vue 和 React 复用同一套文本绘图控制器、源码编辑器和样式。两端共享 Word 文件筛选、块格式和插入命令、块表格操作、白板文件处理、电子表格行列与视图工具。React 的演示文稿操作与 OFD 格式工具也使用统一图标。嵌入 React 文本绘图时请引入 `@quirekit/text-diagram-editor-react/styles.css`。
+
+- The whiteboard assistant retries interrupted downloads without reloading the board. It now distinguishes a blocked browser storage permission from a network failure.
+
+  白板助手下载中断后可原位重试，保留当前画布。浏览器拒绝访问本机存储时，助手会单独提示如何恢复。
+
+- Move and resize text while editing, restore automatic width, and resume matching local drafts in standalone boards. Phones use one header and a compact menu. Whiteboards now support object alignment, snapping, editable connectors, cropped images, SVG export, diagram and chart insertion, a command palette, a minimap and optional collaboration. Large boards draw and pick from a smaller set of nearby objects.
+
+  白板文字可在编辑时移动、调宽并恢复自动宽度。独立白板自动接续同版本的本机草稿。手机将常用操作合并到顶栏，其余收进菜单。新增对象对齐、吸附、连线编辑、图片裁剪、SVG 导出、插入流程图与数据图表、命令菜单、小地图和可选协作。大画布绘制与点选会先筛选附近的对象。
+
+- Choose from four pen presets, edit Excalidraw shape styles, and keep their appearance in exported images. Whiteboards also improve text placement, frame membership, asset insertion, page sorting and long page titles on desktop and touch screens.
+
+  白板新增四种笔刷，可编辑 Excalidraw 图形样式并在图片导出中保留外观。桌面与触屏同步改善文字定位、分组框归属、素材插入、页面排序与长页名提示。
+
+- Keep dragged artwork visible above the library until release. Right-click the canvas or a selection, or press and hold on touchscreens, to edit objects, paste at the pointer, or create notes. Draw curved and looping arrows, or reuse the three flourishes from the picnic board in the library.
+
+  拖动素材经过素材库时也能看到跟手预览。在画布或选区上右键单击，触屏上长按，即可操作图形、在指定位置粘贴或新建便签。箭头工具新增弧线、卷曲和回旋样式，素材库也能直接找到野餐示例里的两款箭头和手绘圈线。
+
+- Keep the zoom control visible on narrow multi-page boards. In spaces under 320 pixels wide, tap the page counter to switch pages.
+
+  窄屏多页白板的缩放按钮现在能完整显示。白板宽度不足 320 像素时，点页码即可切换页面。
+
+- Keep the final drag and resize position across pointer handoffs and embedded websites. Resize from edges and corners, move text while editing, resume drawing after undo, and switch or reorder pages directly. Both editors use shared color controls, taped sticky notes and a website preview that retains its place when the canvas zooms.
+
+  修复指针捕获转移和经过嵌入网页时拖动、缩放中断或回弹的问题。支持从四边和四角调整尺寸、在输入中移动文字、撤销后继续绘制，以及直接翻页和拖动排序。两个编辑器共用取色组件和带胶带的便签，缩放画布时保留网页的阅读位置。
+
+- Pan and pinch with two fingers without losing your selection. An overlapping touch no longer interrupts a pen stroke. On short landscape screens, the whiteboard moves controls to the sides and temporarily zooms out to keep the selection handles accessible.
+
+  灵感白板支持双指平移和捏合缩放，同时保留选区。用手写笔绘制时，手指碰到屏幕不会打断当前笔迹。手机横屏空间不足时，工具移到两侧，白板临时缩小视图以露出选区手柄，空间恢复后回到原比例。
+
+- Mark rectangles or frames as export regions to download one ZIP with a full-page PNG and a separate PNG for each region. Pages without regions still export as a single PNG. Whiteboard controls now follow the selection, text stays in place when editing starts, and asset creation and removal show a preview. AI drafts stay in the conversation for review, with page images matched to the draft and fewer duplicate error messages.
+
+  将矩形或分区框设为导出分区，即可一次下载包含整页总览和各分区独立 PNG 的 ZIP。未设置分区的页面仍导出一张 PNG。白板工具栏跟随选区，双击编辑时文字保持原位，创建和删除素材时可核对缩略图。AI 草稿在对应回复中审阅，查看画面时匹配草稿页面，并减少重复的错误提示。
+
+- Configure trusted whiteboard extensions in standalone, Vue and React workspaces. Add drawing tools, portable brushes, atomic commands, scoped tasks and file adapters. Keep the standard palette by default and leave tablet page controls accessible while drawing.
+
+  独立工作区、Vue 和 React 可装配白板扩展，支持自定义工具、可移植笔迹、原子命令、限定范围的任务及文件读写。默认保留原工具组，平板绘图时可直接使用翻页栏。
+
+- Add the optional FixedViewport extension for embedded writing surfaces. Wheel input scrolls the surrounding page and the host controls the view while people write.
+
+  白板新增可选的 FixedViewport 插件。书写时画面保持固定，滚轮可以继续滚动外层页面，宿主仍可定位到指定书写格。
+
+- Whiteboard help now lists common actions alongside the gesture for your mouse or touchscreen. Fixed boards omit pan and zoom. Escape closes help even when another board had focus.
+
+  白板帮助按鼠标或触屏列出常用操作和对应手势。固定画布省略平移和缩放提示。同页有多块白板时，按 Esc 可关闭当前白板的帮助。
+
+- Add seven brushes, pen-only writing, pressure and tilt controls, stabilization, hold-to-straighten, favorite pens and a partial eraser. Open and export editable PNG and SVG drawings, import sticky notes and embedded SVG images, use local drawing fonts, and edit additional Mermaid diagrams and multi-series charts. The standalone board supports encrypted editing and viewing invitations and offline use.
+
+  新增七种笔刷、仅用笔书写、压感与倾斜调节、防抖、长按拉直、常用笔和局部擦除。支持导入导出可编辑 PNG 和 SVG、读取便签与内嵌 SVG、使用本地绘图字体，以及编辑更多 Mermaid 图表和多系列数据图。独立白板支持加密编辑邀请、只读分享与离线使用。
+
+- Keep the brush and ink color buttons separate when selecting multiple strokes on a narrow whiteboard.
+
+  窄屏白板选中多笔时，笔刷和颜色按钮不再互相遮挡。
+
+- The whiteboard laser pointer now filters small hand tremors while keeping the tip at the pointer. Its smooth trail holds a consistent width as you draw and fades from the starting point without flashing on release.
+
+  灵感白板的激光笔会滤去细微手抖，笔尖跟随指针。画圈和快速转弯时线条保持平滑、新画出的部分粗细均匀，轨迹从起笔处逐渐消退，停住再松手也不会闪回。
+
+- Swipe or use the arrows to browse whiteboard properties on one row. Collapse the row to the screen edge to keep drawing. Move a lasso selection from anywhere inside the loop, including gaps between strokes. Adjust the size of either eraser. Scrolling a nearby toolbar no longer cancels a long press on the canvas.
+
+  白板属性栏在窄屏上保持单行，可横滑、点箭头翻页或收至右侧。套索圈选后，拖动圈内空白也能移动选区。对象和像素橡皮擦都能调大小。旁边的工具栏滚动时，画布上的长按仍然有效。
+
+- Distinguish front and back with directional icons, move grouped shapes one layer at a time, and find text across pages. Compact screens now have labelled drawing tools and selection actions. Vue and React hosts can supply file references or approved image copies and capture a board, page or selection with its matching preview.
+
+  灵感白板用方向图标区分置顶与置底，支持成组图形逐层移动、跨页搜索文字，并在小屏提供带名称的绘图工具和选区操作。Vue 和 React 宿主可按需接入文件引用或获准复制的图片，分别获取整板、当前页或选区及其对应预览。
+
+- Drag library items onto the whiteboard with a live preview, or press and hold to place them on touchscreens. Three editable sticky notes now include translucent tape, also available separately. The library and canvas adapt to narrow windows and screen rotation.
+
+  灵感白板支持把素材直接拖到画布指定位置，拖动时可以预览，触屏可长按拖放。新增三款带半透明胶带的可编辑便签，胶带也能单独使用。素材库和画布会适应窄窗口和横竖屏切换。
+
+- Whiteboards now include local help, a searchable library with reusable shapes and personal collections, and website cards. Save and restore cards without opening the site. Interactive previews require a user action and respect the host’s allowed origins. Older readers need an update to open editable boards containing web cards.
+
+  白板新增本地帮助、可搜索的内置与个人素材库，以及能保存和恢复的网页卡片。网页预览需主动加载，并遵循宿主允许的来源。旧版读取器需升级后才能打开含网页卡片的可编辑白板。
+
+- The default whiteboard now includes five brushes. Install ArtisticBrushes from @quirekit/whiteboard-pro for the other nine. New fountain and ink brush strokes carry portable contours. Unavailable textures use a simplified preview and keep their original samples.
+
+  默认白板提供五种画笔。安装 @quirekit/whiteboard-pro 的 ArtisticBrushes 可使用另外九种。新画的毛笔和钢笔笔迹会保留笔锋轮廓。未安装纹理笔刷时显示简化笔触，原始采样保留。
+
+- Whiteboard page options now open beside the page controls on desktop and in a bottom sheet on small screens. Choose Rename to edit the title. Deleting a page asks for confirmation, and canceling keeps the page overview and search in place.
+
+  灵感白板的页面操作在桌面端贴近翻页栏展开，小屏上使用底部操作面板。选择重命名后才会进入输入框。删除前会确认页名，取消操作会保留页面总览和搜索结果。
+
+- New ink brush and fountain pen strokes respond to pressure, tilt direction and writing speed. Lift gradually for a fine tip or finish with pressure for a full stop. Existing drawings keep their original appearance.
+
+  白板毛笔和钢笔的新笔迹会随提按、倾斜方向和运笔速度变化。行笔时轻提可出锋，按住收笔可保留顿笔。已有笔迹保持原样。
+
+- After drawing a stroke, you can adjust the width of the next stroke with the step buttons, a preset or the keyboard. Existing ink keeps its original width.
+
+  画完一笔后，仍可用加减按钮、下拉选项或键盘调整下一笔的线宽。已有笔迹保持原来的粗细。
+
+- Keep the brush toolbar visible while writing and prevent quick pen strokes from selecting interface text. Preserve turns and pressure in batched pen input. Prevent native tap highlights from lingering after choosing a brush or dismissing a picker or menu.
+
+  连续手写时笔刷栏保持可见，快速落笔不再误选白板界面文字。浏览器合并上报笔迹时保留转折和笔压。切换笔刷、关闭选择器或菜单后，避免原生触摸高亮残留。
+
+- Use one compact toolbar on phones to draw, open the page overview and adjust zoom. The active tool stays visible, and the full tool palette is a tap away. Laser strokes now follow a smooth, tapered curve without dark joints, even when the browser delivers sparse pointer events.
+
+  灵感白板在手机上将页码、常用绘图工具和缩放比例合为一栏。点页码管理页面，点比例调整视图，从全部工具中选用的工具会显示在栏内。激光笔改为连续曲线，快速画圈时不再出现折线和深色接点，松手后轨迹逐渐收细消失。
+
+- Choose the object eraser to remove entire objects or adjust the pixel eraser to trim handwriting. Separated pieces can be moved independently. Eraser settings persist on the device, and previews and image exports show the remaining ink.
+
+  白板可选对象橡皮擦整项删除，也可调节像素橡皮擦的大小，局部擦除手写笔迹。擦断后的笔迹可以独立移动。设备记住上次的擦除方式和大小，预览与导出图片保留擦除效果。
+
+- Whiteboard toolbar dropdowns for connectors, brushes and sticky notes now show the standard control border before hover in Vue and React.
+
+  Vue 和 React 白板工具栏中的连线、笔刷与便签外观下拉框恢复了默认边框，鼠标移入前就能看清每个控件的范围。
+
+- Keep the last shape tool within reach after drawing on a compact whiteboard. Hosts can follow tool and brush changes with the toolUpdate event.
+
+  紧凑白板画完箭头或图形后，底栏保留刚用过的工具。宿主可通过 toolUpdate 事件同步当前工具和笔刷。
+
+- Dropping library items on the whiteboard now works when the browser transfers pointer capture. The preview flags blocked locations and the canvas accepts drops along the library's outer padding.
+
+  修复从素材库拖到画布时偶尔松手无响应的问题。紧贴素材库外沿也能放置，拖到无法放置的位置时会提前提示。
+
+- Whiteboard rename dialogs in Vue, React and Markdown share validation, read-only handling and retry behavior. Renaming preserves the drawing.
+
+  Vue、React 和 Markdown 中的白板重命名共用名称校验、只读判断和重试逻辑。修改名称会保留原有画面。
+
+- Keep two-finger scrolling separate from zoom across floating controls. Select individual strokes inside frames, edit connector bends and ends, organize reusable groups, and choose sticky-note and web preview styles in Vue and React. The assistant now shows loading feedback immediately, reads the selected objects, lists supported operations, and automatically renders just the selection for visual requests, or the current page when nothing is selected. Applying edits still needs confirmation. Whiteboards, mind map relationships and text warping now share Bézier geometry.
+
+  双指滚动经过悬浮工具栏时继续平移，捏合才缩放。Vue 和 React 白板支持在分区内框选线条、拖动连线端点和弯曲位置、分组整理收藏，以及切换便签和网页预览样式。AI 助手打开时立即显示加载状态，可读取选中的对象、列出支持的操作，模型看图时自动提供发送消息时的选区，仅在未选中对象时提供本页。应用修改仍需确认。白板、导图关系线和艺术字共用贝塞尔几何计算。
+
+- Import and export editable topic diagrams and Markdown whiteboard blocks. Present pages or export regions, sketch with pencil, calligraphy and watercolor brushes, and review a board with anchored comments and timed votes. Workshops use a full-width bottom drawer on phones and can connect through a host-provided WebSocket.
+
+  支持在白板、主题导图和 Markdown 白板块之间转换，按页面或导出分区演示，新增铅笔、书法笔与水彩笔。工作坊支持对象评论、回复和限时投票，手机端使用贴边底部抽屉，宿主可接入 WebSocket 协作。
+
+- Install Workshop, Collaboration or Conversion to add comments and votes, shared editing or professional diagram formats. The default editor preserves workshop data and still supports Markdown outlines.
+
+  按需安装 Workshop、Collaboration 或 Conversion，可开启评论与投票、协作编辑或专业图表转换。基础编辑器保留工作坊数据，继续支持 Markdown 大纲。
+
+- Whiteboard plugins can use `addWritingAreas` to keep each stroke inside its starting cell. Strokes started outside the cells leave no mark. The same boundaries apply to live ink, saved strokes and exported images.
+
+  白板插件可用 `addWritingAreas` 划定书写格。格外起笔不留墨，格内起笔写到格边就停。书写预览、保存的笔迹和导出图片都保留相同的边界。

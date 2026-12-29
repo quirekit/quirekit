@@ -38,6 +38,12 @@ export interface WordTableGridRect extends WordTableGridRange {
   readonly rowSpan: number;
 }
 
+/** A grid rectangle and the policy for cells crossing its edges. */
+export interface WordTableCellRangeOptions extends WordTableGridRect {
+  /** Restrict the range to complete cells, as required by column selection. */
+  readonly wholeCellsOnly?: boolean;
+}
+
 /** Row offset columns represented by `gridBefore` or `gridAfter`. */
 export interface WordTableGridOffsetRef extends WordTableGridRange {
   /** Offset side represented by this ref. */
@@ -223,12 +229,12 @@ export interface WordTableMap {
    */
   slotAt(row: number, column: number): WordTableGridSlot | null;
   /**
-   * Gets unique semantic cells intersecting a rect.
+   * Gets unique intersecting cells, optionally excluding partially covered merges.
    *
    * @param rect - Rect to inspect.
    * @returns Semantic cells in source order.
    */
-  cellsInRect(rect: WordTableGridRect): readonly WordTableSemanticCellRef[];
+  cellsInRect(rect: WordTableCellRangeOptions): readonly WordTableSemanticCellRef[];
   /**
    * Computes the smallest rect containing two semantic cells.
    *

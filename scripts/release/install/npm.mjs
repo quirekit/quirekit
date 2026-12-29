@@ -5,6 +5,15 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
+/**
+ * Registry settings of the consumer projects. Third-party metadata already on this machine is reused, and a
+ * stalled connection is retried soon instead of holding the check for minutes.
+ */
+export const registrySettings = [
+  "registry=https://registry.npmjs.org/", "prefer-offline=true", "fetch-timeout=20000", "fetch-retries=6", "fetch-retry-mintimeout=1000",
+  "fetch-retry-maxtimeout=5000"
+];
+
 /** npm's resolver can loop forever on conflicting peers; a bounded run turns that into an error. */
 const resolveTimeout = 10 * 60_000;
 
@@ -23,7 +32,7 @@ export async function checkNpmResolution(directory, local, env, timeout = resolv
   writeFileSync(join(directory, "package.json"), `${JSON.stringify({
     name: "quirekit-npm-check", private: true, dependencies: local, overrides: local
   }, null, 2)}\n`);
-  writeFileSync(join(directory, ".npmrc"), "registry=https://registry.npmjs.org/\n");
+  writeFileSync(join(directory, ".npmrc"), `${registrySettings.join("\n")}\n`);
   try {
     await run("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], {
       cwd: directory, env, timeout, killSignal: "SIGKILL", maxBuffer: 64 * 1024 * 1024

@@ -17,3 +17,5 @@ export type {
   QuireTableRowHeightCacheRequest
 } from "./types";
 export { createQuireTablePaintModelCacheKey } from "./paint";
+export { QuireTablePlacementCache } from "./placements";
+export type { QuireTablePlacementKey } from "./placements";

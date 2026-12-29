@@ -32,21 +32,55 @@ ReadonlyMap<RunGrapheme, number> | undefined {
   return capacity.size ? capacity : undefined;
 }
 
-/** @param graphemes - An original source group. @param capacity - Measured bearings.
- * @returns Maximum reduction available in the group, in CSS pixels. */
-export function sumPunctuationCapacity(graphemes: readonly RunGrapheme[], capacity: ReadonlyMap<RunGrapheme, number>): number {
-  return graphemes.reduce((sum, grapheme) => sum + (capacity.get(grapheme) ?? 0), 0);
+/** Share of one character cell that a whole line may take from its marks; Word breaks a line needing 0.6 or more. */
+const lineReductionLimit = 0.59;
+
+/** Reduction one line can take from its full-width marks. */
+export interface PunctuationRoom {
+  /** Sum of the marks' own trailing halves in CSS pixels. */
+  readonly halves: number;
+  /** Widest character cell among those marks in CSS pixels. */
+  readonly cell: number;
+}
+
+/** Room of a line without compressible marks. */
+export const emptyPunctuationRoom: PunctuationRoom = { halves: 0, cell: 0 };
+
+/**
+ * Adds the marks of one source group to a line's room.
+ * @param room - Room collected on the line so far.
+ * @param graphemes - Original source group.
+ * @param capacity - Measured bearings by grapheme.
+ * @returns Room including the group.
+ */
+export function addPunctuationRoom(
+  room: PunctuationRoom, graphemes: readonly RunGrapheme[], capacity: ReadonlyMap<RunGrapheme, number>
+): PunctuationRoom {
+  let { halves, cell } = room;
+  for (const grapheme of graphemes) {
+    const half = capacity.get(grapheme);
+    if (half === undefined) continue;
+    halves += half;
+    cell = Math.max(cell, half * 2);
+  }
+  return halves === room.halves ? room : { halves, cell };
+}
+
+/** @param room - Marks collected on one line. @returns Largest reduction the line may take, in CSS pixels. */
+export function resolvePunctuationReduction(room: PunctuationRoom): number {
+  return Math.min(room.halves, room.cell * lineReductionLimit);
 }
 
 /**
  * Distributes only the physical slot's deficit over elastic bearings. Paint
  * origins, cluster advances and caret stops consequently share the same shift.
+ * A mark hanging past the slot takes no room and gives none.
  * @param slot - Source glyphs and their measured fitting capacity.
  * @param advances - Layout-only advance copy, including automatic spacing.
  * @param spacing - Per-cluster advance deltas for independently positioned paint.
  */
 export function fitPunctuationAdvances(slot: LineSlotRun, advances: number[], spacing: Map<number, number>): void {
-  let end = advances.length;
+  let end = slot.hangingEnd !== undefined && slot.graphemes.at(-1) === slot.hangingEnd ? advances.length - 1 : advances.length;
   while (end > 0 && slot.graphemes[end - 1]!.text === " ") end--;
   let width = 0, available = 0;
   for (let i = 0; i < end; i++) {

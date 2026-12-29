@@ -5,6 +5,35 @@ import { openOFDSource } from "../source";
 import { namespace, sourceFixture } from "../test-support/fixture";
 
 describe("document attachments", () => {
+  it.each([
+    ["2024-02-29T23:59:59.000000001-03:30", "2024-03-01T03:30:00Z"],
+    ["2026-01-01T00:00:00+14:00", "2026-01-01T12:00:00.1200"],
+    ["2026-12-31T24:00:00.000Z", "2027-01-01T00:00:00Z"]
+  ])("keeps attachment time precision and offsets when reopening %s", async (creationDate, modificationDate) => {
+    const document = OFDDocument.create();
+    document.addPage({ width: 210, height: 297 });
+    document.addAttachment(Uint8Array.of(1), { name: "time.bin", creationDate, modificationDate });
+    expect(openOFDSource(await document.save()).attachments).toMatchObject([{ creationDate, modificationDate }]);
+  });
+
+  it("expands dates without assigning a timezone or inventing an absent modification time", async () => {
+    const document = OFDDocument.create();
+    document.addPage({ width: 210, height: 297 });
+    document.addAttachment(Uint8Array.of(1), { name: "day.bin", creationDate: "2024-02-29" });
+    const [attachment] = openOFDSource(await document.save()).attachments;
+    expect(attachment?.creationDate).toBe("2024-02-29T00:00:00");
+    expect(attachment?.modificationDate).toBeUndefined();
+  });
+
+  it.each([
+    "2025-02-29T12:00:00", "2024-03-01T24:00:00.0001Z", "2024-03-01T24:01:00", "2024-03-01T10:20:30+14:01"
+  ])("rejects an invalid attachment date-time %s", async modificationDate => {
+    const document = OFDDocument.create();
+    document.addPage({ width: 210, height: 297 });
+    document.addAttachment(Uint8Array.of(1), { name: "invalid.bin", modificationDate });
+    await expect(document.save()).rejects.toMatchObject({ issues: [expect.objectContaining({ code: "invalid-date" })] });
+  });
+
   it("lists the attachments a written document declares and reads their files", async () => {
     const document = OFDDocument.create();
     document.addPage({ width: 210, height: 297 });

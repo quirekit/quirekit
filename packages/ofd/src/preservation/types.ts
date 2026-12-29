@@ -52,6 +52,8 @@ export interface OFDSourceText {
   readonly codes: readonly OFDTextCode[];
   /** Complete one-to-one CGTransform glyph IDs aligned with Unicode scalars. */
   readonly glyphs?: readonly number[];
+  /** Only TextCode X/Y may change when valid partial glyph mappings must stay intact. */
+  readonly originOnly?: boolean;
   /** Whether explicit positioned runs can be replaced. */
   readonly editable: boolean;
   /** Reasons preventing text changes. */
@@ -68,8 +70,10 @@ export interface OFDSourcePage {
   readonly path: string;
 }
 
-/** Bounded unpacking options for externally supplied archives. */
+/** Source selection and bounded unpacking options for externally supplied archives. */
 export interface OFDSourceOptions {
+  /** Read a specific Version ID from OFD.xml without changing the package default. */
+  readonly versionId?: string;
   /** Maximum compressed input bytes; defaults to 100 MiB. */
   readonly maxArchiveBytes?: number;
   /** Maximum entry count; defaults to 20,000. */

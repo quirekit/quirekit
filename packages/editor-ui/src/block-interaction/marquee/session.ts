@@ -14,10 +14,16 @@ import type { EditorBlockMarqueePreview } from "./types";
  */
 export function startEditorBlockMarquee(editor: QuireEditor, viewport: HTMLElement, event: PointerEvent,
   preview: (value: EditorBlockMarqueePreview | null) => void): (() => void) | null {
-  const view = editor.mountedView, catalog = readBlockCatalog(editor);
-  if (!view?.queryBlockFragmentsInRect || !view.beginBlockDrag || !catalog || !catalog.blocks.length) return null;
+  const view = editor.mountedView;
+  if (!view?.queryBlockFragmentsInRect || !view.beginBlockDrag) return null;
   const surface = view.dom;
-  if (!canStartEditorBlockMarquee(event, viewport, surface)) return null;
+  if (!canStartEditorBlockMarquee(event, viewport, surface) || !readBlockCatalog(editor)?.blocks.length) return null;
+  // First focus may normalize the document (for example by appending the trailing
+  // paragraph). Both the view lease and the block identities must observe that settled document.
+  view.focus();
+  if (editor.isDestroyed || editor.mountedView !== view) return null;
+  const catalog = readBlockCatalog(editor);
+  if (!catalog?.blocks.length) return null;
   const origin = surface.getBoundingClientRect();
   const anchor = { x: event.clientX - origin.left, y: event.clientY - origin.top };
   let active = false;
@@ -28,7 +34,6 @@ export function startEditorBlockMarquee(editor: QuireEditor, viewport: HTMLEleme
       if (!active) {
         if (Math.hypot(point.clientX - event.clientX, point.clientY - event.clientY) < 5) return false;
         active = true;
-        view.focus();
       }
       // Geometry is read once per accepted pointer frame. The document anchor
       // stays fixed while scrolling changes only its client projection.
@@ -47,6 +52,7 @@ export function startEditorBlockMarquee(editor: QuireEditor, viewport: HTMLEleme
         editor.commands.selectBlockRange(null);
         if (!editor.state.pm.selection.empty) return null;
       }
+      if (editor.isDestroyed || editor.mountedView !== view || editor.state.doc !== catalog.doc) return null;
       preview({ rect, count: first && last ? last.order - first.order + 1 : 0 });
       return true;
     },

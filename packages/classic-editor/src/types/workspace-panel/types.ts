@@ -173,7 +173,7 @@ export interface ClassicEditorWorkspacePanelContribution {
   connect?(controller: ClassicEditorWorkspacePanelController): (() => void) | void;
 }
 
-/** Mounted legacy workspace widget that also contributes one typed panel definition. */
+/** Mounted workspace widget that also contributes one typed panel definition. */
 export interface ClassicEditorWorkspacePanelProvider extends ClassicEditorMountedRenderable {
   /** Typed panel definition discovered from the mounted plugin contribution. */
   readonly workspacePanel: ClassicEditorWorkspacePanelContribution;

@@ -1,3 +1,4 @@
+import type { BlockViewEntry } from "../ui/views/types";
 import type { Node as PMNode, Decoration } from "@quirekit/pm";
 import type { QuireViewMutationRecord } from "@quirekit/core";
 
@@ -38,4 +39,18 @@ export interface BlockContainerSurface {
   /** @param event - Native event. @returns Header input ownership. */ stopEvent(event: Event): boolean;
   /** @param mutation - Native observation. @returns Whether framework or local view state owns it. */ ignoreMutation(mutation: QuireViewMutationRecord): boolean;
   /** Releases the header and invalidates actions. */ destroy(): void;
+}
+
+/** Mutable form draft, separate from immutable canonical attributes. */
+export type BlockContainerDraft = { -readonly [Key in keyof BlockContainerAttributes]: BlockContainerAttributes[Key] };
+
+/** One portal tied to the retained container body. */
+export type BlockContainerEntry = BlockViewEntry<BlockContainerSurface>;
+
+/** Explicit editing task with exact canonical ownership. */
+export interface BlockContainerTarget {
+  /** Opening document identity. */ readonly doc: PMNode;
+  /** Captured source node. */ readonly node: PMNode;
+  /** Source boundary. */ readonly position: number;
+  /** Requested control. */ readonly mode: "settings" | "emoji";
 }

@@ -2,12 +2,12 @@ import {
   createQuireKitIconRegistry,
   defineQuireKitIcon,
   quireKitEditorIconData
-} from "@quirekit/ui";
+} from "@quirekit/ui/shared";
 import type {
   QuireKitEditorIconName,
   QuireKitIconData,
   QuireKitIconSource
-} from "@quirekit/ui";
+} from "@quirekit/ui/shared";
 import { classicEditorIconSvg } from "./generated";
 
 const publicEditorIconSvg = Object.fromEntries(

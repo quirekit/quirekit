@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/data-view-editor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "MIT shared table and kanban authoring workspace.",
   "license": "MIT",
   "author": {
@@ -33,6 +33,10 @@
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
     },
+    "./controls": {
+      "types": "./dist/controls.d.mts",
+      "import": "./dist/controls.mjs"
+    },
     "./vue": {
       "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs"
@@ -62,5 +66,10 @@
   },
   "peerDependencies": {
     "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
   }
 }

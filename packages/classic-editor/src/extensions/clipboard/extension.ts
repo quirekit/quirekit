@@ -1,3 +1,4 @@
+import type {} from "../../plugin/augmentation";
 import { Extension } from "@quirekit/core";
 import { classicEditorClipboardContextMenuItems } from "./actions";
 import { mountClassicEditorPlainTextPaste } from "./shortcut";

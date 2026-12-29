@@ -1042,6 +1042,17 @@ describe("QuireEditor", () => {
     warn.mockRestore();
   });
 
+  it("installs a shared extension once however many extensions list it", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const shared = Extension.create({ name: "shared" });
+    const first = Extension.create({ name: "first", addExtensions: () => [shared] });
+    const second = Extension.create({ name: "second", addExtensions: () => [shared] });
+
+    expect(resolveExtensions([first, second]).map((extension) => extension.name)).toEqual(["first", "shared", "second"]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("resolves parent-aware extension fields", () => {
     const base = Extension.create({
       name: "field-base",
@@ -3567,6 +3578,7 @@ describe("QuireEditor", () => {
       editor.state.pm.tr.setSelection(TextSelection.create(editor.state.doc, 1, 2))
     );
     expect((serializeText as (slice?: unknown) => string)(slice)).toBe("copy");
+    expect((serializeText as (slice?: unknown) => string)(editor.state.doc.slice(1, 5, true))).toBe("copy");
     const editable = editor.someProp("editable") as
       | ((state: typeof editor.state.pm) => boolean)
       | undefined;

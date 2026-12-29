@@ -41,7 +41,9 @@ export function exportBlockBackup(editor: Editor, title: string): string {
  */
 export function importBlockBackup(editor: Editor, source: string): string | undefined {
   if (!editor.isEditable) throw new Error("阅读模式下不能导入");
-  const parsed = JSON.parse(source) as Record<string, unknown>;
+  let parsed: Record<string, unknown>;
+  try { parsed = JSON.parse(source) as Record<string, unknown>; }
+  catch { throw new Error("JSON 备份格式无效，原文档已保留"); }
   const envelope = parsed?.format === "quirekit-block";
   if (envelope && parsed.version !== 1) throw new Error("不支持的文档备份版本");
   const content = envelope ? parsed.document : parsed;

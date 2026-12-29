@@ -132,6 +132,7 @@ export const contentMessages = {
   "正文": "Paragraph",
   "属性必须是对象": "Attributes must be an object",
   "文档节点必须是对象": "Document nodes must be objects",
+  "JSON 备份格式无效，原文档已保留": "Invalid JSON backup. The original document was kept.",
   "文字格式必须是数组": "Text marks must be an array",
   "文字格式必须是对象": "Text marks must be objects",
   "块内容必须是数组": "Block content must be an array",

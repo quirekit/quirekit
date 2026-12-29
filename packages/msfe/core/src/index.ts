@@ -8,7 +8,8 @@ export { sourceBlankLineAt, insertAtSourceBlankLine, canInsertSourceBlock, inser
 export type { SourceBlock, SourceBlockSide, SourceBlockScopeResolver, SourceBlankLine, SourceBlockInsertionReason, SourceBlockInsertionQuery } from "./blocks";
 export { createSourceBlockControls } from "./blocks";
 export type { SourceBlockControls, SourceBlockControlsOptions, SourceBlockRect, SourceBlockDrop, SourceInsertionControls } from "./blocks";
-export type { CodeLanguage } from "./source/languages/types";
+export { readCodeLanguages } from "./source/languages/catalog";
+export type { CodeLanguage, CodeLanguageInfo, SourceCodeLanguages } from "./source/languages/types";
 export type { SearchPanelProps, SearchParameters, SearchAction, SearchMatches } from "./search/types";
 export { Extension, Node, Mark } from "./authoring/definition";
 export type { Extendable } from "./authoring/definition";

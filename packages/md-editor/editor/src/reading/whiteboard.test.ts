@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToString } from "vue/server-renderer";
 import { createSSRApp, h } from "vue";
 import { createWhiteboardDocument, serializeWhiteboard } from "@quirekit/whiteboard";
-import { renderWhiteboardPreview } from "./whiteboard";
+import { renderWhiteboardPreview } from "./render";
 
 const board = { ...createWhiteboardDocument("read", "团队流程"), preview: {
   dataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=", width: 1, height: 1,

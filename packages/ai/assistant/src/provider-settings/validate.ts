@@ -112,7 +112,7 @@ function validateProfile(
     protocol: profile.protocol,
     baseUrl,
     authScheme: profile.authScheme,
-    apiKey: profile.apiKey.trim(),
+    ...(profile.sessionOnly ? { sessionOnly: true } : {}), apiKey: profile.apiKey.trim(),
     model,
     providerLabel,
     maxOutputTokens: profile.maxOutputTokens,

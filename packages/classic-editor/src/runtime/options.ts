@@ -64,6 +64,8 @@ export interface ResolvedClassicEditorOptions {
   readonly media: ClassicEditorMediaServices;
   /** Stable create-time Host resource adapters. */
   readonly host: ClassicEditorHostServices;
+  /** @returns Current time read when a document opens. */
+  readonly now: () => Date;
 }
 
 /**
@@ -103,7 +105,8 @@ export function resolveClassicEditorOptions(
       ? false
       : options.webFonts ?? createDefaultClassicEditorWebFontOptions(),
     media: resolveClassicEditorMediaServices(options.media),
-    host: options.host ?? createDefaultClassicEditorHostServices()
+    host: options.host ?? createDefaultClassicEditorHostServices(),
+    now: options.now ?? (() => new Date())
   };
 }
 
@@ -204,7 +207,6 @@ function resolveShell(
     menuBar: value.menuBar ?? true,
     ribbon: value.ribbon ?? true,
     toolbar: value.toolbar ?? true,
-    ribbonOverflow: value.ribbonOverflow ?? "scroll",
     ruler: value.ruler ?? true,
     leftSidebar: value.leftSidebar ?? false,
     rightSidebar: value.rightSidebar ?? false,

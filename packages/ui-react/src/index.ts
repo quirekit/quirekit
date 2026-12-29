@@ -54,6 +54,7 @@ export * from "./site/navigation";
 export type * from "./site/types";
 export * from "./form";
 export * from "./toolbar/disclosure";
+export { QuireToolbarSheetActions, type QuireToolbarSheetActionsProps } from "./toolbar/sheet";
 export * from "./toolbar/group";
 export * from "./edit/bar";
 export type * from "./edit/types";

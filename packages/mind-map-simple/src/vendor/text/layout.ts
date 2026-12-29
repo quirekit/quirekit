@@ -1,4 +1,5 @@
 import type { SimpleNode } from "../types";
+import { isolateVendorMeasuring, measureRoot } from "./surface";
 import { wrapSimpleText } from "./wrap";
 
 /** Line box of plain topic text relative to its font size, fixed by the pinned renderer. */
@@ -11,8 +12,16 @@ const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 interface TextElement {
   /** Native text element. */ readonly node: SVGTextElement;
   /** @param name - Class to add. */ addClass(name: string): void;
-  /** @param name - Attribute. @param value - Value. */ attr(name: string, value: string): void;
+  /** @param name - Attribute. @returns Numeric position. */ attr(name: "x" | "y"): number;
+  /** @param name - Attribute. @param value - Value. */ attr(name: string, value: string | number): void;
   /** @param value - Vertical position. */ y(value: number): void;
+}
+
+/** Vendor bounding box. */
+interface Bounds {
+  /** Left. */ x: number; /** Top. */ y: number; /** Right. */ x2: number; /** Bottom. */ y2: number;
+  /** Horizontal center. */ cx: number; /** Vertical center. */ cy: number;
+  /** Width. */ width: number; /** Height. */ height: number;
 }
 
 /** Vendor SVG group holding the lines of one topic. */
@@ -20,7 +29,9 @@ interface TextGroup {
   /** Native group. */ readonly node: SVGGElement;
   /** @param value - Line content. @returns Appended text element. */ text(value: string): TextElement;
   /** @param name - Attribute. @param value - Value. */ attr(name: string, value: string | number | boolean): void;
-  /** @returns Content bounds, measured even while detached. */ bbox(): { /** Width. */ width: number; /** Height. */ height: number };
+  /** @returns Lines in order. */ children(): { /** @param use - Receives each line. */ forEach(use: (line: TextElement) => void): void };
+  /** @param dx - Horizontal delta. @param dy - Vertical delta. @returns The same group. */ dmove(dx: number, dy: number): TextGroup;
+  /** @returns Content bounds, measured even while detached. */ bbox(): Bounds;
 }
 
 /** Result consumed by the vendor's node layout. */
@@ -46,6 +57,7 @@ const installed = new WeakSet<object>();
  * @param node - Any created vendor node.
  */
 export function installSimpleTextLayout(node: SimpleNode): void {
+  isolateVendorMeasuring();
   const prototype = Object.getPrototypeOf(node) as TextNode, sample = (node as unknown as TextNode)._textData?.node;
   if (!sample || installed.has(prototype)) return;
   const Group = sample.constructor as new () => TextGroup, original = prototype.createTextNode;
@@ -67,12 +79,16 @@ function layoutText(node: TextNode, text: string, Group: new () => TextGroup): T
   // A trailing empty line takes no room, as in the vendor.
   const lines = wrapped.join("\n").replace(/\n$/u, "").split("\n");
   const group = new Group();
+  let baseline = 0;
   lines.forEach((line, index) => {
     const element = group.text(line || EMPTY_LINE);
     element.addClass("smm-text-node-wrap");
     element.attr("text-anchor", anchor);
     node.style.text(element);
-    element.y(fontSize * LINE_HEIGHT * index + (LINE_HEIGHT - 1) * fontSize / 2);
+    const top = fontSize * LINE_HEIGHT * index + (LINE_HEIGHT - 1) * fontSize / 2;
+    // Lines share one font, so the distance from the top of a line to its baseline is measured once.
+    if (index) element.attr("y", top + baseline);
+    else { element.y(top); baseline = element.attr("y") - top; }
   });
   const box = group.bbox();
   let height = box.height;
@@ -83,9 +99,27 @@ function layoutText(node: TextNode, text: string, Group: new () => TextGroup): T
   }
   const width = Math.min(Math.ceil(box.width), limit);
   height = Math.ceil(height);
+  keepBounds(group, box);
   group.attr("data-width", width); group.attr("data-height", height);
   group.attr("data-ismultiLine", lines.length > 1 || text.includes("\n"));
   return { node: group, width, height };
+}
+
+/**
+ * Keeps the measured bounds of finished text current while the vendor positions it. The vendor measures the group
+ * and every line for each move, only to cancel those bounds out again; new text always comes in a new group.
+ * @param group - Text whose lines carry no transform of their own. @param box - Its measured bounds.
+ */
+function keepBounds(group: TextGroup, box: Bounds): void {
+  /** @returns Current bounds without a browser layout. */
+  group.bbox = () => box;
+  /** @param dx - Horizontal delta. @param dy - Vertical delta. @returns The same group. */
+  group.dmove = (dx, dy) => {
+    group.children().forEach(line => { line.attr("x", line.attr("x") + dx); line.attr("y", line.attr("y") + dy); });
+    box.x += dx; box.x2 += dx; box.cx += dx;
+    box.y += dy; box.y2 += dy; box.cy += dy;
+    return group;
+  };
 }
 
 /**
@@ -98,10 +132,7 @@ function withMeasure<T>(node: TextNode, Group: new () => TextGroup, use: (measur
   node.style.text(element);
   const span = element.node.querySelector("tspan") ?? element.node;
   const surface = document.createElementNS(SVG_NAMESPACE, "svg");
-  surface.setAttribute("aria-hidden", "true");
-  // Fixed and contained: re-measuring lays out this text only, however large the host page is.
-  surface.style.cssText = "position:fixed;left:-100%;top:-100%;width:2px;height:2px;opacity:0;overflow:hidden;contain:strict;pointer-events:none;";
   surface.append(group.node);
-  document.body.append(surface);
+  measureRoot().append(surface);
   try { return use(line => { span.textContent = line; return group.node.getBBox().width; }); } finally { surface.remove(); }
 }

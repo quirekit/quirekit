@@ -38,7 +38,7 @@ export const treeViewShortcuts = [
   ["qk-tree-view__branch", "min-w-0", { layer: "qk-recipes" }],
   [
     "qk-tree-view__branch-control",
-    "relative box-border flex min-h-8 min-w-0 cursor-pointer select-none items-center rounded-qk-control border border-transparent pe-2 [outline:none] transition-colors [&:not([data-disabled]):hover]:bg-qk-surface-hover [outline:none] focus-visible:underline focus-visible:underline-offset-4 data-[disabled]:cursor-not-allowed data-[disabled]:bg-transparent data-[disabled]:text-qk-text-disabled motion-reduce:transition-none",
+    "relative box-border flex min-h-8 min-w-0 cursor-pointer select-none items-center rounded-qk-control border border-transparent pe-2 [outline:none] transition-[background-color] [&:not([data-disabled]):hover]:bg-qk-surface-hover [outline:none] focus-visible:underline focus-visible:underline-offset-4 data-[disabled]:cursor-not-allowed data-[disabled]:bg-transparent data-[disabled]:text-qk-text-disabled motion-reduce:transition-none",
     { layer: "qk-recipes" }
   ],
   [
@@ -79,7 +79,7 @@ export const treeViewShortcuts = [
   ],
   [
     "qk-tree-view__item",
-    "relative box-border flex min-h-8 min-w-0 cursor-pointer select-none items-center rounded-qk-control border border-transparent pe-2 [outline:none] transition-colors [&:not([data-disabled]):hover]:bg-qk-surface-hover [outline:none] focus-visible:underline focus-visible:underline-offset-4 data-[disabled]:cursor-not-allowed data-[disabled]:bg-transparent data-[disabled]:text-qk-text-disabled motion-reduce:transition-none",
+    "relative box-border flex min-h-8 min-w-0 cursor-pointer select-none items-center rounded-qk-control border border-transparent pe-2 [outline:none] transition-[background-color] [&:not([data-disabled]):hover]:bg-qk-surface-hover [outline:none] focus-visible:underline focus-visible:underline-offset-4 data-[disabled]:cursor-not-allowed data-[disabled]:bg-transparent data-[disabled]:text-qk-text-disabled motion-reduce:transition-none",
     { layer: "qk-recipes" }
   ],
   ["qk-tree-view__item-spacer", "h-6 w-4 shrink-0", { layer: "qk-recipes" }]

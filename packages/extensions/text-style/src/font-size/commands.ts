@@ -1,8 +1,19 @@
 import {
   setMark,
   type CommandProps,
-  type CommandSpec
+  type CommandSpec,
+  type QuireEditor
 } from "@quirekit/core";
+import type { Node } from "@quirekit/pm";
+
+/**
+ * Reads the size in points that a textblock gives text without a direct size.
+ *
+ * @param textblock - Textblock holding the text.
+ * @param editor - Editor whose styles apply.
+ * @returns Points, or null for the 12 pt fallback.
+ */
+export type InheritedFontSizeResolver = (textblock: Node, editor: QuireEditor) => number | null;
 
 /** Word-compatible common font-size progression in points. */
 export const wordFontSizeSteps = Object.freeze([
@@ -41,29 +52,36 @@ export function setValidatedComplexScriptFontSizeCommand(): CommandSpec {
  * Creates a Word-compatible grow or shrink font-size command.
  *
  * @param increase - Whether to choose the next larger size.
- * @returns Atomic command that preserves mixed direct sizes.
+ * @param resolveInherited - Size of text without a direct size; 12 pt when omitted.
+ * @returns Atomic command that preserves mixed sizes.
  */
-export function changeFontSizeCommand(increase: boolean): CommandSpec {
+export function changeFontSizeCommand(
+  increase: boolean,
+  resolveInherited: InheritedFontSizeResolver | null = null
+): CommandSpec {
   return () => (context) => {
     const markType = context.state.schema.marks.textStyle;
     if (markType === undefined) return false;
+    const inherited = (doc: Node, position: number): number =>
+      resolveInherited?.(doc.resolve(position).parent, context.editor) ?? 12;
     if (context.tr.selection.empty) {
-      const current = readCollapsedFontSize(context);
+      const current = readCollapsedFontSize(context) ?? inherited(context.tr.doc, context.tr.selection.from);
       return setMark("textStyle", {
         fontSize: `${getNextFontSize(current, increase)}pt`
       })(context);
     }
 
-    // Each selected text fragment advances from its own direct value so a
-    // mixed-size selection remains mixed after one atomic history step.
+    // Each selected text fragment advances from its own size so a mixed-size
+    // selection remains mixed after one atomic history step.
     for (const range of context.tr.selection.ranges) {
-      context.tr.doc.nodesBetween(
+      const doc = context.tr.doc;
+      doc.nodesBetween(
         range.$from.pos,
         range.$to.pos,
         (node, position) => {
           if (!node.isText) return;
           const currentMark = node.marks.find((mark) => mark.type === markType);
-          const current = readPointSize(currentMark?.attrs.fontSize) ?? 12;
+          const current = readPointSize(currentMark?.attrs.fontSize) ?? inherited(doc, position);
           const from = Math.max(position, range.$from.pos);
           const to = Math.min(position + node.nodeSize, range.$to.pos);
           context.tr.removeMark(from, to, markType);
@@ -118,15 +136,15 @@ export function getNextFontSize(value: number, increase: boolean): number {
  * Reads the direct size at a collapsed selection.
  *
  * @param context - Current command context.
- * @returns Direct size or the first-slice 12 pt fallback.
+ * @returns Direct size, or null when the text has none.
  */
-function readCollapsedFontSize(context: CommandProps): number {
+function readCollapsedFontSize(context: CommandProps): number | null {
   const markType = context.state.schema.marks.textStyle;
   const marks = context.tr.storedMarks
     ?? context.state.storedMarks
     ?? context.tr.selection.$from.marks();
   const mark = marks.find((candidate) => candidate.type === markType);
-  return readPointSize(mark?.attrs.fontSize) ?? 12;
+  return readPointSize(mark?.attrs.fontSize);
 }
 
 /**

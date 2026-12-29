@@ -5,9 +5,9 @@ import { createAiChatController } from "../../session/controller";
 import { createChatFixture } from "../../session/fixture.test-support";
 import type { AiChatExecutionTraceEntry } from "../../types";
 import Workspace from "../workspace.vue";
-import ConversationStatus from "../conversations/status.vue";
 import TaskUsage from "./task.vue";
-import { summarizeRequests } from "./summary";
+import { summarizeRequests } from "../../session/usage/summary";
+import { contextLimitChoices } from "../../session/usage/context";
 
 const requests = [
   { attempt: 1, tools: ["skill_read", "skill_read"], toolFailures: 0, durationMs: 500,
@@ -34,16 +34,39 @@ it("counts summary retries separately without adding their tokens twice", () => 
     input: 5000, output: 280, reported: 3, retries: 1 });
 });
 
-it("shows estimated physical occupancy and offers compaction against the configured working budget", () => {
+it("measures context against automatic compaction and lets people choose its size", async () => {
+  const compact = vi.fn(async () => true);
+  const fixture = createChatFixture({ compact, respond: async () => ({ content: "完成", context: { tokens: 255_000, window: 1_000_000, compactAt: 367_232, estimated: true } }) });
+  const primaryModel = { ...fixture.options.primaryModel, contextWindowTokens: 1_000_000, maxOutputTokens: 32_768 };
+  const controller = createAiChatController({ ...fixture.options, primaryModel });
   const root = document.createElement("div");
-  const app = createApp(ConversationStatus, { locale: "zh-CN", compactable: true, thinkingLevel: undefined,
-    context: { tokens: 255_000, window: 1_000_000, compactAt: 367_232, estimated: true } });
+  document.body.append(root);
+  const app = createApp({ render: () => h(Workspace, { controller, locale: "zh-CN" }) });
   app.mount(root);
   try {
-    expect(root.textContent).toContain("上下文 ≈26%");
-    expect(root.querySelector(".qk-ai-chat__status-context")?.getAttribute("title")).toContain("自动压缩 367,232");
-    expect(root.querySelector("button")?.textContent).toContain("压缩");
-  } finally { app.unmount(); }
+    controller.setDraft("修改标题");
+    await controller.submit();
+    await nextTick();
+    const trigger = root.querySelector<HTMLButtonElement>("[data-ai-context-trigger]")!;
+    expect(trigger.textContent).toContain("上下文 ≈69%");
+    trigger.click();
+    const panel = await vi.waitFor(() => { const found = document.querySelector(".qk-ai-context"); expect(found).toBeTruthy(); return found!; });
+    expect(panel.textContent).toContain("约 255K / 400K");
+    expect(panel.textContent).toContain("到 367K 时自动压缩");
+    controller.selectContextLimit(256_000);
+    await nextTick();
+    expect(panel.textContent).toContain("到 223K 时自动压缩");
+    expect(trigger.textContent).toContain("100%");
+    panel.querySelector<HTMLButtonElement>("[data-ai-compact]")!.click();
+    await vi.waitFor(() => expect(compact).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ contextTokens: 256_000 })));
+  } finally { app.unmount(); root.remove(); await controller.destroy(); }
+});
+
+it("offers a small model only its own limit", () => {
+  const model = { id: "small", label: "Small", provider: "Local", contextWindowTokens: 32_000, capabilities: { vision: false, reasoning: false } };
+  expect(contextLimitChoices(model, 32_000, 400_000, 400_000, "zh-CN")).toEqual({ choices: [{ value: "model", label: "模型上限 32K" }], value: "model" });
+  expect(contextLimitChoices({ ...model, suggestedContextTokens: 256_000 }, 1_000_000, 256_000, 400_000, "en")).toEqual({ value: "256000", choices: [
+    { value: "256000", label: "256K (suggested)" }, { value: "400000", label: "400K" }, { value: "model", label: "Model limit, 1M" }] });
 });
 
 it("submits a focused compact command without a chat turn and keeps the draft on decline", async () => {

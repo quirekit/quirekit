@@ -20,7 +20,7 @@ export function resolveAxisOrigin(input: ResolveAxisInput): number | QuireInline
     return start + input.placement.offset;
   }
 
-  const alignment = input.placement.alignment;
+  const alignment = facingAlignment(input);
   if (alignment === "start") {
     return start;
   }
@@ -38,6 +38,21 @@ export function resolveAxisOrigin(input: ResolveAxisInput): number | QuireInline
     reference: alignment,
     message: `Logical alignment "${alignment}" requires page-side and writing-direction authority.`
   };
+}
+
+/**
+ * Turns horizontal inside/outside into an edge of the page it lands on: the inner edge of an odd page is its
+ * start and the outer its end, and the reverse on an even page. Other alignments pass through unchanged.
+ *
+ * @param input - Axis resolution input whose placement is an alignment.
+ * @returns Alignment to apply, still logical when no page side is known.
+ */
+function facingAlignment(input: ResolveAxisInput): string {
+  const alignment = (input.placement as { readonly alignment: string }).alignment;
+  if (input.axis !== "inline" || input.anchor.occurrence.kind !== "page") return alignment;
+  if (alignment !== "inside" && alignment !== "outside") return alignment;
+  const odd = input.anchor.occurrence.pageIndex % 2 === 0;
+  return (alignment === "inside") === odd ? "start" : "end";
 }
 
 /**

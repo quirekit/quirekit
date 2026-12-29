@@ -43,6 +43,9 @@ export function collectWordHtmlCopiedItems(context: QuireClipboardHtmlContext, a
     if (list === undefined || (restart !== null && used.has(list))) {
       list = { name: `l${count++}`, levels: resolved.definition.levels, starts: new Map() };
       lists.set(marker.numId, list);
+      // A list that counts on from another one is a list of its own in HTML and needs the number it goes on with.
+      if (restart === null && marker.kind === "ordered" && marker.counter !== undefined
+        && marker.counter !== resolved.level.start) list.starts.set(marker.level, marker.counter);
     }
     used.add(list);
     if (restart !== null && !list.starts.has(marker.level)) list.starts.set(marker.level, restart);

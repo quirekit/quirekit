@@ -1,6 +1,5 @@
 import { joinPoint } from "@quirekit/pm";
 import type { CommandSpec } from "../types";
-import { setListContainerSemanticOperation } from "./list-semantic-operation";
 
 /**
  * Joins two sibling items before the current selection.
@@ -17,7 +16,7 @@ export const joinItemBackward: CommandSpec = () => (context) => {
     }
 
     context.tr.join(point, 2);
-    context.dispatch?.(setListContainerSemanticOperation(context.tr, "item-delete"));
+    context.dispatch?.(context.tr);
 
     return true;
   } catch {

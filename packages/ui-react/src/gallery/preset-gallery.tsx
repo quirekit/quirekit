@@ -57,13 +57,12 @@ export function QuirePresetGallery(props: QuirePresetGalleryProps) {
   }
 
   return <div {...rest} ref={root} className={cx("qk-preset-gallery", icons && "qk-preset-gallery--icons", className)}
-    style={{
-      "--qk-preset-gallery-repeat": reserveColumns ? "auto-fill" : undefined,
+    data-reserve-columns={reserveColumns || undefined} style={{
       "--qk-preset-gallery-min-width": minimum, "--qk-preset-gallery-max-columns": maximum, ...style
     } as CSSProperties}>
     {actions ? <div ref={management} className="qk-preset-gallery__management" role="group" aria-labelledby={id}>
       <p id={id} className={cx("qk-preset-gallery__heading", hideLabel && "qk-listbox__visually-hidden")}>{label}</p>
-      <div className="qk-preset-gallery__grid qk-preset-gallery__grid--actions" style={maxHeight ? { maxHeight, overflowY: "auto" } : undefined}>
+      <div className="qk-preset-gallery__grid qk-preset-gallery__grid--actions" data-bounded={maxHeight ? true : undefined} style={{ maxHeight }}>
         {items.map((item, index) => {
           const state = { item, selected: item.value === selected, highlighted: item.value === highlighted,
             disabled: disabled || item.disabled === true };

@@ -39,12 +39,17 @@ describe("Word OMML encoding", () => {
     const parsed = parseMathLatex("f(x)");
     if (!parsed.ok) throw new Error(parsed.diagnostic.message);
     expect(canonicalOmml(encodeMathOmml(parsed.document, false).element)).toBe(JSON.stringify({ "m:oMath": [{ "m:r": [{ "m:t": [{ "#text": "f(x)" }] }] }] }));
+  });
+
+  it("writes the left-aligned columns of piecewise functions where Word's LaTeX input centers them", () => {
     const cases = parseMathLatex(casesLatex.slice("f(x)=".length));
     if (!cases.ok) throw new Error(cases.diagnostic.message);
     const word = sample(casesLatex);
     const wordCases = ((word["m:oMathPara"] as OmmlElement[])[0]!["m:oMath"] as OmmlElement[]).at(-1)!;
     const ours = encodeMathOmml(cases.document, false).element;
-    expect(canonicalOmml(ours)).toBe(canonicalOmml({ "m:oMath": [wordCases] }));
+    const centered = JSON.parse(JSON.stringify(ours).replace('{"@_m:val":"left"}', '{"@_m:val":"center"}')) as OmmlElement;
+    expect(centered).not.toEqual(ours);
+    expect(canonicalOmml(centered)).toBe(canonicalOmml({ "m:oMath": [wordCases] }));
   });
 
   it.each(cases.filter(item => !plainParentheses.has(item.latex)).map(item => [item.latex, item.math] as const))("writes %s the way Word's LaTeX input does", (latex, math) => {

@@ -13,6 +13,7 @@ import {
 import { wrapUnitsIntoLines, type LineRun } from "./wrap";
 import { resolveTextSlotAlignment } from "./justification/alignment";
 import { markAutomaticSpacing } from "./auto-spacing/boundaries";
+import { markBalancedSpaces } from "./balanced-spaces/mark";
 import { markAdjacentPunctuationCompression } from "./punctuation-compression/adjacent";
 import { createLineSpacingResolver } from "./vertical/spacing";
 import { measureCharacterGridUnits } from "./character-grid/measure";
@@ -67,8 +68,8 @@ export function layoutQuireText(options: QuireTextLayoutOptions): QuireTextLayou
   const units = traceStage(
     "layout:collect:inline:layout-text:build-units",
     () => measureCharacterGridUnits(buildBreakUnits(
-      markAdjacentPunctuationCompression(markAutomaticSpacing(graphemes, options.autoSpacing),
-        options.lineFit?.compressAdjacentPunctuation, options.measureText), options.wrapMode ?? "word", options.breaker
+      markBalancedSpaces(markAdjacentPunctuationCompression(markAutomaticSpacing(graphemes, options.autoSpacing),
+        options.lineFit?.compressAdjacentPunctuation, options.measureText), options.lineFit?.balanceSpaces, options.measureText), options.wrapMode ?? "word", options.breaker
     ), options, shapedData)
   );
   const lines = traceStage(
@@ -203,11 +204,10 @@ function buildLayout(
       options.lineMetricContributions?.[line],
       line === runs.length - 1 ? options.finalLineMetricContribution : undefined
     );
-    const resolvedVertical = resolveLineSpacing !== undefined
+    const vertical = resolveLineSpacing !== undefined
       ? resolveLineSpacing(run, line, runs.length)
       : options.lineHeightMode === "exact"
-      ? defaultVerticalMetrics
-      : runVerticalMetrics === undefined && lineMetricContribution === undefined
+        || (runVerticalMetrics === undefined && lineMetricContribution === undefined)
       ? defaultVerticalMetrics
       : resolveLineVerticalMetrics(
           run.graphemes,
@@ -215,13 +215,6 @@ function buildLayout(
           strutAscent,
           strutDescent,
           lineMetricContribution
-        );
-    const vertical = resolveLineSpacing !== undefined || options.lineHeightMode === "exact"
-      ? resolvedVertical
-      : quantizeMinimumLineVerticalMetrics(
-          resolvedVertical,
-          options.lineHeightStep,
-          defaultVerticalMetrics.height
         );
     const fragments: QuireTextLineFragment[] = [];
     const lineVisualRuns: QuireShapedVisualRun[] = [];
@@ -453,7 +446,7 @@ function measureGraphemeAdvances(
       ));
       continue;
     }
-    if (options.nativeAdvanceMode === "grapheme") {
+    if (options.nativeAdvanceMode === "grapheme" || grapheme.kerning === false) {
       const width = adjustGraphemeAdvance(readNativeGraphemeAdvanceWidth(
         grapheme,
         options,
@@ -595,42 +588,6 @@ function mergeLineMetricContributions(
   return {
     ascent: Math.max(first.ascent ?? 0, second.ascent ?? 0),
     descent: Math.max(first.descent ?? 0, second.descent ?? 0)
-  };
-}
-
-/**
- * Rounds a grown minimum line box up to an optional block-axis step.
- *
- * The renderer performs this after every run and external contribution has
- * participated, so an oversized inline object cannot leave a document-grid
- * line between pitches. The added extent is split evenly above and below the
- * content, keeping it centred in the grid line as single-pitch lines are.
- *
- * @param vertical - Fully resolved line ascent, descent, and height.
- * A line that still fits the strut keeps it, so a fractional strut such as a
- * 1.15 × pitch grid line is never inflated to whole steps.
- *
- * @param step - Optional positive block-axis quantum.
- * @param strutHeight - Height of the layout's own line box.
- * @returns Original metrics or a step-aligned line box with centred content.
- */
-function quantizeMinimumLineVerticalMetrics(
-  vertical: { ascent: number; descent: number; height: number },
-  step: number | undefined,
-  strutHeight: number
-): { ascent: number; descent: number; height: number } {
-  if (step === undefined || !Number.isFinite(step) || step <= 0) return vertical;
-  if (vertical.height <= strutHeight + 1e-6) return vertical;
-
-  const stepCount = Math.max(1, Math.ceil(vertical.height / step - 1e-9));
-  const height = stepCount * step;
-  if (height <= vertical.height) return vertical;
-
-  const half = (height - vertical.height) / 2;
-  return {
-    ascent: vertical.ascent + half,
-    descent: vertical.descent + half,
-    height
   };
 }
 

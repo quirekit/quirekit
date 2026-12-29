@@ -4,6 +4,7 @@ export { formatConformanceReport } from "./report/format";
 export { compileStandardArchiveSchemas, compileStandardSchemas, checkStandardSchemaFiles, type StandardSchemaSet } from "./schema/set";
 export { standardSchemaFileNames } from "./schema/manifest";
 export { parseXmlTree } from "./xml/tree";
+export { isOFDArchiveTextAttachment, isOFDTextAttachmentFormat } from "./attachments/text";
 export { attributeValue, childElements, directText } from "./xml/query";
 export type { XmlElement } from "./xml/types";
 export { directoryOf, resolveLocation } from "./rules/context";

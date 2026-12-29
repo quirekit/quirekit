@@ -1,5 +1,5 @@
 import type { Node } from "@quirekit/pm";
-import type { QuireAiDocumentSettingEntry } from "@quirekit/ai-contract";
+import type { QuireAiDocumentSettingCapability, QuireAiDocumentSettingEntry } from "@quirekit/ai-contract";
 import type { QuireDocumentChange, QuireDocumentTextPiece } from "../../document-sdk/types";
 import type { QuireAiRegistry } from "../types";
 import { diffQuireAiSequences } from "./sequence";
@@ -16,7 +16,7 @@ export const quireAiSettingsTitle = "文档设置";
  * @param registry - Compiled facts.
  * @returns Setting entries.
  */
-export function readQuireAiSettings(doc: Node, registry: QuireAiRegistry): QuireAiDocumentSettingEntry[] {
+export function readQuireAiSettings(doc: Node, registry: Pick<QuireAiRegistry, "settings">): QuireAiDocumentSettingEntry[] {
   return registry.settings.flatMap(setting => {
     try {
       return [...setting.read(doc)];
@@ -41,12 +41,12 @@ export function renderQuireAiSettings(doc: Node, registry: QuireAiRegistry): str
  * Lists changed document settings, paired by label, in the settings section.
  * @param source - Document before the edit.
  * @param candidate - Document after the edit.
- * @param registry - Compiled facts.
+ * @param settings - Setting groups to compare.
  * @returns Setting changes without document ranges.
  */
-export function describeQuireAiSettingChanges(source: Node, candidate: Node, registry: QuireAiRegistry): QuireDocumentChange[] {
-  const before = new Map(readQuireAiSettings(source, registry).map(entry => [entry.label, entry.value]));
-  const after = readQuireAiSettings(candidate, registry);
+export function describeQuireAiSettingChanges(source: Node, candidate: Node, settings: readonly QuireAiDocumentSettingCapability[]): QuireDocumentChange[] {
+  const before = new Map(readQuireAiSettings(source, { settings }).map(entry => [entry.label, entry.value]));
+  const after = readQuireAiSettings(candidate, { settings });
   const changes: QuireDocumentChange[] = [];
   for (const entry of after) {
     const old = before.get(entry.label);
@@ -56,20 +56,30 @@ export function describeQuireAiSettingChanges(source: Node, candidate: Node, reg
       changes.push({ kind: "inserted", section: quireAiSettingsTitle, excerpt: `${entry.label}：${entry.value}`, formats: [] });
       continue;
     }
-    const a = [...old];
-    const b = [...entry.value];
-    const pieces: QuireDocumentTextPiece[] = [{ kind: "same", text: `${entry.label}：` }];
-    for (const step of diffQuireAiSequences(a, b)) {
-      const kind = step.kind;
-      const text = kind === "inserted" ? b[step.b]! : a[step.a]!;
-      const last = pieces.at(-1);
-      if (last?.kind === kind) pieces[pieces.length - 1] = { kind, text: last.text + text };
-      else pieces.push({ kind, text });
-    }
-    changes.push({ kind: "edited", section: quireAiSettingsTitle, excerpt: entry.label, text: pieces, formats: [] });
+    changes.push(describeQuireAiSettingEdit(entry.label, old, entry.value));
   }
   for (const [label, value] of before) {
     changes.push({ kind: "removed", section: quireAiSettingsTitle, excerpt: `${label}：${value}`, formats: [] });
   }
   return changes;
+}
+
+/**
+ * Describes one setting whose value changed.
+ * @param label - Setting or part name.
+ * @param before - Old value.
+ * @param after - New value.
+ * @returns Change with the kept, removed and inserted pieces of the value.
+ */
+export function describeQuireAiSettingEdit(label: string, before: string, after: string): QuireDocumentChange {
+  const a = [...before], b = [...after];
+  const pieces: QuireDocumentTextPiece[] = [{ kind: "same", text: `${label}：` }];
+  for (const step of diffQuireAiSequences(a, b)) {
+    const kind = step.kind;
+    const text = kind === "inserted" ? b[step.b]! : a[step.a]!;
+    const last = pieces.at(-1);
+    if (last?.kind === kind) pieces[pieces.length - 1] = { kind, text: last.text + text };
+    else pieces.push({ kind, text });
+  }
+  return { kind: "edited", section: quireAiSettingsTitle, excerpt: label, text: pieces, formats: [] };
 }

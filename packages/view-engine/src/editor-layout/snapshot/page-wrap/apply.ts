@@ -13,7 +13,7 @@ export function applyQuirePageWrapSlots(inputs: readonly QuireBlockLayoutInput[]
   if (!feedback?.slots.size && !feedback?.bands.size && !feedback?.pins?.size) return inputs;
   const { slots, bands, pins } = feedback;
   return inputs.map(pinned => {
-    if (pinned.layoutProvider) return pinned;
+    if (pinned.layoutProvider) return slots.has(pinned.range.from) ? { ...pinned, inlineContentWidth: slots.get(pinned.range.from)!.rows[0]![0]!.width } : pinned;
     if (pinned.children) return { ...pinned, children: applyQuirePageWrapSlots(pinned.children, feedback) };
     const input = pins?.size && pinned.sourceCapabilities ? { ...pinned, sourceCapabilities: pinQuireSourceCapabilities(pinned.sourceCapabilities, pins) } : pinned;
     const candidate = slots.get(input.range.from), original = input.textFlowReflow;

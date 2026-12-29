@@ -67,8 +67,8 @@ test("stable groups and panel toggles stay reachable through narrow dark overflo
   await expect(page.getByRole("menuitemradio", { name: "思维导图", exact: true })).toBeVisible();
   await page.getByRole("menuitemradio", { name: "逻辑图（向左）", exact: true }).click();
   await page.keyboard.press("Escape");
-  await more.click(); await page.getByRole("button", { name: "查找与大纲", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "查找主题", exact: true })).toBeFocused();
+  await more.click(); await page.getByRole("button", { name: "查找替换", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "查找替换", exact: true }).getByRole("textbox").first()).toBeFocused();
   await expect(page.getByRole("dialog", { name: "更多", exact: true })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(680);
   await page.screenshot({ path: info.outputPath("toolbar-narrow-dark.png") });

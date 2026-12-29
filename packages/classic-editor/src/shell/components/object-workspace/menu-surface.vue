@@ -9,6 +9,7 @@ import type {
   ClassicEditorObjectWorkspaceController
 } from "@classic/types";
 
+import { navigateClassicObjectMenu } from "./keyboard";
 import SvgIcon from "../svg-icon.vue";
 
 /** Action sources admitted by the exact-target object controller. */
@@ -87,20 +88,7 @@ function handleKeydown(event: KeyboardEvent): void {
     event.preventDefault();
     return;
   }
-  const buttons = [...(surface.value?.querySelectorAll<HTMLButtonElement>(
-    "button:not(:disabled)"
-  ) ?? [])];
-  const current = buttons.indexOf(event.target as HTMLButtonElement);
-  let next = current;
-  if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-    next = (current + 1 + buttons.length) % buttons.length;
-  } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-    next = (current - 1 + buttons.length) % buttons.length;
-  } else if (event.key === "Home") next = 0;
-  else if (event.key === "End") next = buttons.length - 1;
-  else return;
-  buttons[next]?.focus();
-  event.preventDefault();
+  if (surface.value) navigateClassicObjectMenu(surface.value, event);
 }
 
 defineExpose({ focusFirst });

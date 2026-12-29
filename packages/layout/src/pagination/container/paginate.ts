@@ -42,7 +42,7 @@ export function paginateQuireMeasuredContainer(
  * Places the fragment's notes from its final accepted items.
  *
  * Runs after widow/orphan adjustment so moved lines take their notes along.
- * Notes still continuing when the container ends overflow onto the last fragment.
+ * Notes still continuing when the container ends stay in the resume state, for pages after the text.
  *
  * @param result - Final pagination result.
  * @param options - Container pagination inputs.
@@ -57,13 +57,7 @@ function withQuireFragmentNotes(
   }
   const itemCount = readQuireMeasuredItemList(options.container).length;
   const startIndex = clampQuireMeasuredContainerStartIndex(options.startIndex, itemCount);
-  const finished = result.kind === "done" || result.nextIndex >= itemCount;
-  const placement = placeQuireFragmentNotes(
-    finished ? { ...options, availableHeight: Number.POSITIVE_INFINITY } : options,
-    startIndex,
-    result.nextIndex,
-    result.consumedHeight
-  );
+  const placement = placeQuireFragmentNotes(options, startIndex, result.nextIndex, result.consumedHeight);
   const endInfo = withQuirePendingNotes(result.endInfo, placement.pending);
   if (placement.notes.length === 0) {
     return endInfo === result.endInfo ? result : { ...result, endInfo };

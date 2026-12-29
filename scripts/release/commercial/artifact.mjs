@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, posix, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { transform } from "esbuild";
 
 const scriptFile = /\.(?:m|c)?js$/u;
 const declarationFile = /\.d\.(?:m|c)?ts$/u;
 const sourceFile = /\.(?:m|c)?tsx?$|\.vue$/u;
+const styleImport = /@import\s+(?:url\(\s*)?["']?(\.{1,2}\/[^"')\s]+)/gu;
 const sourceMapComment = /^\/\/# sourceMappingURL=.*$/gmu;
 
 /**
@@ -40,14 +41,38 @@ function removeEmptyDirectories(directory) {
 }
 
 /**
+ * Follows the relative `@import`s of the stylesheets a package exports.
+ * @param {string} directory - Extracted package root.
+ * @param {object} manifest - Package manifest.
+ * @returns {{ files: Set<string>, missing: string[] }} Package-relative stylesheets, and imports with no packed file.
+ */
+export function exportedStyles(directory, manifest) {
+  const files = new Set();
+  const missing = [];
+  const pending = exportTargets(manifest.exports).filter((target) => target.endsWith(".css"));
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (files.has(file) || !existsSync(join(directory, file))) continue;
+    files.add(file);
+    for (const [, target] of readFileSync(join(directory, file), "utf8").matchAll(styleImport)) {
+      const path = posix.join(posix.dirname(file), target);
+      if (existsSync(join(directory, path))) pending.push(path);
+      else missing.push(`${file} imports ${target}`);
+    }
+  }
+  return { files, missing };
+}
+
+/**
  * Turns a packed workspace package into a compiled-only commercial artifact, in place.
- * `src` files survive only when `files` lists them one by one (stylesheets that exports expose).
+ * `src` files survive only when `files` lists them one by one or an exported stylesheet reaches them.
  * @param {string} directory - Extracted `package/` directory of the tarball.
  * @returns {Promise<object>} The rewritten manifest.
  */
 export async function compileArtifact(directory) {
   const manifest = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
-  const listed = new Set((manifest.files ?? []).filter((entry) => entry.startsWith("src/")));
+  const listed = new Set((manifest.files ?? []).filter((entry) => entry.startsWith("src/") && !entry.includes("*")));
+  for (const file of exportedStyles(directory, manifest).files) if (file.startsWith("src/")) listed.add(file);
 
   // Phase 1: drop source and source maps before anything is minified.
   for (const file of listFiles(directory)) {
@@ -71,7 +96,7 @@ export async function compileArtifact(directory) {
   delete manifest.private;
   delete manifest.scripts;
   delete manifest.devDependencies;
-  if (manifest.files) manifest.files = manifest.files.filter((entry) => !entry.startsWith("src") || listed.has(entry));
+  if (manifest.files) manifest.files = [...manifest.files.filter((entry) => !entry.startsWith("src")), ...listed];
   writeFileSync(join(directory, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
@@ -111,6 +136,7 @@ export function verifyArtifact(directory, manifest, licenseHeading) {
   for (const target of exportTargets(manifest.exports)) {
     if (!files.includes(target)) errors.push(`export target missing: ${target}`);
   }
+  for (const problem of exportedStyles(directory, manifest).missing) errors.push(`stylesheet missing: ${problem}`);
   if (readFileSync(join(directory, "package.json"), "utf8").includes("workspace:")) errors.push("workspace: protocol left in package.json");
   return errors.map((error) => `${manifest.name}: ${error}`);
 }

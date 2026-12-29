@@ -15,11 +15,26 @@ const items = [{ label: "Points", value: "pt" }, { label: "Pixels", value: "px" 
 const nodes = [{ label: "Typography", id: "type", children: [{ id: "unit", label: "Unit" }] }];
 
 test("a checkbox embedded in prose does not terminate its paragraph", () => {
-  const html = renderToString(<p><QuireCheckbox label="Review" defaultChecked="indeterminate" />Task</p>);
+  const html = renderToString(<p><QuireCheckbox label="Review" title="Review task" defaultChecked="indeterminate" />Task</p>);
+  expect(html.match(/<label[^>]*>/u)?.[0]).toContain('title="Review task"');
   expect(html).toContain('type="checkbox"');
   expect(html).toContain('aria-checked="mixed"');
   expect(html).toContain('data-state="indeterminate"');
   expect(html).not.toContain("<div");
+});
+
+test("task and switch metadata and marker width belong to the control root", () => {
+  for (const element of [
+    <QuireCheckbox label="Task" data-qk-not-prose="" data-id="a" style={{ inlineSize: "18px" }} />,
+    <QuireSwitch label="Visible" data-qk-not-prose="" data-id="a" style={{ inlineSize: "18px" }} />,
+  ]) {
+    const html = renderToString(element);
+    const root = html.slice(0, html.indexOf(">"));
+    expect(root).toContain('data-qk-not-prose=""');
+    expect(root).toContain('data-id="a"');
+    expect(root).toContain("inline-size:18px");
+    expect(html.match(/data-id=/g)).toHaveLength(1);
+  }
 });
 
 test("initial HTML renders field labels and values without a browser or portal", () => {
@@ -78,4 +93,12 @@ test("selection fields render committed labels, keeping closed overlays out of i
   expect(html).toContain('value="pt"');
   expect(html).toContain('value="px"');
   expect(html).not.toMatch(/qk-combobox__content|qk-hierarchy-picker__popup/);
+});
+
+test("a checkbox used as a visual preview is inert and hidden on its own root", () => {
+  const html = renderToString(<QuireCheckbox label="Preview" checked inert aria-hidden className="qk-preview" />);
+  const root = html.slice(0,html.indexOf(">"));
+  expect(root).toContain("qk-preview");
+  expect(root).toContain('aria-hidden="true"');
+  expect(root).toContain('inert=""');
 });

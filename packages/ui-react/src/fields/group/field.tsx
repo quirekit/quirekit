@@ -19,7 +19,7 @@ export function QuireField({ label, children, id, controlId, width = "100%", req
       mixed && "qk-field--mixed", busy && "qk-field--busy", className)}>
     <span className="qk-field__header">
       <Field.Label className="qk-field__label">{label}
-        {required && <Field.RequiredIndicator className="qk-field__required">*</Field.RequiredIndicator>}
+        {required && <> <Field.RequiredIndicator className="qk-field__required">*</Field.RequiredIndicator></>}
       </Field.Label>
       {meta != null && <span className="qk-field__meta">{meta}</span>}
     </span>
@@ -60,7 +60,7 @@ export function QuireFieldset({ legend, children, width = "100%", appearance = "
       </Fieldset.ErrorText> : description && <Fieldset.HelperText className="qk-fieldset__message">
         {renderMessage ? renderMessage(state) : description}
       </Fieldset.HelperText>}
-      <div style={{ rowGap: resolveSpaceGap(gap), alignItems: "start" }} className={"qk-fieldset__content qk-fieldset__content--" + orientation}>
+      <div style={{ rowGap: resolveSpaceGap(gap) }} className={"qk-fieldset__content qk-fieldset__content--" + orientation}>
         {typeof children === "function" ? children(state) : children}
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { projectClassicContextMenu } from "../context/menu";
 import type {
   ClassicEditorActionContextMenuItemContribution,
   ClassicEditorContextMenuItemContribution,
@@ -11,7 +12,7 @@ import {
   resolveClassicEditorContributionBehavior
 } from "../contribution/utils";
 
-/** Context-menu contribution accepted during the direct-action migration. */
+/** Context-menu contribution in either declaration style. */
 export type ClassicEditorContextSurfaceItemContribution =
   | ClassicEditorContextMenuItemContribution
   | ClassicEditorActionContextMenuItemContribution;
@@ -37,38 +38,7 @@ export function createClassicEditorBehaviorSurfaceOptions(
   text: ClassicEditorBehaviorSurfaceTextResolver
 ): QuireKitMenuEntry[] {
   if (context === undefined || trigger === null) return [];
-  const options: QuireKitMenuEntry[] = [];
-  const submenus = new Map<string, QuireKitMenuEntry[]>();
-  let section: string | undefined;
-  for (const item of items) {
-    const option = createSurfaceOption(item, trigger, context, text);
-    if (options.length > 0 && item.section !== section) {
-      options.push({ kind: "separator", value: `separator:${item.id}`, label: "" });
-    }
-    section = item.section;
-    const submenuLabel = "submenu" in item && item.submenu !== undefined
-      ? text(item.submenu)
-      : null;
-    if (submenuLabel === null) {
-      options.push(option);
-      continue;
-    }
-    const existing = submenus.get(submenuLabel);
-    if (existing === undefined) {
-      const children: QuireKitMenuEntry[] = [option];
-      submenus.set(submenuLabel, children);
-      options.push({
-        kind: "submenu",
-        value: `submenu:${item.id}`,
-        label: submenuLabel,
-        ...(option.tone === undefined ? {} : { tone: option.tone }),
-        children
-      });
-    } else {
-      existing.push(option);
-    }
-  }
-  return options;
+  return projectClassicContextMenu(items, text, item => createSurfaceOption(item, trigger, context, text));
 }
 
 /**
@@ -85,7 +55,7 @@ function createSurfaceOption(
   trigger: ClassicEditorContextMenuTrigger,
   context: ClassicEditorRenderContext,
   text: ClassicEditorBehaviorSurfaceTextResolver
-): QuireKitMenuEntry {
+) {
   const payload = item.payload?.(trigger, context);
   let disabled: boolean;
   let isToggle: boolean;
@@ -111,16 +81,11 @@ function createSurfaceOption(
       trigger: { source: trigger.kind, detail: trigger }
     }) === true;
   }
-  const label = text(item.resolveLabel?.(trigger, context) ?? item.label);
+  const label = item.resolveLabel?.(trigger, context);
   return {
-    value: item.id,
-    label,
+    ...(label === undefined ? {} : { label: text(label) }),
     disabled,
-    ...(item.icon === undefined ? {} : { icon: item.icon }),
-    ...(item.tone === undefined ? {} : { tone: item.tone }),
-    ...(item.shortcut === undefined ? {} : { shortcut: text(item.shortcut) }),
-    ...(isToggle ? { checked: isActive } : {}),
-    reason: text(item.title ?? item.label)
+    ...(isToggle ? { checked: isActive } : {})
   };
 }
 

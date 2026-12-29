@@ -9,10 +9,13 @@ import { ThemePortal } from "../providers/portal";
 import type { QuireDialogRootProps, QuireDialogContentProps } from "./types";
 
 /** @param props - Focus, dismissal and visibility policy. @returns An Ark dialog machine. */
-export function QuireDialogRoot({ contentId, ariaLabel, onOpenChange, ...props }: QuireDialogRootProps) {
+export function QuireDialogRoot({ contentId, ariaLabel, onOpenChange, onRequestDismiss, ...props }: QuireDialogRootProps) {
+  const modal = props.modal ?? dialogRootDefaults.modal;
   return <Dialog.Root {...dialogRootDefaults}
     {...props} {...(contentId && { ids: { ...props.ids, content: contentId } })}
-    {...(ariaLabel && { "aria-label": ariaLabel })} onOpenChange={({ open }) => onOpenChange?.(open)} />;
+    {...(ariaLabel && { "aria-label": ariaLabel })} onOpenChange={({ open }) => onOpenChange?.(open)}
+    // A modal stays open when the layer below it closes, such as the menu whose item opened it.
+    onRequestDismiss={event => { if (modal) event.preventDefault(); onRequestDismiss?.(event); }} />;
 }
 
 /** @param props - Native trigger or asChild composition. @returns The opening control. */

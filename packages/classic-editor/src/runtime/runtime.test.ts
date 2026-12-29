@@ -40,6 +40,7 @@ const runtimeMocks = vi.hoisted(() => {
     }) => ({
       editor: {
         extensions: [],
+        extensionManager: { viewAdapters: [] },
         isDestroyed: false,
         isEditable: true,
         state: { doc: options.document, pm: {} },
@@ -59,11 +60,14 @@ const runtimeMocks = vi.hoisted(() => {
   };
 });
 
-vi.mock("./document-fonts", () => ({
-  createClassicEditorDocumentFontReadiness: runtimeMocks.createFontReadiness,
-  gateClassicEditorFirstPaint: () => () => undefined,
+vi.mock("./document-fonts/preload", () => ({
   startClassicDocumentFontPreload: runtimeMocks.startPreload,
   classicMountFontPreloadTimeoutMs: 2500
+}));
+vi.mock("./document-fonts", async () => ({
+  ...await import("./document-fonts/initial"),
+  createClassicEditorDocumentFontReadiness: runtimeMocks.createFontReadiness,
+  gateClassicEditorFirstPaint: () => () => undefined
 }));
 
 vi.mock("./mount", () => ({
@@ -193,6 +197,11 @@ describe("Classic Editor font lifecycle", () => {
     expect(runtime.documentName).toBe("Quarterly.Report");
     runtime.setDocumentName("  ");
     expect(runtime.documentName).toBe("Untitled document");
+    expect(runtime.documentStatus).toBe("");
+    runtime.setDocumentStatus(" Saved ");
+    expect(runtime.documentStatus).toBe("Saved");
+    runtime.setDocumentStatus("");
+    expect(runtime.documentStatus).toBe("");
     runtime.destroy();
   });
 

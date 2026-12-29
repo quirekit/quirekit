@@ -1,0 +1,26 @@
+/** Copy for opening, saving, setting and removing a DOCX opening password, and for encrypted files that cannot be opened. */
+export const openPasswordMessages = {
+  documentOpenPasswordTitle: ["打开加密文档", "Open encrypted document"],
+  documentOpenPasswordDescription: ["输入“{name}”的打开密码。密码只在本机验证，保存时继续使用该密码。", "Enter the password for “{name}”. It is checked on this device, and saving keeps it."],
+  documentOpenPasswordLabel: ["打开密码", "Password"],
+  documentOpenPasswordIncorrect: ["密码不正确，请重新输入。", "Incorrect password. Try again."],
+  documentOpenPasswordOpen: ["打开", "Open"],
+  documentOpenPasswordCancel: ["取消", "Cancel"],
+  documentOpenPasswordMenu: ["打开密码…", "Open password…"],
+  documentOpenPasswordSetTitle: ["设置打开密码", "Set open password"],
+  documentOpenPasswordSetDescription: ["保存或导出 DOCX 时用这个密码加密，打开文件需要输入密码。忘记密码后无法找回。", "Saved and exported DOCX files are encrypted with this password and need it to open. A forgotten password cannot be recovered."],
+  documentOpenPasswordChangeDescription: ["当前文档已设置打开密码。可以输入新密码替换，也可以删除密码。", "This document has an open password. Enter a new password to replace it, or remove it."],
+  documentOpenPasswordNew: ["新密码", "New password"],
+  documentOpenPasswordConfirm: ["确认密码", "Confirm password"],
+  documentOpenPasswordMismatch: ["两次输入的密码不一致。", "The passwords do not match."],
+  documentOpenPasswordApply: ["设置密码", "Set password"],
+  documentOpenPasswordRemove: ["删除密码", "Remove password"],
+  documentOpenPasswordRemoveTitle: ["删除打开密码？", "Remove the open password?"],
+  documentOpenPasswordRemoveMessage: ["删除后，保存或导出的 DOCX 不再加密，拿到文件的人都能直接打开。", "Saved and exported DOCX files will no longer be encrypted, and anyone with the file can open it."],
+  documentOpenPasswordSet: ["已设置打开密码，保存或导出后生效。", "Open password set. It applies when you save or export."],
+  documentOpenPasswordRemoved: ["已删除打开密码，保存或导出后生效。", "Open password removed. This applies when you save or export."],
+  documentImportUnsupportedEncryption: ["这个文档使用了暂不支持的加密方式（例如证书加密），无法打开。请在 Word 中打开后另存为用密码加密或不加密的 DOCX，再重新打开。", "This document uses an encryption method that is not supported yet, such as certificate encryption. Open it in Word, save it as a password-encrypted or unencrypted DOCX, and open that copy."],
+  documentImportDamagedEncryption: ["加密文档已损坏或不完整，无法打开。请重新获取原文件。", "This encrypted document is damaged or incomplete. Get the original file again."],
+  documentImportEncryptionTooLarge: ["加密文档超过了本地可读取的上限（64 MiB，或加密参数过大），无法打开。", "This encrypted document exceeds what can be read on this device (64 MiB, or too large encryption parameters)."],
+  documentImportPasswordRequired: ["这个文档需要打开密码，但当前环境无法输入密码。", "This document needs an open password, but no password prompt is available here."]
+} as const;

@@ -17,11 +17,6 @@ export const defaultWordTitleStyleId = "Title";
 /** Built-in Word document-subtitle paragraph style identifier. */
 export const defaultWordSubtitleStyleId = "Subtitle";
 
-/** Main authoring heading levels exposed by the standard Classic selector. */
-export const defaultWordStyleSelectorHeadingLevels = Object.freeze([
-  1, 2, 3, 4, 5, 6
-] as const);
-
 /**
  * Creates the built-in Word paragraph style registry.
  *

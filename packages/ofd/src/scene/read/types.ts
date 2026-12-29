@@ -39,6 +39,8 @@ export interface SceneResources {
   readonly fonts: Map<string, OFDSceneFont>;
   /** Raster media resources and their normalized paths. */
   readonly images: Map<string, string>;
+  /** Audio/video locations. Loading the actual bytes belongs to user activation. */
+  readonly media: Map<string, { readonly type: "Audio" | "Video"; readonly path: string; readonly format?: string }>;
   /** Reusable compound graphics. */
   readonly composites: Map<string, SourceElement>;
   /** Reusable drawing parameter declarations. */

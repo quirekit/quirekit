@@ -47,6 +47,9 @@ patchedDependencies:
   '@zag-js/menu@1.43.3':
     hash: b7df76f4490e76997a93b1eedcff4bc1575de72281379cb6978e40ff21087248
     path: patches/@zag-js__menu@1.43.3.patch
+  '@zag-js/react@1.43.3':
+    hash: 36a94cd29166ed24447fa0c9fef1edb563d7097bb90d154853a9894789d46d21
+    path: patches/@zag-js__react@1.43.3.patch
   mermaid@12.1.0:
     hash: 3e1258f0c5e9e34d3e6ac10845efada4d5ce8748e1335c687ee8439f483c0d18
     path: patches/mermaid@12.1.0.patch
@@ -156,6 +159,9 @@ importers:
       '@quirekit/ai-runtime':
         specifier: workspace:*
         version: link:../runtime
+      '@quirekit/ocr':
+        specifier: workspace:*
+        version: link:../../ocr
       '@quirekit/ui':
         specifier: workspace:*
         version: link:../../ui
@@ -594,6 +600,9 @@ importers:
       '@floating-ui/dom':
         specifier: 1.8.0
         version: 1.8.0
+      '@quirekit/classic-revision-contract':
+        specifier: workspace:*
+        version: link:../classic/revision-contract
       '@quirekit/clipboard':
         specifier: workspace:*
         version: link:../input/clipboard
@@ -615,6 +624,9 @@ importers:
       '@quirekit/extension-horizontal-rule':
         specifier: workspace:*
         version: link:../extensions/horizontal-rule
+      '@quirekit/extension-link':
+        specifier: workspace:*
+        version: link:../extensions/link
       '@quirekit/extension-search':
         specifier: workspace:*
         version: link:../extensions/search
@@ -660,12 +672,6 @@ importers:
       '@quirekit/web-fonts':
         specifier: workspace:*
         version: link:../web-fonts
-      '@zag-js/dialog':
-        specifier: 1.43.3
-        version: 1.43.3
-      '@zag-js/vue':
-        specifier: 1.43.3
-        version: 1.43.3(vue@3.5.43(typescript@6.0.3))
       uuid:
         specifier: 14.0.3
         version: 14.0.3
@@ -712,6 +718,9 @@ importers:
       '@quirekit/extensions':
         specifier: workspace:*
         version: link:../../extensions/extensions
+      '@quirekit/numbering':
+        specifier: workspace:*
+        version: link:../../numbering
       '@quirekit/pm':
         specifier: workspace:*
         version: link:../../pm/pm
@@ -764,10 +773,16 @@ importers:
       '@quirekit/pm':
         specifier: workspace:*
         version: link:../../pm/pm
+      uuid:
+        specifier: 14.0.3
+        version: 14.0.3
     devDependencies:
       '@quirekit/ai-contract':
         specifier: workspace:*
         version: link:../../ai/contract
+      '@quirekit/clipboard':
+        specifier: workspace:*
+        version: link:../../input/clipboard
       '@quirekit/collab-contract':
         specifier: workspace:*
         version: link:../../collab-contract
@@ -2869,9 +2884,6 @@ importers:
       '@quirekit/msfe-core':
         specifier: workspace:*
         version: link:../msfe/core
-      '@quirekit/msfe-markdown-extras':
-        specifier: workspace:*
-        version: link:../msfe/markdown-extras
       '@quirekit/ui':
         specifier: workspace:*
         version: link:../ui
@@ -2973,9 +2985,9 @@ importers:
       '@quirekit/msfe-core':
         specifier: workspace:*
         version: link:../msfe/core
-      '@quirekit/msfe-markdown-extras':
+      '@quirekit/ui-react':
         specifier: workspace:*
-        version: link:../msfe/markdown-extras
+        version: link:../ui-react
       katex:
         specifier: 0.16.47
         version: 0.16.47
@@ -3155,9 +3167,6 @@ importers:
       '@quirekit/lit-docx-contract':
         specifier: workspace:*
         version: link:../lit-docx-contract
-      cfb:
-        specifier: 1.2.2
-        version: 1.2.2
       fflate:
         specifier: 0.8.3
         version: 0.8.3
@@ -3314,9 +3323,6 @@ importers:
       '@quirekit/ai-assistant':
         specifier: workspace:*
         version: link:../../ai/assistant
-      '@quirekit/ai-orchestrator-pi':
-        specifier: workspace:*
-        version: link:../../ai/orchestrator-pi
       '@quirekit/flow-editor':
         specifier: workspace:*
         version: link:../../flow-editor
@@ -3345,6 +3351,24 @@ importers:
         specifier: 14.0.3
         version: 14.0.3
     devDependencies:
+      '@quirekit/ai-chat-react':
+        specifier: workspace:*
+        version: link:../../react/ai-chat
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
       tsdown:
         specifier: 'catalog:'
         version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
@@ -3530,6 +3554,9 @@ importers:
       '@quirekit/incremark':
         specifier: workspace:*
         version: link:../../incremark
+      '@quirekit/incremark-core':
+        specifier: workspace:*
+        version: link:../../incremark-core
       '@quirekit/math':
         specifier: workspace:*
         version: link:../../math
@@ -3578,9 +3605,6 @@ importers:
       '@quirekit/msfe-starter-kit':
         specifier: workspace:*
         version: link:../../msfe/starter-kit
-      '@quirekit/msfe-vue':
-        specifier: workspace:*
-        version: link:../../msfe/vue
       '@quirekit/msfe-whiteboard':
         specifier: workspace:*
         version: link:../../msfe/whiteboard
@@ -3612,6 +3636,9 @@ importers:
       '@quirekit/lezer-markdown':
         specifier: workspace:*
         version: link:../../lezer-markdown
+      '@quirekit/msfe-vue':
+        specifier: workspace:*
+        version: link:../../msfe/vue
       happy-dom:
         specifier: 20.10.6
         version: 20.10.6
@@ -3655,6 +3682,9 @@ importers:
 
   packages/mind-editor:
     dependencies:
+      '@quirekit/editor-ui':
+        specifier: workspace:*
+        version: link:../editor-ui
       '@quirekit/mind-map':
         specifier: workspace:*
         version: link:../mind-map
@@ -3766,6 +3796,9 @@ importers:
 
   packages/mind-map-simple:
     dependencies:
+      '@quirekit/drawing-geometry':
+        specifier: workspace:*
+        version: link:../drawing-geometry
       '@quirekit/ime':
         specifier: workspace:*
         version: link:../input/ime
@@ -4439,6 +4472,9 @@ importers:
       '@types/react-dom':
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -4539,6 +4575,18 @@ importers:
         specifier: 'catalog:'
         version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
 
+  packages/numbering:
+    devDependencies:
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
   packages/ocr:
     dependencies:
       typebox:
@@ -4597,6 +4645,9 @@ importers:
       hb-subset-wasm:
         specifier: 0.4.0
         version: 0.4.0
+      uuid:
+        specifier: 14.0.3
+        version: 14.0.3
       woff2-encoder:
         specifier: 2.0.0
         version: 2.0.0
@@ -5034,6 +5085,836 @@ importers:
         specifier: 'catalog:'
         version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
 
+  packages/react/ai-chat:
+    dependencies:
+      '@quirekit/ai-assistant':
+        specifier: workspace:*
+        version: link:../../ai/assistant
+      '@quirekit/ai-chat':
+        specifier: workspace:*
+        version: link:../../ai/chat
+      '@quirekit/ai-runtime':
+        specifier: workspace:*
+        version: link:../../ai/runtime
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/incremark-react':
+        specifier: workspace:*
+        version: link:../../incremark-react
+      '@quirekit/ocr':
+        specifier: workspace:*
+        version: link:../../ocr
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
+      uuid:
+        specifier: 14.0.3
+        version: 14.0.3
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/block-editor:
+    dependencies:
+      '@quirekit/ai-chat-react':
+        specifier: workspace:*
+        version: link:../ai-chat
+      '@quirekit/block-editor':
+        specifier: workspace:*
+        version: link:../../block-editor
+      '@quirekit/core-react':
+        specifier: workspace:*
+        version: link:../core
+      '@quirekit/data-view-editor-react':
+        specifier: workspace:*
+        version: link:../data-view-editor
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/graphic-dialogs-react':
+        specifier: workspace:*
+        version: link:../graphic-dialogs
+      '@quirekit/math-ui-react':
+        specifier: workspace:*
+        version: link:../math-ui
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+      '@quirekit/view-html':
+        specifier: workspace:*
+        version: link:../../view-html
+      '@quirekit/whiteboard-editor-react':
+        specifier: workspace:*
+        version: link:../whiteboard-editor
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/block-table:
+    dependencies:
+      '@quirekit/block-editor':
+        specifier: workspace:*
+        version: link:../../block-editor
+      '@quirekit/block-table':
+        specifier: workspace:*
+        version: link:../../block-table
+      '@quirekit/classic-table-model':
+        specifier: workspace:*
+        version: link:../../classic/table-model
+      '@quirekit/core':
+        specifier: workspace:*
+        version: link:../../core/editor
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/pm':
+        specifier: workspace:*
+        version: link:../../pm/pm
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/classic-editor:
+    dependencies:
+      '@quirekit/classic-editor':
+        specifier: workspace:*
+        version: link:../../classic-editor
+      '@quirekit/core-react':
+        specifier: workspace:*
+        version: link:../core
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/extension-link':
+        specifier: workspace:*
+        version: link:../../extensions/link
+      '@quirekit/extension-search':
+        specifier: workspace:*
+        version: link:../../extensions/search
+      '@quirekit/media':
+        specifier: workspace:*
+        version: link:../../media
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+      '@quirekit/view':
+        specifier: workspace:*
+        version: link:../../view
+      uuid:
+        specifier: 14.0.3
+        version: 14.0.3
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/core:
+    dependencies:
+      '@quirekit/core':
+        specifier: workspace:*
+        version: link:../../core/editor
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/extension-text-style':
+        specifier: workspace:*
+        version: link:../../extensions/text-style
+      '@quirekit/extension-underline':
+        specifier: workspace:*
+        version: link:../../extensions/underline
+      '@quirekit/starter-kit':
+        specifier: workspace:*
+        version: link:../../core/starter-kit
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/data-view-editor:
+    dependencies:
+      '@quirekit/data-view':
+        specifier: workspace:*
+        version: link:../../data-view
+      '@quirekit/data-view-editor':
+        specifier: workspace:*
+        version: link:../../data-view-editor
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+      uuid:
+        specifier: 14.0.3
+        version: 14.0.3
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/editor-ui:
+    dependencies:
+      '@quirekit/core':
+        specifier: workspace:*
+        version: link:../../core/editor
+      '@quirekit/drawing-geometry':
+        specifier: workspace:*
+        version: link:../../drawing-geometry
+      '@quirekit/edit-history':
+        specifier: workspace:*
+        version: link:../../edit-history
+      '@quirekit/extension-authoring':
+        specifier: workspace:*
+        version: link:../../extension-authoring
+      '@quirekit/license':
+        specifier: workspace:*
+        version: link:../../license
+      '@quirekit/seal':
+        specifier: workspace:*
+        version: link:../../seal
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@quirekit/editor-ui':
+        specifier: workspace:*
+        version: link:../../editor-ui
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/flow-editor:
+    dependencies:
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/flow-editor':
+        specifier: workspace:*
+        version: link:../../flow-editor
+      '@quirekit/flowchart':
+        specifier: workspace:*
+        version: link:../../flowchart
+      '@quirekit/flowchart-x6':
+        specifier: workspace:*
+        version: link:../../flowchart-x6
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/graphic-dialogs:
+    dependencies:
+      '@quirekit/flow-editor-react':
+        specifier: workspace:*
+        version: link:../flow-editor
+      '@quirekit/mind-editor-react':
+        specifier: workspace:*
+        version: link:../mind-editor
+      '@quirekit/text-diagram-editor-react':
+        specifier: workspace:*
+        version: link:../text-diagram-editor
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+      '@quirekit/whiteboard-editor-react':
+        specifier: workspace:*
+        version: link:../whiteboard-editor
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/inkwash:
+    dependencies:
+      '@quirekit/inkwash':
+        specifier: workspace:*
+        version: link:../../inkwash
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/math-ui:
+    dependencies:
+      '@quirekit/math':
+        specifier: workspace:*
+        version: link:../../math
+      '@quirekit/math-ui':
+        specifier: workspace:*
+        version: link:../../math-ui
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/md-editor:
+    dependencies:
+      '@quirekit/cm-view':
+        specifier: workspace:*
+        version: link:../../cm/view
+      '@quirekit/data-view-editor-react':
+        specifier: workspace:*
+        version: link:../data-view-editor
+      '@quirekit/edit-history':
+        specifier: workspace:*
+        version: link:../../edit-history
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/export-template':
+        specifier: workspace:*
+        version: link:../../export-template
+      '@quirekit/graphic-dialogs-react':
+        specifier: workspace:*
+        version: link:../graphic-dialogs
+      '@quirekit/incremark-react':
+        specifier: workspace:*
+        version: link:../../incremark-react
+      '@quirekit/math-ui-react':
+        specifier: workspace:*
+        version: link:../math-ui
+      '@quirekit/md-editor':
+        specifier: workspace:*
+        version: link:../../md-editor/editor
+      '@quirekit/md-editor-comments':
+        specifier: workspace:*
+        version: link:../../md-editor/comments
+      '@quirekit/msfe-comments':
+        specifier: workspace:*
+        version: link:../../msfe/comments
+      '@quirekit/msfe-core':
+        specifier: workspace:*
+        version: link:../../msfe/core
+      '@quirekit/msfe-markdown-extras':
+        specifier: workspace:*
+        version: link:../../msfe/markdown-extras
+      '@quirekit/msfe-react':
+        specifier: workspace:*
+        version: link:../../msfe/react
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/md-editor-ai:
+    dependencies:
+      '@quirekit/md-editor-ai':
+        specifier: workspace:*
+        version: link:../../md-editor/ai
+    devDependencies:
+      '@quirekit/ai-chat-react':
+        specifier: workspace:*
+        version: link:../ai-chat
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/mind-editor:
+    dependencies:
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/mind-editor':
+        specifier: workspace:*
+        version: link:../../mind-editor
+      '@quirekit/mind-map':
+        specifier: workspace:*
+        version: link:../../mind-map
+      '@quirekit/mind-map-simple':
+        specifier: workspace:*
+        version: link:../../mind-map-simple
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/storage:
+    dependencies:
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/storage':
+        specifier: workspace:*
+        version: link:../../storage/core
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/text-diagram-editor:
+    dependencies:
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/text-diagram-editor':
+        specifier: workspace:*
+        version: link:../../text-diagram-editor
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/react/whiteboard-editor:
+    dependencies:
+      '@quirekit/ai-chat-react':
+        specifier: workspace:*
+        version: link:../ai-chat
+      '@quirekit/editor-ui-react':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/ui-react':
+        specifier: workspace:*
+        version: link:../../ui-react
+      '@quirekit/whiteboard':
+        specifier: workspace:*
+        version: link:../../whiteboard
+      '@quirekit/whiteboard-editor':
+        specifier: workspace:*
+        version: link:../../whiteboard-editor
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.0.0
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      happy-dom:
+        specifier: 20.10.6
+        version: 20.10.6
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-dom:
+        specifier: 19.3.0
+        version: 19.3.0(react@19.3.0)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
   packages/render-contract:
     devDependencies:
       tsdown:
@@ -5067,6 +5948,28 @@ importers:
       '@noble/hashes':
         specifier: 2.2.0
         version: 2.2.0
+    devDependencies:
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
+  packages/storage/baidu:
+    dependencies:
+      '@noble/hashes':
+        specifier: 2.2.0
+        version: 2.2.0
+      '@quirekit/storage':
+        specifier: workspace:*
+        version: link:../core
+      uuid:
+        specifier: 14.0.3
+        version: 14.0.3
     devDependencies:
       tsdown:
         specifier: 'catalog:'
@@ -5164,9 +6067,6 @@ importers:
       '@quirekit/ui':
         specifier: workspace:*
         version: link:../../ui
-      uuid:
-        specifier: 14.0.3
-        version: 14.0.3
     devDependencies:
       '@tsdown/css':
         specifier: 'catalog:'
@@ -5339,22 +6239,25 @@ importers:
       '@quirekit/html-sandbox':
         specifier: workspace:*
         version: link:../html-sandbox
-      '@tanstack/vue-table':
-        specifier: 8.21.3
-        version: 8.21.3(vue@3.5.43(typescript@6.0.3))
       '@zag-js/color-utils':
         specifier: 1.43.3
         version: 1.43.3
-      vee-validate:
-        specifier: 4.15.1
-        version: 4.15.1(vue@3.5.43(typescript@6.0.3))
+      '@zag-js/tooltip':
+        specifier: 1.43.3
+        version: 1.43.3
     devDependencies:
       '@ark-ui/vue':
         specifier: 5.39.1
         version: 5.39.1(patch_hash=4b956c5346f732bd1c09429c462d88845f68d5f70230ede787076b98e76a15d1)(vue@3.5.43(typescript@6.0.3))
+      '@tanstack/vue-table':
+        specifier: 8.21.3
+        version: 8.21.3(vue@3.5.43(typescript@6.0.3))
       '@tsdown/css':
         specifier: 'catalog:'
         version: 0.22.3(jiti@2.7.0)(postcss@8.5.29)(sass@1.51.0)(tsdown@0.22.3)(yaml@2.9.0)
+      '@zag-js/vue':
+        specifier: 1.43.3
+        version: 1.43.3(vue@3.5.43(typescript@6.0.3))
       lucide-static:
         specifier: ^1.25.0
         version: 1.25.0
@@ -5367,6 +6270,9 @@ importers:
       unplugin-vue:
         specifier: ^7.2.0
         version: 7.2.0(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(rolldown@1.2.13)(rollup@4.63.1)(sass@1.51.0)(terser@5.51.2)(vue@3.5.43(typescript@6.0.3))(webpack@5.110.2(esbuild@0.28.2)(postcss@8.5.29))(yaml@2.9.0)
+      vee-validate:
+        specifier: 4.15.1
+        version: 4.15.1(vue@3.5.43(typescript@6.0.3))
       vitest:
         specifier: 'catalog:'
         version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
@@ -5638,6 +6544,25 @@ importers:
         specifier: 'catalog:'
         version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
 
+  packages/whiteboard-core:
+    dependencies:
+      '@quirekit/extension-authoring':
+        specifier: workspace:*
+        version: link:../extension-authoring
+      '@quirekit/whiteboard':
+        specifier: workspace:*
+        version: link:../whiteboard
+    devDependencies:
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.22.3(@tsdown/css@0.22.3)(typescript@6.0.3)(vue-tsc@3.3.7(typescript@6.0.3))
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.9(@opentelemetry/api@1.9.0)(@types/node@26.0.0)(happy-dom@20.10.6)(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
+
   packages/whiteboard-docx:
     dependencies:
       '@quirekit/docx':
@@ -5668,15 +6593,54 @@ importers:
 
   packages/whiteboard-editor:
     dependencies:
+      '@quirekit/ai-assistant':
+        specifier: workspace:*
+        version: link:../ai/assistant
+      '@quirekit/ai-chat':
+        specifier: workspace:*
+        version: link:../ai/chat
+      '@quirekit/core':
+        specifier: workspace:*
+        version: link:../core/editor
+      '@quirekit/drawing-geometry':
+        specifier: workspace:*
+        version: link:../drawing-geometry
+      '@quirekit/editor-ui':
+        specifier: workspace:*
+        version: link:../editor-ui
+      '@quirekit/extension-whiteboard':
+        specifier: workspace:*
+        version: link:../extensions/whiteboard
+      '@quirekit/ime':
+        specifier: workspace:*
+        version: link:../input/ime
+      '@quirekit/mind-map':
+        specifier: workspace:*
+        version: link:../mind-map
+      '@quirekit/starter-kit':
+        specifier: workspace:*
+        version: link:../core/starter-kit
       '@quirekit/ui':
         specifier: workspace:*
         version: link:../ui
       '@quirekit/whiteboard':
         specifier: workspace:*
         version: link:../whiteboard
-      '@quirekit/whiteboard-excalidraw':
+      '@quirekit/whiteboard-core':
         specifier: workspace:*
-        version: link:../whiteboard-excalidraw
+        version: link:../whiteboard-core
+      clipper2-ts:
+        specifier: 3.0.1
+        version: 3.0.1
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
+      perfect-freehand:
+        specifier: 1.2.3
+        version: 1.2.3
+      roughjs:
+        specifier: 4.6.6
+        version: 4.6.6
       uuid:
         specifier: 14.0.3
         version: 14.0.3
@@ -5687,12 +6651,18 @@ importers:
       '@playwright/test':
         specifier: 1.61.1
         version: 1.61.1
+      '@quirekit/ai-runtime':
+        specifier: workspace:*
+        version: link:../ai/runtime
       '@quirekit/unocss-preset':
         specifier: workspace:*
         version: link:../unocss-preset
       '@tsdown/css':
         specifier: 'catalog:'
         version: 0.22.3(jiti@2.7.0)(postcss@8.5.29)(sass@1.51.0)(tsdown@0.22.3)(yaml@2.9.0)
+      '@types/ws':
+        specifier: 8.18.1
+        version: 8.18.1
       '@unocss/vite':
         specifier: 'catalog:'
         version: 66.8.1(vite@8.3.4(@types/node@26.0.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.51.0)(terser@5.51.2)(yaml@2.9.0))
@@ -5723,6 +6693,9 @@ importers:
       vue-tsc:
         specifier: ^3.3.7
         version: 3.3.7(typescript@6.0.3)
+      ws:
+        specifier: 8.21.3
+        version: 8.21.3
 
   packages/whiteboard-excalidraw:
     dependencies:
@@ -5738,6 +6711,9 @@ importers:
       react-dom:
         specifier: 18.3.1
         version: 18.3.1(react@18.3.1)
+      uuid:
+        specifier: 14.0.3
+        version: 14.0.3
     devDependencies:
       '@types/react':
         specifier: 19.3.0
@@ -8938,10 +9914,6 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  adler-32@1.3.1:
-    resolution: {integrity: sha512-ynZ4w/nUUv5rrsR8UUGoe1VC9hZj6V5hU9Qw1HlMDJGEJw5S7TfTErWTjMys6M7vr0YWcPqs3qAr4ss0nDfP+A==}
-    engines: {node: '>=0.8'}
-
   agent-base@7.1.4:
     resolution: {integrity: sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==}
     engines: {node: '>= 14'}
@@ -9139,10 +10111,6 @@ packages:
   ccount@2.0.1:
     resolution: {integrity: sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg==}
 
-  cfb@1.2.2:
-    resolution: {integrity: sha512-KfdUZsSOw19/ObEWasvBP/Ac4reZvAGauZhs6S/gqNhXhI7cKwvlH7ulj+dOEYnca4bm4SGo8C1bTAQvnTjgQA==}
-    engines: {node: '>=0.8'}
-
   chai@6.2.2:
     resolution: {integrity: sha512-NUPRluOfOiTKBKvWPtSD4PhFvWCqOi0BGStNWs57X9js7XGTprSmFoz5F0tWhR4WPjNeR9jXqdC7/UpSJTnlRg==}
     engines: {node: '>=18'}
@@ -9195,6 +10163,10 @@ packages:
   cli-spinners@2.6.1:
     resolution: {integrity: sha512-x/5fWmGMnbKQAaNwN+UZlV79qBLM9JFnJuJ03gIi5whrob0xV0ofNVHy9DhwGdsMJQc2OKv0oGmLzvaqvAVv+g==}
     engines: {node: '>=6'}
+
+  clipper2-ts@3.0.1:
+    resolution: {integrity: sha512-rNtb8/Qa9UXYM2PYaVrWSvpdwyVC30b0/cDjHv5/TbXtV/gf9L7NAuPELjMjqRgtfTErJGqYCZS1m95qyPh5ew==}
+    engines: {node: '>=14.0.0'}
 
   cliui@8.0.1:
     resolution: {integrity: sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==}
@@ -9286,11 +10258,6 @@ packages:
   crc-32@0.3.0:
     resolution: {integrity: sha512-kucVIjOmMc1f0tv53BJ/5WIX+MGLcKuoBhnGqQrgKJNqLByb/sVMWfW/Aw6hw0jgcqjJ2pi9E5y32zOIpaUlsA==}
     engines: {node: '>=0.8'}
-
-  crc-32@1.2.2:
-    resolution: {integrity: sha512-ROmzCKrTnOwybPcJApAA6WBWij23HVfGVNKqqrZpuyZOHqK2CwHSvpGuyt/UNNvaIjEd8X5IFGp4Mh+Ie1IHJQ==}
-    engines: {node: '>=0.8'}
-    hasBin: true
 
   crelt@1.0.7:
     resolution: {integrity: sha512-aK6BbWfhf4U/wCcLHKPJl/xa6VkVstRaPywWtMKGwuOLc/wZTyQYuoxgvZnNsBvv7Kg3YTBQYYBCggcviQczuA==}
@@ -12517,7 +13484,7 @@ snapshots:
       '@zag-js/qr-code': 1.43.3
       '@zag-js/radio-group': 1.43.3
       '@zag-js/rating-group': 1.43.3
-      '@zag-js/react': 1.43.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@zag-js/react': 1.43.3(patch_hash=36a94cd29166ed24447fa0c9fef1edb563d7097bb90d154853a9894789d46d21)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@zag-js/scroll-area': 1.43.3
       '@zag-js/select': 1.43.3
       '@zag-js/signature-pad': 1.43.3
@@ -16087,7 +17054,7 @@ snapshots:
       '@zag-js/types': 1.43.3
       '@zag-js/utils': 1.43.3
 
-  '@zag-js/react@1.43.3(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+  '@zag-js/react@1.43.3(patch_hash=36a94cd29166ed24447fa0c9fef1edb563d7097bb90d154853a9894789d46d21)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@zag-js/core': 1.43.3
       '@zag-js/store': 1.43.3
@@ -16291,8 +17258,6 @@ snapshots:
 
   acorn@8.18.0: {}
 
-  adler-32@1.3.1: {}
-
   agent-base@7.1.4: {}
 
   agent-base@9.0.0: {}
@@ -16478,11 +17443,6 @@ snapshots:
 
   ccount@2.0.1: {}
 
-  cfb@1.2.2:
-    dependencies:
-      adler-32: 1.3.1
-      crc-32: 1.2.2
-
   chai@6.2.2: {}
 
   chalk@4.1.2:
@@ -16546,6 +17506,8 @@ snapshots:
       restore-cursor: 3.1.0
 
   cli-spinners@2.6.1: {}
+
+  clipper2-ts@3.0.1: {}
 
   cliui@8.0.1:
     dependencies:
@@ -16619,8 +17581,6 @@ snapshots:
       layout-base: 2.0.1
 
   crc-32@0.3.0: {}
-
-  crc-32@1.2.2: {}
 
   crelt@1.0.7: {}
 

@@ -4,7 +4,7 @@ English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages
 
 [React Guide](https://markdown.quirekit.com/en/guide/react) · [Live Streaming Playground](https://markdown.quirekit.com/en/playground) · [Streaming Guide](https://markdown.quirekit.com/en/guide/streaming) · [QuireKit](https://quirekit.com)
 
-Incremark’s React 19 Markdown reader for static articles and live streaming AI / LLM responses. Built on Lezer incremental parsing, it updates streaming chat messages smoothly with component overrides, custom syntax extensions, SSR support, and late-arriving reference/footnote resolution.
+Incremark displays Markdown articles and streaming AI responses in React 18 and 19. Built on Lezer incremental parsing, it updates streaming chat messages smoothly with component overrides, custom syntax extensions, SSR support, and late-arriving reference/footnote resolution.
 
 > For **Vue 3**, use [`@quirekit/incremark`](https://github.com/quirekit/quirekit/tree/main/packages/incremark). To parse Markdown without Vue or React, use [`@quirekit/incremark-core`](https://github.com/quirekit/quirekit/tree/main/packages/incremark-core), the parser shared by both readers.
 
@@ -18,10 +18,10 @@ Incremark’s React 19 Markdown reader for static articles and live streaming AI
 ## Installation
 
 ```bash
-npm install @quirekit/incremark-react
+npm install @quirekit/incremark-react @quirekit/ui-react
 ```
 
-The consuming project also needs: `react` (^19.3.0), `react-dom` (^19.3.0).
+Use matching major versions of `react` and `react-dom`.
 
 ## Usage
 
@@ -29,6 +29,7 @@ Pass the full current Markdown text from your React page.
 
 ```tsx
 import { QuireMarkdown } from '@quirekit/incremark-react'
+import '@quirekit/ui-react/styles.css'
 import '@quirekit/incremark-react/styles.css'
 
 export default function Article() {

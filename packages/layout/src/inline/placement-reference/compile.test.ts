@@ -163,7 +163,20 @@ describe("inline anchored-object placement references", () => {
       .toMatchObject({ status: "gap", gaps: [expect.objectContaining({ code: "extent-exceeds-containing-region" })] });
   });
 
-  it("reports inside or outside alignment until page-side authority exists", () => {
+  it("puts outside on the right of odd pages and inside on the right of even pages", () => {
+    const inside = { ...createPlacement(), inlinePlacement: { kind: "alignment", reference: "column", alignment: "inside" } } as const;
+    const outside = { ...inside, inlinePlacement: { ...inside.inlinePlacement, alignment: "outside" } } as const;
+    /** @param pageIndex - Zero-based page. @returns Anchor on that page. */
+    const onPage = (pageIndex: number): QuireInlinePlacementSource =>
+      ({ ...createAnchor(), occurrence: { kind: "page", pageIndex, visualInstanceId: `page-${pageIndex}` } });
+    const left = { x: 100 }, right = { x: 320 };
+    expect(compileQuireInlineVisualPlacement(onPage(0), outside)).toMatchObject({ status: "resolved", placement: { rect: right } });
+    expect(compileQuireInlineVisualPlacement(onPage(0), inside)).toMatchObject({ status: "resolved", placement: { rect: left } });
+    expect(compileQuireInlineVisualPlacement(onPage(1), outside)).toMatchObject({ status: "resolved", placement: { rect: left } });
+    expect(compileQuireInlineVisualPlacement(onPage(1), inside)).toMatchObject({ status: "resolved", placement: { rect: right } });
+  });
+
+  it("reports inside or outside alignment where no page side is known", () => {
     const placement = createPlacement();
     const result = compileQuireInlineVisualPlacement(
       createAnchor(),

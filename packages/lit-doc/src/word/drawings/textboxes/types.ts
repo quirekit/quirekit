@@ -90,6 +90,8 @@ export interface SourceFloatingTextbox {
   geometry: string
   /** Freeform path when the geometry is `custom`. */
   path?: FreeformPath
+  /** DrawingML adjust values of the preset, absent when its defaults apply. */
+  adjustments?: readonly number[]
   /** DrawingML preset dash of the outline. */
   dash: 'solid' | 'dash' | 'dot' | 'dashDot'
   /** DrawingML line-end types at the start and end of an open path. */

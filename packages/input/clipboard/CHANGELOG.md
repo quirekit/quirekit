@@ -1,5 +1,25 @@
 # @quirekit/clipboard
 
+## 0.5.0
+
+### Patch Changes
+
+- Copying a text box or a footnote now copies everything it holds. A numbered list inside it keeps its own list definition, so the document saves and the numbers do not turn into another list's bullets. Bookmarks, pictures, tables, formulas, page breaks and nested text boxes inside it paste instead of nothing happening, and every pasted footnote gets its own text box. Anything the receiving document cannot hold is left out and reported. Owners describe what their clipboard resources carry with `quireClipboardResourceContent`, and the clipboard collects and remaps that content together with the pasted content.
+
+  复制文本框或脚注时，里面的内容一起复制。框里的编号列表带着自己的编号定义，存盘不再报错，也不会变成另一个列表的项目符号。框里的书签、图片、表格、公式、分页符和嵌套文本框都能粘贴，不再没有反应；每次粘贴的脚注各有自己的文本框。目标文档放不下的内容会略过并提示。功能用 `quireClipboardResourceContent` 交出剪贴板资源里装着的内容，剪贴板会把它和粘贴的内容一起收集、换编号。
+
+- A pasted copy of a footnote, endnote or comment that holds a text box now gets the text of the box, as saving to DOCX does, instead of the box. An extension can change what comes with pasted content before it is read, with the editor prop `quireClipboardPastedResources`.
+
+  复制里面有文本框的脚注、尾注或批注，粘贴后新的一份只留框里的文字，和存成 DOCX 的结果一致。扩展可以用编辑器属性 `quireClipboardPastedResources`，在粘贴内容带来的数据被读取之前先改写它。
+
+- Text copied with a footnote, endnote or text box whose field runs over two paragraphs now pastes with the note and its field under a new identity, and text copied from one text box, note or header into another pastes as their paragraphs. A paste a document rule still refuses as copied goes in as its text, the result says `textOnly`, and Classic shows a notice; when even the text cannot go in, Classic says nothing was pasted.
+
+  复制带脚注、尾注或文本框的文字时，里面跨两段的域现在随注释一起粘贴并换新编号；从一个文本框、注释或页眉复制到另一个里的文字按段落粘贴。文档规则仍不接受原样内容时只粘贴其中的文字，结果带 `textOnly`，Classic 给出提示；连文字也放不进时，Classic 提示未粘贴。
+
+- A table pasted into a paragraph with text stays whole: the paragraph splits at the caret with the table between its halves, or the table goes above it when the caret is at its start. The text around the caret no longer joins the first or last cell, and with tracked changes on the paste is recorded, so it can be rejected. Text copied from inside a block content control is pasted as text, without a new control taking in the paragraph, and a copy that reaches out of a control pastes the control whole, keeping the text around the caret out of it.
+
+  表格粘贴到有文字的段落里保持完整：段落在光标处断开，表格放在两段中间；光标在段首时表格放在段落上方，不多出空段。光标前后的文字不再并进首格或末格；开着修订时整次粘贴记入修订，可以拒绝。从块级内容控件里复制的文字按文字粘贴，不再新建控件把原段落包进去；复制的内容跨出控件时，控件整个贴入，光标前后的文字不会进到控件里。
+
 ## 0.4.0
 
 ## 0.3.3

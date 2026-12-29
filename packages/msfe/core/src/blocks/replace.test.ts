@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { createDocumentState } from "../mount/state";
+import { parsedBlockState } from "./testing/parsed";
 import { sourceBlockAt } from "./query";
 import { replaceSourceBlock } from "./commands";
 
@@ -8,7 +8,7 @@ it.each([
   ["before\n\n/h2\n\nafter", "before\n\n## Title\n\nafter"],
   ["# Previous\n/h2\n# Next", "# Previous\n\n## Title\n\n# Next"],
 ] as const)("atomically replaces a complete block with stable separators: %s", (source, expected) => {
-  const state = createDocumentState(source, []), block = sourceBlockAt(state, source.indexOf("/h2"))!;
+  const state = parsedBlockState(source), block = sourceBlockAt(state, source.indexOf("/h2"))!;
   const spec = replaceSourceBlock(block, "## Title")(state)!;
   const tr = state.update(spec);
   expect(tr.state.doc.toString()).toBe(expected);

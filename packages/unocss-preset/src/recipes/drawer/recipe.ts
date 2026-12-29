@@ -12,7 +12,8 @@ export const drawerRecipeCatalog = Object.freeze([
 export const drawerShortcuts = [
   ["qk-drawer__trigger", "cursor-pointer", { layer: "qk-recipes" }],
   ["qk-drawer__backdrop", "fixed inset-0 z-qk-modal bg-qk-surface-scrim", { layer: "qk-recipes" }],
-  ["qk-drawer__positioner", "fixed inset-0 z-qk-modal flex overflow-clip", { layer: "qk-recipes" }],
+  // Keep the scrim hittable when the modal locks body input. Ark disables the positioner inline for non-modal and closing drawers.
+  ["qk-drawer__positioner", "fixed inset-0 z-qk-modal flex overflow-clip pointer-events-auto", { layer: "qk-recipes" }],
   ["qk-drawer__positioner--start", "justify-start", { layer: "qk-recipes" }],
   ["qk-drawer__positioner--end", "justify-end", { layer: "qk-recipes" }],
   ["qk-drawer__positioner--bottom", "items-end justify-center", { layer: "qk-recipes" }],

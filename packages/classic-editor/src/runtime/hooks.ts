@@ -1,6 +1,5 @@
 import type {
-  ClassicEditorHookContext,
-  ClassicEditorPlugin
+  ClassicEditorPluginHooks
 } from "../types";
 import type { QuireEditorPasteEvent } from "@quirekit/core";
 
@@ -19,10 +18,10 @@ export type ClassicEditorHookName =
  * @param hook - Lifecycle hook name.
  * @param context - Current product lifecycle context.
  */
-export function invokeClassicEditorHooks(
-  plugins: readonly ClassicEditorPlugin[],
+export function invokeClassicEditorHooks<Context>(
+  plugins: readonly ClassicEditorPluginHooks<Context>[],
   hook: ClassicEditorHookName,
-  context: ClassicEditorHookContext
+  context: Context
 ): void {
   for (const plugin of plugins) plugin[hook]?.(context);
 }
@@ -35,9 +34,9 @@ export function invokeClassicEditorHooks(
  * @param event - Core paste event and parsed or empty slice.
  * @returns Whether the first claiming plugin consumed the paste.
  */
-export function invokeClassicEditorPasteHooks(
-  plugins: readonly ClassicEditorPlugin[],
-  context: ClassicEditorHookContext,
+export function invokeClassicEditorPasteHooks<Context>(
+  plugins: readonly ClassicEditorPluginHooks<Context>[],
+  context: Context,
   event: QuireEditorPasteEvent
 ): boolean {
   for (const plugin of plugins) {

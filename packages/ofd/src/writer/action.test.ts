@@ -239,7 +239,7 @@ async function testDocumentOpenActions(): Promise<void> {
   expect(() => document.setOpenActions([{
     type: "uri",
     uri: "https://example.test"
-  } as unknown as OFDDocumentOpenAction])).toThrow("only goto and goto-bookmark");
+  } as unknown as OFDDocumentOpenAction])).toThrow("only goto, goto-bookmark, sound and movie");
 }
 
 /**

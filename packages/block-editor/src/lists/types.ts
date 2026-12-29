@@ -67,3 +67,38 @@ declare module "@quirekit/core" {
     };
   }
 }
+
+/** Live task widget owned by the active framework. */
+export interface BlockTaskWidget {
+  /** Updates the accessible name when the document language changes. */
+  updateLabel: (label: string) => void;
+  /** Releases the framework mount when the widget leaves the document. */
+  destroy: () => void;
+}
+
+/** Immutable input to one retained task marker. */
+export interface BlockTaskCheckboxProps {
+  /** Completion state from the document. */
+  checked: boolean;
+  /** Whether changes are currently disallowed. */
+  readOnly: boolean;
+  /** Accessible action in the session language. */
+  label: string;
+  /** Requests one transaction without mutating the widget state directly. */
+  onCheckedChange: (value: boolean | "indeterminate" | undefined) => void;
+}
+
+/** Mounts a framework-native task checkbox at a mapped document position. */
+export type BlockTaskRenderer = (element: HTMLElement, props: BlockTaskCheckboxProps) => BlockTaskWidget;
+
+/** A live menu lease for one rendered list marker. */
+export interface BlockListMarkerMenu {
+  /** Product-neutral actions supplied by the active list implementation. */
+  readonly items: readonly { value: string; label: string; disabled: boolean }[];
+  /** @returns Current marker bounds, or null when detached. */
+  anchor(): { x: number; y: number; rects: readonly import("../ui/state/types").BlockSelectionRect[] } | null;
+  /** @param id - Chosen command from the captured action list. */
+  execute(id: string): void;
+  /** Dismiss and return focus to the editor. */
+  close(): void;
+}

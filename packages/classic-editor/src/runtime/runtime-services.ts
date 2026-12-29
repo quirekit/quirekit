@@ -48,6 +48,7 @@ import { createClassicEditorReadOnlySnapshot } from "./snapshot/create";
 import type { Node as PMNode } from "@quirekit/pm";
 import { ClassicDocumentImportController } from "./document-import/controller";
 import { preloadClassicDocumentFonts } from "./document-fonts";
+import { isCollaborativeClassicSession, openClassicEditorDocument } from "./document-open";
 
 /** Shared state, contribution contexts, behaviors, and services for the lifecycle runtime. */
 export abstract class ClassicEditorRuntimeServices implements ClassicEditorInstance {
@@ -62,6 +63,7 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
   protected readonly tasksValue: ClassicEditorTaskFeedbackRuntime;
   protected readonly resourceTasksValue: ClassicEditorHostResourceTaskRuntime;
   protected documentNameValue: string | null = null;
+  private documentStatusValue = "";
   protected documentRevisionValue = 0;
   private shellRefreshing = false;
   private shellRefreshPending = false;
@@ -115,6 +117,10 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
     this.documentImports = new ClassicDocumentImportController({
       readContext: () => this.renderContext(),
       readRevision: () => this.documentRevisionValue,
+      openDocument: document => !this.editorValue ? document : openClassicEditorDocument(document, this.registryValue.plugins, {
+        now: this.resolved.now, editable: this.editorValue.isEditable,
+        collaborative: isCollaborativeClassicSession(this.editorValue.extensionManager.extensions)
+      }),
       prepareDocument: async (document, signal) => {
         await preloadClassicDocumentFonts(document, this.shellValue?.root.ownerDocument.fonts, undefined, signal);
         // Measure the incoming document with the faces just loaded; the old document is
@@ -177,6 +183,9 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
     );
   }
 
+  /** @returns Host text beside the document name. */
+  get documentStatus(): string { return this.documentStatusValue; }
+
   /** @returns Active rendering backend. */
   get backend(): ClassicEditorViewBackend {
     return this.resolved.backend;
@@ -211,6 +220,14 @@ export abstract class ClassicEditorRuntimeServices implements ClassicEditorInsta
     const next = normalizeDocumentName(name);
     if (next === this.documentNameValue) return;
     this.documentNameValue = next;
+    this.refreshShell();
+  }
+
+  /** @inheritdoc */
+  setDocumentStatus(status: string): void {
+    const next = status.trim();
+    if (next === this.documentStatusValue) return;
+    this.documentStatusValue = next;
     this.refreshShell();
   }
 

@@ -1,12 +1,11 @@
-import type { ClassicEditorText } from "../base";
+import type { ClassicEditorComponent, ClassicEditorText } from "../base";
 import type { ClassicEditorRenderContext } from "../context";
 import type { ClassicEditorContributionBase } from "./base";
-import type { Component } from "vue";
 import type { QuireRect } from "@quirekit/renderer";
 import type { ClassicEditorToolbarContributionFactory } from "./toolbar";
 
 /** Framework-neutral mounted content returned by an interactive contribution. */
-export interface ClassicEditorMountedRenderable {
+export interface ClassicEditorMountedRenderable<Context = ClassicEditorRenderContext> {
   /** DOM node or text appended to the contribution host. */
   readonly element: Node | string | null;
   /**
@@ -14,74 +13,21 @@ export interface ClassicEditorMountedRenderable {
    *
    * @param context - Latest mounted product render context.
    */
-  update?(context: ClassicEditorRenderContext): void;
+  update?(context: Context): void;
   /** Releases framework roots, listeners, and other mounted resources. */
   destroy(): void;
 }
 
-/** Lifecycle retained by one compound control inside a ribbon group. */
-export interface ClassicEditorRibbonWidgetController {
-  /** DOM node or text appended to the widget host. */
-  readonly element: Node | string | null;
-  /**
-   * Refreshes the mounted widget from the latest product context.
-   *
-   * @param context - Latest mounted product render context.
-   */
-  update(context: ClassicEditorRenderContext): void;
-  /** Releases framework roots, listeners, and other mounted resources. */
-  destroy(): void;
-}
-
-/** Compound mounted control rendered inside a named ribbon group. */
-export interface ClassicEditorRibbonWidgetBase
+/** Compound feature controls rendered as individual public Toolbar entries inside a named ribbon group. */
+export interface ClassicEditorRibbonWidgetContribution
   extends ClassicEditorContributionBase {
   /** Contribution discriminator. */
   readonly kind: "ribbon-widget";
   /** Ribbon group that owns the widget placement. */
   readonly groupId: string;
-  /** Preferred individual public Toolbar entries; legacy rendering remains a compatibility fallback. */
-  readonly toolbar?: ClassicEditorToolbarContributionFactory;
-}
-
-/** Legacy DOM mount retained for external or not-yet-migrated widgets. */
-export interface ClassicEditorDomRibbonWidgetContribution extends ClassicEditorRibbonWidgetBase {
-  /** Mutually exclusive with a Shell-rendered Vue component. */
-  readonly component?: never;
-  /**
-   * Mounts compound control content and its explicit lifecycle.
-   *
-   * @param context - Mounted product render context.
-   * @returns Controller retained until omission or shell teardown.
-   */
-  mount(context: ClassicEditorRenderContext): ClassicEditorRibbonWidgetController;
-}
-
-/** Vue widget rendered in the Shell tree, inheriting the shared Toolbar and providers. */
-export interface ClassicEditorVueRibbonWidgetContribution extends ClassicEditorRibbonWidgetBase {
-  /** Public UI composition receiving a stable reactive state.context prop. */
-  readonly component: Component;
-  /** Feature-owned immutable inputs in addition to the Shell-owned state prop. */
-  readonly props?: Readonly<Record<string, unknown>>;
-  /** Vue owns mounting and teardown for this contribution. */
-  readonly mount?: never;
-}
-
-/** Configuration-only feature whose controls are all created by public Toolbar items. */
-export interface ClassicEditorConfiguredRibbonWidgetContribution extends ClassicEditorRibbonWidgetBase {
   /** Creates the retained reactive feature configuration in a Vue setup lifecycle. */
   readonly toolbar: ClassicEditorToolbarContributionFactory;
-  /** A configured feature does not need a second rendering owner. */
-  readonly component?: never;
-  /** A configured feature does not need an imperative widget host. */
-  readonly mount?: never;
 }
-
-/** Compound ribbon content with exactly one rendering/lifecycle owner. */
-export type ClassicEditorRibbonWidgetContribution =
-  | ClassicEditorDomRibbonWidgetContribution
-  | ClassicEditorVueRibbonWidgetContribution
-  | ClassicEditorConfiguredRibbonWidgetContribution;
 
 /** Always-mounted extension UI associated with the editable workspace. */
 export interface ClassicEditorWorkspaceWidgetContribution
@@ -158,7 +104,7 @@ export interface ClassicEditorGlobalSettingsSectionContribution
   /** Optional supporting copy below the section title. */
   readonly description?: ClassicEditorText | undefined;
   /** Vue component rendered inside the product-owned Inspector section. */
-  readonly component: Component;
+  readonly component: ClassicEditorComponent;
   /** Feature-owned immutable component inputs. */
   readonly props?: Readonly<Record<string, unknown>> | undefined;
 }

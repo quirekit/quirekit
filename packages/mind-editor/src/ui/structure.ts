@@ -2,7 +2,7 @@ import { mindEditorTranslator } from "../locale/resolve";
 import type { MindEditorTranslate, MindEditorMessageKey } from "../locale/types";
 import type { QuireKitMenuEntry } from "@quirekit/ui";
 import type { MindMapEditorState } from "@quirekit/mind-map-simple";
-import type { MindMapStructureCommand } from "@quirekit/mind-map";
+import type { MindMapStructureCommand, MindMapDocument } from "@quirekit/mind-map";
 import { mindEditorActionIcons } from "./icons";
 
 /** Initial availability before a renderer has published a selection. */
@@ -10,6 +10,19 @@ export const emptyMindMapStructureState: MindMapEditorState["structure"] = {
   "add-parent": false, indent: false, outdent: false, "move-up": false, "move-down": false,
   "expand-selected": false, "collapse-selected": false, "expand-all": false, "collapse-all": false,
 };
+/**
+ * Reserve the final toolbar and status rows before the engine measures its viewport.
+ * @param document - Mounted map, including its initial layout.
+ * @param readOnly - Host permissions while loading.
+ * @returns Inactive controls with real document metadata.
+ */
+export function initialMindEditorState(document: MindMapDocument, readOnly = false): MindMapEditorState {
+  return { rootText: document.root.text,
+    selectedId: null, selectedIsRoot: false, selectedCount: 0, selectionVersion: 0, composing: false,
+    layout: document.layout, busy: false, structure: emptyMindMapStructureState,
+    readOnly, canUndo: false, canRedo: false, scale: 1, x: 0, y: 0 };
+}
+
 const labels: Record<MindMapStructureCommand, MindEditorMessageKey> = {
   "add-parent": "addParent", indent: "indent", outdent: "outdent", "move-up": "moveUp", "move-down": "moveDown",
   "expand-selected": "expandSelected", "collapse-selected": "collapseSelected", "expand-all": "expandAll", "collapse-all": "collapseAll",

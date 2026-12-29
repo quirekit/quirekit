@@ -5,8 +5,15 @@ export const mathStyleVariants: Readonly<Record<MathStyleName, string | undefine
   mathrm: 'normal', mathbf: 'bold', mathit: 'italic', mathsf: 'sans-serif', mathtt: 'monospace',
   mathbb: 'double-struck', mathcal: 'script', mathfrak: 'fraktur', mathscr: 'script',
   boldsymbol: 'bold-italic', operatorname: 'normal', 'operatorname*': 'normal',
+  mathsfit: 'sans-serif-italic', mathbfsf: 'bold-sans-serif', mathbfsfit: 'sans-serif-bold-italic',
+  mathbfcal: 'bold-script', mathbfscr: 'bold-script', mathbffrak: 'bold-fraktur',
   boxed: undefined, phantom: undefined, hphantom: undefined, vphantom: undefined, pmod: undefined, mod: undefined,
+  cancel: undefined, bcancel: undefined, xcancel: undefined, enclose: undefined, smash: undefined, mathrlap: undefined,
 });
+/** Lines drawn by `\enclose` and the cancel commands, named as in MathML `menclose`. */
+export const mathEncloseNotations: ReadonlySet<string> = new Set([
+  'box', 'top', 'bottom', 'left', 'right', 'horizontalstrike', 'verticalstrike', 'updiagonalstrike', 'downdiagonalstrike',
+]);
 /** Text-mode commands and their MathML text variants. */
 export const mathTextVariants: Readonly<Record<MathTextName, string>> = Object.freeze({
   text: 'normal', textrm: 'normal', textnormal: 'normal', mbox: 'normal',

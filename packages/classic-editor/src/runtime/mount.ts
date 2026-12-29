@@ -1,5 +1,6 @@
 import {
   Editor,
+  flattenExtensions,
   type QuireEditor,
   type QuireEditorContent,
   type QuireEditorPasteEvent,
@@ -21,6 +22,8 @@ import type { ResolvedClassicEditorOptions } from "./options";
 import { assembleClassicEditorExtensions } from "./extensions";
 import { createClassicEditorScrollInset } from "../shell/stage";
 import type { ClassicEditorFitZoomListener } from "../shell/stage/types";
+import { filterClassicEditorPluginsByAudience } from "../plugin/registry/audience";
+import { hasClassicEditorOpenDocumentHooks, isCollaborativeClassicSession, openClassicEditorDocument } from "./document-open";
 
 /** Resources owned by one mounted Classic Editor session. */
 export interface MountedClassicEditorResources {
@@ -38,6 +41,8 @@ export interface MountClassicEditorResourcesOptions {
   readonly resolved: ResolvedClassicEditorOptions;
   /** Canonical or import-compatible document content. */
   readonly document: QuireEditorContent;
+  /** Whether the document is being opened, rather than carried over by a remount, so plugins prepare it first. */
+  readonly opening?: boolean | undefined;
   /** @returns Live visibility of nonprinting editor hints. */
   readonly getInvisibleCharactersVisible?: (() => boolean) | undefined;
   /** Current instance preference, overriding backend defaults during remount. */
@@ -135,22 +140,28 @@ export function mountClassicEditorResources(
         unavailableImageCopy: readQuireUnavailableImageCopy(options.resolved.locale)
       }
     });
+    const extensions = assembleClassicEditorExtensions(
+      presetExtensions,
+      options.resolved.extensions,
+      options.resolved.plugins,
+      options.resolved.surfaceMode
+    );
+    const plugins = filterClassicEditorPluginsByAudience(options.resolved.plugins, options.resolved.surfaceMode);
+    const document = options.opening === true && hasClassicEditorOpenDocumentHooks(plugins)
+      ? openClassicEditorDocument(options.document, plugins, { now: options.resolved.now,
+        editable: options.resolved.editable, collaborative: isCollaborativeClassicSession(flattenExtensions(extensions)) })
+      : options.document;
     const editor = new Editor({
       element: shell.canvasMount,
       mode: options.resolved.backend,
       viewId: "classic-editor-primary",
       editable: options.resolved.editable,
-      content: options.document,
+      content: document,
       editorProps: {
         scrollThreshold: createClassicEditorScrollInset(shell.root, { top: 24, right: 20, bottom: 32, left: 20 }),
         scrollMargin: createClassicEditorScrollInset(shell.root, { top: 36, right: 28, bottom: 48, left: 28 })
       },
-      extensions: assembleClassicEditorExtensions(
-        presetExtensions,
-        options.resolved.extensions,
-        options.resolved.plugins,
-        options.resolved.surfaceMode
-      )
+      extensions
     });
     editor.on("update", options.onEditorUpdate);
     editor.on("selectionUpdate", options.onEditorSelectionUpdate);

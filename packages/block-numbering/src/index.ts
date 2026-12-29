@@ -1,1 +1,1 @@
-export { createBlockNumberingExtensions } from "./extension";
+export { createBlockNumberingExtensions } from "./vue";

@@ -103,19 +103,19 @@ export function resolveInlineDecorationStyle(
       "data-qk-decoration-gutter-marker-side"
     )
   );
-  const gutterMarkerTokenSizeValue = readDecorationStringAttr(
-    attrs,
-    "data-qk-decoration-gutter-token-size"
-  );
+  const gutterMarkerTokenSizeValue = readDecorationStringAttr(attrs, "data-qk-decoration-gutter-token-size");
   const gutterMarkerTokenSize = gutterMarkerTokenSizeValue === "0"
     ? 0
     : parseDecorationPositiveNumber(gutterMarkerTokenSizeValue);
+  const radius = parseDecorationPositiveNumber(readDecorationStringAttr(attrs, "data-qk-decoration-radius"));
   const textDecoration = resolveTextDecoration(attrs, styleMap, textColor);
   const fontHints = resolveMetricAffectingFontHints(styleMap);
 
   return {
     ...(cursor === undefined ? {} : { cursor }),
     ...(background === undefined ? {} : { background }),
+    ...(radius === undefined ? {} : { radius }),
+    ...(readDecorationStringAttr(attrs, "data-qk-decoration-extent") === "text" ? { textHeight: true } : {}),
     ...(keylineColor === undefined
       ? {}
       : { keyline: { color: keylineColor, width: keylineWidth ?? 1 } }),

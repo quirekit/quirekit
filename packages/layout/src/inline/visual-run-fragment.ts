@@ -67,6 +67,7 @@ export function buildVisualRunFragment(input: {
     ...(run.letterSpacing === undefined || visualRun.tab !== undefined
       ? {}
       : { letterSpacing: run.letterSpacing }),
+    ...(run.kerning === undefined ? {} : { kerning: run.kerning }),
     ...(run.color === undefined ? {} : { textColor: run.color }),
     ...(run.backgroundColor === undefined
       ? {}

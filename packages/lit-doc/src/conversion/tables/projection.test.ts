@@ -41,7 +41,7 @@ describe('complete source DOC table projection', () => {
 
   it('retains explicit horizontal and vertical continuation cells and their stored author content', () => {
     const { root } = document(tableDocument([
-      { texts: ['A', 'hidden'], edges: [0, 1440, 2880], cells: [{ flags: 2 | 3 << 5, width: 0 }, { flags: 1, width: 0 }] },
+      { texts: ['A', 'hidden'], edges: [0, 1440, 2880], cells: [{ flags: 1 | 3 << 5, width: 0 }, { flags: 2, width: 0 }] },
       { texts: ['stored', 'B'], edges: [0, 1440, 2880], cells: [{ flags: 1 << 5, width: 0 }] },
     ]))
     expect(nodes(root, 'hMerge').map(node => attr(node))).toEqual(['restart', 'continue'])

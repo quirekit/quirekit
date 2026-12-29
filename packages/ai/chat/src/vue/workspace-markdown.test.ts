@@ -5,7 +5,7 @@ import { createAiChatController } from "../session/controller";
 import { createChatFixture } from "../session/fixture.test-support";
 import type { AiChatResponderRequest } from "../types";
 import Workspace from "./workspace.vue";
-import * as projection from "./projection";
+import * as projection from "../transcript/projection";
 
 it("renders real streamed Markdown Parts through QuireMarkdown and retains content on stop", async () => {
   let request!: AiChatResponderRequest;

@@ -1,12 +1,10 @@
 import { EditorSelection, type EditorState, type TransactionSpec } from "@quirekit/cm-state";
 import { syntaxTree } from "@quirekit/cm-language";
 import type { SyntaxNode } from "@lezer/common";
-import { mdCodeLanguages } from "../../code/languages";
+import { setCodeLanguage } from "@quirekit/msfe-code-block";
+import { readCodeLanguages } from "@quirekit/msfe-core";
+import { textDiagramLanguage } from "@quirekit/text-diagram";
 import { proseInput } from "../paragraph";
-
-/** Code language names a new block's only line may hold when Enter turns it into the language; rendered diagrams have their own editors. */
-const fenceNames = new Set([...mdCodeLanguages.flatMap(entry => [entry.name, ...entry.aliases ?? []]),
-  "text", "plain", "markdown", "md"].map(name => name.toLowerCase()));
 
 /**
  * Enter in a fenced block that has no language and only one line: an empty line
@@ -27,8 +25,13 @@ export function enterNewFence(state: EditorState): TransactionSpec | null {
   if (body.number !== opening.number + 1 || state.doc.lineAt(close.from).number !== body.number + 1 || main.head !== body.to) return null;
   const prefix = state.sliceDoc(opening.from, open.from), text = state.sliceDoc(body.from + Math.min(prefix.length, body.length), body.to);
   if (!/\S/u.test(text)) return {};
-  if (!fenceNames.has(text.trim().toLowerCase())) return null;
+  const language = text.trim(), name = language.toLowerCase();
+  // Rendered diagrams use their own editor. Ordinary names must match this document's catalog exactly.
+  if (textDiagramLanguage(name) || (name !== "text" && name !== "plain" && !readCodeLanguages(state)?.resolve(name))) return null;
+  // Use the fenced-code codec, including its identifier rules and the opening marker's indentation.
+  const write = setCodeLanguage(language)(state)?.changes;
+  if (!write) return null;
   const start = body.to - text.length;
-  return { changes: [{ from: open.to, insert: text.trim() }, { from: start, to: body.to }],
-    selection: EditorSelection.cursor(start + text.trim().length), scrollIntoView: true, userEvent: "input" };
+  return { changes: [write, { from: start, to: body.to }],
+    selection: EditorSelection.cursor(start + language.length), scrollIntoView: true, userEvent: "input" };
 }

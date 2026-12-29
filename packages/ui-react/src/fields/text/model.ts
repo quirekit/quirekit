@@ -5,7 +5,7 @@ import { useControl, useNativeReset } from "../shared/control";
 import type { QuireInputProps } from "./types";
 
 /** @param options - Native text model and labeling. @returns Shared form, focus and commit state. */
-export function useTextModel(options: Pick<QuireInputProps, "form" | "type" | "aria-label" | "placeholder" | "defaultValue"
+export function useTextModel(options: Pick<QuireInputProps, "form" | "type" | "autoFocus" | "aria-label" | "placeholder" | "defaultValue"
   | "value" | "onValueChange" | "onValueCommit" | "invalid" | "disabled" | "readOnly" | "required">) {
   const root = useRef<HTMLSpanElement>(null);
   const { input, label, field } = useControl();
@@ -33,6 +33,8 @@ export function useTextModel(options: Pick<QuireInputProps, "form" | "type" | "a
   return {
     root, change, value, clearLabel: text.clear, disabled, readOnly, invalid, required,
     native: { id: field?.ids.control, placeholder: hint, value, disabled, readOnly, required, "aria-invalid": invalid || undefined,
+      // React focuses on mount without an autofocus attribute. Preserve the target for modal focus traps.
+      "data-autofocus": options.autoFocus && !disabled ? "" : undefined,
       "aria-errormessage": input?.["aria-errormessage"], "aria-describedby": input?.["aria-describedby"] }
   };
 }

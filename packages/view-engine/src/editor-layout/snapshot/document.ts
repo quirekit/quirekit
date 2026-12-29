@@ -118,9 +118,7 @@ export function compileQuireInfiniteLayoutDocument(
       lineHeight: quireDefaultLayoutBlockHeight,
       textBaselineOffset,
       lineBreakMode,
-      ...(options.lineBreaker?.name === undefined
-        ? {}
-        : { lineBreakerName: options.lineBreaker.name })
+      lineBreakerName: options.lineBreaker?.name
     });
     const documentProfile = resolveQuireDocumentProfile(options.editor?.extensionManager);
     const tableStyleContext = documentProfile.tableModel.styleContext(state.doc);
@@ -213,9 +211,8 @@ export function compileQuireInfiniteLayoutDocument(
     // Resolve drawing-local dimensions before collecting any owning flow.
     // Story measurement itself starts with authored frames to avoid recursive sizing.
     const wordDrawingTextSources = readStories("drawing-text", "layout:word-drawing-text-sources", storyOptions, compileQuireWordDrawingTextStorySources);
-    for (const source of wordDrawingTextSources) {
-      if (source.frameExtent !== undefined) frameExtentsById.set(source.objectId, source.frameExtent);
-    }
+    for (const source of wordDrawingTextSources) if (source.frameExtent !== undefined) frameExtentsById.set(source.objectId, source.frameExtent);
+    activeRetainedBlockGraph.tableProductCache.prepare({ frameSizes: JSON.stringify(wordDrawingTextSources.flatMap(source => source.inTable && source.frameExtent ? [source.objectId, source.frameExtent] : [])) });
     const frameExtentSignature = frameExtentsById.size === 0 ? "" : JSON.stringify([...frameExtentsById]);
     const collected = traceQuireLayoutStage(options.trace, "layout:collect", () =>
       collapseQuireLeadingSpacing(collectQuireProseMirrorBlockInputs(blockInputOptions), options.pageGeometry?.precedingSpacingAfter ?? 0));

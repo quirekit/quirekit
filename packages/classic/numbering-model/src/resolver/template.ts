@@ -1,5 +1,25 @@
+import { formatMarker, type NumberingLevels } from "@quirekit/numbering";
 import type { WordNumberingLevel } from "../types";
-import { formatWordNumberingCounter } from "./format";
+
+/** Levels as the numbering library reads them, per immutable definition levels. */
+const numberingLevels = new WeakMap<Readonly<Record<string, WordNumberingLevel>>, NumberingLevels>();
+
+/**
+ * Reads a definition's levels for counting and markers, taking each level's language from its marker style.
+ *
+ * @param levels - Definition levels keyed by zero-based index.
+ * @returns Levels of the numbering library.
+ */
+export function readNumberingLevels(levels: Readonly<Record<string, WordNumberingLevel>>): NumberingLevels {
+  let read = numberingLevels.get(levels);
+  if (read === undefined) {
+    read = Object.fromEntries(Object.entries(levels).map(([index, level]) => [
+      index, { ...level, language: level.markerStyle?.language }
+    ]));
+    numberingLevels.set(levels, read);
+  }
+  return read;
+}
 
 /**
  * Expands marker text using each referenced level's format and language.
@@ -14,16 +34,5 @@ export function formatWordNumberingMarker(
   levels: Readonly<Record<string, WordNumberingLevel>>,
   counters: Readonly<Record<number, number | undefined>>
 ): string {
-  if (level.format === "bullet") return level.text;
-  return level.text.replace(/%([1-9])/gu, (_match, rawIndex: string) => {
-    const index = Number(rawIndex) - 1;
-    const referenced = levels[String(index)];
-    const value = counters[index] ?? referenced?.start ?? 1;
-    return referenced === undefined || referenced.format === "bullet"
-      ? String(value)
-      : formatWordNumberingCounter(level.isLegal ? "decimal" : referenced.format, value, {
-          customFormat: referenced.customFormat,
-          language: referenced.markerStyle?.language
-        });
-  });
+  return formatMarker(level, readNumberingLevels(levels), counters);
 }

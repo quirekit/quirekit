@@ -22,6 +22,21 @@ function stored() {
 }
 
 describe("stored conversations", () => {
+  it("accepts a programmatic first action after restoring the conversation list", async () => {
+    const { fixture, conversations } = stored();
+    const controller = createAiChatController({
+      ...fixture.options, documentKey: "document",
+      conversations: { ...conversations, list: async () => { await tick(); return []; } }
+    });
+    try {
+      expect(controller.getSnapshot().pending).toBe(true);
+      await controller.ready;
+      controller.setDraft("Review the attached document");
+      await controller.submit();
+      expect(controller.getSnapshot().messages.at(-1)?.content).toBe("answer to Review the attached document");
+    } finally { await controller.destroy(); }
+  });
+
   it.each(["request-approval", "full-access"] as const)("honors the saved %s policy while opening the conversation list", async mode => {
     const { fixture, conversations } = stored();
     const controller = createAiChatController({

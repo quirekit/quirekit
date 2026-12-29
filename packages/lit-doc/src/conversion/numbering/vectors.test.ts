@@ -46,6 +46,12 @@ describe('normative DOC numbering tuples', () => {
     expect(() => numberingFormat(code)).toThrow(expect.objectContaining({ code: 'unsupported-numbering' }))
   })
 
+  it('keeps the text of a level without a number of its own', () => {
+    const fixture = numberingRecordsFixture({ template: 'Part \u0000', placeholder: 6, format: 255 })
+    const level = find(project(fixture).graph.root!, 'lvl')[0]!
+    expect([attr(find(level, 'numFmt')[0]!), attr(find(level, 'lvlText')[0]!)]).toEqual(['none', 'Part %1'])
+  })
+
   it('replaces a declared UTF-16 offset after a surrogate pair without consuming author text', () => {
     const { graph } = project(numberingRecordsFixture({ template: '😀 \u0000.', placeholder: 4 }))
     expect(attr(find(graph.root!, 'lvlText')[0]!)).toBe('😀 %1.')
@@ -103,18 +109,12 @@ describe('normative DOC numbering tuples', () => {
     expect(context.report.diagnostics.some(value => value.code === 'numbering-inverse-toggle-unprojected' && value.kind === 'loss')).toBe(true)
   })
 
-  it('refuses a literal percent-number ambiguity atomically', () => {
-    const { graph, context } = project(numberingRecordsFixture({ template: '%1 literal', placeholder: 0 }))
-    expect(graph.root).toBeNull(); expect(graph.handled).toBe(false)
-    expect(graph.paragraph(0)).toEqual([]); expect(graph.style(0)).toEqual([])
-    expect(context.report.diagnostics.some(value => value.code === 'numbering-graph-unprojected')).toBe(true)
-  })
-
-  it('does not claim level properties were retained when a later graph validation refuses them', () => {
+  it('drops only the text of a level with a literal percent-number ambiguity', () => {
     const { graph, context } = project(numberingRecordsFixture({ template: '%1 literal', placeholder: 0,
       characterProperties: op(0x0835, 1) }))
-    expect(graph.root).toBeNull()
-    expect(context.report.diagnostics.map(value => value.code)).toEqual(['numbering-graph-unprojected'])
+    expect(attr(find(graph.root!, 'lvlText')[0]!)).toBe('')
+    expect(attr(find(graph.root!, 'b')[0]!)).toBe('1')
+    expect(context.report.diagnostics.some(value => value.code === 'numbering-record-repaired')).toBe(true)
   })
 
   it('retains two concrete identities sharing the same abstract definition', () => {

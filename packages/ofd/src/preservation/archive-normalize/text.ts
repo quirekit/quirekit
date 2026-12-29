@@ -21,17 +21,20 @@ export function normalizeArchiveText(drawing: SourceElement, part: ArchivePartEd
     part.changes.push({ clause: "GB/T 33190 11.2", path: part.path, message: "将旧版文字空格转义改为 XML 可直接承载的空格。" });
   }
   const mappings = sourceChildren(drawing, "CGTransform");
-  if (!last || !mappings.length || mappings.some(mapping => mapping.outerStart < last.outerEnd || mapping.text.trim())
-    || codes.some(code => code.children.length)) return;
+  if (!last || !mappings.length || mappings.some(mapping => mapping.text.trim()) || codes.some(code => code.children.length)) return;
+  const trailing = mappings.every(mapping => mapping.outerStart >= last.outerEnd);
+  const leading = codes.length > 1 && mappings.every(mapping => mapping.outerEnd <= codes[0]!.outerStart);
+  if (!leading && !trailing) return;
   const counts = codes.map(code => Array.from(decodeSourceText(code.text)).length);
+  if (leading && !counts.slice(1).some(count => count > 0)) return;
   try {
     // Use the same scalar indexing as the reader. Only a complete one-to-one sequence can
     // be partitioned into local CodePosition runs without changing the selected glyphs.
     const glyphs = readSourceGlyphs(drawing, counts);
-    if (!glyphs?.length) return;
+    if (!glyphs || glyphs === "partial") return;
     editSourceGlyphs(drawing, glyphs, counts, part.edits);
     part.changes.push({ clause: "GB/T 33190 附录 A", path: part.path,
-      message: "已按文字段拆分后置字形映射，保留原字符顺序和字形编号。" });
+      message: `已按文字段拆分${leading ? "前置" : "后置"}字形映射，保留原字符顺序和字形编号。` });
   } catch (error) {
     if (!(error instanceof OFDSourceError)) throw error;
   }

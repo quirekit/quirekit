@@ -1,4 +1,4 @@
-import { hierarchyPanelGap } from "@quirekit/ui/shared";
+import { createMenuFocusReturn, hierarchyPanelGap } from "@quirekit/ui/shared";
 import { ark } from "@ark-ui/react/factory";
 import { Menu } from "@ark-ui/react/menu";
 import { useContext, useId, useLayoutEffect, useRef, useState, type ComponentPropsWithRef } from "react";
@@ -65,6 +65,14 @@ function Root({ id, trigger, region, items, children, ariaLabel, open, defaultOp
   useLayoutEffect(() => {
     if (region?.disabled && active) change(false);
   }, [region?.disabled]);
+  // A menu opened at the pointer has no trigger to return focus to, so it returns focus to the element it opened over.
+  const [focusReturn] = useState(createMenuFocusReturn);
+  const pointer = visible && anchorPoint !== undefined;
+  useLayoutEffect(() => {
+    if (!pointer) return;
+    focusReturn.open(typeof document === "undefined" ? undefined : document);
+    return () => focusReturn.close();
+  }, [pointer, focusReturn]);
   return <Menu.Root key={point ?? "trigger"} onExitComplete={onExitComplete} onEscapeKeyDown={onEscapeKeyDown} onInteractOutside={onInteractOutside} lazyMount unmountOnExit {...(id && { id })} open={visible}
     {...(region?.triggerId && { ids: { contextTrigger: region.triggerId } })} {...(label && { "aria-label": label })}
     {...(anchorPoint && { anchorPoint })} closeOnSelect={closeOnSelect} loopFocus={loopFocus} typeahead={typeahead}
@@ -80,6 +88,7 @@ function Root({ id, trigger, region, items, children, ariaLabel, open, defaultOp
       <Menu.Trigger asChild ref={triggerRef}><MenuButton>{trigger}</MenuButton></Menu.Trigger>
     )}
     <Surface ref={initialFocus === "menu" ? setContent : null} variant={region ? "context" : "viewport"} depth={0} open={visible} portalled={portalled}
+      atPointer={anchorPoint !== undefined || region !== undefined}
       positioned={positioned} {...(portalTarget && { portalTarget })} {...{ width, minWidth, maxWidth }}
       contentProps={{ ...(region ? { "aria-labelledby": region.triggerId } : attrs), "aria-label": label }}>
       <KeepRootOpen.Provider value={keepRootOpen}>{useEntries ? <QuireMenuItems items={items} closeOnSelect={closeOnSelect} renderLeading={renderLeading}

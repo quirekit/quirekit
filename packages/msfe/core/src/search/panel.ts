@@ -62,8 +62,18 @@ export function createSearchPanel(view: EditorView, options: Pick<MsfeEditorOpti
     }
   });
   return { dom, top: true,
-    /** Waits for the host portal to attach its input before restoring panel focus. */
-    mount() { queueMicrotask(() => { if (scope.disposed) return; const input = dom.querySelector<HTMLInputElement>("[main-field]"); input?.focus(); input?.select(); view.requestMeasure(); }); },
+    /** The host can explicitly focus a replacement field before the default search input is ready. */
+    mount() {
+      queueMicrotask(() => {
+        if (scope.disposed) return;
+        if (!dom.contains(view.root.activeElement)) {
+          const input = dom.querySelector<HTMLInputElement>("[main-field]");
+          input?.focus();
+          input?.select();
+        }
+        view.requestMeasure();
+      });
+    },
     /** Refreshes only the small metadata consumed by the panel. */
     update() {
       const next = snapshot();

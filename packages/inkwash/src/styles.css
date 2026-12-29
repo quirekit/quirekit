@@ -1,0 +1,14 @@
+/* The host owns layout. WebGL can resize its backing buffer without resizing the scene. */
+:where(.ink-wash) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--qk-color-surface-page, Canvas);
+  color: color-mix(in oklab, var(--qk-color-action-primary, CanvasText) 62%, var(--qk-color-text-primary, CanvasText));
+  opacity: 0;
+  transition: opacity .6s ease-out;
+}
+:where(.ink-wash[data-ready]) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  :where(.ink-wash) { transition: none; }
+}

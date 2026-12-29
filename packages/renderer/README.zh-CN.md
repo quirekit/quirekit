@@ -364,5 +364,3 @@ import { qkView, renderCanvasDisplayList } from "@quirekit/renderer";
 `@quirekit/renderer/text-case` 提供不依赖编辑器的“更改大小写”转换 `convertTextCaseUnits`、`mapTextWidth`、`TextCaseMode` 与 `TextCaseUnit`。Classic 命令与 OFD 编辑器共用同一转换；范围选择、文字替换与历史由调用方负责。
 
 `@quirekit/renderer/text-decoration` 提供 `resolveTextUnderlineGeometry` 与 `resolveTextWaveCurves`：Classic 渲染与 OFD 编辑器共用的、随字号缩放的下划线线宽、偏移、虚线比例与波浪形状，长度单位由调用方决定。
-
-`@quirekit/renderer/text-counters` 提供 `formatTextCounter` 与 `TextCounterFormat` 值空间，用于生成列表与标题编号，Classic 编号与 OFD 编辑器共用。

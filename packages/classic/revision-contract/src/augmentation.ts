@@ -1,31 +1,31 @@
-import type { WordRevisionContributionFactory } from "./types";
+import type { WordRevisionSocketsFactory } from "./sockets/factory";
 
 declare module "@quirekit/core" {
-  /** Word revision contribution seam available to behavior extensions. */
+  /** Word revision sockets of behavior extensions. */
   interface QuireExtensionConfig<
     Options extends object = object,
     Storage extends object = object
   > {
-    /** Creates opaque declarations validated by the installed Revision runtime. */
-    readonly addWordRevisions?: WordRevisionContributionFactory<Options, Storage>;
+    /** Registers the extension's revision sockets; record keys are node names. */
+    readonly addWordRevisionSockets?: WordRevisionSocketsFactory<Options, Storage>;
   }
 
-  /** Word revision contribution seam available to node extensions. */
+  /** Word revision sockets of node extensions. */
   interface QuireNodeConfig<
     Options extends object = object,
     Storage extends object = object
   > {
-    /** Creates opaque declarations validated by the installed Revision runtime. */
-    readonly addWordRevisions?: WordRevisionContributionFactory<Options, Storage>;
+    /** Registers the extension's revision sockets; record keys are node names. */
+    readonly addWordRevisionSockets?: WordRevisionSocketsFactory<Options, Storage>;
   }
 
-  /** Word revision contribution seam available to mark extensions. */
+  /** Word revision sockets of mark extensions. */
   interface QuireMarkConfig<
     Options extends object = object,
     Storage extends object = object
   > {
-    /** Creates opaque declarations validated by the installed Revision runtime. */
-    readonly addWordRevisions?: WordRevisionContributionFactory<Options, Storage>;
+    /** Registers the extension's revision sockets; record keys are node names. */
+    readonly addWordRevisionSockets?: WordRevisionSocketsFactory<Options, Storage>;
   }
 }
 

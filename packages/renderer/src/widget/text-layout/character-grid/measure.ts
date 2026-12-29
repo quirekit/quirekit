@@ -44,7 +44,7 @@ export function measureCharacterGridUnits(
       if (natural === undefined) {
         let measured = shapedAdvanceOf(grapheme, shaped);
         if (measured === undefined && (options.nativeAdvanceMode === "grapheme"
-          || grapheme.characterGrid?.unit === "grapheme")) {
+          || grapheme.characterGrid?.unit === "grapheme" || grapheme.kerning === false)) {
           measured = measure(grapheme.text, grapheme.font);
         }
         if (measured === undefined) {

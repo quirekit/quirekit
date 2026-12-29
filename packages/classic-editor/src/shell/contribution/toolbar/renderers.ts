@@ -1,6 +1,5 @@
 import { defineComponent, h, type PropType } from "vue";
 import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "@quirekit/ui/vue";
-import RibbonWidget from "../../components/classic-editor-ribbon-widget.vue";
 import type { ClassicToolbarContext, ClassicToolbarEntryMeta } from "./types";
 
 /**
@@ -29,19 +28,8 @@ function createFeatureRenderer(body: boolean) {
   });
 }
 
-const LegacyWidget = defineComponent({
-  props: { scope: { type: Object as PropType<QuireKitToolbarRendererScope>, required: true } },
-  setup: props => () => {
-    const meta = props.scope.item.meta as ClassicToolbarEntryMeta | undefined;
-    const context = (props.scope.context as ClassicToolbarContext).model.context;
-    return meta?.kind === "widget" && context
-      ? h(RibbonWidget, { contribution: meta.contribution, context }) : null;
-  }
-});
-
-/** Shared public renderers retain only feature bodies and the external widget compatibility contract. */
+/** Shared public renderers for feature-owned controls and bodies. */
 export const classicToolbarRenderers: QuireKitToolbarRenderers = Object.freeze({
   "classic-feature-control": createFeatureRenderer(false),
-  "classic-feature-content": createFeatureRenderer(true),
-  "classic-widget": LegacyWidget
+  "classic-feature-content": createFeatureRenderer(true)
 });

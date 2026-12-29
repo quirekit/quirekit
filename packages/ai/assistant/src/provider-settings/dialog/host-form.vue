@@ -2,6 +2,7 @@
 import { QuireButton, QuireField, QuireInput } from "@quirekit/ui/vue";
 import { ref } from "vue";
 import { useProviderText } from "./messages";
+import { validProviderHost } from "./model/presentation";
 import "./styles.css";
 
 const t = useProviderText();
@@ -26,7 +27,7 @@ const problem = ref("");
 
 /** Checks the address before connecting. */
 function submit(): void {
-  problem.value = /^https?:\/\/[^\s/]+/i.test(url.value.trim()) ? "" : t("hostUrlInvalid");
+  problem.value = validProviderHost(url.value) ? "" : t("hostUrlInvalid");
   if (!problem.value) emit("submit", url.value.trim());
 }
 </script>

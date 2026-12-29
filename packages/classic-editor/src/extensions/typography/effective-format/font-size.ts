@@ -1,5 +1,5 @@
 import type { QuireEditor } from "@quirekit/core";
-import type { ClassicEffectiveFormatState } from "./types";
+import type { ClassicEffectiveFormatState, ClassicPmNode } from "./types";
 import {
   collectClassicSelectedTextSegments,
   compareClassicEffectiveSamples,
@@ -26,16 +26,23 @@ export function resolveClassicEffectiveFontSize(
     if (direct !== null) {
       return { value: direct, hasDirect: true };
     }
-    const text = resolveClassicNodeTextStyle(editor, segment.textblock);
-    const absolute = readClassicPointSize(text?.fontSize);
-    const scale = text?.fontScale;
-    return {
-      value: absolute ?? classicDefaultBodyFontSizePoints * normalizeClassicFontScale(scale),
-      hasDirect: false
-    };
+    return { value: resolveClassicInheritedFontSize(segment.textblock, editor), hasDirect: false };
   });
 
   return compareClassicEffectiveSamples(samples, sameClassicPointSize);
+}
+
+/**
+ * Resolves the size its styles give the text of one textblock.
+ *
+ * @param textblock - Textblock holding the text.
+ * @param editor - Editor whose style contributions apply.
+ * @returns Points of the paragraph style, or the scaled body default.
+ */
+export function resolveClassicInheritedFontSize(textblock: ClassicPmNode, editor: QuireEditor): number {
+  const text = resolveClassicNodeTextStyle(editor, textblock);
+  return readClassicPointSize(text?.fontSize)
+    ?? classicDefaultBodyFontSizePoints * normalizeClassicFontScale(text?.fontScale);
 }
 
 /**

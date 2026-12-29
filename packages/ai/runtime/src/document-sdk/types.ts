@@ -133,8 +133,14 @@ export interface QuireDocumentChange {
   readonly text?: readonly QuireDocumentTextPiece[] | undefined;
   /** Format changes of an edited block. */
   readonly formats: readonly QuireDocumentFormatChange[];
+  /** Empty paragraphs added together with a new document part, counted as part of it. */
+  readonly emptyBlocks?: number | undefined;
   /** Objects with an image, such as pictures, that were redrawn, added or removed, shown to people as images. */
   readonly objects?: readonly QuireDocumentObjectChange[] | undefined;
+  /** A tracked change the edit accepted or rejected, which this row lists instead of what deciding it changed. */
+  readonly decision?: { readonly verdict: "accept" | "reject"; readonly reviewer: string; readonly action: "insertion" | "deletion" | "replacement" | "property" } | undefined;
+  /** Table rows, or the cells of columns, the change adds or removes whole, and how many. */
+  readonly table?: { readonly part: "row" | "column"; readonly count: number } | undefined;
   /** Block content in the source document; for an added block, the point it follows. Omitted for document settings. */
   readonly source?: QuireDocumentRange | undefined;
   /** Block content in the candidate document; for a removed block, the point it was at. Omitted for document settings. */
@@ -189,7 +195,8 @@ export type QuireDocumentEvent =
   | { readonly type: "progress"; readonly operationId: string; readonly progress: QuireDocumentToolProgress }
   | { readonly type: "receipt"; readonly operationId: string; readonly receipt: QuireAiToolWriteReceipt }
   | { readonly type: "preview"; readonly preview: QuireDocumentPreview }
-  | { readonly type: "preview-settled"; readonly previewId: string; readonly decision: QuireAiEditPreviewDecision | "cancelled" };
+  | { readonly type: "preview-settled"; readonly previewId: string; readonly decision: QuireAiEditPreviewDecision | "cancelled" }
+  | { readonly type: "review-progress"; readonly requestId: string; readonly progress: QuireDocumentReviewProgress };
 
 /** Options for a document-bound SDK with application-owned policy. */
 export interface QuireDocumentSdkOptions extends Omit<QuireAiToolHostOptions, "requestPreview" | "onReceipt"> {
@@ -239,6 +246,59 @@ export interface QuireDocumentRequestReviewPort {
    * @returns Whether the decision was applied.
    */
   decide(requestId: string, decision: QuireAiEditPreviewDecision): boolean;
+  /**
+   * Lists the request's tracked changes as the document's own review lists them, so the review shows the same entries,
+   * text and places as the product's review panel and decides those.
+   * @param requestId - Captured request.
+   * @param describe - The SDK's describer, for an entry the list gives no text for, such as a format change.
+   * @returns The changes in document order, or null to have the SDK compare the documents before and after.
+   */
+  changes?(requestId: string, describe: (source: Node, candidate: Node) => readonly QuireDocumentChange[]): readonly QuireDocumentChange[] | null;
+  /**
+   * @param requestId - Request of this or an earlier session.
+   * @returns Whether the document still holds undecided tracked changes of the request.
+   */
+  pending?(requestId: string): boolean;
+  /**
+   * Follows what becomes of a request's tracked changes: decisions, also those made in the document, undo and redo.
+   * @param requestId - Request of this or an earlier session.
+   * @param known - Progress stored earlier, when the document was reopened.
+   * @param changed - Called after the progress changed; call `read` for the current value.
+   * @returns The follower.
+   */
+  follow?(requestId: string, known: QuireDocumentReviewProgress | undefined, changed: () => void): QuireDocumentReviewFollower;
+}
+
+/** What became of the tracked changes one request made. Every field counts changes. */
+export interface QuireDocumentReviewProgress {
+  /** Still in the document as tracked changes. */
+  readonly waiting: number;
+  /** Accepted by a person. */
+  readonly accepted: number;
+  /** Rejected by a person, so the original content is back. */
+  readonly rejected: number;
+  /** Gone without a decision: undone or overwritten. */
+  readonly removed: number;
+  /** Settled while nobody was following, so the decision is not known. */
+  readonly unknown: number;
+  /** The review was approved, and the waiting changes stay tracked because the document tracks changes. */
+  readonly kept?: true | undefined;
+  /** Edits the request wrote without tracking: under review, approved, or taken back. */
+  readonly direct?: "waiting" | "accepted" | "rejected" | undefined;
+}
+
+/** Live view of one request's tracked changes. */
+export interface QuireDocumentReviewFollower {
+  /**
+   * Applies one decision about the whole request, so every change it removes counts as decided, however it goes.
+   * @param decision - What the person decided.
+   * @param apply - Changes the document, in one or more transactions.
+   */
+  decide(decision: "approved" | "rejected", apply: () => void): void;
+  /** @returns Progress in the current document. */
+  read(): QuireDocumentReviewProgress;
+  /** Stops following. */
+  stop(): void;
 }
 
 /** Public API shared by first-party Agents and independent external integrations. */
@@ -279,6 +339,20 @@ export interface QuireDocumentSdk {
    * @returns Whether a review was opened; false when the request changed nothing or no review port is configured.
    */
   reviewRequest(requestId: string): boolean;
+  /**
+   * Tells what became of a review that closed without a decision, such as one from before the document was reopened.
+   * @param requestId - Request of this or an earlier session.
+   * @returns Whether its tracked changes still await a decision, or undefined when the document cannot tell.
+   */
+  requestPending?(requestId: string): boolean | undefined;
+  /**
+   * Reads what became of a request's changes and keeps following them: each later change, including undo and redo,
+   * is published as a `review-progress` event. Requests reviewed in this session are followed already.
+   * @param requestId - Request of this or an earlier session.
+   * @param known - Progress stored earlier; used only when the request is not followed yet.
+   * @returns Current progress, or undefined when the document cannot tell.
+   */
+  followRequest?(requestId: string, known?: QuireDocumentReviewProgress): QuireDocumentReviewProgress | undefined;
   /**
    * Prepares assistant text for people: internal block ids become paragraph numbers or quotes.
    * @param text - Assistant text, a whole reply or a streamed part.

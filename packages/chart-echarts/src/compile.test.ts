@@ -3,7 +3,7 @@ import { assertChartSpec, changeChartGrouping, createChartSpec, type ChartPrevie
 import { compileChartOption } from "./compile";
 import { compileChartPreviewOption } from "./preview/compile";
 import * as echarts from "echarts/core";
-import { BarChart, LineChart, PieChart } from "echarts/charts";
+import { BarChart, BoxplotChart, LineChart, PieChart, ScatterChart } from "echarts/charts";
 import { GridComponent, LegendComponent, TitleComponent } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import { chartPlotInsets } from "./presentation";
@@ -169,4 +169,30 @@ describe("Word series appearance", () => {
     expect(label.position).toBe("inside");
     expect(label.formatter({ dataIndex: 2, name: "丙", value: 18 })).toBe("丙：18%");
   });
+});
+
+it("centers medians, means and outliers on the boxes of their own series", () => {
+  echarts.use([BoxplotChart, ScatterChart, GridComponent, SVGRenderer]);
+  const spec = createChartSpec("column", "box");
+  const box = { extent: [1, 2, 3, 4, 5] as const, mean: 3.2, outliers: [9] };
+  for (const count of [1, 2, 3]) {
+    const preview = { ...spec, extent: { width: 900, height: 300 }, presentation: { ...spec.presentation, title: "", legend: "none" },
+      plot: { kind: "boxplot", categories: ["A", "B"], series: Array.from({ length: count }, (_, index) => ({ name: `S${index}`, boxes: [box, box] })) } } as unknown as ChartPreview;
+    const option = compileChartPreviewOption(preview, "Arial", 1) as { series: { type: string; symbolOffset: [number, number]; symbolSize: unknown }[] };
+    const renderer = echarts.init(null, undefined, { renderer: "svg", ssr: true, ...preview.extent });
+    try {
+      renderer.setOption(option as never);
+      const model = (renderer as unknown as { getModel(): { getSeriesByIndex(index: number): { getData(): { getItemLayout(index: number): { ends: number[][] } } } } }).getModel();
+      const centers = option.series.flatMap((series, index) => {
+        if (series.type !== "boxplot") return [];
+        const xs = model.getSeriesByIndex(index).getData().getItemLayout(0).ends.map(point => point[0]!);
+        return [(Math.min(...xs) + Math.max(...xs)) / 2];
+      });
+      const category = (renderer.convertToPixel({ seriesIndex: 0 }, [0, 3]) as number[])[0]!;
+      option.series.filter(series => series.type === "scatter").forEach((series, index) => {
+        expect(category + series.symbolOffset[0]).toBeCloseTo(centers[Math.floor(index / 3)]!, 0);
+      });
+      expect(centers).toHaveLength(count);
+    } finally { renderer.dispose(); }
+  }
 });

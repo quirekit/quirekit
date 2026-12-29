@@ -17,7 +17,7 @@ import { animationTextRanges } from '../motion/segment.ts';
 import { textIteration } from '../motion/iteration.ts';
 import { graphicAnimationTarget, graphicTargetKey } from '../motion/graphic.ts';
 import type { GraphicAnimationTarget } from '../motion/types.ts';
-import { motionBehavior } from '../../internal/presentationml/motion/behavior.ts';
+import { motionBehavior, readLinearMotion } from '../../internal/presentationml/motion/behavior.ts';
 import {
   ANIMATION_PRESET_ENTRIES,
   type AnimationColor,
@@ -48,7 +48,6 @@ import { rootChildTnLst } from './_media-timing.ts';
 const NAME_TIMING = qname('p', 'timing', NS.pml);
 const NAME_BLD_LST = qname('p', 'bldLst', NS.pml);
 const NAME_ST_COND_LST = qname('p', 'stCondLst', NS.pml);
-const NAME_COND = qname('p', 'cond', NS.pml);
 const NAME_C_TN = qname('p', 'cTn', NS.pml);
 const NAME_CHILD_TN_LST = qname('p', 'childTnLst', NS.pml);
 const NAME_ATTR_NAME_LST = qname('p', 'attrNameLst', NS.pml);
@@ -145,6 +144,8 @@ export interface SlideAnimationStep {
   readonly effect: AnimationEffect | null;
   /** Slide-relative absolute commands for one supported whole-shape motion path. */
   readonly path?: string;
+  /** Linear playback endpoints in slide fractions, including read-only producer paths. */
+  readonly linearMotion?: readonly [number, number, number, number];
   /**
    * Which edge (or corner) of the slide a fly, wipe or peek comes from or
    * leaves by, or which corner strips start from. `null` for every other
@@ -184,6 +185,8 @@ export interface SlideAnimationStep {
   readonly durationMs: number | null;
   /** `null` when the tree does not state one, or the delay is indefinite. */
   readonly delayMs: number | null;
+  /** Absolute parent offset in this click stop when the effect starts directly with its group. */
+  readonly groupOffsetMs?: number;
   /**
    * What the tree says becomes of the value this effect animates once it has
    * run. It decides nothing on its own — `playable` already requires that the
@@ -391,11 +394,42 @@ const readTargets = (
   return { target: first, targetShapeIds };
 };
 
-const readStartDelay = (step: XmlElement): number | null => {
-  const stCondLst = firstChildElement(step, NAME_ST_COND_LST);
-  const cond = stCondLst === null ? null : firstChildElement(stCondLst, NAME_COND);
-  return cond === null ? null : intAttr(cond, ATTR_DELAY);
-};
+/** @param owner - Parent timing node. @returns Its direct parallel child time nodes. */
+function parallelNodes(owner: XmlElement) {
+  const children = firstChildElement(owner, NAME_CHILD_TN_LST);
+  const nodes: XmlElement[] = [];
+  for (const child of children?.children ?? []) {
+    if (child.kind !== 'element' || !isPml(child, 'par')) continue;
+    const node = firstChildElement(child, NAME_C_TN);
+    if (node) nodes.push(node);
+  }
+  return nodes;
+}
+
+/**
+ * Only the native sequence → click → parallel group → effect hierarchy
+ * gives a group start relative to the click, independent of sibling durations.
+ * @param sequence - Main sequence container.
+ * @returns Group offsets for effects with no local start condition.
+ */
+function inheritedOffsets(sequence: XmlElement) {
+  const offsets = new Map<XmlElement, number>();
+  const main = firstChildElement(sequence, NAME_C_TN);
+  if (!main || !isPml(sequence, 'seq') || isRescaled(main)) return offsets;
+  for (const stop of parallelNodes(main)) {
+    if (isRescaled(stop) || isStepNode(stop)) continue;
+    for (const group of parallelNodes(stop)) {
+      if (isRescaled(group) || isStepNode(group)) continue;
+      const condition = offsetCond(group);
+      const ms = condition && wholeMs(getAttrValue(condition, ATTR_DELAY));
+      if (ms === null || ms > 2147483647) continue;
+      for (const effect of parallelNodes(group)) {
+        if (!firstChildElement(effect, NAME_ST_COND_LST)) offsets.set(effect, ms);
+      }
+    }
+  }
+  return offsets;
+}
 
 // The `<p:set>` that flips visibility is scaffolding around every preset, not
 // the effect's own length. Blink animates `style.visibility` too, but through a
@@ -562,6 +596,7 @@ const toStep = (
   const emphasis = named === null ? null : readAnimationEmphasisOptions(named.effect, node);
   const preset = emphasis === null ? null : named;
   const effect = preset?.effect ?? null;
+  const linearMotion = target.kind === 'shape' ? readLinearMotion(node) : undefined;
   const path = target.kind === 'shape' ? motionBehavior(node)?.path : undefined;
   // An emphasis effect hands its target back on the slide whatever its `fill`
   // says — the reference desktop app's own Color Pulse takes its colour away again
@@ -571,7 +606,7 @@ const toStep = (
     sequence === 'mainSeq' &&
     start !== 'unknown' &&
     target.kind !== 'unsupported' &&
-    (effect !== null || !!path) &&
+    (effect !== null || !!path || !!linearMotion) &&
     (presetClass === 'emph' || holdsValue(node));
 
   return {
@@ -579,6 +614,7 @@ const toStep = (
     target,
     targetShapeIds,
     ...(path && { path }),
+    ...(linearMotion && { linearMotion }),
     effect,
     direction: preset?.options.direction ?? null,
     orientation: preset?.options.orientation ?? null,
@@ -595,7 +631,7 @@ const toStep = (
     presetClass,
     start,
     durationMs: readDuration(node),
-    delayMs: readStartDelay(node),
+    delayMs: firstChildElement(node, NAME_ST_COND_LST) ? startOffsetMs(node) : null,
     valueAfterEnd: readValueAfterEnd(node),
     build:
       BUILD_TYPES[(bldP === undefined ? null : getAttrValue(bldP, ATTR_BUILD)) ?? 'whole'] ??
@@ -611,7 +647,7 @@ const toStep = (
     playable,
     // A preset we cannot name may also hang extra timing references off
     // behaviours we have never seen, so rewriting it is not demonstrably safe.
-    editable: id !== null && playable,
+    editable: id !== null && playable && (!linearMotion || !!path),
   };
 };
 
@@ -641,9 +677,12 @@ export const readTimingSteps = (timing: XmlElement): AnimationStepNode[] => {
     const kind = sequenceKind(child);
     const nodes: XmlElement[] = [];
     collectStepNodes(child, nodes);
+    const offsets = kind === 'mainSeq' ? inheritedOffsets(child) : undefined;
     for (const node of nodes) {
+      const step = toStep(node, builds, kind, idCounts);
+      const groupOffsetMs = offsets?.get(node);
       out.push({
-        step: toStep(node, builds, kind, idCounts),
+        step: groupOffsetMs === undefined ? step : { ...step, groupOffsetMs },
         cTn: node,
         sequence: child,
       });

@@ -49,6 +49,31 @@ export function declareWordRevisionOwnerReplacement<TransactionType extends Tran
   return transaction;
 }
 
+/** Metadata key of the change an edit makes over again. */
+const REDONE_CHANGE_META_KEY = "quirekit:word-revision-redone";
+
+/**
+ * Says that an edit makes one's own pending change over again, as updating a table of contents twice does: what it records
+ * takes the number of that change, so the review lists and decides both as one.
+ *
+ * @param transaction - Transaction of the edit.
+ * @param changeId - Number of the pending change.
+ * @returns The same transaction.
+ */
+export function redoWordRevision<TransactionType extends Transaction>(transaction: TransactionType, changeId: string): TransactionType {
+  transaction.setMeta(REDONE_CHANGE_META_KEY, changeId);
+  return transaction;
+}
+
+/**
+ * @param transaction - Transaction of an edit.
+ * @returns Number of the pending change it makes over again, or null when it makes one of its own.
+ */
+export function readRedoneWordRevision(transaction: Transaction): string | null {
+  const changeId: unknown = transaction.getMeta(REDONE_CHANGE_META_KEY);
+  return typeof changeId === "string" ? changeId : null;
+}
+
 /**
  * Asks the installed revision engine whether changes are tracked; false without one.
  * @param editor - Owning editor session.

@@ -3,7 +3,9 @@ import { readParagraphFormats } from '../../word/paragraphs/formatting/read'
 import type { ParagraphNumberingState } from '../../word/numbering/types'
 import { readCharacterSources } from '../../word/characters/source'
 import { resolveCharacterFormats } from '../../word/characters/read'
+import { readOrDefault } from '../../word/recovery'
 import { readTables } from '../../word/tables/read'
+import type { WordTablesSource } from '../../word/tables/types'
 import type { PropertyOperation } from '../../word/properties/types'
 import type { CharacterPropertyKey, CharacterToggleModes } from '../../word/characters/formatting/types'
 import type { ParagraphPropertyKey } from '../../word/paragraphs/formatting/types'
@@ -26,7 +28,8 @@ export function readStoryFormatting(source: ConversionDocumentSource, story: Doc
   const paragraphFields = paragraphs.map(() => new Set<ParagraphPropertyKey>())
   const paragraphNumbering: ParagraphNumberingState[] = []
   const paragraphFormats = readParagraphFormats(storage, paragraphs, context, limits, paragraphFields, paragraphNumbering, paragraphStyles)
-  const sources = readCharacterSources(word, table, header, storage, paragraphs, limits, source.allocations.characterRuns, context.diagnostics)
+  const sources = readCharacterSources(word, table, header, storage, paragraphs, limits, source.allocations.characterRuns, context.diagnostics,
+    context.recoverProperties)
   const runFields = sources.map(() => new Set<CharacterPropertyKey>())
   const runToggleModes = sources.map((): CharacterToggleModes => new Map())
   const runOperations: (readonly PropertyOperation[])[] = []
@@ -47,9 +50,13 @@ export function readStorySource(source: ConversionDocumentSource, story: DocStor
   const content = readStoryFormatting(source, story, limits)
   const { table, header, storage, context, paragraphs } = content
   const tableRowOperations = new Map<number, readonly PropertyOperation[]>()
-  const { tables, diagnostics } = readTables(table, header, storage, paragraphs, context.reader, limits, tableRowOperations, 0,
-    source.allocations.tables, context.recoverProperties)
-  context.diagnostics.push(...diagnostics.filter(diagnostic => ['implicit-table-depth', 'redundant-nested-table-frame', 'table-extension-omitted'].includes(diagnostic.code)))
+  // Damaged table structure leaves its cell paragraphs in the text with their own formatting.
+  const { tables, diagnostics } = readOrDefault<WordTablesSource>(context.recoverProperties ? context.diagnostics : undefined, 'tables',
+    () => readTables(table, header, storage, paragraphs, context.reader, limits, tableRowOperations, 0,
+      source.allocations.tables, context.recoverProperties),
+    () => { tableRowOperations.clear(); return { tables: [], diagnostics: [] } })
+  context.diagnostics.push(...diagnostics.filter(diagnostic => ['implicit-table-depth', 'redundant-nested-table-frame', 'table-frame-as-position',
+    'table-frame-omitted', 'table-extension-omitted'].includes(diagnostic.code)))
   return { ...content, tables, tableRowOperations,
     topTables: tables.flatMap((value, index) => value.parent ? [] : [{ index, start: value.start, end: value.end }]) }
 }

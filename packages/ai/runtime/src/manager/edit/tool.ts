@@ -64,7 +64,7 @@ export function createQuireAiEditTool(
       "replace: new block content; replace_text: exact text inside a block; insert: new blocks after/before a block or at the body start/end;",
       "move: adjacent blocks, as they are, after/before a block or to the body start/end (reorder rather than delete and insert again); delete: whole blocks; format: paragraph formats for whole blocks, character formats for whole blocks or for `text` inside them.",
       "Inline markup as in the view: **bold**, *italic*, [text]{name:value}. Format names and values are those shown in the view; null clears.",
-      "Operations refer to the document as last read. Returns the updated view with ids of new blocks.",
+      "Operations refer to the document as last read, numbers too: a row or column of a table counts as read, whatever earlier operations of the same call do to the table, and an operation on one they deleted fails. Returns the updated view with ids of new blocks.",
       `At most ${quireAiEditOperationLimit} operations per call; split a larger edit into several calls.`,
       "Each operation is applied or reported on its own: when some fail, the rest still apply and the result lists only the failed ones to send again.",
     ].join(" ") + `\n${describeQuireAiEditCatalog(manager.registry)}`,
@@ -111,9 +111,11 @@ export function createQuireAiEditTool(
         const tracked = host.peekWrite({ toolCallId: context.callId, capabilityId: "quire.ai.document-edit", target: { kind: "document-blocks", id: "result" } })?.mode === "tracked";
         return {
           value: { ...result, edit },
-          summary: tracked
-            ? `Nothing was changed: tracked changes could not record this change here, or the same change is already pending review. Do not send it again, and never tell the user it was done or was already so: say it could not be recorded as a revision (it can be made with full access) or is already pending review.\n${quireAiReplyLanguageNote}`
-            : `Nothing was changed: the document already has this content or formatting. Do not send it again; tell the user it was already so.\n${quireAiReplyLanguageNote}`
+          summary: result.refused === true
+            ? `Nothing was changed: tracked changes cannot record this change here${unrecordedNote(result.unrecorded)}. Do not send it again, and never tell the user it was done: say it could not be recorded as a revision (it can be made with full access).\n${quireAiReplyLanguageNote}`
+            : tracked
+              ? `Nothing was changed: it is already so with the changes pending review, as deleting what is already pending deletion. Do not send it again; tell the user it is already pending review and needs their decision.\n${quireAiReplyLanguageNote}`
+              : `Nothing was changed: the document already has this content or formatting. Do not send it again; tell the user it was already so.\n${quireAiReplyLanguageNote}`
         };
       }
       const view = host.read(context.signal, editor => renderQuireAiDocumentView(editor.state.doc, manager.registry, manager.identity, {
@@ -124,4 +126,9 @@ export function createQuireAiEditTool(
     }
   };
   return Object.freeze(tool);
+}
+
+/** @param kinds - What the revision system cannot record. @returns A parenthesis naming them, or nothing. */
+function unrecordedNote(kinds: readonly string[] | undefined): string {
+  return kinds === undefined || kinds.length === 0 ? "" : ` (it cannot record ${kinds.join(", ")})`;
 }

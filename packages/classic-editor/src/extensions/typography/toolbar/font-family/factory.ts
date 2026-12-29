@@ -1,10 +1,11 @@
+import { classicFontTargetControl, classicFontHubControl } from "./targets";
 import { computed, markRaw } from "vue";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { ClassicEditorToolbarContribution, ClassicEditorToolbarContributionState } from "@classic/types";
 import { useClassicFontLibrary } from "./use-font-library";
 import FontField from "./field.vue";
 import FontSurface from "./surface.vue";
-import { classicFontScopeValues, createClassicFontFamilyTouchEntry } from "./touch";
+import { classicFontScopeValues, classicMobileFontMenu } from "./touch";
 
 /**
  * Declares separate script selector, font field, and Font Hub entries.
@@ -13,11 +14,13 @@ import { classicFontScopeValues, createClassicFontFamilyTouchEntry } from "./tou
  */
 export function createClassicFontFamilyToolbar(state: ClassicEditorToolbarContributionState): ClassicEditorToolbarContribution {
   const controller = useClassicFontLibrary(state);
-  const items = computed<readonly QuireKitToolbarEntry[]>(() => state.touch ? [createClassicFontFamilyTouchEntry(controller, state.context.editor.isEditable)] : [
-    { value: "target", kind: "menu", trigger: "disclosure", label: controller.targetLabel.value,
-      icon: "fontScript", items: controller.targetOptions.value, overlayProps: { width: "200px" } },
+  const items = computed<readonly QuireKitToolbarEntry[]>(() => state.touch ? [classicMobileFontMenu(
+    controller.message("fontFamily"), controller.currentFamilyLabel.value, state.context.editor.isEditable,
+    controller.targetOptions.value, controller.currentFamilyOptionKey.value, controller.fontPickerOptions.value
+  )] : [
+    classicFontTargetControl(controller.fontTarget.value, state.context.locale),
     { value: "family", kind: "custom", popup: "listbox", expanded: controller.pickerOpen.value, label: controller.message("fontFamily"), renderer: "field", disabled: !state.context.editor.isEditable },
-    { value: "hub", kind: "disclosure", label: controller.message("manageFonts"), icon: "fontLibrary", expanded: controller.hubOpen.value }
+    { ...classicFontHubControl(controller.message("manageFonts")), kind: "disclosure", expanded: controller.hubOpen.value }
   ]);
   return {
     items, context: controller, renderers: { field: markRaw(FontField) }, surface: markRaw(FontSurface),

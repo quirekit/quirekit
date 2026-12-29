@@ -53,7 +53,7 @@ export interface ResolveMountedDrawingReanchorOptions {
 }
 
 /**
- * Resolves whether a manipulation must move its inline source anchor to another page.
+ * Resolves whether a manipulation must move its source anchor to another page or, for an inline drawing, into the text.
  *
  * Page geometry stays derived. Only a move may change source ownership; resize
  * and rotate continue to use the accepted paragraph even when their visual
@@ -65,25 +65,23 @@ export interface ResolveMountedDrawingReanchorOptions {
 export function resolveMountedDrawingReanchor(
   options: ResolveMountedDrawingReanchorOptions
 ): MountedDrawingReanchorResolution {
-  const pages = options.snapshot.pages;
-  if (options.operation !== "move" || pages === undefined || pages.length < 2) {
+  // An inline drawing is text: a move puts it where its middle is dropped, on its own page too.
+  const pages = options.snapshot.pages, inline = options.attrs.layoutMode === "inline", { rect } = options.frame;
+  if (options.operation !== "move" || pages === undefined || (pages.length < 2 && !inline)) {
     return { kind: "same-page" };
   }
-
+  const drop = inline ? { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 } : leadingCorner(rect);
   const sourcePage = findNearestPage(pages, leadingCorner(options.startFrame.rect));
-  const targetPage = findNearestPage(pages, leadingCorner(options.frame.rect));
+  const targetPage = findNearestPage(pages, drop);
   if (sourcePage === undefined || targetPage === undefined) {
     return { kind: "same-page" };
   }
-  if (sourcePage.pageIndex === targetPage.pageIndex) {
+  if (sourcePage.pageIndex === targetPage.pageIndex && !inline) {
     return { kind: "same-page" };
   }
-  // Phase 1: page gaps are not source surfaces. Clamp the requested leading
-  // corner into the nearest page body before querying retained caret geometry.
-  const targetPoint = clampPointToRect(
-    leadingCorner(options.frame.rect),
-    targetPage.bodyRect
-  );
+  // Phase 1: page gaps are not source surfaces. Clamp the drop point into the
+  // nearest page body before querying retained caret geometry.
+  const targetPoint = clampPointToRect(drop, targetPage.bodyRect);
   const bodyCaretPoint = findNearestBodyCaretPoint(
     options.snapshot.root,
     targetPoint,
@@ -132,14 +130,7 @@ export function resolveMountedDrawingReanchor(
     paragraphRect,
     targetPage
   );
-  const frame = {
-    ...options.frame,
-    rect: {
-      ...options.frame.rect,
-      x: targetPoint.x,
-      y: targetPoint.y
-    }
-  };
+  const frame = inline ? options.frame : { ...options.frame, rect: { ...rect, x: targetPoint.x, y: targetPoint.y } };
 
   return {
     kind: "reanchor",

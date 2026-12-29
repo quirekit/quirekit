@@ -293,3 +293,18 @@ it("offers a named inline swatch row without the full palette controls", async (
   button.click();
   expect(commit).toHaveBeenCalledExactlyOnceWith("#AABBCC");
 });
+
+it("draws the selection ring of a white swatch in the strong border color", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(ColorPickerRoot, { inline: true, modelValue: "#FFFFFF" }, {
+    default: () => h(ColorPalette, { colors: [["#FFFFFF", "#112233"]], swatchesOnly: true, swatchLabel: (color: string) => color })
+  }) });
+  app.mount(host);
+  cleanup.push(() => { app.unmount(); host.remove(); });
+  await nextTick();
+  const white = host.querySelector<HTMLButtonElement>('[aria-label="#FFFFFF"]')!;
+  expect(white.dataset.state).toBe("checked");
+  expect(white.style.color).toBe("var(--qk-color-border-strong)");
+  expect(host.querySelector<HTMLButtonElement>('[aria-label="#112233"]')!.style.color).toBe("#112233");
+});

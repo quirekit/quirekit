@@ -3,6 +3,16 @@ import { expect, test } from "vitest";
 import { QuireLocaleProvider } from "../src/providers/context";
 import { QuireEmptyState, QuireQRCode, QuireResult, type QuireQRCodeHandle } from "../src/display";
 import { qrCodeStatus } from "../src/display/status/qr-capacity";
+import { QuireCommentThread } from "../src/comment/thread";
+import { QuireInspector, QuireInspectorSection } from "../src/feedback/inspector";
+
+test("an embedded inspector preserves the workspace class alongside its density and variant", () => {
+  const html = renderToStaticMarkup(<QuireInspector title="Signing" className="workspace-inspector" variant="embedded">
+    <QuireInspectorSection title="Page" className="template-editor-form__section">Content</QuireInspectorSection>
+  </QuireInspector>);
+  expect(html).toContain('class="qk-inspector__section template-editor-form__section"');
+  expect(html).toContain('class="qk-inspector qk-inspector--md qk-inspector--embedded workspace-inspector"');
+});
 
 test("every themed illustration renders its native SVG shapes without a client", () => {
   for (const scene of ["data", "search", "create", "documents", "chart", "table"] as const) {
@@ -45,4 +55,17 @@ test("capacity preflight respects single-segment data modes, correction, whitesp
     expect(html).not.toContain("<svg");
     expect(html).toContain(value ? 'data-state="error"' : 'data-state="empty"');
   }
+});
+
+test("a positioned comment keeps its list identity on the card itself", () => {
+  const html = renderToStaticMarkup(<QuireCommentThread
+    messages={[{id:"first", author:{name:"Ana"}, time:"", body:"Message"}]}
+    rootProps={{className:"margin-note", role:"listitem", style:{insetBlockStart:24}, "data-thread":"first"}}
+  />);
+  const tag = html.slice(0, html.indexOf(">"));
+  expect(tag).toContain("<article");
+  expect(tag).toContain("qk-comment-thread margin-note");
+  expect(tag).toContain('role="listitem"');
+  expect(tag).toContain('data-thread="first"');
+  expect(tag).toContain("inset-block-start:24px");
 });

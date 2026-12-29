@@ -1,7 +1,8 @@
-import { DOCS_NORMAL_EDITOR_UNIT_ID_KEY, IUniverInstanceService, ThemeService, UniverInstanceType, UpdateDocsAttributeType,
+import { bindGridFocusOwnership } from "./ownership";
+import { DOCS_NORMAL_EDITOR_UNIT_ID_KEY, IContextService, IUniverInstanceService, ThemeService, UniverInstanceType, UpdateDocsAttributeType,
   type DocumentDataModel, type IDocumentBody, type Univer } from "@univerjs/core";
 import type { FUniver } from "@univerjs/core/facade";
-import { DeviceInputEventType, DocSelectionManagerService, IEditorBridgeService, IEditorService, InsertTextCommand, KeyCode, SetCellEditVisibleOperation, UpdateTextCommand,
+import { DISABLE_AUTO_FOCUS_KEY, DeviceInputEventType, DocSelectionManagerService, IEditorBridgeService, IEditorService, InsertTextCommand, KeyCode, SetCellEditVisibleOperation, UpdateTextCommand,
   type IEditorBridgeServiceVisibleParam, type IInsertTextCommandParams, type IUpdateTextCommandParams } from "@univerjs/preset-sheets-core";
 import { isWorkbookTextBoundary, workbookCellTextLimit, type WorkbookTextStylePatch } from "@quirekit/workbook";
 import { fromGridTextStyle, gridTextStyle, gridTextValue } from "../presentation/text/cell";
@@ -27,6 +28,8 @@ export function bindGridTextEditing(univer: Univer, api: FUniver, options: Workb
   let basis: GridTextEditBasis | undefined;
   let submitting: GridTextEditBasis | undefined;
   let draftVersion = 0;
+  const context = injector.get(IContextService);
+  const releaseFocus = bindGridFocusOwnership(options.parent, external => context.setContextValue(DISABLE_AUTO_FOCUS_KEY, external));
   const input = bindGridTextFocus(bridge, editors, options, () => !!basis);
   const { focus } = input;
   let signature = "";
@@ -196,6 +199,7 @@ export function bindGridTextEditing(univer: Univer, api: FUniver, options: Workb
     onTextEditing?.(null);
   }
   return () => {
+    releaseFocus();
     input.dispose();
     selection.unsubscribe();
     for (const listener of [start, changing, beforeEnd, end]) listener.dispose();

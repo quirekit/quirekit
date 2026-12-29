@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import type { WhiteboardEditor } from "@quirekit/whiteboard-excalidraw";
+import type { WhiteboardEditor } from "../src/board/types";
 import { drawWhiteboard, exportWhiteboard, selectWhiteboardSetting } from "./helpers";
 
 /** @param elements - Exported native scene. @returns Semantically equal empty binding representations after upstream restore. */
@@ -15,11 +15,11 @@ test("native source, PNG and input history survive theme, save and reload", asyn
   await expect(page.getByText("已保存到本机", { exact: true })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("quirekit-whiteboard-demo:v1")!));
   expect(saved.preview.dataUrl).toMatch(/^data:image\/png;base64,/); expect(saved.revision).toBe(1);
-  await page.reload(); await expect(page.locator("canvas.excalidraw__canvas.interactive")).toBeVisible();
+  await page.reload(); await expect(page.locator("canvas.qk-board-canvas")).toBeVisible();
   expect(normalized((await exportWhiteboard(page)).elements)).toEqual(normalized(source.elements));
   await selectWhiteboardSetting(page, "深色");
-  await expect(page.locator(".excalidraw")).toHaveClass(/theme--dark/);
-  const colors = await page.locator(".excalidraw").evaluate(element => { const style = getComputedStyle(element); return [style.getPropertyValue("--color-primary").trim(), style.getPropertyValue("--qk-color-action-primary").trim()]; });
+  await expect(page.locator(".qk-board")).toHaveAttribute("data-theme","dark");
+  const colors = await page.locator(".qk-board").evaluate(element => { const style = getComputedStyle(element); return [style.getPropertyValue("--board-brand").trim(), style.getPropertyValue("--qk-color-action-primary").trim()]; });
   expect(colors[0]).toBe(colors[1]);
   expect(normalized((await exportWhiteboard(page)).elements)).toEqual(normalized(source.elements));
   await page.setViewportSize({ width: 390, height: 844 });
@@ -30,6 +30,7 @@ test("native source, PNG and input history survive theme, save and reload", asyn
   await expect(page.getByRole("menuitem", { name: "导出 PNG 图片", exact: true })).toContainText(".png");
   await page.keyboard.press("Escape");
   await expect(files).toBeFocused();
+  await page.getByRole("button", { name: "缩放选项", exact: true }).click();
   await page.getByRole("button", { name: "适应画布", exact: true }).click();
   await page.screenshot({ path: test.info().outputPath("whiteboard-narrow.png") });
 });

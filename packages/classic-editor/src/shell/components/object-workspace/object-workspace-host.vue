@@ -4,6 +4,7 @@ import {
   onBeforeUnmount,
   shallowRef
 } from "vue";
+import { resolveClassicEditorObjectBarAnchor } from "@classic/runtime/object-workspace/presentation";
 import { ClassicEditorAnchoredOverlay, type ClassicEditorAnchoredOverlayAnchor } from "@classic/ui/anchored-overlay";
 import {
   resolveClassicEditorObjectBarPlacement,
@@ -60,14 +61,7 @@ function resolveAnchor(): ClassicEditorAnchoredOverlayAnchor | null {
   void snapshot.value.revision;
   void placementRevision.value;
   const target = snapshot.value.contribution?.resolveTarget().target ?? snapshot.value.target;
-  if (!target || target.anchor.status !== "ready") return null;
-  const rect = target.anchor.rects[0];
-  if (!rect) return null;
-  // The object's own controls above it, such as a rotate button, count as part of it so the bar never covers them.
-  const clearance = target.controlClearance ?? 0;
-  if (clearance === 0) return { x: rect.x + rect.width / 2, y: rect.y, rects: target.anchor.rects };
-  const raised = { ...rect, y: rect.y - clearance, height: rect.height + clearance };
-  return { x: rect.x + rect.width / 2, y: raised.y, rects: [raised, ...target.anchor.rects.slice(1)] };
+  return resolveClassicEditorObjectBarAnchor(target?.anchor, target?.controlClearance);
 }
 const showActions = computed(() => (
   snapshot.value.contribution !== null

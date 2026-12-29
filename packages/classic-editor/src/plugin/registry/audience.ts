@@ -82,10 +82,10 @@ export function isClassicEditorAudienceVisible(
  * @param surfaceMode - Create-time product surface mode.
  * @returns Frozen active plugin list used by lifecycle and service registration.
  */
-export function filterClassicEditorPluginsByAudience(
-  plugins: readonly ClassicEditorPlugin[],
+export function filterClassicEditorPluginsByAudience<Plugin extends ClassicEditorPlugin>(
+  plugins: readonly Plugin[],
   surfaceMode: ClassicEditorSurfaceMode
-): readonly ClassicEditorPlugin[] {
+): readonly Plugin[] {
   return Object.freeze(plugins.filter((plugin) => isClassicEditorAudienceVisible(
     resolveClassicEditorAudience(plugin.audience),
     surfaceMode

@@ -3,7 +3,7 @@ import {
   readQuireDecorationInteractions,
   type QuireDecorationInteractionDescriptor
 } from "@quirekit/core";
-import type { QuireDocumentRange, QuireViewTarget } from "@quirekit/renderer";
+import { outsetQuireRect, type QuireDocumentRange, type QuireViewTarget } from "@quirekit/renderer";
 import {
   collectDecorationTextFragments,
   resolveInlineDecorationRect
@@ -105,7 +105,7 @@ export function appendInlineDecorationLanes(input: InlineDecorationLaneInput): v
     input.decoration
   )) {
     const fragmentRange = intersectRanges(fragment.range, range);
-    const rect = resolveInlineDecorationRect(fragment, fragmentRange);
+    const rect = resolveInlineDecorationRect(fragment, fragmentRange, input.style.textHeight);
 
     if (!rect) {
       continue;
@@ -140,37 +140,38 @@ export function appendInlineDecorationLanes(input: InlineDecorationLaneInput): v
     });
   }
 
-  const paintedLineVisuals = attachFinalEndIndicator(
-    lineVisuals,
-    input.style.endIndicator
-  );
+  const paintedLineVisuals = attachRangeEnds(lineVisuals, input.style);
   if (paintsBodyVisual || input.style.gutterMarker !== undefined) {
-    input.backgrounds.push(...paintedLineVisuals.map(addInlineVisualBreathingRoom));
+    // Paint-only clearance keeps the outline visible beside glyph edges without changing layout.
+    input.backgrounds.push(...paintedLineVisuals.map(visual => ({ ...visual, rect: outsetQuireRect(visual.rect, 1, input.style.textHeight ? 1 : 0.5) })));
   }
   appendInlineInteractionTargets(input, lineVisuals, range, interactions);
   appendInlineOwnerHandleVisual(input, lineVisuals, range, interactions);
 }
 
 /**
- * Attaches one requested marker to the final coalesced physical fragment only.
+ * Attaches what belongs to the range's ends: the terminal marker to the final
+ * coalesced fragment, and rounded corners to the outer side of the first and last.
  *
- * The semantic range may cross shaping runs or wrapped lines. Deferring this
- * assignment until after coalescing preserves exactly one terminal cue without
- * changing source geometry, layout metrics, or retained interaction targets.
+ * The range may cross shaping runs or wrapped lines; after coalescing it keeps one end cue
+ * and one rounded outline per range, leaving geometry, layout and interaction targets alone.
  *
  * @param visuals - Exact coalesced physical fragments in document order.
- * @param endIndicator - Optional renderer-neutral terminal marker style.
- * @returns Physical fragments with at most one terminal marker.
+ * @param style - Resolved style carrying the optional marker and radius.
+ * @returns Physical fragments with their end paint.
  */
-function attachFinalEndIndicator(
+function attachRangeEnds(
   visuals: readonly QuireDecorationRectVisual[],
-  endIndicator: QuireResolvedDecorationStyle["endIndicator"]
+  style: QuireResolvedDecorationStyle
 ): readonly QuireDecorationRectVisual[] {
-  if (endIndicator === undefined || visuals.length === 0) return visuals;
+  const { endIndicator, radius } = style;
+  if (endIndicator === undefined && radius === undefined) return visuals;
   const finalIndex = visuals.length - 1;
-  return visuals.map((visual, index) => (
-    index === finalIndex ? { ...visual, endIndicator } : visual
-  ));
+  return visuals.map((visual, index) => ({
+    ...visual,
+    ...(endIndicator !== undefined && index === finalIndex ? { endIndicator } : {}),
+    ...(radius === undefined ? {} : { corners: { radius, left: index === 0, right: index === finalIndex } })
+  }));
 }
 
 /**
@@ -382,22 +383,3 @@ function canCoalesceInlineVisuals(
     && horizontalGap <= 1;
 }
 
-/**
- * Adds paint-only clearance so the outline remains visible beside glyph edges.
- *
- * @param visual - Coalesced physical-line visual.
- * @returns Visual expanded without changing layout metrics or document range.
- */
-function addInlineVisualBreathingRoom(
-  visual: QuireDecorationRectVisual
-): QuireDecorationRectVisual {
-  return {
-    ...visual,
-    rect: {
-      x: visual.rect.x - 1,
-      y: visual.rect.y - 0.5,
-      width: visual.rect.width + 2,
-      height: visual.rect.height + 1
-    }
-  };
-}

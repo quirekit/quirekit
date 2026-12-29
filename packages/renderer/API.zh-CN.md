@@ -380,5 +380,3 @@ const changed = expandTextSlotAdvances(
 从 `@quirekit/renderer/text-case` 导入 `convertTextCaseUnits(units, mode)`，按 `sentence`、`lower`、`upper`、`capitalize`、`toggle`、`halfwidth` 或 `fullwidth` 改写一个文本块。每个单元含一个码点、调用方定义的位置（-1 表示词分隔）以及是否选中；词首与句首以整块为上下文判断，只改写选中单元。`mapTextWidth(character, mode)` 在半角与全角之间映射单个字符。
 
 从 `@quirekit/renderer/text-decoration` 导入 `resolveTextUnderlineGeometry(style, fontSize, minimumUnit)`，按标准 Word 线型得到 `unit`、`width`、基线下 `offset`、线数、`gap`，以及可选的 `dash` 与 `wave`；`none` 返回 undefined，`words` 使用单线几何。`resolveTextWaveCurves(fromX, toX, y, amplitude, step)` 返回从 `(fromX, y)` 起交替的二次曲线段。
-
-从 `@quirekit/renderer/text-counters` 导入 `formatTextCounter(format, value, options)`，按 `decimal`、`lowerLetter`、`upperRoman`、`chineseCounting`、`decimalEnclosedCircleChinese` 等与 Word 兼容的格式输出一个正整数计数；`options.language` 选择与语言相关的文字，`options.customFormat` 提供自定义表达式。

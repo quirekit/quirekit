@@ -1,5 +1,10 @@
 /** Strict four-digit calendar-date pattern used by the 2016 document metadata. */
 const ofdDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/u;
+const schemaDatePattern = /^-?(\d{4}|[1-9]\d{4,})-(\d\d)-(\d\d)(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?$/u;
+
+/** XML Schema permits hour 24 only for midnight, and offsets through ±14:00. */
+const attachmentTimePattern =
+  /^T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?|24:00:00(?:\.0+)?)(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?$/u;
 
 /**
  * Tests whether a value is a valid OFD calendar date.
@@ -16,54 +21,38 @@ export function isValidOFDDate(value: string): boolean {
 }
 
 /**
- * Tests whether a value is a valid attachment date or date-time.
- *
- * @param value - Candidate ISO-8601 date or date-time value.
- * @returns Whether the value can be normalized to OFDRW's second precision.
+ * Validates an xs:date including the optional time zone without converting local midnight to UTC.
+ * @param value - Whitespace-normalized XML value.
+ * @returns Whether this is a real Gregorian date in the XML Schema 1.0 value space.
  */
-export function isValidOFDAttachmentDate(value: string): boolean {
-  if (isValidOFDDate(value)) {
-    return true;
-  }
-
-  const match = value.match(
-    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-](\d{2}):(\d{2}))?$/u
-  );
-
-  if (!match) {
-    return false;
-  }
-
-  const offsetHours = match[7] === undefined ? 0 : Number(match[7]);
-  const offsetMinutes = match[8] === undefined ? 0 : Number(match[8]);
-  return (
-    isValidCalendarDate(Number(match[1]), Number(match[2]), Number(match[3])) &&
-    Number(match[4]) <= 23 &&
-    Number(match[5]) <= 59 &&
-    Number(match[6]) <= 59 &&
-    offsetHours <= 14 &&
-    offsetMinutes <= 59 &&
-    (offsetHours !== 14 || offsetMinutes === 0)
-  );
+export function isValidSchemaDate(value: string): boolean {
+  const match = schemaDatePattern.exec(value);
+  if (!match || match[1] === "0000") return false;
+  // The calendar repeats every 400 years. Only the last four digits affect the leap day,
+  // even for a year outside the exact range of a JavaScript number.
+  return isValidCalendarDate(Number(match[1]!.slice(-4)) || 400, Number(match[2]), Number(match[3]));
 }
 
 /**
- * Normalizes a validated attachment date to OFDRW-readable second precision.
+ * Tests whether a value is a valid attachment date or date-time.
  *
- * Offset-bearing values are converted to UTC before the offset is removed;
- * local values retain their authored wall-clock time.
+ * @param value - Candidate ISO-8601 date or date-time value.
+ * @returns Whether the calendar date and any supplied time are valid.
+ */
+export function isValidOFDAttachmentDate(value: string): boolean {
+  return isValidOFDDate(value.slice(0, 10)) &&
+    (value.length === 10 || attachmentTimePattern.test(value.slice(10)));
+}
+
+/**
+ * Writes the attachment's xs:dateTime without losing its authored offset,
+ * fractional seconds or distinction between local and zoned times.
  *
  * @param value - Previously validated attachment date or date-time.
- * @returns `YYYY-MM-DDTHH:mm:ss` without fractional seconds or a timezone.
+ * @returns The original date-time, expanding a bare date to local midnight.
  */
 export function normalizeOFDAttachmentDate(value: string): string {
-  if (isValidOFDDate(value)) {
-    return `${value}T00:00:00`;
-  }
-  if (/[zZ]|[+-]\d{2}:\d{2}$/u.test(value)) {
-    return new Date(value).toISOString().slice(0, 19);
-  }
-  return value.slice(0, 19);
+  return isValidOFDDate(value) ? `${value}T00:00:00` : value;
 }
 
 /**

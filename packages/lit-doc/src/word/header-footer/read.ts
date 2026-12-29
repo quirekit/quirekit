@@ -18,10 +18,11 @@ const separatorRoles = ['separator', 'continuationSeparator', 'continuationNotic
  * @param storage - Original code units, preserving guards and fields.
  * @param limits - Section and slot allocation ceilings.
  * @param diagnostics - Optional sink for source compatibility decisions.
+ * @param recover - Whether damaged section marks may leave their header slots unused.
  * @returns Independent source slots with explicit empty/inherited identities.
  */
 export function readHeaderFooterRecords(table: Uint8Array, header: WordHeader, storage: WordTextStorage,
-  limits: DocReadLimits, diagnostics?: DocReadDiagnostic[]): DocHeaderFooterSource {
+  limits: DocReadLimits, diagnostics?: DocReadDiagnostic[], recover = false): DocHeaderFooterSource {
   const stream = new ByteView(table, 'invalid-story-data')
   const settings = header.records[31]!
   const evenAndOddHeaders = settings.length
@@ -41,7 +42,7 @@ export function readHeaderFooterRecords(table: Uint8Array, header: WordHeader, s
   requireDoc(Number.isInteger(sectionCount) && sectionCount >= 1, 'invalid-story-data', 'Invalid section count for header directory')
   const storyCount = 6 + sectionCount * 6
   requireDoc(storyCount <= limits.maxHeaderFooterStories, 'limit-exceeded', 'Header/footer story count limit exceeded')
-  readSectionEnds(table, header, storage.text, limits)
+  readSectionEnds(table, header, storage.text, limits, recover)
   requireDoc(range.length === (storyCount + 2) * 4, 'invalid-story-data', 'Header directory length disagrees with section count')
   const source = new ByteView(stream.slice(range.offset, range.length), 'invalid-story-data')
 

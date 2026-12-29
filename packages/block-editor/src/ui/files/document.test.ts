@@ -15,6 +15,13 @@ it("rejects unknown schema without mutating or consuming history", () => {
   expect(() => importBlockBackup(editor, '{"type":"doc","content":[{"type":"futureWidget"}]}')).toThrow("不支持");
   expect(editor.getJSON()).toEqual(before); expect(editor.can().undo()).toBe(false);
 });
+it("reports invalid JSON without leaking browser parser messages or changing history", () => {
+  const editor = setup();
+  const before = editor.getJSON();
+  expect(() => importBlockBackup(editor, '{"type":')).toThrow("JSON 备份格式无效，原文档已保留");
+  expect(editor.getJSON()).toEqual(before);
+  expect(editor.can().undo()).toBe(false);
+});
 it("round-trips full backups and undoes a successful plain-text import", () => {
   const editor = setup(); const backup = exportBlockBackup(editor, "我的文档"); const before = editor.getJSON();
   expect(importBlockText(editor, "甲\r\n乙\n")).toBe(true);

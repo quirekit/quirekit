@@ -6,6 +6,7 @@ import { requireDoc } from '../../errors'
 import { agileHmacKeyBlock, agileHmacValueBlock, agilePayloadCipher, agileSegmentBytes, agileYieldBytes, yieldToOfficeHost } from './cipher'
 import { writeAgileContainer } from './container'
 import { writeAgileDescriptor } from './descriptor'
+import { isWordAgileScheme } from './scheme'
 import type { AgileEncryption } from './types'
 
 /**
@@ -21,8 +22,12 @@ export async function encryptAgilePackage(info: AgileEncryption, key: Uint8Array
   const maximum = resolveLimits({}).maxInputBytes
   requireDoc(bytes instanceof Uint8Array && bytes.byteLength > 0, 'invalid-input', 'Expected Office package bytes')
   requireDoc(bytes.byteLength < maximum, 'limit-exceeded', 'Encrypted Office container size limit exceeded')
+  requireDoc(isWordAgileScheme(info.packageScheme) && isWordAgileScheme(info.passwordScheme),
+    'unsupported-encryption', 'Saving writes only AES-256 / SHA-512 envelopes')
+  const scheme = info.packageScheme
   const packageSalt = randomBytes(16)
-  const integrityKey = randomBytes(16)
+  // The specification sizes this key by the salt (16 bytes); Word writes a hash-length key, so match Word.
+  const integrityKey = randomBytes(64)
   const stream = new Uint8Array(8 + Math.ceil(bytes.byteLength / 16) * 16)
   new DataView(stream.buffer).setUint32(0, bytes.byteLength, true)
   const mac = hmac.create(sha512, integrityKey)
@@ -38,15 +43,15 @@ export async function encryptAgilePackage(info: AgileEncryption, key: Uint8Array
       const segment = bytes.subarray(offset, offset + agileSegmentBytes)
       const clear = new Uint8Array(Math.ceil(segment.length / 16) * 16)
       clear.set(segment)
-      const protectedSegment = agilePayloadCipher(key, packageSalt, block).encrypt(clear)
+      const protectedSegment = agilePayloadCipher(scheme, key, packageSalt, block).encrypt(clear)
       clear.fill(0)
       stream.set(protectedSegment, 8 + offset)
       mac.update(protectedSegment)
     }
     signal?.throwIfAborted()
     const descriptor = writeAgileDescriptor({ ...info, packageSalt,
-      hmacKey: agilePayloadCipher(key, packageSalt, agileHmacKeyBlock).encrypt(integrityKey),
-      hmacValue: agilePayloadCipher(key, packageSalt, agileHmacValueBlock).encrypt(mac.digest()) })
+      hmacKey: agilePayloadCipher(scheme, key, packageSalt, agileHmacKeyBlock).encrypt(integrityKey),
+      hmacValue: agilePayloadCipher(scheme, key, packageSalt, agileHmacValueBlock).encrypt(mac.digest()) })
     const output = writeAgileContainer(descriptor, stream)
     requireDoc(output.byteLength <= maximum, 'limit-exceeded', 'Encrypted Office container size limit exceeded')
     return output

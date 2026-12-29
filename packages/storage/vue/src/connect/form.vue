@@ -3,19 +3,24 @@ import { computed } from "vue";
 import { resolveStorageText } from "@quirekit/storage";
 import type { StorageField, StoragePlugin, StorageText } from "@quirekit/storage";
 import { QuireButton, QuireField, QuireIcon, QuireInput, QuireSelect, QuireSwitch } from "@quirekit/ui/vue";
-import { storageMessages } from "../messages/index.js";
-import type { ConnectionForm } from "./draft.js";
+import { storageMessages } from "@quirekit/storage/workspace";
+import type { StorageConnectNotice } from "@quirekit/storage/workspace";
+import type { ConnectionForm } from "@quirekit/storage/workspace";
 
 /** Inputs of the connection form. */
 interface Props {
   /** State shared with the surrounding dialog, which submits it. */
   readonly form: ConnectionForm;
+  /** The user selected the provider in a separate step. */
+  readonly fixedKind?: boolean;
   /** Storages offered to the user. */
   readonly plugins: readonly StoragePlugin[];
   /** Interface locale. */
   readonly locale: string;
   /** Host's statement about where secrets are kept. */
   readonly secretsNotice?: StorageText | undefined;
+  /** Host's notices about connecting, by plugin identifier. */
+  readonly connectNotices?: Readonly<Record<string, StorageConnectNotice>> | undefined;
   /** Whether the settings are being tested. */
   readonly busy: boolean;
 }
@@ -36,6 +41,7 @@ const kinds = computed(() => props.plugins.map(plugin => {
   const name = localized(plugin.name) ?? plugin.id;
   return { value: plugin.id, label: disabled ? `${name} · ${text.value.unavailable}` : name, disabled };
 }));
+const notice = computed(() => props.connectNotices?.[props.form.plugin.value?.id ?? ""]);
 const hasSecrets = computed(() => props.form.fields.value.some(field => field.type === "secret"));
 
 /**
@@ -71,9 +77,10 @@ async function chooseFolder(field: StorageField): Promise<void> {
 
 <template>
   <div class="storage-form qk-layout-panel">
-    <QuireField :label="text.kind" :description="localized(form.plugin.value?.description) ?? ''">
+    <p v-if="fixedKind && form.plugin.value?.description" class="storage-text">{{ localized(form.plugin.value.description) }}</p>
+    <QuireField v-if="!fixedKind" :label="text.kind" :description="localized(form.plugin.value?.description) ?? ''">
       <template #default="{ controlProps }">
-        <QuireSelect v-bind="controlProps" :model-value="form.plugin.value?.id ?? ''" :items="kinds" :label="text.kind"
+        <QuireSelect v-bind="controlProps" :model-value="form.plugin.value?.id ?? ''" :items="kinds" :label="text.kind" :placeholder="text.choosePlace"
           :disabled="busy || form.record !== undefined" @update:model-value="$event && form.choose($event)" />
       </template>
     </QuireField>
@@ -102,11 +109,15 @@ async function chooseFolder(field: StorageField): Promise<void> {
         </template>
       </QuireField>
     </template>
-    <QuireField :label="text.label" :disabled="busy">
+    <QuireField v-if="form.plugin.value" :label="text.label" :disabled="busy">
       <template #default="{ controlProps }">
         <QuireInput v-bind="controlProps" v-model="form.label.value" :placeholder="form.suggestion.value" autocomplete="off" />
       </template>
     </QuireField>
     <p v-if="hasSecrets && secretsNotice" class="qk-layout-note">{{ localized(secretsNotice) }}</p>
+    <p v-if="notice" class="qk-layout-note">
+      {{ localized(notice.text) }}
+      <a v-if="notice.link" class="storage-link" :href="notice.link.url" target="_blank" rel="noopener">{{ localized(notice.link.label) }}</a>
+    </p>
   </div>
 </template>

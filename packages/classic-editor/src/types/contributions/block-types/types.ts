@@ -1,6 +1,6 @@
 import type { QuireJSONContent } from "@quirekit/core";
 import type { Node as PMNode } from "@quirekit/pm";
-import type { QuireBlockTone } from "@quirekit/ui/vue";
+import type { QuireBlockTone } from "@quirekit/ui/shared";
 import type { ClassicEditorText } from "../../base";
 import type { ClassicEditorActionDefinition } from "../action-catalog";
 import type { ClassicEditorRenderContext } from "../../context";

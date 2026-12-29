@@ -79,3 +79,16 @@ export function createFlowchartTemplate(id: FlowchartTemplateId, prefix: string,
 export function localizedFlowchartTemplates(locale: string): readonly FlowchartTemplate[] {
   return flowchartTemplates.map(item => ({ ...item, label: flowEditorText(locale, item.label), description: flowEditorText(locale, item.description) }));
 }
+
+// Everyday business diagrams first; engineering models (sequence, UML, ER) last.
+export const flowTemplateCategories = [{ id: "all", label: "全部" }, { id: "workflow", label: "业务流程" }, { id: "swimlane", label: "泳道图" }, { id: "organization", label: "组织结构" }, { id: "analysis", label: "分析图" },
+  { id: "planning", label: "时间与循环" }, { id: "relationship", label: "关系组合" }, { id: "architecture", label: "架构关系" }, { id: "data", label: "数据处理" },
+  { id: "sequence", label: "时序图" }, { id: "uml", label: "UML 类图" }, { id: "er", label: "ER 图" }] as const;
+
+/** @param locale - Interface language. @param category - Active category. @param query - Free-text search.
+ * @returns Localized recipes retaining the blank diagram and protocol IDs. */
+export function filterFlowTemplates(locale: string, category: string, query: string) {
+  const needle = query.trim().toLocaleLowerCase();
+  return localizedFlowchartTemplates(locale).filter(item => (category === "all" || !item.category || item.category === category)
+    && [item.label, item.description, item.id, flowchartTemplates.find(source => source.id === item.id)?.label].join(" ").toLocaleLowerCase().includes(needle));
+}

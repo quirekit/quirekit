@@ -69,7 +69,6 @@
 .qk-ai-chat__identity > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--qk-type-heading-font-weight); }
 .qk-ai-chat__identity > .qk-icon { flex: none; color: var(--qk-color-text-accent); }
 .qk-ai-chat__header-actions { flex: none; }
-.qk-ai-chat__header-divider { height: 14px; margin-inline: var(--qk-space-inline-tight); border-inline-start: 1px solid var(--qk-color-border-default); }
 .qk-ai-chat__welcome-area { height: 100%; min-height: 0; }
 .qk-ai-chat__welcome-content { display: grid; min-height: 100%; grid-template-rows: minmax(1rem, 1fr) auto minmax(1.5rem, 4fr); }
 .qk-ai-chat:not([data-layout="side"]) .qk-ai-chat__welcome-content { grid-template-rows: minmax(1.5rem, 1fr) auto minmax(2rem, 2fr); }
@@ -131,6 +130,53 @@
 .qk-ai-chat__queue-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--qk-space-inline); align-items: center; }
 .qk-ai-chat__queue-prompt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qk-ai-chat__steps { display: grid; min-width: 0; gap: var(--qk-space-inline-tight); }
+/* The label lines up with the answer; the padding of the target reaches into the gutter. */
+.qk-ai-chat :is(.qk-ai-work, .qk-ai-fold, .qk-ai-review) .qk-collapsible__trigger--text { margin-inline-start: -6px; }
+.qk-ai-work__line { display: flex; align-items: center; gap: var(--qk-space-inline); min-width: 0; color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); font-weight: var(--qk-type-body-font-weight, 400); }
+.qk-ai-work__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qk-ai-work__time { flex: none; color: var(--qk-color-text-tertiary); font-size: var(--qk-type-helper-font-size); font-variant-numeric: tabular-nums; }
+.qk-ai-work__steps { display: grid; min-width: 0; gap: var(--qk-space-inline-tight); padding-inline-start: var(--qk-space-surface-compact); }
+/* Compaction: lines gather toward the text like a stack of sheets being folded. */
+.qk-ai-fold { min-width: 0; color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); line-height: var(--qk-type-helper-line-height); }
+.qk-ai-fold__sheets { display: block; position: relative; height: 24px; }
+.qk-ai-fold__sheets i { position: absolute; inset-inline: 0; height: 1px; background: var(--qk-color-border-strong); }
+.qk-ai-fold__sheets i:nth-child(1) { top: 0; opacity: .22; --fold: 20px; }
+.qk-ai-fold__sheets i:nth-child(2) { top: 9px; opacity: .38; --fold: 12px; }
+.qk-ai-fold__sheets i:nth-child(3) { top: 15px; opacity: .55; --fold: 6.5px; }
+.qk-ai-fold__sheets i:nth-child(4) { top: 19px; opacity: .75; --fold: 3px; }
+.qk-ai-fold__sheets i:nth-child(5) { top: 22px; }
+.qk-ai-fold__line { display: flex; align-items: center; gap: var(--qk-space-inline); min-height: 32px; }
+.qk-ai-fold__action { margin-inline-start: auto; }
+.qk-ai-fold__body { min-width: 0; padding: var(--qk-space-surface-compact) var(--qk-space-surface-compact) var(--qk-space-surface-compact); border-radius: var(--qk-radius-group); background: var(--qk-color-surface-subtle); color: var(--qk-color-text-primary); overflow-wrap: anywhere; }
+.qk-ai-fold__body p { margin: 0 0 var(--qk-space-inline-tight); }
+.qk-ai-fold__body .qk-ai-fold__note { color: var(--qk-color-text-secondary); }
+.qk-ai-fold__body h4 { display: flex; justify-content: space-between; margin: var(--qk-space-surface-compact) 0 var(--qk-space-inline-tight); color: var(--qk-color-text-secondary); font-size: inherit; font-weight: var(--qk-type-control-font-weight); }
+.qk-ai-fold__body h4 span { color: var(--qk-color-text-tertiary); font-weight: 400; font-variant-numeric: tabular-nums; }
+.qk-ai-fold__summary { font-size: inherit; }
+.qk-ai-fold__summary :is(h1, h2, h3, h4, h5, h6) { display: block; margin: var(--qk-space-inline) 0 var(--qk-space-inline-tight); color: inherit; font-size: inherit; line-height: inherit; }
+.qk-ai-fold__request { white-space: pre-wrap; }
+.qk-ai-fold__plan { display: grid; gap: var(--qk-space-inline-tight); margin: 0; padding: 0; list-style: none; }
+.qk-ai-fold__plan li { display: flex; align-items: flex-start; gap: var(--qk-space-inline); }
+.qk-ai-fold__plan li[data-done] { color: var(--qk-color-text-tertiary); }
+.qk-ai-fold__plan i { flex: none; box-sizing: border-box; width: 10px; height: 10px; margin: 4px 3px; border: 1.5px solid var(--qk-color-border-strong); border-radius: 50%; }
+.qk-ai-fold__plan li[data-next] i { border-width: 3px; border-color: var(--qk-color-action-primary); }
+@media (prefers-reduced-motion: no-preference) {
+  .qk-ai-fold[data-status="running"] .qk-ai-fold__sheets i { animation: qk-ai-fold 1.8s cubic-bezier(.4, 0, .2, 1) infinite alternate; }
+  @keyframes qk-ai-fold { to { transform: translateY(var(--fold, 0)); opacity: 1; } }
+}
+/* Context in use, where it is compacted, and how much may be used. */
+.qk-ai-context { display: grid; gap: var(--qk-space-inline); min-width: 0; color: var(--qk-color-text-secondary); font-size: var(--qk-type-helper-font-size); line-height: var(--qk-type-helper-line-height); }
+.qk-ai-context--popover { padding: var(--qk-space-surface-compact) var(--qk-space-surface); }
+.qk-ai-context p { margin: 0; }
+.qk-ai-context__head, .qk-ai-context__row { display: flex; align-items: center; justify-content: space-between; gap: var(--qk-space-surface-compact); }
+.qk-ai-context__head { font-variant-numeric: tabular-nums; }
+.qk-ai-context__head strong { color: var(--qk-color-text-primary); font-size: var(--qk-type-control-font-size); font-weight: var(--qk-type-control-font-weight); }
+.qk-ai-context__row { color: var(--qk-color-text-primary); }
+.qk-ai-context__row > :last-child { flex: none; }
+.qk-ai-context__help, .qk-ai-context__boundary { color: var(--qk-color-text-tertiary); }
+.qk-ai-context__bar { position: relative; block-size: 6px; margin-block: var(--qk-space-inline-tight); border-radius: 3px; background: var(--qk-color-surface-hover); }
+.qk-ai-context__bar i { display: block; block-size: 100%; border-radius: 3px; background: var(--qk-color-action-primary); }
+.qk-ai-context__bar b { position: absolute; inset-block: -4px; inline-size: 1.5px; background: var(--qk-color-text-secondary); }
 .qk-ai-chat__live-reasoning {
   max-height: min(9lh, 30vh); overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap;
 }
@@ -231,8 +277,7 @@ button.qk-ai-review__entry:focus-visible { outline: 2px solid var(--qk-color-act
 .qk-ai-conversations__confirm > span { flex: 1; color: var(--qk-color-text-secondary); }
 .qk-ai-chat__status { display: flex; align-items: center; justify-content: flex-end; gap: var(--qk-space-inline-tight); min-width: 0; padding: var(--qk-space-inline-tight) var(--qk-space-inline-tight) 0; color: var(--qk-color-text-tertiary); }
 .qk-ai-chat__status > span { color: inherit; white-space: nowrap; }
-.qk-ai-chat__status-context { display: inline-flex; align-items: center; gap: var(--qk-space-inline-tight); }
-.qk-ai-chat__status-context > span { color: inherit; }
+.qk-ai-chat .qk-ai-chat__status-context { color: inherit; font-weight: var(--qk-type-helper-font-weight, 400); font-variant-numeric: tabular-nums; }
 .qk-ai-chat .qk-ai-chat__status-meter {
   flex: none; display: inline-flex;
 }
@@ -246,10 +291,11 @@ button.qk-ai-review__entry:focus-visible { outline: 2px solid var(--qk-color-act
 .qk-ai-steer-note__icon { flex: none; align-self: center; color: var(--qk-color-icon-secondary); }
 .qk-ai-steer-note__label { flex: none; color: var(--qk-color-text-secondary); font-weight: var(--qk-type-control-font-weight); }
 .qk-ai-steer-note__text { min-width: 0; color: var(--qk-color-text-primary); overflow-wrap: anywhere; }
-.qk-ai-chat .qk-ai-chat__status-compact { margin-inline-start: var(--qk-space-inline-tight); }
 
 /* The owner can keep the conversation mounted while its panel is hidden. */
 .qk-ai-chat__mount-anchor { position: absolute; width: 1px; height: 1px; pointer-events: none; }
+.qk-ai-chat__portal { display: contents; }
+.qk-ai-chat[hidden] { display: none; }
 .qk-ai-chat[data-phone] {
   position: fixed; z-index: calc(var(--qk-layer-overlay) - 1);
   inset: var(--chat-top, 0px) 0 auto; height: var(--chat-height, 100dvh);

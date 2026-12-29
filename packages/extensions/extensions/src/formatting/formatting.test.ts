@@ -66,6 +66,11 @@ const InheritedTextStyle = Extension.create({
   }
 });
 
+const TrackedInsertion = Mark.create({
+  name: "trackedInsertion",
+  group: "annotation"
+});
+
 const RejectDocumentChanges = Extension.create({
   name: "rejectDocumentChanges",
   addProseMirrorPlugins() {
@@ -91,6 +96,22 @@ afterEach(() => {
 });
 
 describe("Formatting", () => {
+  it("leaves annotation marks when clearing formatting and resetting character formatting", () => {
+    const editor = createEditor({
+      extensions: [...baseExtensions, TrackedInsertion],
+      content: { type: "doc", content: [{ type: "paragraph", content: [
+        { type: "text", text: "Source", marks: [{ type: "bold" }, { type: "trackedInsertion" }] }
+      ] }] }
+    });
+    for (const clear of [() => editor.commands.clearFormatting(), () => editor.commands.resetCharacterFormatting()]) {
+      editor.commands.setTextSelection({ from: 1, to: 7 });
+      editor.commands.setMark("bold");
+      expect(clear()).toBe(true);
+      expect(editor.getJSON().content?.[0]?.content?.[0]?.marks).toEqual([{ type: "trackedInsertion" }]);
+    }
+    editor.destroy();
+  });
+
   it("copies without arming the painter and retains formatting across targets and undo", () => {
     const content = styledDocument();
     const editor = createEditor({
@@ -239,6 +260,28 @@ describe("Formatting", () => {
         { type: "textStyle", attrs: { color: "#336699" } }
       ]
     });
+    editor.destroy();
+  });
+
+  it("stays armed after a click that changes no text, then paints the next selection", () => {
+    const editor = createEditor({
+      extensions: baseExtensions,
+      content: styledDocument()
+    });
+
+    expect(editor.commands.setTextSelection({ from: 1, to: 7 })).toBe(true);
+    expect(editor.commands.toggleFormatPainter()).toBe(true);
+    const before = editor.getJSON();
+    expect(editor.commands.setTextSelection({ from: 9, to: 9 })).toBe(true);
+    editor.view.dispatchEvent(new Event("pointerup"));
+    expect(readFormatPainterState(editor.state).mode).toBe("once");
+    expect(editor.state.pm.storedMarks).toBeNull();
+    expect(editor.getJSON()).toEqual(before);
+
+    expect(editor.commands.setTextSelection({ from: 9, to: 15 })).toBe(true);
+    editor.view.dispatchEvent(new Event("pointerup"));
+    expect(readFormatPainterState(editor.state).mode).toBe("off");
+    expect(editor.getJSON()).not.toEqual(before);
     editor.destroy();
   });
 

@@ -45,7 +45,8 @@ const grabberVisible = computed(() => interaction.dragEnabled.value && (props.sh
   <Teleport :to="portalTarget" :disabled="!portalled">
     <QuireThemePortal>
       <Drawer.Backdrop v-if="showBackdrop" class="qk-drawer__backdrop" />
-      <Drawer.Positioner :class="['qk-drawer__positioner', `qk-drawer__positioner--${side}`]">
+      <!-- WebKit needs a local click listener to emit the tap that Ark handles at document level. -->
+      <Drawer.Positioner :class="['qk-drawer__positioner', `qk-drawer__positioner--${side}`]" @click.self>
         <Drawer.Content
           :inert="contentInert || undefined"
           :aria-hidden="contentInert || undefined"

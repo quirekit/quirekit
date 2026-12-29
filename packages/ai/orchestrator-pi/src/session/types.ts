@@ -22,13 +22,15 @@ export interface PiSessionController {
    * Updates the native provider registry and model without replacing history.
    * @param runtime - Optional next model runtime.
    * @param systemPrompt - Optional current instruction.
+   * @param autoCompactWindow - Usable context chosen for this operation; the coordinator default when absent.
+   * @param reviews - Reads the state of earlier edits for summaries written during this operation.
    * @returns Initialized session authorities.
    */
-  configure(runtime?: QuireAiPiModelRuntime, systemPrompt?: string): Promise<PiSessionState>;
+  configure(runtime?: QuireAiPiModelRuntime, systemPrompt?: string, autoCompactWindow?: number, reviews?: () => readonly string[]): Promise<PiSessionState>;
   /** @returns Whether the model currently configured takes image input. */
   seesImages(): boolean;
   /** @returns The provider registry, model and instruction a helper of the current run works with. */
-  helperBase(): { readonly models: Models; readonly runtime: QuireAiPiModelRuntime; readonly systemPrompt: string; readonly autoCompactWindow?: number | undefined };
+  helperBase(): { readonly models: Models; readonly runtime: QuireAiPiModelRuntime; readonly systemPrompt: string; readonly autoCompactWindow: number };
   /** @returns Settlement after closing the old conversation handle. */
   reset(): Promise<void>;
   /** @returns Settlement after closing all owned session resources. */

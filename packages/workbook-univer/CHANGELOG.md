@@ -1,5 +1,17 @@
 # @quirekit/workbook-univer
 
+## 0.5.0
+
+### Patch Changes
+
+- Use the same Word field forms, paste diagnostics, JSON resources, review labels and PDF comparison in Vue and React. React projects can install these editors without Vue. Vue consumers of the UI entry should provide Vue and Ark UI Vue.
+
+  Vue 和 React 共用 Word 域表单、粘贴诊断、JSON 资源处理、审阅标签和 PDF 对比。React 项目可独立安装编辑器。使用 Vue 组件入口时请提供 Vue 和 Ark UI Vue。
+
+- React spreadsheets can open a workbook assistant, review selected ranges and use the same formula tools and column rules as Vue. Opening a panel no longer lets the grid take keyboard focus from its controls during resizing.
+
+  React 电子表格可打开工作簿助手、核对选区，并与 Vue 共用公式工具和列规则。打开侧栏引起网格尺寸变化时，键盘焦点会留在当前控件。
+
 ## 0.4.0
 
 ### Patch Changes

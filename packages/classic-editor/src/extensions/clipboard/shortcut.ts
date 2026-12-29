@@ -28,7 +28,7 @@ export function isClassicEditorPlainTextPasteShortcut(
  * @returns Renderless controller owning the root listeners.
  */
 export function mountClassicEditorPlainTextPaste(
-  context: ClassicEditorRenderContext
+  context: Pick<ClassicEditorRenderContext, "root" | "editor">
 ): ClassicEditorMountedRenderable {
   let latest = context;
   let requested = false;

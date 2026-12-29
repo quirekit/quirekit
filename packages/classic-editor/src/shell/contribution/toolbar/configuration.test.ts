@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { QuireToolbarAction } from "@quirekit/ui/vue";
-import { defineComponent, h, nextTick } from "vue";
+import { computed, defineComponent, h, nextTick } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ClassicEditorRibbonItemContribution } from "../../../types";
 import { mountClassicToolbar } from "./fixture";
@@ -11,10 +11,13 @@ const undo: ClassicEditorRibbonItemContribution = {
   kind: "ribbon-control", id: "undo", groupId: "format", label: "Undo", behavior: { execute: () => true }
 };
 
-it("projects controls into one public Toolbar and retains third-party inline widget injection", async () => {
+it("projects controls into one public Toolbar and keeps third-party custom controls inline", async () => {
   const widget: ClassicEditorRibbonItemContribution = {
     kind: "ribbon-widget", id: "extension", groupId: "format",
-    component: defineComponent({ render: () => h("div", [h("input", { "aria-label": "Extension field" }), h(QuireToolbarAction, { label: "Extension action" })]) })
+    toolbar: () => ({
+      items: computed(() => [{ value: "field", label: "Extension field", kind: "custom", renderer: "field" }]),
+      renderers: { field: defineComponent({ render: () => h("div", [h("input", { "aria-label": "Extension field" }), h(QuireToolbarAction, { label: "Extension action" })]) }) }
+    })
   };
   const fixture = await mountClassicToolbar([undo, widget], "menu");
   cleanup.push(fixture.dispose);

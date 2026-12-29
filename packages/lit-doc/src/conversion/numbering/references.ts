@@ -1,7 +1,7 @@
 import type { DocxXmlElementPlan } from '@quirekit/lit-docx-contract'
 import { requireDoc } from '../../errors'
 import { resolveParagraphNumbering } from '../../word/numbering/references'
-import type { DocNumberingRecords, ParagraphNumberingState } from '../../word/numbering/types'
+import type { DocNumberingRecords, NumberingRecovery, ParagraphNumberingState } from '../../word/numbering/types'
 import type { ProjectionContext } from '../xml/types'
 
 /**
@@ -16,6 +16,32 @@ export function referencedInstances(states: readonly ParagraphNumberingState[], 
     requireDoc(!reference.keepLogicalIndentation, 'unsupported-numbering', 'Negative list references require a separate logical-indentation projection')
     return reference.instanceIndex !== null && reference.level !== 12 ? [reference.instanceIndex] : []
   })
+}
+
+/**
+ * Keeps one unusable list reference from removing the numbering of every other paragraph.
+ * @param state - Final paragraph or named-style reference.
+ * @param records - Source numbering graph read with best-effort recovery.
+ * @param inherited - Whether the inherited reference was itself cancelled, so this layer must state its own.
+ * @param recovery - Loss sink of this conversion.
+ * @returns The same reference, its positive instance, or an explicit cancellation.
+ */
+export function admittedReference(state: ParagraphNumberingState, records: DocNumberingRecords, inherited: boolean,
+  recovery: NumberingRecovery): ParagraphNumberingState {
+  const { rawIndex, rawLevel } = state
+  if (rawIndex === 0 || rawIndex === 0xf801) return state
+  const negative = rawIndex >= 0xf802
+  const instanceIndex = negative ? 0x10000 - rawIndex : rawIndex
+  const definition = records.definitions[records.instances[instanceIndex - 1]?.definitionIndex ?? -1]
+  const written = inherited ? { ...state, referenceChanged: true, levelChanged: true } : state
+  if (definition && (rawLevel === 12 || definition.levels[rawLevel])) {
+    if (!negative) return written
+    recovery('A negative list reference keeps its number; the indentation it asks to preserve follows the list level')
+    return { ...written, rawIndex: instanceIndex }
+  }
+  recovery(definition ? 'Paragraph refers to a missing numbering level' : 'Paragraph refers to a missing numbering instance')
+  const changed = state.referenceChanged || state.levelChanged
+  return { rawIndex: 0xf801, rawLevel: 0, ...(changed ? { referenceChanged: true } : {}) }
 }
 
 /**

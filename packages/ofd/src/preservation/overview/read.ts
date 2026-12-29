@@ -1,4 +1,4 @@
-import { resolveSourceLocation } from "../archive";
+import { sourceDocumentBody } from "../document-info/read";
 import type { SourceBase } from "../model/types";
 import { readSourcePageArea } from "../page/read";
 import { readSourceFonts } from "../structure/font-files";
@@ -50,11 +50,7 @@ export function readSourceDocumentOverview(
       ...(bytes !== undefined ? { bytes } : {})
     });
   });
-  // The main entry's DocBody whose DocRoot names this Document carries its identifier.
-  const body = sourceChildren(base.xml.get("OFD.xml")!.root, "DocBody").find(item => {
-    const root = sourceChild(item, "DocRoot")?.text.trim();
-    return root !== undefined && resolveSourceLocation("OFD.xml", root) === documentPath;
-  });
+  const body = base.documents.has(documentPath) && sourceDocumentBody(base, documentPath);
   const docId = body && sourceChild(sourceChild(body, "DocInfo") ?? body, "DocID")?.text.trim();
   return Object.freeze({
     documentPath,

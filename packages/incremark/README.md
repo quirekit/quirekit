@@ -6,7 +6,7 @@ English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages
 
 A Vue 3 streaming Markdown reader built on Lezer incremental parsing. Render complete Markdown documents and live token-by-token AI / LLM responses without full-document flicker, while supporting custom Vue components, custom syntax extensions, and late-arriving link/footnote definitions.
 
-> For **React 19**, use [`@quirekit/incremark-react`](https://github.com/quirekit/quirekit/tree/main/packages/incremark-react). To parse Markdown without Vue or React, use [`@quirekit/incremark-core`](https://github.com/quirekit/quirekit/tree/main/packages/incremark-core), the parser shared by both readers.
+> For **React 18 or 19**, use [`@quirekit/incremark-react`](https://github.com/quirekit/quirekit/tree/main/packages/incremark-react). To parse Markdown without Vue or React, use [`@quirekit/incremark-core`](https://github.com/quirekit/quirekit/tree/main/packages/incremark-core), the parser shared by both readers.
 
 ## Key features
 
@@ -46,7 +46,7 @@ const content = '## Hello\n\nThis is **Markdown**.'
 ## Related packages & links
 
 - [Incremark Documentation & Live Playground](https://markdown.quirekit.com/en/)
-- [React 19 component (`@quirekit/incremark-react`)](https://www.npmjs.com/package/@quirekit/incremark-react)
+- [React component (`@quirekit/incremark-react`)](https://www.npmjs.com/package/@quirekit/incremark-react)
 - [Framework-neutral parser core (`@quirekit/incremark-core`)](https://www.npmjs.com/package/@quirekit/incremark-core)
 - [Editable Markdown editor (`@quirekit/md-editor`)](https://msfe.quirekit.com/en/md-editor/)
 

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, ref, type App } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
+import { EditorToolDialog } from "./index";
 import { editorUIFileLanguage, editorUIFileLocale, EditorUIBookmarkList, EditorUIOpenPasswordDialog, EditorUIDocumentTitle, EditorUINoticeOverlay, EditorUIZoomControl } from "./index";
 
 const host = document.createElement("div");
@@ -18,6 +19,24 @@ async function mount(view: () => ReturnType<typeof h>): Promise<void> {
   app.mount(host);
   await nextTick();
 }
+
+it.each([[560, "drawer"], [561, "dialog"]] as const)("presents one editor task inside a %d px host", async (width, surface) => {
+  const owner = document.createElement("section");
+  Object.defineProperty(owner, "clientWidth", { value:width });
+  document.body.append(owner);
+  const close = vi.fn();
+  await mount(() => h(EditorToolDialog, {
+    open:true, title:"Replace", description:"Content", themeRoot:owner, errorText:"Choose a file",
+    nonModal:true, "onUpdate:open":close
+  }, {default:() => h("input"), footer:() => h("button","Apply")}));
+  await vi.waitFor(() => expect(owner.querySelector(`.qk-${surface}__title`)?.textContent).toBe("Replace"));
+  expect(owner.querySelectorAll("input")).toHaveLength(1);
+  expect(owner.querySelector("footer")?.textContent).toBe("Apply");
+  expect(owner.textContent).toContain("Choose a file");
+  if (surface === "dialog") expect(owner.querySelector(".qk-dialog__backdrop")).toBeNull();
+  owner.querySelector<HTMLButtonElement>(`.qk-${surface}__close-trigger`)!.click();
+  await vi.waitFor(() => expect(close).toHaveBeenCalledWith(false));
+});
 
 it("keeps bookmark navigation available in read-only mode and blocks both actions while busy", async () => {
   const readOnly = ref(true);

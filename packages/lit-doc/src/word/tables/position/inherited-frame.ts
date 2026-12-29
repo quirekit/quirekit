@@ -1,8 +1,8 @@
 import { requireDoc } from '../../../errors'
 import type { DocReadDiagnostic } from '../../../types'
-import type { PropertyOperation } from '../../properties/types'
+import type { PropertyOperation, PropertyReader } from '../../properties/types'
 import type { DocTable } from '../types'
-import { paragraphFrameOpcodes } from './read'
+import { paragraphFrameOpcodes, readFramePosition } from './read'
 import type { TableRowFrameEvidence } from './types'
 
 /**
@@ -20,9 +20,11 @@ export function readParagraphFrameSignature(operations: readonly PropertyOperati
  * Resolves duplicate nested frame metadata only after real outer-cell owners and row positions exist.
  * @param tables - Completed, sorted source tables with validated parent links.
  * @param frames - Distinct paragraph-frame signatures indexed by their owning row marker.
- * @returns Explicit source compatibility decisions; unproved frame ownership retains the original refusal.
+ * @param recovery - Property budget of best-effort conversion, which keeps a framed table instead of refusing its story.
+ * @returns Explicit source compatibility decisions; without recovery, unproved frame ownership is refused.
  */
-export function validateNestedFrameOwners(tables: readonly DocTable[], frames: ReadonlyMap<number, TableRowFrameEvidence>): readonly DocReadDiagnostic[] {
+export function validateNestedFrameOwners(tables: readonly DocTable[], frames: ReadonlyMap<number, TableRowFrameEvidence>,
+  recovery?: PropertyReader): readonly DocReadDiagnostic[] {
   const diagnostics: DocReadDiagnostic[] = []
   for (const table of tables) {
     if (table.identity.position || !table.rows.some(row => frames.has(row.markerStart))) continue
@@ -32,13 +34,26 @@ export function validateNestedFrameOwners(tables: readonly DocTable[], frames: R
       return values !== undefined && values.first === signature && values.signatures.size === 1 && values.signatures.has(signature)
     })
     const owner = enclosingPositionFrames(table, tables, frames)
-    requireDoc(uniform && owner !== undefined && signature !== undefined && owner.first === signature
-      && owner.signatures.size === 1 && owner.signatures.has(signature),
-      'unsupported-table', 'Paragraph-frame table positioning requires a dedicated projection')
+    const repeated = uniform && owner !== undefined && signature !== undefined && owner.first === signature
+      && owner.signatures.size === 1 && owner.signatures.has(signature)
+    if (!repeated && recovery) {
+      const position = uniform && !table.parent ? readFramePosition(frameOperations(signature), recovery) : undefined
+      if (position) table.identity.position = position
+      diagnostics.push(position ? { code: 'table-frame-as-position',
+        message: 'Every paragraph of a table shares one text frame; the table takes the frame position, and the frame size is omitted.' }
+        : { code: 'table-frame-omitted', message: 'Text frames inside a table are omitted; the table keeps its content at its place in the text.' })
+      continue
+    }
+    requireDoc(repeated, 'unsupported-table', 'Paragraph-frame table positioning requires a dedicated projection')
     diagnostics.push({ code: 'redundant-nested-table-frame',
       message: `Nested table at CP ${table.start} repeats its enclosing positioned row's complete paragraph-frame tuple; the outer table owns placement and no independent inner frame is created.` })
   }
   return diagnostics
+}
+
+/** @param signature - Final frame signature of one paragraph. @returns The scalar properties it was built from. */
+function frameOperations(signature: string): PropertyOperation[] {
+  return (JSON.parse(signature) as [number, number[]][]).map(([opcode, operand]) => ({ opcode, operand: Uint8Array.from(operand) }))
 }
 
 /**

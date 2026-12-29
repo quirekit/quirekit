@@ -12,6 +12,7 @@
 }
 .md-properties__heading { color: var(--qk-color-text-secondary); }
 .md-properties__rows { display: grid; gap: var(--qk-space-inline-tight); }
+.md-properties__row[hidden] { display: none; }
 .md-properties__row, .md-properties__add {
   display: grid;
   grid-template-columns: minmax(72px, 128px) minmax(0, 1fr);

@@ -4,13 +4,14 @@ import type { ProjectionContext } from '../xml/types'
 
 /**
  * Retains source font identity and OOXML substitution descriptors without acquiring fonts.
- * @param fonts - Complete source FFN records in index order.
+ * @param fonts - Source FFN records in index order; a damaged slot is empty.
  * @param context - Bounded XML and diagnostic owner.
  * @returns Typed fontTable root.
  */
-export function projectFontTable(fonts: readonly WordFontRecord[], context: ProjectionContext): DocxXmlElementPlan {
+export function projectFontTable(fonts: readonly (WordFontRecord | undefined)[], context: ProjectionContext): DocxXmlElementPlan {
   const e = context.element
-  return e('fonts', {}, fonts.map((font, index) => {
+  return e('fonts', {}, fonts.flatMap((font, index) => {
+    if (!font) return []
     if (font.namePadding) context.diagnose({ code: 'font-name-zero-padding', kind: 'compatibility', source: `font:${index}`,
       message: `The source font record retains ${font.namePadding} zero code units after its complete names; output preserves the named font and descriptors.` })
     const children = [
@@ -24,6 +25,6 @@ export function projectFontTable(fonts: readonly WordFontRecord[], context: Proj
     ]
     if (font.weight !== 400) context.diagnose({ code: 'font-weight-descriptor-unprojected', kind: 'loss', source: `font:${index}`,
       message: `Font substitution weight ${font.weight} has no fontTable descriptor counterpart; run bold remains separately projected.` })
-    return e('font', { name: font.name }, children)
+    return [e('font', { name: font.name }, children)]
   }))
 }

@@ -1,3 +1,4 @@
+import { classicFontSizeSteps, runClassicFontSizeStep } from "./steps";
 import { computed, markRaw, ref } from "vue";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { ClassicEditorToolbarContribution, ClassicEditorToolbarContributionState } from "@classic/types";
@@ -15,8 +16,7 @@ export function createClassicFontSizeToolbar(state: ClassicEditorToolbarContribu
   const expanded = ref(false);
   const items = computed<readonly QuireKitToolbarEntry[]>(() => state.touch ? [createClassicFontSizeTouchEntry(state)] : [
     { value: "size", kind: "custom", popup: "listbox", expanded: expanded.value, label: resolveBuiltinClassicEditorMessage(state.context.locale, "fontSize"), renderer: "size", disabled: !state.context.editor.isEditable },
-    { value: "increase", label: resolveBuiltinClassicEditorMessage(state.context.locale, "increaseFontSize"), icon: "fontSizeIncrease", disabled: !state.context.editor.isEditable },
-    { value: "decrease", label: resolveBuiltinClassicEditorMessage(state.context.locale, "decreaseFontSize"), icon: "fontSizeDecrease", disabled: !state.context.editor.isEditable }
+    ...classicFontSizeSteps(state.context.locale, state.context.editor.isEditable)
   ]);
   return {
     items, context: state, renderers: { size: markRaw(FontSizeField) },
@@ -25,10 +25,7 @@ export function createClassicFontSizeToolbar(state: ClassicEditorToolbarContribu
     /** @param event - Accepted intent from one public size action. */
     execute(event): void {
       if (event.item.value === "size") { applyClassicFontSize(state, event.value); return; }
-      if (!state.context.editor.isEditable) return;
-      if (event.value === "increase") state.context.editor.commands.increaseFontSize();
-      else if (event.value === "decrease") state.context.editor.commands.decreaseFontSize();
-      state.context.instance.refreshProductUi();
+      if (runClassicFontSizeStep(state.context.editor, event.value)) state.context.instance.refreshProductUi();
     }
   };
 }

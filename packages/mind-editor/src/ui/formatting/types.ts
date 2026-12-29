@@ -22,3 +22,6 @@ export interface MindShapeOption {
   /** Canonical shape, or undefined for the theme default. */ readonly shape: NonNullable<MindMapNodeStyle["shape"]> | undefined;
   /** Visible and accessible name. */ readonly label: string;
 }
+
+/** Marker values projected for one selected topic, including imported markers. */
+export type MindEditorMarkerValues = Readonly<Partial<Record<import("@quirekit/mind-map").MindMapMarkerField,string | null>>>;

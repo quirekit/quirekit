@@ -3,6 +3,7 @@ import type {
   QuireGradientPaint,
   QuirePathCommand
 } from "../core/display-list";
+import { mapQuireGradientFacets } from "../core/display-list/text-scale";
 import type { QuireViewTarget } from "./events";
 import type { QuireCompiledViewNode } from "./types";
 import {
@@ -171,6 +172,7 @@ function translatePathSegment(
  * @returns Translated gradient.
  */
 function translateGradient(gradient: QuireGradientPaint, dx: number, dy: number): QuireGradientPaint {
+  if (gradient.kind === "faceted") return mapQuireGradientFacets(gradient, point => translatePoint(point, dx, dy));
   return gradient.kind === "linear"
     ? { ...gradient, from: translatePoint(gradient.from, dx, dy), to: translatePoint(gradient.to, dx, dy) }
     : { ...gradient, center: translatePoint(gradient.center, dx, dy) };

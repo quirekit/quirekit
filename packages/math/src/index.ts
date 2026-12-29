@@ -1,4 +1,4 @@
-export type { MathSourceRange, MathSequence, MathSymbol, MathFraction, MathRadical, MathScripts, MathExpression, MathDocument, MathDiagnostic, MathParseResult } from './model/types';
+export type { MathSourceRange, MathSequence, MathSymbol, MathFraction, MathRadical, MathScripts, MathPrescript, MathObject, MathExpression, MathDocument, MathDiagnostic, MathParseResult } from './model/types';
 export type { MathOperator, MathOperatorName, MathFunction, MathFunctionName, MathFence, MathAccent, MathAccentName, MathMatrix, MathMatrixEnvironment } from './model/types';
 export type { MathFractionCommand, MathColumnAlign, MathStyled, MathStyleName, MathText, MathTextName, MathTextRun, MathSpace, MathDelimiter, MathSwitch, MathMarker } from './model/types';
 export { parseMathLatex } from './latex/parse';

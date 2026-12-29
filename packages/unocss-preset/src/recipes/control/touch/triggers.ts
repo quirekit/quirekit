@@ -12,7 +12,6 @@ const actions = ".qk-control-group.qk-control-group--horizontal > .qk-button:not
 export const touchTriggerCss = `
   ${square} {
     --qk-trigger-face: var(--qk-control-size-height);
-    -webkit-tap-highlight-color: transparent;
   }
   ${label}, ${page}, ${commandIcon}, ${carousel}, ${disclosure} {
     --qk-trigger-face: var(--qk-control-regular);

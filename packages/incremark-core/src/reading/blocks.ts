@@ -51,10 +51,12 @@ export function renderBlock<Output>(context: ReadingContext<Output>, node: Synta
   if (node.name === "FencedCode" || node.name === "CodeBlock") {
     const closed = node.name === "FencedCode" && node.getChildren("CodeMark").length === 2;
     const info = node.getChild("CodeInfo");
-    const language = info ? textDiagramLanguage(state.sliceDoc(info.from, info.to)) : null;
+    const label = info ? state.sliceDoc(info.from, info.to) : text.plain;
+    const language = info ? textDiagramLanguage(label) : null;
+    const code = readCodeBody(state, node);
     if (closed && language && state.facet(language === "mermaid" ? markdownMermaidEnabled : markdownTextDiagramsEnabled)) return context.adapter.preview(node, {
-      kind: language === "mermaid" ? "mermaid" : "textDiagram", language, text: readCodeBody(state, node), source: state.sliceDoc(node.from, node.to) });
-    return context.element(node, "pre", { code: readCodeBody(state, node), language: info ? state.sliceDoc(info.from, info.to) : text.plain }, context.element(node, "code", {}, context.adapter.text(readCodeBody(state, node))));
+      kind: language === "mermaid" ? "mermaid" : "textDiagram", language, text: code, source: state.sliceDoc(node.from, node.to) });
+    return context.element(node, "pre", { code, language: label }, context.element(node, "code", {}, context.adapter.text(code)));
   }
   if (node.name === "Table") {
     const header = node.getChild("TableHeader"), delimiter = node.getChild("TableDelimiter");

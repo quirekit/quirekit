@@ -25,13 +25,15 @@ export function projectParagraphRevision(source: ConversionSource, paragraphInde
   const table = source.topTables[findSourceInterval(source.topTables, paragraph.start)]
   const next = source.paragraphs[paragraphIndex + 1]
   const boundary = !table || table.start > paragraph.end
-  if (paragraph.start >= source.header.stories[0]!.end || run.inserted && run.deleted || paragraph.ending !== 'paragraph' || sectionEnd || paragraph.end >= storyEnd
+  if (paragraph.start >= source.header.stories[0]!.end || paragraph.ending !== 'paragraph' || sectionEnd || paragraph.end >= storyEnd
     || !boundary || next?.start !== paragraph.end) {
     context.diagnose({ code: 'revision-paragraph-boundary-unprojected', kind: 'loss', source: 'revision',
       start: paragraph.end - 1, end: paragraph.end,
-      message: 'This reviewed ending is a table/section/final/dual boundary outside the ordinary paragraph-mark lifecycle; no visible newline or inline review is fabricated.' })
+      message: 'This reviewed ending is a table/section/final boundary outside the ordinary paragraph-mark lifecycle; no visible newline or inline review is fabricated.' })
     return { children: [], handled: false }
   }
-  return { handled: true, children: [context.element(run.deleted ? 'del' : 'ins',
-    revisionAttributes(source, run, run.deleted ? 'deletion' : 'insertion', context))] }
+  return { handled: true, children: [
+    ...(run.inserted ? [context.element('ins', revisionAttributes(source, run, 'insertion', context))] : []),
+    ...(run.deleted ? [context.element('del', revisionAttributes(source, run, 'deletion', context))] : []),
+  ] }
 }

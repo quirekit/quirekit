@@ -1,7 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { resolveClassicEditorObjectBarPlacement } from ".";
+import { resolveClassicEditorObjectBarPlacement } from "./placement";
+import { classicEditorObjectToolbarOptions, resolveClassicEditorObjectBarAnchor, resolveClassicEditorObjectBarLayout } from "./presentation";
 
 describe("object floating-bar placement", () => {
+  it("docks object tools and their popups within the width of the embed", () => {
+    expect([320,480,767,768].map(resolveClassicEditorObjectBarLayout)).toEqual(["narrow","compact","compact","wide"]);
+    expect(classicEditorObjectToolbarOptions("compact")).toMatchObject({mode:"mobile",popupPresentation:"bottom",overflow:"scroll"});
+    expect(classicEditorObjectToolbarOptions("wide")).toMatchObject({mode:"desktop",popupPresentation:"anchored"});
+  });
+
+  it("reserves control space on the primary fragment without moving its lower edge", () => {
+    const next = { x: 10, y: 250, width: 40, height: 20 };
+    const first = { x: 10, y: 120, width: 40, height: 30 };
+    const anchor = {
+      status: "ready", coordinateSpace: "client", snapshotVersion: 1, kind: "node", nodeId: "drawing-1",
+      rects: [first, next], referenceRect: { ...first, height: 150 }, sourceTargetIds: ["drawing-1:first", "drawing-1:second"]
+    } as const;
+    expect(resolveClassicEditorObjectBarAnchor()).toBeNull();
+    expect(resolveClassicEditorObjectBarAnchor(anchor)?.rects).toBe(anchor.rects);
+    expect(resolveClassicEditorObjectBarAnchor(anchor, 35)).toEqual({
+      x: 30, y: 85, rects: [{ ...first, y: 85, height: 65 }, next]
+    });
+  });
+
   it("prefers an unobscured fragment above a cross-page object", () => {
     const placement = resolveClassicEditorObjectBarPlacement({
       anchor: {

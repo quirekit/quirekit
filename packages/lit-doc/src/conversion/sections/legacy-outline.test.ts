@@ -46,10 +46,13 @@ it.each([
   operation(0xd202, outline(new Array<number>(18).fill(2))),
   operation(0xd238, [35, ...new Array<number>(35).fill(0)]),
   operation(0xd238, [36, ...new Array<number>(35).fill(0), 1]),
-].map(bytes => [bytes]))('recovers text after an invalid legacy outline record %#', bytes => {
+].map(bytes => [bytes]))('loses only the settings beside an invalid legacy outline record %#', bytes => {
   const input = document(bytes)
   expect(() => createDocxSourcePlan(input, { lossPolicy: 'strict' })).toThrow(expect.objectContaining({ code: 'invalid-formatting-data' }))
-  expect(createDocxSourcePlan(input).report.recovery?.cause).toBe('invalid-formatting-data')
+  const { plan, report } = createDocxSourcePlan(input)
+  expect(report.recovery).toBeUndefined()
+  expect(report.diagnostics).toContainEqual(expect.objectContaining({ code: 'section-settings-defaulted', kind: 'loss' }))
+  expect(JSON.stringify(plan)).toContain('pgSz')
 })
 
 it('retains the page tuple after an out-of-range property and still refuses it in strict mode', () => {

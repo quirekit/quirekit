@@ -14,11 +14,34 @@ export function useMsfeEditor(parent: RefObject<HTMLElement | null>, options: ()
   const initial = useRef({ options, onReady });
   const [session, setSession] = useState<{ editor: MsfeEditor; host: MsfeComponentHost } | null>(null);
   useEffect(() => {
-    if (!parent.current) return;
+    if (!parent.current) {
+      setSession(null);
+      return;
+    }
+    const settings = initial.current.options();
     const host = createComponentHost("react");
-    const editor = createMsfeEditor({ ...initial.current.options(), parent: parent.current, componentHost: host });
-    setSession({ editor, host }); initial.current.onReady?.(editor);
-    return () => { editor.destroy(); host.destroy(); };
+    let editor: MsfeEditor;
+    try {
+      editor = createMsfeEditor({ ...settings, parent: parent.current, componentHost: host });
+    } catch (error) {
+      host.destroy();
+      setSession(null);
+      if (!settings.onError) throw error;
+      settings.onError(error);
+      return;
+    }
+    /** Release portals even if the editor's own teardown fails. */
+    function dispose(): void {
+      try { editor.destroy(); } finally { host.destroy(); }
+    }
+    try {
+      initial.current.onReady?.(editor);
+    } catch (error) {
+      dispose();
+      throw error;
+    }
+    setSession({ editor, host });
+    return dispose;
   }, [parent]);
   return session;
 }

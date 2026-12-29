@@ -47,6 +47,7 @@ export interface EditorUIFontFieldProps {
  /** Product popup attributes. */ readonly contentProps?: Record<string, unknown> | undefined;
  /** Product control selector retained across extraction. */ readonly controlClass?: string | undefined;
  /** Product-specific empty resource message. */ readonly emptyLabel?: string | undefined;
+ /** Trigger width for a crowded toolbar; the list keeps its own. */ readonly width?: string | undefined;
  /** Allows numeric/custom family values when admitted by the command owner. */ readonly allowCustomValue?: boolean | undefined;
 }
 /** Product-owned color value and optional palette customizations. */

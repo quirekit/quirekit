@@ -8,9 +8,9 @@ import { createDataView, dataViewMarkdown } from "@quirekit/data-view";
 import MdEditor from "../editor.vue";
 import type { MdEditorInstance } from "../types";
 import { mdEditorMessages } from "../messages";
-import { mdObjectFrame, resolveMdObject, readMdObjectFacts } from "./resolve";
-import { collectMdObjectGallery } from "./gallery";
-import { mdObjectActions, removeMdObject } from "./actions";
+import { mdObjectFrame, resolveMdObject, readMdObjectFacts } from "../../objects/resolve";
+import { collectMdObjectGallery } from "../../objects/gallery";
+import { mdObjectActions, removeMdObject } from "../../objects/actions";
 
 const dispose: (() => void)[] = [];
 beforeEach(() => {
@@ -66,6 +66,24 @@ describe("object selection", () => {
     expect(editor.element.hasAttribute("data-md-object-selected")).toBe(false);
     root.focus(); await nextTick();
     expect(editor.element.hasAttribute("data-md-object-selected")).toBe(true);
+  });
+
+  it("does not cut the next object when clipboard permission arrives after reselection", async () => {
+    const source = `Start ${image} and ${image}`;
+    const { element, editor } = await mount(source);
+    const roots = element.querySelectorAll<HTMLElement>("[data-md-object=image]");
+    expect(roots.length).toBe(2);
+    let approve!: () => void;
+    const write = vi.spyOn(navigator.clipboard, "writeText").mockImplementation(() => new Promise(resolve => { approve = resolve; }));
+    try {
+      roots[0]!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+      roots[0]!.dispatchEvent(new KeyboardEvent("keydown", { key: "x", ctrlKey: true, bubbles: true, cancelable: true }));
+      expect(write).toHaveBeenCalledWith(image);
+      roots[1]!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
+      approve(); await nextTick();
+      expect(editor.state.doc.toString()).toBe(source);
+      expect(document.activeElement).toBe(roots[1]);
+    } finally { write.mockRestore(); }
   });
 
   it("leaves modified arrows and composition with the focused object", async () => {

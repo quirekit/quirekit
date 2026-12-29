@@ -31,6 +31,7 @@ export function indexSourceText(
   let y: number | undefined;
   let codes: OFDSourceText["codes"] = [];
   let glyphs: readonly number[] | undefined;
+  let originOnly = false;
 
   try {
     const children = sourceChildren(node, "TextCode");
@@ -66,10 +67,16 @@ export function indexSourceText(
         ...(deltaY === undefined ? {} : { deltaY })
       });
     });
-    glyphs = readSourceGlyphs(
+    const mapping = readSourceGlyphs(
       node,
       codes.map(code => Array.from(code.text).length)
     );
+    if (mapping === "partial") {
+      originOnly = blocked.length === 0;
+      blocked.push("Partial CGTransform mappings require a dedicated glyph editor.");
+    } else {
+      glyphs = mapping;
+    }
   } catch (error) {
     blocked.push(error instanceof Error ? error.message : "Unsupported TextCode structure.");
   }
@@ -92,6 +99,7 @@ export function indexSourceText(
     size,
     codes: Object.freeze(codes),
     editable: blocked.length === 0,
+    ...(originOnly ? { originOnly: true } : {}),
     ...(readDirection ? { readDirection } : {}),
     ...(charDirection ? { charDirection } : {}),
     ...(glyphs ? { glyphs } : {}),

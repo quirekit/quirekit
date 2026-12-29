@@ -1,31 +1,18 @@
-import {
-  isConcreteQuireTableBorder,
-  normalizeQuireTableBorderStyleName,
-  resolveQuireTableBorderWidth
-} from "../style";
+import { resolveQuireBorderLineBand } from "../../../border-line/lines";
+import { normalizeQuireBorderStyleName } from "../../../border-line/styles";
+import { isConcreteQuireTableBorder, resolveQuireTableBorderWidth } from "../style";
 import type { QuireTableBorder } from "../../types";
 
 /** CSS pixels per point at 96 DPI. */
 const pixelsPerPoint = 4 / 3;
 
 /**
- * Space each line style takes across its line, from its nominal width, as measured in Word: compound styles add
- * their thin lines and gaps, some in fixed points. Styles missing here take their nominal width.
+ * Measured room of the styles painted as one line but laid out wider, from their nominal width; other styles take
+ * the room of their own lines.
  */
-const occupancyByStyle = new Map<string, (width: number) => number>([
-  ["double", width => width * 3],
-  ["triple", width => width * 5],
-  ["thinthicksmallgap", width => width + 1.5 * pixelsPerPoint],
-  ["thickthinsmallgap", width => width + 1.5 * pixelsPerPoint],
-  ["thinthickthinsmallgap", width => width + 3 * pixelsPerPoint],
-  ["thinthickmediumgap", width => width * 2],
-  ["thickthinmediumgap", width => width * 2],
+const bandByStyle = new Map<string, (width: number) => number>([
   ["threedemboss", width => width * 2],
   ["threedengrave", width => width * 2],
-  ["thinthickthinmediumgap", width => width * 3],
-  ["thinthicklargegap", width => width + 2.25 * pixelsPerPoint],
-  ["thickthinlargegap", width => width + 2.25 * pixelsPerPoint],
-  ["thinthickthinlargegap", width => width * 2 + 3 * pixelsPerPoint],
   ["doublewave", () => 5.25 * pixelsPerPoint],
   // Word draws a thin wave 3.75 pt tall and a 3 pt one at its own width.
   ["wave", width => width < 3 * pixelsPerPoint ? 3.75 * pixelsPerPoint : width]
@@ -50,5 +37,5 @@ export function resolveQuireTableBorderOccupancy(border: QuireTableBorder | null
 export function resolveQuireTableBorderBand(border: QuireTableBorder | null | undefined): number {
   if (!border || !isConcreteQuireTableBorder(border)) return 0;
   const width = resolveQuireTableBorderWidth(border);
-  return occupancyByStyle.get(normalizeQuireTableBorderStyleName(border.style))?.(width) ?? width;
+  return bandByStyle.get(normalizeQuireBorderStyleName(border.style))?.(width) ?? resolveQuireBorderLineBand(border.style, width);
 }

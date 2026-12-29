@@ -20,6 +20,7 @@ import {
 import { resolveClassicEditorCommandBarGroups } from "../../contribution/command-bar";
 import { readClassicEditorStatusTarget } from "../../components/status-bar/parse";
 import { classicEditorStatusTargetKey } from "../../components/status-bar/types";
+import { classicEditorRibbonTabRequestEventName } from "../../contribution/reveal-tab";
 import type { ClassicEditorShellModel } from "../../types";
 import { useClassicEditorShellContributions } from "./shell-contributions";
 
@@ -59,11 +60,11 @@ export function useClassicEditorCommandBar(
     commandStripGroups.value,
     targetKind.value
   ));
-  const legacyTabs = computed(() => visibleTabs.value.filter((tab) => (
+  const ordinaryTabs = computed(() => visibleTabs.value.filter((tab) => (
     tab.contextualFor === undefined
     && commandBarGroups.value.some((group) => group.tabId === tab.id)
   )));
-  const ribbonTabs = computed(() => preview.value ? previewTabs.value : legacyTabs.value);
+  const ribbonTabs = computed(() => preview.value ? previewTabs.value : ordinaryTabs.value);
 
   watch(() => model.value.context?.ui, (ui) => {
     unsubscribeSemantic?.();
@@ -74,6 +75,13 @@ export function useClassicEditorCommandBar(
         semantic.value = state.semantic;
       });
     }
+  }, { immediate: true });
+
+  /** @param event - Request carrying the tab id. */
+  const revealTab = (event: Event) => selectTab(String((event as CustomEvent<unknown>).detail));
+  watch(() => model.value.context?.root, (root, _previous, onCleanup) => {
+    root?.addEventListener(classicEditorRibbonTabRequestEventName, revealTab);
+    onCleanup(() => root?.removeEventListener(classicEditorRibbonTabRequestEventName, revealTab));
   }, { immediate: true });
 
   watchEffect(() => {
@@ -97,9 +105,9 @@ export function useClassicEditorCommandBar(
   }
 
   /**
-   * Selects every legacy-compatible item only for the default renderer.
+   * Selects every ribbon item for the default renderer.
    *
-   * @returns Registry-ordered legacy controls, direct actions, and widgets.
+   * @returns Registry-ordered controls, direct actions, and widgets.
    */
   function selectRibbonItems(): ClassicEditorRibbonItemContribution[] {
     return contributions.value.filter(

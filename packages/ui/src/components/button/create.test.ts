@@ -88,10 +88,12 @@ describe("Button component tokens", () => {
 
     expect(tokens.color.neutral.foreground).toBe(theme.color.text.secondary);
     expect(tokens.color.neutral.borderColor).toBe(theme.color.border.control);
-    expect(tokens.color.neutral.softBackground).toBe(theme.scales.neutral[3]);
+    // Dark soft buttons sit one step above the overlay surface so their edges stay visible in menus and panels.
+    expect(tokens.color.neutral.softBackground).toBe(theme.scales.neutral[4]);
+    expect(tokens.color.neutral.softBackground).not.toBe(theme.color.surface.overlay);
+    expect(tokens.color.primary.softBackground).toBe(theme.scales.primary[2]);
     expect(tokens.color.primary.solidBackground).toBe(theme.color.action.primary);
     expect(tokens.color.primary.foreground).toBe(theme.color.action.text);
-    expect(tokens.color.primary.softBackground).toBe(theme.color.action.soft);
     expect(tokens.color.info.solidBackground).toBe(theme.color.info.solid);
     expect(tokens.color.success.solidBackground).toBe(theme.color.success.solid);
     expect(tokens.color.warning.solidBackground).toBe(theme.color.warning.solid);

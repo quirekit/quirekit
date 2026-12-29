@@ -6,6 +6,7 @@ export { renderMarkdown, projectMarkdown } from "./reading/render";
 export { MarkdownRenderer } from "./cache/renderer";
 export { createMarkdownReading } from "./contributions/extension";
 export { sameReadingSnapshot } from "./reading/snapshot";
+export { createMarkdownPreview, markdownPreviewClass } from "./reading/preview";
 export { readCodeBody } from "./reading/code";
 export { containerTone } from "./reading/container";
 export { inlineChildren, renderInline } from "./reading/inline";

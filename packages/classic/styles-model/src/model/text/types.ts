@@ -46,4 +46,6 @@ export interface WordStyleTextProperties extends QuireNodeCanvasTextStyle {
   readonly doubleStrike?: boolean;
   /** Baseline position; baseline explicitly clears superscript/subscript. */
   readonly verticalAlignment?: "baseline" | "superscript" | "subscript";
+  /** `w:kern` in points, kept to write back; any value above zero kerns the text, zero turns kerning off. */
+  readonly kerningMinimum?: number;
 }

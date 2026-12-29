@@ -22,6 +22,18 @@ it("ships the same layouts and control geometry with no host scans or product sk
     const css = output.replace(/\s+/gu, "");
     expect(declarations(css, "qk-layout-row")).toContain("align-items:center");
     expect(declarations(css, "qk-layout-form")).toContain("gap:var(--qk-space-surface-compact)");
+    expect(declarations(css, "qk-layout-pair")).toContain("repeat(2,minmax(0,1fr))");
+    expect(declarations(css, 'qk-tabs__content[data-padding="none"]')).toContain("padding:0");
+    expect(declarations(css, "qk-layout-relative")).toContain("position:relative");
+    expect(declarations(css, "qk-scroll-area__content[data-horizontal]")).toContain("min-width:fit-content");
+    expect(declarations(css, "qk-image[data-sized-width]")).toContain("min-width:0");
+    expect(declarations(css, "qk-image[data-sized-height]")).toContain("min-height:0");
+    const intrinsic = ":not([data-sized-width]):not([data-sized-height])";
+    expect(declarations(css, "qk-image[data-state=error]" + intrinsic + ">.qk-image__media")).toContain("position:absolute");
+    expect(declarations(css, "qk-image" + intrinsic + ">.qk-image__error")).toContain("position:static");
+    expect(declarations(css, "qk-image" + intrinsic + ">.qk-image__error>.qk-button--md")).toContain("white-space:normal");
+    expect(declarations(css, "qk-preset-gallery[data-reserve-columns]")).toContain("--qk-preset-gallery-repeat:auto-fill");
+    expect(declarations(css, "qk-fieldset__content")).toContain("align-items:start");
     expect(declarations(css, "qk-layout-note")).toContain("color:var(--qk-color-text-secondary)");
     expect(declarations(css, "qk-notice-overlay")).toContain("pointer-events:none");
     expect(declarations(css, "qk-notice-overlay__badge")).toContain("pointer-events:auto");

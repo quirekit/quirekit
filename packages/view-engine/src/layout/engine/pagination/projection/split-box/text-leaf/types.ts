@@ -1,6 +1,5 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import type { QuireLayoutBox } from "../../../../types";
-import type { QuireSourceFlowClip } from "@quirekit/layout/pagination";
 import type { QuirePageBodyProjection } from "../../types";
 
 /** Page-local text bucket created by the ordered measured leaf splitter. */
@@ -15,14 +14,6 @@ export interface QuireTextLeafPageBucket {
   readonly rect: QuireLayoutBox["rect"];
   /** Projected fragments that belong to the page. */
   readonly fragments: readonly QuireTextFragment[];
-}
-
-/** Ordered measured page projection clip. */
-export interface QuireOrderedMeasuredProjectionClip {
-  /** Page projection that owns the flow clip. */
-  readonly projection: QuirePageBodyProjection;
-  /** Source-flow vertical clip accepted by the page. */
-  readonly clip: QuireSourceFlowClip;
 }
 
 /** Mutable builder for one page-local text bucket. */

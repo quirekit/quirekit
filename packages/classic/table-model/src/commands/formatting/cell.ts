@@ -1,12 +1,6 @@
 import type { Node as PMNode } from "@quirekit/pm";
-import {
-  createWordTableMap,
-  type WordTableGridRect
-} from "../../map";
-import {
-  isRectInsideMap,
-  rectContainsOnlyCells
-} from "../derive/grid/rect";
+import { createWordTableMap } from "../../map";
+import { resolveCellTargets } from "../derive/grid/cell-targets";
 import {
   cloneCellWithAttrs,
   cloneRowWithAttrs,
@@ -39,8 +33,7 @@ const clearCellFormattingAttrs = {
 /**
  * Updates cell attrs across a Word table grid rectangle.
  *
- * Partially covered merged cells are formatted atomically by expanding the
- * requested rectangle through the table map before source cells are cloned.
+ * A column selection skips shared cells. Ordinary rectangles expand over merges.
  *
  * @param tableNode - Source table node.
  * @param options - Cell formatting options.
@@ -53,23 +46,12 @@ export function setWordTableCellAttrs(
   const prepared = prepareWordTableCommand(tableNode, options.repair);
   if (!prepared.ok) return prepared;
   const sourceTable = prepared.value.tableNode;
-  const map = createWordTableMap(sourceTable);
-  const requestedRect = normalizeCellFormatRect(options);
+  const targetKeys = resolveCellTargets(createWordTableMap(sourceTable), options);
+  if (!targetKeys) return wordTableCommandFailure("invalid-selection");
 
-  if (!requestedRect || !isRectInsideMap(map, requestedRect)) {
-    return wordTableCommandFailure("invalid-selection");
-  }
-
-  const rect = map.expandRectToMergedCells(requestedRect);
-
-  if (!isRectInsideMap(map, rect) || !rectContainsOnlyCells(map, rect)) {
-    return wordTableCommandFailure("invalid-selection");
-  }
-
-  const targetKeys = getExplicitCellKeysForRect(map, rect);
   const rows = sourceTable.children.map((row, rowIndex) => {
     const cells = row.children.map((cell, cellIndex) =>
-      targetKeys.has(getCellKey(rowIndex, cellIndex))
+      targetKeys.has(`${rowIndex}:${cellIndex}`)
         ? cloneCellWithAttrs(cell, options.attrs)
         : cell
     );
@@ -101,75 +83,4 @@ export function clearWordTableCellFormatting(
     ...options,
     attrs: clearCellFormattingAttrs
   });
-}
-
-/**
- * Normalizes cell formatting options to a grid rect.
- *
- * @param options - Cell formatting options to normalize.
- * @returns Grid rect, or null when dimensions are invalid.
- */
-function normalizeCellFormatRect(
-  options: ClearWordTableCellFormattingOptions
-): WordTableGridRect | null {
-  if (
-    options.startRow < 0 ||
-    options.startColumn < 0 ||
-    options.rowSpan <= 0 ||
-    options.columnSpan <= 0
-  ) {
-    return null;
-  }
-
-  return {
-    startRow: options.startRow,
-    startColumn: options.startColumn,
-    rowSpan: options.rowSpan,
-    columnSpan: options.columnSpan
-  };
-}
-
-/**
- * Resolves source explicit cells owned by semantic cells intersecting a rect.
- *
- * @param map - Derived table map.
- * @param rect - Expanded formatting rect.
- * @returns Source row/cell keys for explicit cells that should be updated.
- */
-function getExplicitCellKeysForRect(
-  map: ReturnType<typeof createWordTableMap>,
-  rect: WordTableGridRect
-): ReadonlySet<string> {
-  const explicitById = new Map(
-    map.explicitCells.map((cell) => [cell.id, cell] as const)
-  );
-  const keys = new Set<string>();
-
-  for (const semanticCell of map.cellsInRect(rect)) {
-    const explicitCellIds = [
-      semanticCell.originExplicitCellId,
-      ...semanticCell.continuationExplicitCellIds
-    ];
-
-    for (const explicitCellId of explicitCellIds) {
-      const explicitCell = explicitById.get(explicitCellId);
-
-      if (explicitCell) {
-        keys.add(getCellKey(explicitCell.rowIndex, explicitCell.cellIndex));
-      }
-    }
-  }
-
-  return keys;
-}
-
-/**
- * Creates a stable source cell key.
- *
- * @param rowIndex - Source row index.
- * @param cellIndex - Source cell index within the row.
- * @returns Source cell key.
- */
-function getCellKey(rowIndex: number, cellIndex: number): string {
-  return `${rowIndex}:${cellIndex}`;
 }

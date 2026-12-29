@@ -38,9 +38,19 @@ export function appendAiChatTextMessagePart(
   return Object.freeze([
     ...parts,
     Object.freeze(kind !== "content"
-      ? { id, kind, status: "streaming" as const, content: delta }
+      ? { id, kind, status: "streaming" as const, content: delta, startedAt: Date.now() }
       : { id, kind, content: delta })
   ]);
+}
+
+/**
+ * @param parts - Current immutable message parts.
+ * @returns Parts with a finished tail thought, or the same parts when none is streaming.
+ */
+export function endAiChatReasoningMessagePart(parts: readonly AiChatMessagePart[]): readonly AiChatMessagePart[] {
+  const tail = parts.at(-1);
+  if (tail?.kind !== "reasoning" || tail.status !== "streaming") return parts;
+  return Object.freeze([...parts.slice(0, -1), Object.freeze({ ...tail, status: "available" as const, endedAt: Date.now() })]);
 }
 
 /**
@@ -82,7 +92,7 @@ export function finalizeAiChatMessageParts(
 ): readonly AiChatMessagePart[] {
   let result = Object.freeze(parts.map(part => (
     part.kind === "reasoning"
-      ? Object.freeze({ ...part, status: "available" as const })
+      ? Object.freeze({ ...part, status: "available" as const, ...(part.status === "streaming" ? { endedAt: Date.now() } : {}) })
       : part
   ))) as readonly AiChatMessagePart[];
   const streamedContent = result

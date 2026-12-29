@@ -9,23 +9,35 @@ export interface OFDPackageXmlEntry {
   readonly value: Record<string, unknown>;
 }
 
-const xmlParser = new XMLParser({
-  attributeNamePrefix: "@_",
-  htmlEntities: false,
-  ignoreAttributes: false,
-  maxNestedTags: 128,
-  parseTagValue: false,
-  processEntities: {
-    enabled: true,
-    maxEntityCount: 16,
-    maxEntitySize: 1_024,
-    maxExpandedLength: 16_384,
-    maxTotalExpansions: 32
-  },
-  removeNSPrefix: true,
-  strictReservedNames: true,
-  trimValues: false
-});
+/**
+ * Creates the bounded parser for one entry.
+ *
+ * Entity limits scale with the entry: expansions and expanded text may not exceed its own length, so the
+ * predefined `&lt;`, `&gt;` and `&amp;` of code-heavy pages pass while declared entities cannot amplify it.
+ *
+ * @param length - Entry length in characters.
+ * @returns Parser for that entry.
+ */
+function createXmlParser(length: number): XMLParser {
+  const bound = Math.max(length, 16_384);
+  return new XMLParser({
+    attributeNamePrefix: "@_",
+    htmlEntities: false,
+    ignoreAttributes: false,
+    maxNestedTags: 128,
+    parseTagValue: false,
+    processEntities: {
+      enabled: true,
+      maxEntityCount: 16,
+      maxEntitySize: 1_024,
+      maxExpandedLength: bound,
+      maxTotalExpansions: bound
+    },
+    removeNSPrefix: true,
+    strictReservedNames: true,
+    trimValues: false
+  });
+}
 
 /**
  * Parses every XML archive entry independently.
@@ -58,7 +70,7 @@ export function parseOFDPackageXmlEntries(
       continue;
     }
     try {
-      const value = xmlParser.parse(source);
+      const value = createXmlParser(source.length).parse(source);
       if (!isRecord(value)) {
         issues.push({
           code: "xml-invalid",

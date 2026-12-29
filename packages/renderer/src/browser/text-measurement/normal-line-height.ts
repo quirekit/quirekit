@@ -1,4 +1,8 @@
-import type { BrowserNormalLineHeightReader } from "./types";
+import { parseQuireFontPixelSize } from "../../core/font/size";
+import type { BrowserFontLineMetrics, BrowserNormalLineHeightReader, QuireBrowserFontFaceMetrics } from "./types";
+
+/** Size a font box is read at: a browser rounds the box to whole pixels, which is a thousandth of an em here. */
+const faceReferenceSize = 1000;
 
 const normalLineHeightSample = "Hg";
 const hanLineHeightSample = "田";
@@ -10,20 +14,44 @@ const hangulLineHeightSample = "한";
  *
  * @param ownerDocument - Document that owns temporary probes.
  * @param maxEntries - Maximum font entries retained by the cache.
+ * @param context - Canvas context reading font boxes; its font is left changed.
  * @returns Cached reader with an explicit invalidation lifecycle.
  */
 export function createBrowserNormalLineHeightReader(
   ownerDocument: Document,
-  maxEntries: number
+  maxEntries: number,
+  context: Pick<CanvasRenderingContext2D, "font" | "measureText">
 ): BrowserNormalLineHeightReader {
-  const cache = new Map<string, number | undefined>();
+  const cache = new Map<string, BrowserFontLineMetrics>();
+  const faces = new Map<string, QuireBrowserFontFaceMetrics | undefined>();
+
+  /**
+   * @param font - CSS font shorthand. @param sample - Glyph sample of the script.
+   * @returns Unrounded font box at the font's size, or undefined when the browser reports none.
+   */
+  const measureFace = (font: string, sample: string): QuireBrowserFontFaceMetrics | undefined => {
+    const size = parseQuireFontPixelSize(font);
+    if (size === null) return undefined;
+    const reference = font.replace(/\d*\.?\d+px(?:\/\S+)?/u, `${faceReferenceSize}px`);
+    const key = `${reference}\u0000${sample}`;
+    if (!faces.has(key)) {
+      context.font = reference;
+      const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = context.measureText(sample);
+      const lineHeight = measureBrowserNormalLineHeight(ownerDocument, reference, sample);
+      writeCachedEntry(faces, key, typeof ascent === "number" && typeof descent === "number" && lineHeight !== undefined
+        ? { ascent, descent, lineHeight } : undefined, maxEntries);
+    }
+    const face = faces.get(key);
+    const scale = size / faceReferenceSize;
+    return face && { ascent: face.ascent * scale, descent: face.descent * scale, lineHeight: face.lineHeight * scale };
+  };
 
   return {
     measure(font, text) {
       const sample = resolveBrowserNormalLineHeightSample(text);
       const key = `${font}\u0000${sample}`;
-      if (cache.has(key)) {
-        const cached = cache.get(key);
+      const cached = cache.get(key);
+      if (cached !== undefined) {
         cache.delete(key);
         cache.set(key, cached);
         return cached;
@@ -34,10 +62,13 @@ export function createBrowserNormalLineHeightReader(
         font,
         sample
       );
-      writeCachedLineHeight(cache, key, lineHeight, maxEntries);
-      return lineHeight;
+      const face = measureFace(font, sample);
+      const metrics = { ...(lineHeight === undefined ? {} : { lineHeight }), ...(face === undefined ? {} : { face }) };
+      writeCachedEntry(cache, key, metrics, maxEntries);
+      return metrics;
     },
     clear() {
+      faces.clear();
       cache.clear();
     }
   };
@@ -131,24 +162,24 @@ function resolveBrowserNormalLineHeightSample(text: string): string {
 }
 
 /**
- * Stores one font line height and evicts oldest entries beyond the limit.
+ * Stores one font's metrics and evicts oldest entries beyond the limit.
  *
- * @param cache - Line-height cache keyed by CSS font.
+ * @param cache - Cache keyed by CSS font.
  * @param font - CSS font key to write.
- * @param lineHeight - Measured line height, including unsupported results.
+ * @param value - Measured metrics, including unsupported results.
  * @param maxEntries - Maximum entries retained by the cache.
  */
-function writeCachedLineHeight(
-  cache: Map<string, number | undefined>,
+function writeCachedEntry<Value>(
+  cache: Map<string, Value>,
   font: string,
-  lineHeight: number | undefined,
+  value: Value,
   maxEntries: number
 ): void {
   if (maxEntries <= 0) {
     return;
   }
 
-  cache.set(font, lineHeight);
+  cache.set(font, value);
   while (cache.size > maxEntries) {
     const oldest = cache.keys().next().value;
     if (oldest === undefined) {

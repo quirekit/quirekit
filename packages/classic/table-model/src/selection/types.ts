@@ -44,9 +44,9 @@ export interface WordTableSelectionSnapshot {
   readonly headCellPos: number;
   /** Structural selection mode. */
   readonly mode: WordTableSelectionMode;
-  /** Expanded grid rect covered by the selection. */
+  /** Grid coverage for axis operations, including gaps at shared column headings. */
   readonly rect: WordTableGridRect;
-  /** Semantic cells selected by the expanded grid rect. */
+  /** Whole semantic cells selected for painting and editing. */
   readonly cells: readonly WordTableSemanticCellRef[];
 }
 

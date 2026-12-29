@@ -4,7 +4,17 @@ import { touchTriggerCss } from "./triggers";
 
 /** Narrow layouts retain stable geometry when inspection or a mouse changes the primary pointer. */
 export const touchControlCss = `
-.qk-clipboard__trigger { -webkit-tap-highlight-color: transparent; }
+/* Native tap feedback can outlive a dismissed popup. Apply this to the portalled
+   rows too, regardless of the primary pointer on a tablet with a keyboard. */
+:where(
+  .qk-clipboard__trigger, .qk-color-picker__trigger, .qk-file-upload__trigger,
+  .qk-select__trigger, .qk-select__item, .qk-combobox__control, .qk-combobox__item,
+  .qk-listbox__item, .qk-menu__item, .qk-command-list__item, .qk-candidate-list__item,
+  .qk-action-menu__item, .qk-action-sheet__action, .qk-action-sheet__cancel,
+  .qk-choice-picker__item, .qk-preset-gallery__item, .qk-time-picker__option,
+  .qk-tabs__trigger, .qk-segmented__item, .qk-radio-group__item,
+  .qk-pagination__trigger, .qk-pagination__item
+) { -webkit-tap-highlight-color: transparent; }
 .qk-clipboard__trigger:enabled:active { background-color: var(--qk-color-surface-pressed); }
 /* Dedicated picker sheets keep their large targets. Docking a form does not change its button size. */
 .qk-drawer__content--bottom :is(.qk-action-directory__search,.qk-choice-picker__search) .qk-input,
@@ -145,6 +155,8 @@ export const touchControlCss = `
     max-height: none;
     padding: 0;
   }
+  /* A transparent icon button must own the corners of its full touch slot. */
+  .qk-field-action:not(.qk-toolbar *,.qk-tags-input *) { border-radius: 0; }
   :is(.qk-select__content,.qk-combobox__content,.qk-listbox__content--list):not([hidden]) {
     --qk-control-size-height: var(--qk-control-touch-target);
   }

@@ -1,3 +1,11 @@
+/** A verified archival subset and provenance for any tables generated only for that copy. */
+export interface OFDArchiveFontSubset {
+  /** Standalone font in the original glyph numbering. */
+  readonly data: Uint8Array;
+  /** Tables absent from the producer's font and generated from document evidence. */
+  readonly generated: readonly ("cmap" | "post")[];
+}
+
 /** Options for creating one portable Unicode-preserving font subset. */
 export interface OFDFontSubsetOptions {
   /** Unicode scalar values that must remain addressable through the subset cmap. */

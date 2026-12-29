@@ -67,6 +67,13 @@ function compileOFDAction(document: OFDAssignedDocument, action: OFDAction): OFD
     });
   }
 
+  if (action.type === "sound" || action.type === "movie") {
+    const media = document.media.find(item => item.source === action.media);
+    if (!media) throw new TypeError("Action references an unknown OFD media resource.");
+    return action.type === "sound" ? ofdXmlElement("ofd:Sound", {
+      ResourceID: media.id, Volume: action.volume, Repeat: action.repeat, Synchronous: action.repeat ? undefined : action.synchronous
+    }) : ofdXmlElement("ofd:Movie", { ResourceID: media.id, Operator: action.operator });
+  }
   const attachment = document.attachments.find(candidate => candidate.source === action.attachment);
 
   if (!attachment) {

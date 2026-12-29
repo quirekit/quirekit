@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { commentGroups } from "./model";
 import { computed } from "vue";
 import { QuireButton, QuireCommentDraft, QuireIcon } from "@quirekit/ui/vue";
 import type { CommentsController } from "@quirekit/msfe-comments";
@@ -30,12 +31,7 @@ const emit = defineEmits<{
   /** Document comment draft abandoned. */ "cancel-document": [];
   /** A comment on the whole document was requested. */ "add-document": [];
 }>();
-const groups = computed(() => [
-  { key: "document", title: props.labels.document, cards: props.cards.filter(card => !card.resolved && card.view.status === "document") },
-  { key: "open", title: "", cards: props.cards.filter(card => !card.resolved && card.view.range) },
-  { key: "orphaned", title: props.labels.orphaned, cards: props.cards.filter(card => !card.resolved && card.view.status === "orphaned") },
-  { key: "resolved", title: props.labels.resolved, cards: props.cards.filter(card => card.resolved) },
-].filter(group => group.cards.length));
+const groups = computed(() => commentGroups(props.cards, props.labels));
 </script>
 
 <template>

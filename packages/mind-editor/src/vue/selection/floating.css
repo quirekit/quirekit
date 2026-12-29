@@ -1,1 +1,4 @@
 .qk-mind-editor__selection-toolbar { position: absolute; width: max-content; z-index: 1; pointer-events: auto; }
+/* The translated overlay has zero intrinsic width. While collapsed, let the
+   canvas-derived max-width expand the row again after a viewport resize. */
+.qk-mind-editor__selection-toolbar:has([data-qk-toolbar-more]) { width: 100vw; }

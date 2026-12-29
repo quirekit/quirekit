@@ -1,6 +1,6 @@
 import { openCaption } from "../text/caption";
 import { createFlowchartNode, type FlowchartShape } from "@quirekit/flowchart";
-import type { FlowchartEditor } from "../../types";
+import type { FlowchartEditor, FlowchartPalettePress } from "../../types";
 import { requireIdle } from "../commands";
 import { requireAuthoring } from "../structure/permissions";
 import type { FlowRuntime, FlowTextInput } from "../types";
@@ -13,7 +13,7 @@ export function createNodePlacement(runtime: FlowRuntime, text: FlowTextInput, c
     /** Ends the current palette session before permissions or lifetime change. */ cancel() { cancel(); },
     /** Releases the active gesture and any post-cancellation click guard. */ destroy() { cancel(); clearTerminalGuard(); },
     /** @param shape - Admitted palette shape. @param event - Original primary pointer press on the palette control. */
-    beginNodeDrag(shape: FlowchartShape, event: PointerEvent): void {
+    beginNodeDrag(shape: FlowchartShape, event: FlowchartPalettePress): void {
       cancel(); clearTerminalGuard();
       const target = event.currentTarget;
       if (event.button !== 0 || !event.isPrimary || !(target instanceof HTMLElement)) return;

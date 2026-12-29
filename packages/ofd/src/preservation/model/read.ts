@@ -6,6 +6,7 @@ import type { OFDSourcePage } from "../types";
 import { collectSourceIds, indexSourceObjects } from "./objects";
 import type { IndexedSourceObject, SourceBase } from "./types";
 import { documentRestrictions } from "./restrictions";
+import { checkVersionReferences, selectSourceDocuments } from "../versions/select";
 
 /**
  * Versions read and edited with the GB/T 33190-2016 model. Producers write 1.1 and 1.2 with the 1.0 namespace and
@@ -19,13 +20,15 @@ const editableVersions: ReadonlySet<string> = new Set(["1.0", "1.1", "1.2"]);
  * @param entries - Owned uncompressed members.
  * @param previous - Immutable evidence from the preceding private revision.
  * @param signaturesReleased - Overrides the inherited confirmation to edit a signed source.
+ * @param versionId - Optional read-only version selection, independent of the package default.
  * @returns Internal source graph shared by immutable revisions.
  */
 export function readSourceBase(
   original: Uint8Array,
   entries: ReadonlyMap<string, Uint8Array>,
   previous?: SourceBase,
-  signaturesReleased = previous?.signaturesReleased ?? false
+  signaturesReleased = previous?.signaturesReleased ?? false,
+  versionId = previous?.versionId
 ): SourceBase {
   const xml = new Map<string, SourceXml>();
   const objects = new Map<string, IndexedSourceObject>();
@@ -64,14 +67,11 @@ export function readSourceBase(
   const documentPaths = new Set<string>();
   const pagePaths = new Set<string>();
 
-  for (const body of bodies) {
-    const location = sourceChild(body, "DocRoot")?.text.trim();
-    if (!location) {
-      throw new OFDSourceError("DocBody is missing DocRoot.");
-    }
+  const { paths, versions, selectedVersions, versionIssue } = selectSourceDocuments(bodies, entries, versionId);
+  // Other bodies can share files with a version. Keep all edits off this package.
+  if (versions.length || versionIssue) globalRestrictions.push("Versioned source editing is not supported.");
 
-    const documentPath = resolveSourceLocation("OFD.xml", location);
-
+  for (const documentPath of paths) {
     if (documentPaths.has(documentPath)) {
       throw new OFDSourceError(`Duplicate document path: ${documentPath}`);
     }
@@ -80,9 +80,6 @@ export function readSourceBase(
     const document = load(documentPath, "Document");
     const restrictions = [...globalRestrictions, ...documentRestrictions(document)];
 
-    if (sourceChild(body, "Versions")) {
-      restrictions.push("Versioned source editing is not supported.");
-    }
     // Element IDs that are not unique or not positive leave nothing safe to edit by ID; the document still opens,
     // read-only. Layer IDs are tolerated, see `collectSourceIds`.
     const idProblem = sourceIdProblem(document, documentPath);
@@ -146,9 +143,14 @@ export function readSourceBase(
       }
     }
   }
+  checkVersionReferences(selectedVersions, entries, xml);
   // Writers replace entry payloads between operations. Each revision owns its Map snapshot.
   return {
     original,
+    versionId,
+    versions,
+    selectedVersions,
+    versionIssue,
     documentType,
     entries: new Map(entries),
     xml,

@@ -1,3 +1,4 @@
+import { mindEditorSelectionPosition } from "./selection/position";
 import { expect, it } from "vitest";
 import type { MindMapEditorState } from "@quirekit/mind-map-simple";
 import { mindEditorToolbar } from "./toolbar";
@@ -85,4 +86,12 @@ it("presses the marquee switch only in select mode", () => {
   expect((select.find(item => item.value === "pointer:marquee") as QuireKitToolbarEntry).pressed).toBe(true);
   const viewing = flatten(mindEditorToolbar({ ...state, readOnly: true }, true, undefined, { pointerMode: "select" }));
   expect(viewing.find(item => item.value === "pointer:marquee")).toMatchObject({ pressed: false, disabled: true });
+});
+
+it("floats the topic toolbar inside the overlay transform and suppresses offscreen selections", () => {
+  const frame = {width:300,height:160}, toolbar = {width:110,height:32};
+  const bounds = {x:30,y:40,width:20,height:10};
+  expect(mindEditorSelectionPosition({x:0,y:0,scale:2},bounds,frame,toolbar)).toEqual({left:"25px",top:"36px",maxWidth:"284px"});
+  expect(mindEditorSelectionPosition({x:-60,y:-40,scale:1},bounds,frame,toolbar)).toBeNull();
+  expect(mindEditorSelectionPosition({x:-30,y:-40,scale:1},bounds,frame,toolbar)).toEqual({left:"38px",top:"86px",maxWidth:"284px"});
 });

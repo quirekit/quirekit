@@ -44,9 +44,16 @@ export async function decryptOFDArchiveEntries(input: Uint8Array, decrypt: OFDAr
     let remaining = 500 * 1024 * 1024;
     // Restore the most recent encryption first. A map must be complete before replacing any member.
     for (const { id, provider, map, key } of operations.reverse()) {
+      // C.3 allows a clear or encrypted mapping. Ciphertext can start with '<', and
+      // clear XML may have a long prologue. Only an entire parsed document is clear.
       const data = member(map);
-      const decoded = /^\s*</u.test(new TextDecoder().decode(data.subarray(0, 32))) ? data : await open(map, key, "mapping");
-      const list = parseSourceXml(decoded, map).root;
+      let list: SourceElement;
+      try {
+        list = parseSourceXml(data, map).root;
+      } catch {
+        list = parseSourceXml(await open(map, key, "mapping"), map).root;
+      }
+      // Never retry a well-formed but inconsistent map through a different provider path.
       if (!["EncryptedEntries", "EncryptEntries"].includes(list.localName) || list.attributes.get("ID")?.value !== id
         || !["", ofdNamespace].includes(list.namespace) || !list.children.length || list.children.length > 20000) throw new Error();
       const sources = new Set<string>(), targets = new Set<string>(), seeds = new Set<string>(), pairs = [];

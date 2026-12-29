@@ -1,6 +1,7 @@
 import { SaxesParser, type SaxesTagNS } from 'saxes'
 import { DocReadError, requireDoc } from '../../errors'
-import type { AgileEncryption } from './types'
+import { aesBlocks, agileHash, isAgileHashName } from './scheme'
+import type { AgileEncryption, AgileScheme } from './types'
 
 const encryptionNs = 'http://schemas.microsoft.com/office/2006/encryption'
 const passwordNs = 'http://schemas.microsoft.com/office/2006/keyEncryptor/password'
@@ -19,14 +20,17 @@ function binary(tag: SaxesTagNS, key: string, ...sizes: number[]): Uint8Array {
   return Uint8Array.from(value, character => character.charCodeAt(0))
 }
 
-/** @param tag - Password or package cipher declaration. @returns Salt after admitting the complete algorithm tuple. */
-function salt(tag: SaxesTagNS): Uint8Array {
+/** @param tag - Password or package cipher declaration. @returns Salt and scheme after admitting the complete algorithm tuple. */
+function declaration(tag: SaxesTagNS): { salt: Uint8Array, scheme: AgileScheme } {
+  const hash = attribute(tag, 'hashAlgorithm')
+  const bits = attribute(tag, 'keyBits')
   requireDoc(attribute(tag, 'cipherAlgorithm') === 'AES' && attribute(tag, 'cipherChaining') === 'ChainingModeCBC'
-    && attribute(tag, 'hashAlgorithm') === 'SHA512' && attribute(tag, 'keyBits') === '256',
+    && isAgileHashName(hash) && ['128', '192', '256'].includes(bits),
   'unsupported-encryption', 'Unsupported Office encryption algorithms')
-  requireDoc(attribute(tag, 'saltSize') === '16' && attribute(tag, 'blockSize') === '16' && attribute(tag, 'hashSize') === '64',
-    'invalid-encryption', 'Invalid AES-256/SHA-512 field sizes')
-  return binary(tag, 'saltValue', 16)
+  const scheme: AgileScheme = { keyBytes: Number(bits) / 8, hash }
+  requireDoc(attribute(tag, 'saltSize') === '16' && attribute(tag, 'blockSize') === '16'
+    && attribute(tag, 'hashSize') === String(agileHash(hash).size), 'invalid-encryption', 'Invalid Office encryption field sizes')
+  return { salt: binary(tag, 'saltValue', 16), scheme }
 }
 
 /** @param xml - Bounded UTF-8 descriptor after the binary header. @returns One validated password envelope. */
@@ -61,11 +65,17 @@ export function readAgileDescriptor(xml: Uint8Array): AgileEncryption {
     requireDoc(/^\d+$/u.test(spins), 'invalid-encryption', 'Invalid Office password iteration count')
     const spinCount = Number(spins)
     requireDoc(spinCount <= 1_000_000, 'limit-exceeded', 'Office password iteration limit exceeded')
-    return { packageSalt: salt(data), passwordSalt: salt(password), spinCount,
-      verifier: binary(password, 'encryptedVerifierHashInput', 16), verifierHash: binary(password, 'encryptedVerifierHashValue', 64),
-      packageKey: binary(password, 'encryptedKeyValue', 32),
-      // The specification uses the salt length for the HMAC key. Word also writes a full SHA-512-length key.
-      hmacKey: binary(integrity, 'encryptedHmacKey', 16, 64), hmacValue: binary(integrity, 'encryptedHmacValue', 64) }
+    const keyData = declaration(data)
+    const encryptor = declaration(password)
+    const passwordHash = aesBlocks(agileHash(encryptor.scheme.hash).size)
+    const packageHash = aesBlocks(agileHash(keyData.scheme.hash).size)
+    return { packageScheme: keyData.scheme, passwordScheme: encryptor.scheme,
+      packageSalt: keyData.salt, passwordSalt: encryptor.salt, spinCount,
+      verifier: binary(password, 'encryptedVerifierHashInput', 16),
+      verifierHash: binary(password, 'encryptedVerifierHashValue', passwordHash),
+      packageKey: binary(password, 'encryptedKeyValue', aesBlocks(keyData.scheme.keyBytes)),
+      // The specification uses the salt length for the HMAC key. Word writes a hash-length key.
+      hmacKey: binary(integrity, 'encryptedHmacKey', 16, packageHash), hmacValue: binary(integrity, 'encryptedHmacValue', packageHash) }
   } catch (error) {
     if (error instanceof DocReadError) throw error
     throw new DocReadError('invalid-encryption', 'Malformed Office encryption descriptor')
@@ -77,19 +87,18 @@ function base64(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes))
 }
 
-/** @param info - Existing password envelope with newly generated package and integrity fields. @returns Agile 4.4 EncryptionInfo stream. */
+const certificateNs = 'http://schemas.microsoft.com/office/2006/keyEncryptor/certificate'
+
+/** @param info - AES-256 / SHA-512 envelope with newly generated package and integrity fields. @returns Agile 4.4 EncryptionInfo stream in Word's own layout. */
 export function writeAgileDescriptor(info: AgileEncryption): Uint8Array {
   const profile = 'saltSize="16" blockSize="16" keyBits="256" hashSize="64" cipherAlgorithm="AES" cipherChaining="ChainingModeCBC" hashAlgorithm="SHA512"'
-  const xml = new TextEncoder().encode(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<encryption xmlns="${encryptionNs}" xmlns:p="${passwordNs}">
-  <keyData ${profile} saltValue="${base64(info.packageSalt)}"/>
-  <dataIntegrity encryptedHmacKey="${base64(info.hmacKey)}" encryptedHmacValue="${base64(info.hmacValue)}"/>
-  <keyEncryptors>
-    <keyEncryptor uri="${passwordNs}">
-      <p:encryptedKey ${profile} spinCount="${info.spinCount}" saltValue="${base64(info.passwordSalt)}" encryptedVerifierHashInput="${base64(info.verifier)}" encryptedVerifierHashValue="${base64(info.verifierHash)}" encryptedKeyValue="${base64(info.packageKey)}"/>
-    </keyEncryptor>
-  </keyEncryptors>
-</encryption>`)
+  const xml = new TextEncoder().encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+    + `<encryption xmlns="${encryptionNs}" xmlns:p="${passwordNs}" xmlns:c="${certificateNs}">`
+    + `<keyData ${profile} saltValue="${base64(info.packageSalt)}"/>`
+    + `<dataIntegrity encryptedHmacKey="${base64(info.hmacKey)}" encryptedHmacValue="${base64(info.hmacValue)}"/>`
+    + `<keyEncryptors><keyEncryptor uri="${passwordNs}">`
+    + `<p:encryptedKey spinCount="${info.spinCount}" ${profile} saltValue="${base64(info.passwordSalt)}" encryptedVerifierHashInput="${base64(info.verifier)}" encryptedVerifierHashValue="${base64(info.verifierHash)}" encryptedKeyValue="${base64(info.packageKey)}"/>`
+    + '</keyEncryptor></keyEncryptors></encryption>')
   const bytes = new Uint8Array(8 + xml.byteLength)
   bytes.set([4, 0, 4, 0, 0x40, 0, 0, 0])
   bytes.set(xml, 8)

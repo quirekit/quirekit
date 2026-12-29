@@ -1,33 +1,31 @@
-import type { QuirePageSection } from "../../../document-profile/types";
+import type { QuirePageModelProfile, QuirePageSection } from "../../../document-profile/types";
 import type { QuireLayoutDocument } from "../../../layout/engine/types";
 import { createQuirePaginatedDocumentRect } from "../../../layout/engine/pagination/document-rect";
 import type { SectionLayoutProduct } from "./types";
 
 /**
- * Checks a following section's physical-sheet constraint independently of folios.
- * @param section - Model-neutral section handle.
- * @param acceptedPages - Number of physical sheets already accepted.
+ * Checks whether a section may not follow the last page directly. Folios decide: two odd or two even ones cannot meet.
+ * @param section - Model-neutral section handle; a terminal region counts physical sheets instead. @param acceptedPages - Number of physical sheets already accepted.
+ * @param nextNumber - Folio after that of the last accepted page. @param pageModel - Page semantics owning the section's first folio.
  * @returns Whether exactly one blank sheet is needed before the section.
  */
-export function needsSectionPaddingPage(section: QuirePageSection, acceptedPages: number): boolean {
-  if (acceptedPages === 0 || section.continuesPreviousPage || section.startPageParity === undefined) return false;
-  return (acceptedPages + 1) % 2 !== (section.startPageParity === "odd" ? 1 : 0);
+export function needsSectionPaddingPage(section: QuirePageSection, acceptedPages: number, nextNumber: number, pageModel: Pick<QuirePageModelProfile, "continueNumbering" | "firstPageNumber">): boolean {
+  if (acceptedPages === 0 || section.continuesPreviousPage || !(section.startPageParity ?? section.alternatesPageNumbers)) return false;
+  if (section.terminalRegion) return (acceptedPages + 1) % 2 !== (section.startPageParity === "odd" ? 1 : 0);
+  return (pageModel.firstPageNumber(pageModel.continueNumbering(section, nextNumber)) - nextNumber) % 2 !== 0;
 }
 
 /**
  * Extends the preceding section with one unpainted physical sheet.
- * @param product - Previous section's accepted source and retained projector.
- * @param pageIndex - Document-global index of the new empty sheet.
+ * @param product - Previous section's accepted source and retained projector. @param pageIndex - Document-global index of the new empty sheet.
  * @param y - Document-space paper origin, including the preceding page gap.
  * @returns Product with updated page facts, without new source or interaction nodes.
  */
 export function appendSectionPaddingPage(product: SectionLayoutProduct, pageIndex: number, y: number): SectionLayoutProduct {
-  const previous = product.document.pages.at(-1)!;
-  const dy = y - previous.pageRect.y;
+  const previous = product.document.pages.at(-1)!, dy = y - previous.pageRect.y;
   const bodyRect = { ...previous.bodyRect, y: previous.bodyRect.y + dy };
   const blank: QuireLayoutDocument["pages"][number] = {
-    pageIndex,
-    range: { from: previous.range.to, to: previous.range.to },
+    pageIndex, range: { from: previous.range.to, to: previous.range.to },
     pageRect: { ...previous.pageRect, y }, bodyRect,
     ...(previous.marginRect ? { marginRect: { ...previous.marginRect, y: previous.marginRect.y + dy } } : {}),
     rect: { ...bodyRect, height: 0 },

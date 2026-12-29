@@ -21,7 +21,7 @@ export function applyClassicEditorUiProfile(
     readonly profile: ClassicEditorUiSurfaceProfile | false | undefined;
   }[] = [
     {
-      kinds: ["toolbar-control", "toolbar-action-control"],
+      kinds: ["toolbar-action-control"],
       profile: ui?.toolbar
     },
     { kinds: ["context-menu-item"], profile: ui?.contextMenu },
@@ -31,19 +31,30 @@ export function applyClassicEditorUiProfile(
   const result = contributions.filter((item) => !profileKinds.has(item.kind));
 
   for (const { kinds, profile } of profiles) {
-    if (profile === false) continue;
     const surface = contributions.filter((item) => kinds.includes(item.kind));
-    if (!profile?.items) {
-      result.push(...surface);
-      continue;
-    }
-    const byId = new Map(surface.map((item) => [item.id, item]));
-    const seen = new Set<string>();
-    for (const id of profile.items) {
-      assertClassicEditorUniqueId(seen, id, `${kinds[0]} profile item`);
-      const item = byId.get(id);
-      if (item) result.push(item);
-    }
+    result.push(...projectClassicSurface(surface, profile, kinds[0]!));
+  }
+  return result;
+}
+
+/**
+ * @param surface - Installed items in their default order.
+ * @param profile - Optional consumer order. Missing contributions stay unavailable.
+ * @param kind - Surface name for consistent invalid-id diagnostics.
+ * @returns Selected items, or an empty surface if explicitly hidden.
+ */
+export function projectClassicSurface<T extends { readonly id: string }>(
+  surface: readonly T[], profile: ClassicEditorUiSurfaceProfile | false | undefined, kind: string
+): readonly T[] {
+  if (profile === false) return [];
+  if (!profile?.items) return surface;
+  const byId = new Map(surface.map((item) => [item.id, item]));
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const id of profile.items) {
+    assertClassicEditorUniqueId(seen, id, `${kind} profile item`);
+    const item = byId.get(id);
+    if (item) result.push(item);
   }
   return result;
 }

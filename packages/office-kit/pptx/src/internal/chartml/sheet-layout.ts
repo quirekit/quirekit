@@ -87,7 +87,7 @@ const layoutXySheet = (spec: ReadChartSpec): ChartSheetLayout => {
   const rowCount = Math.max(
     0,
     ...spec.series.map((s) =>
-      Math.max(s.values.length, s.xValues?.length ?? 0, s.bubbleSizes?.length ?? 0),
+      Math.max(s.values.length, s.xValues?.length ?? s.xLabels?.length ?? 0, s.bubbleSizes?.length ?? 0),
     ),
   );
   const header: SheetCell[] = [];
@@ -99,7 +99,7 @@ const layoutXySheet = (spec: ReadChartSpec): ChartSheetLayout => {
   for (let r = 0; r < rowCount; r++) {
     const row: SheetCell[] = [];
     for (const s of spec.series) {
-      row.push(s.xValues?.[r] ?? null, s.values[r] ?? null);
+      row.push(s.xValues?.[r] ?? s.xLabels?.[r] ?? null, s.values[r] ?? null);
       if (isBubble) row.push(s.bubbleSizes?.[r] ?? null);
     }
     grid.push(row);

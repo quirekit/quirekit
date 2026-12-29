@@ -1,7 +1,7 @@
 import { defaultTheme } from "@quirekit/ui";
 // @vitest-environment happy-dom
 
-import { nextTick } from "vue";
+import { computed, nextTick } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 import { createEditor } from "@quirekit/core";
 import { ClassicEditorKit } from "../../../extensions";
@@ -66,18 +66,12 @@ const fixturePlugin: ClassicEditorPlugin = {
     action: directAction
   }, {
     kind: "ribbon-widget",
-    id: "test.compatibility.widget",
+    id: "test.widget",
     groupId: "test-home",
     order: 103,
-    mount: (context) => {
-      const element = context.ownerDocument.createElement("span");
-      element.dataset.compatibilityWidget = "true";
-      return {
-        element,
-        update: () => undefined,
-        destroy: () => undefined
-      };
-    }
+    toolbar: () => ({
+      items: computed(() => [{ value: "field", label: "Field", attributes: { "data-test-widget": "true" } }])
+    })
   }],
   toolbarItems: [{
     kind: "toolbar-action-control",
@@ -106,14 +100,14 @@ describe("Classic Command Strip cutover mount", () => {
     expect(readClassicEditorCommandContentBoxWidth(element)).toBe(168);
   });
 
-  it("retains the real toolbar and compatibility widget by default", async () => {
+  it("retains the real toolbar and feature widget by default", async () => {
     const { host } = await mountShell(false);
 
-    expect(host.querySelector('[data-command-renderer="legacy"]')).not.toBeNull();
+    expect(host.querySelector('[data-command-renderer="ribbon"]')).not.toBeNull();
     expect(host.querySelector('[role="group"].qk-classic-editor__quick-actions'))
       .not.toBeNull();
     expect(host.querySelector('[data-action="test.quick.direct"]')).not.toBeNull();
-    expect(host.querySelector('[data-compatibility-widget="true"]')).not.toBeNull();
+    expect(host.querySelector('[data-test-widget="true"]')).not.toBeNull();
   });
 
   it("mounts only direct actions in the explicit typed preview", async () => {
@@ -121,8 +115,7 @@ describe("Classic Command Strip cutover mount", () => {
 
     expect(host.querySelector('[data-command-renderer="typed-preview"]')).not.toBeNull();
     expect(host.querySelector('[data-action-id="test.direct"]')).not.toBeNull();
-    expect(host.querySelector('[data-compatibility-widget="true"]')).toBeNull();
-    expect(host.querySelector(".qk-classic-editor__ribbon-widget")).toBeNull();
+    expect(host.querySelector('[data-test-widget="true"]')).toBeNull();
     expect(host.querySelector('[data-action="test.quick.direct"]')).not.toBeNull();
   });
 
@@ -180,7 +173,6 @@ async function mountShell(preview: boolean): Promise<{
       menuBar: true,
       ribbon: true,
       toolbar: true,
-      ribbonOverflow: "scroll",
       ruler: false,
       leftSidebar: false,
       rightSidebar: false,
@@ -218,6 +210,7 @@ function createContext(): ClassicEditorRenderContext {
     editor,
     root,
     ownerDocument: document,
+    theme: defaultTheme,
     features: instance.features,
     locale: instance.locale,
     backend: instance.backend,

@@ -4,7 +4,7 @@ import { QuireCombobox, QuireToolbarField } from "@quirekit/ui/vue";
 import type { EditorUIFontFieldProps, EditorUIFontOption } from "./types";
 const props = defineProps<EditorUIFontFieldProps>();
 const emit = defineEmits<{ select: [value: string | number | null | undefined] }>();
-const width = computed(() => props.scope.item.span === undefined ? props.kind === "size" ? "72px" : "180px" : "100%");
+const width = computed(() => props.scope.item.span === undefined ? props.width ?? (props.kind === "size" ? "72px" : "180px") : "100%");
 // Keep the ribbon stable as the selection changes. Longer family names are available in full on hover.
 const tooltip = computed(() => {
   if (props.kind !== "family") return undefined;

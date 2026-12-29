@@ -2,6 +2,7 @@ import { AgentHarness, type AgentHarnessOptions, type AgentMessage, type AgentLa
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-agent-core/harness/context";
 import type { Models, Tool } from "@earendil-works/pi-ai";
 import { skillReferences } from "./continuation";
+import { keepContext, writeKept } from "./kept";
 import { fixedTokens, projectedTokens, pruneReads } from "./pressure";
 import { summaryCompletion, summaryPrefix } from "./summary";
 
@@ -28,9 +29,12 @@ function hasHistory(messages: readonly AgentMessage[]): boolean {
  * Each harness owns its projection. The shared provider registry and sibling helpers never inherit it.
  * @param options - Native session, model, instructions and compaction settings.
  * @param instruction - Current instruction, refreshed on profile changes.
+ * @param words - Reads the person's own words from a composed user message.
+ * @param reviews - Reads the current state of earlier edits under review.
  * @returns Native harness and interrupted operations for the existing reconciliation path.
  */
-export async function createDocumentHarness(options: AgentHarnessOptions<undefined>, instruction: () => string) {
+export async function createDocumentHarness(options: AgentHarnessOptions<undefined>, instruction: () => string, words?: (text: string) => string,
+  reviews: () => readonly string[] = () => []) {
   let complete: Models["completeSimple"] | undefined;
   let structural = false;
   // Only the single, non-streaming summary boundary changes. Bind all other registry methods to their owner.
@@ -77,10 +81,13 @@ export async function createDocumentHarness(options: AgentHarnessOptions<undefin
       const local = pruneReads(p, limit, fixed);
       if (local) return { compaction: local };
     }
-    const prefix = tools.length === active.length ? summaryPrefix(event, prompt, tools, fixed, model) : undefined;
+    const states = reviews();
+    const prefix = tools.length === active.length ? summaryPrefix(event, prompt, tools, fixed, model, states) : undefined;
     const skills = tools.some(tool => tool.name === "skill_read")
       ? skillReferences([...messagesToSummarize, ...turnPrefixMessages]) : "";
-    complete = summaryCompletion(options.models, prefix, options.session.metadata.id + ":" + lane.name, skills, event);
+    const messages = (await lane.findEntries({ type: "message" }, context)).reverse().flatMap(entry => entry.type === "message" ? [entry.message] : []);
+    const kept = writeKept(keepContext(messages, retainedTail, model.contextWindow, words), states);
+    complete = summaryCompletion(options.models, prefix, options.session.metadata.id + ":" + lane.name, skills + kept, event, states);
     return undefined;
   });
   return opened;

@@ -20,7 +20,7 @@ export function attachQuirePageNoteInstances(
   const section = options.section ?? options.pageModel.leadingSection(options.documentNode);
   if (options.sources.length === 0 || section === null) return options.layoutDocument;
   const sources = new Map(options.sources.map(source => [source.noteId, source]));
-  const separator = options.pageModel.footnoteSeparator;
+  const separator = options.pageModel.footnoteSeparator, bandHeight = options.sources[0]!.separatorHeight;
   const commandOwner = { position: section.position, nodeType: section.nodeType,
     ...(section.stableId === null ? {} : { stableId: section.stableId }) };
   const instances: QuireLayoutContainer[] = [];
@@ -37,8 +37,7 @@ export function attachQuirePageNoteInstances(
     const instantiate = options.clipRects === undefined || doesQuireRectIntersectAny(page.pageRect, options.clipRects);
     const noteSeparators: QuireRect[] = [], noteRanges: QuireDocumentRange[] = [], noteNotices: QuirePageLineNumber[] = [];
     for (const area of areas) {
-      const bandHeight = area.continuation ? options.continuationSeparatorHeight : options.separatorHeight;
-      noteSeparators.push({ x: area.rect.x, y: area.rect.y + (bandHeight - separator.lineWidth) / 2, height: separator.lineWidth,
+      noteSeparators.push({ x: area.rect.x, y: area.rect.y + bandHeight * (separator.linePosition ?? 0.5) - separator.lineWidth / 2, height: separator.lineWidth,
         width: Math.min(area.continuation ? separator.continuationLength ?? area.rect.width : separator.length, area.rect.width) });
       let y = area.rect.y + bandHeight;
       for (const note of area.notes) {

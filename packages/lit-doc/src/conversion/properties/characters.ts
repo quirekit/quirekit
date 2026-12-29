@@ -29,7 +29,7 @@ const order = ['rStyle', 'rFonts', 'b', 'bCs', 'i', 'iCs', 'caps', 'smallCaps', 
  * @param parent - Named-style parent snapshot; absent for direct properties.
  * @returns Ordered rPr children without flattening inherited fields.
  */
-export function characterProperties(format: DocCharacterBaseFormat, fields: ReadonlySet<CharacterPropertyKey>, fonts: readonly WordFontRecord[],
+export function characterProperties(format: DocCharacterBaseFormat, fields: ReadonlySet<CharacterPropertyKey>, fonts: readonly (WordFontRecord | undefined)[],
   context: ProjectionContext, source: string, parent?: DocCharacterBaseFormat): DocxXmlElementPlan[] {
   const e = context.element
   const result: DocxXmlElementPlan[] = []
@@ -38,8 +38,11 @@ export function characterProperties(format: DocCharacterBaseFormat, fields: Read
     if (!fields.has(`font:${slot}`)) continue
     const index = format.fontIndexes[slot]
     if (index === null) continue
-    requireDoc(fonts[index], 'invalid-formatting-data', 'Character font slot points outside the source font table')
-    fontAttributes[name] = fonts[index].name
+    const font = fonts[index]
+    requireDoc(font || context.report.lossPolicy === 'best-effort', 'invalid-formatting-data', 'Character font slot points outside the source font table')
+    if (font) fontAttributes[name] = font.name
+    else context.diagnose({ code: 'font-slot-omitted', kind: 'loss', source,
+      message: 'A font reference has no readable record in the source font table; the text keeps its inherited font.' })
   }
   if (fields.has('scriptHint') && format.scriptHint !== 255) fontAttributes.hint = ['default', 'eastAsia', 'cs'][format.scriptHint]!
   if (fields.has('scriptHint') && format.scriptHint === 255) context.diagnose({ code: 'font-script-hint-unprojected', kind: 'loss', source,

@@ -1,6 +1,9 @@
 @import "./ruler/styles.css";
+@import "./workspace/styles.css";
 @import "./vue/table/styles.css";
 @import "./vue/paper/styles.css";
+@import "./vue/setting-popover/setting-popover.css";
+@import "./vue/paint-settings/paint-settings.css";
 
 /* Keep the file trigger reachable in compact headers even when the toolbar is scrolled. */
 @media (max-width: 639px), (pointer: coarse) {
@@ -64,3 +67,237 @@
   background: var(--qk-color-border-strong);
   flex: none;
 }
+
+/* A shell owns the scrollport. The inner mount only scrolls for document and single-page views. */
+.qk-editor-workspace { --qk-workspace-inset: 8px; }
+.qk-editor-workspace[data-compact] { --qk-workspace-inset: 4px; }
+.qk-editor-workspace__toolbar { flex: none; padding: var(--qk-workspace-inset); }
+.qk-editor-workspace__actions { padding: 0 var(--qk-workspace-inset) 8px; }
+.qk-editor-workspace__viewport { position: relative; min-width: 0; min-height: 0; flex: 1; overflow: auto; }
+.qk-editor-surface { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.qk-editor-surface--document, .qk-editor-surface--paged { overflow: auto; }
+[data-mode="html"] > .qk-editor-surface--document { padding-inline: 24px; box-sizing: border-box; }
+.qk-editor-surface--paged { scrollbar-gutter: stable both-edges; }
+.qk-editor-page-image { display: block; max-width: 100%; height: auto; margin: auto; }
+.qk-editor-page-image[aria-busy] { visibility: hidden; }
+
+.qk-drawer__body .qk-classic-font-hub,
+.qk-font-hub {
+  height: 100%;
+  min-height: 0;
+}
+
+.qk-font-hub__tabs {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* Let the form size the bottom drawer in one pass when its validation card disappears. */
+.qk-drawer__content--bottom .qk-font-hub__tabs:has(.qk-font-hub__source-form) {
+  height: auto;
+  max-height: 100%;
+}
+
+.qk-font-hub__tabs > .qk-tabs__panels,
+.qk-font-hub__tabs .qk-tabs__content {
+  height: 100%;
+  min-height: 0;
+}
+
+.qk-font-hub__tabs > .qk-tabs__panels { flex: 1; }
+
+.qk-font-hub__tab-label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--qk-space-inline-tight);
+}
+
+.qk-font-hub__panel {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: var(--qk-space-surface);
+  padding-top: var(--qk-space-surface);
+}
+
+.qk-font-hub__panel--scroll { overflow: auto; }
+
+.qk-font-hub__section-heading,
+.qk-font-hub__result-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--qk-space-inline);
+}
+
+.qk-font-hub__result-heading,
+.qk-font-hub__muted { color: var(--qk-color-text-secondary); }
+
+.qk-font-hub__result-heading { justify-content: space-between; }
+
+.qk-font-hub__result-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--qk-space-inline-tight);
+}
+
+.qk-font-hub__setting-input--secret input { -webkit-text-security: disc; }
+
+.qk-font-hub__catalog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--qk-space-inline);
+}
+
+.qk-font-hub__search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--qk-space-inline);
+}
+
+.qk-font-hub__filters {
+  display: grid;
+  grid-template-columns: 144px 112px;
+  align-items: center;
+  gap: var(--qk-space-inline);
+}
+
+.qk-font-hub__catalog {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--qk-space-inline);
+}
+
+.qk-font-hub__font-list {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  align-content: start;
+  overflow: auto;
+}
+
+.qk-font-hub__font-card {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--qk-space-surface-compact);
+  padding: var(--qk-space-surface) var(--qk-space-inline-tight);
+}
+
+.qk-font-hub__font-copy {
+  display: grid;
+  min-width: 0;
+  gap: var(--qk-space-inline-tight);
+}
+
+.qk-font-hub__font-meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qk-space-surface-compact);
+  color: var(--qk-color-text-secondary);
+}
+
+.qk-font-hub__font-identity {
+  overflow: hidden;
+  max-width: 220px;
+  color: var(--qk-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qk-font-hub__font-meta a { color: inherit; }
+
+.qk-font-hub__font-specimen {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.qk-font-hub__preview-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px;
+  gap: var(--qk-space-inline);
+}
+
+.qk-font-hub__row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--qk-space-inline-tight);
+}
+
+.qk-font-hub__catalog-loading {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.qk-font-hub__catalog-empty {
+  min-height: 240px;
+  place-self: stretch;
+  justify-content: center;
+}
+
+.qk-font-hub__pagination {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+}
+
+.qk-font-hub__sources,
+.qk-font-hub__source-form,
+.qk-font-hub__source-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+  gap: var(--qk-space-surface);
+}
+
+.qk-font-hub__source-form { overflow-wrap: anywhere; }
+.qk-font-hub__source-form > [role="alert"] { color: var(--qk-color-danger-text); }
+
+.qk-font-hub__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--qk-space-inline);
+}
+
+.qk-font-hub__settings-grid,
+.qk-font-hub__custom-sources,
+.qk-font-hub__source-list {
+  display: grid;
+  gap: var(--qk-space-surface-compact);
+}
+
+.qk-font-hub__settings-footer {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qk-space-inline);
+}
+
+@media (max-width: 700px) {
+  .qk-font-hub__catalog-controls,
+  .qk-font-hub__preview-controls { grid-template-columns: minmax(0, 1fr); }
+  .qk-font-hub__result-heading,
+  .qk-font-hub__result-actions { flex-wrap: wrap; }
+  .qk-font-hub__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qk-font-hub__font-card { grid-template-columns: minmax(0, 1fr); }
+  .qk-font-hub__row-actions { flex-wrap: wrap; justify-content: flex-end; }
+}
+.qk-editor-object-frame { position: fixed; z-index: 25; pointer-events: none; }
+.qk-editor-object-frame[data-local] { position: absolute; }
+[data-editor-anchored-overlay] { width: max-content; z-index: var(--qk-layer-overlay); }
+[data-editor-anchored-overlay][data-layer="chrome"] { z-index: var(--qk-layer-chrome); }

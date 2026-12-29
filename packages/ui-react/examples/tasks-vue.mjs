@@ -29,5 +29,5 @@ createApp(() => h(QuireIconProvider, { registry: quireIconRegistry }, () => h(Qu
     busy: busy.value, onSubmit: () => { busy.value = true; }, onStop: () => { busy.value = false; } }),
   h(QuireChatRichInput, { label: "References", modelValue: rich.value, "onUpdate:modelValue": value => { rich.value = value; },
     tokens: tokens.value, "onUpdate:tokens": value => { tokens.value = value; }, resolveCandidates: () => [{ key: "item", label: "Document" }] }),
-  h(QuireCommandPaletteDialog, commandSearch, { trigger: () => h("button", "查找"), footer: () => "按 Esc 取消" })
+  h(QuireCommandPaletteDialog, { ...commandSearch, onSelect: item => events.value.push(item.key) }, { trigger: () => h("button", "查找"), footer: () => "按 Esc 取消" })
 ]))).mount("#vue");

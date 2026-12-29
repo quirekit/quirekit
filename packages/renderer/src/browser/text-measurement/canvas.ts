@@ -32,7 +32,8 @@ export function tryCreateQuireBrowserTextMeasurer(
   const metricsCache = new BrowserTextMetricsCache<QuireBrowserTextMetrics>(cacheSize);
   const lineHeightReader = createBrowserNormalLineHeightReader(
     options.ownerDocument,
-    cacheSize
+    cacheSize,
+    context
   );
 
   return {
@@ -44,7 +45,7 @@ export function tryCreateQuireBrowserTextMeasurer(
 
       context.font = font;
       const browserMetrics = context.measureText(text);
-      const lineHeight = lineHeightReader.measure(font, text);
+      const lineMetrics = lineHeightReader.measure(font, text);
       const syntheticBoldAdvance = resolveQuireSyntheticBoldAdvance(font, {
         ownerDocument: options.ownerDocument,
         pixelRatio: options.ownerDocument.defaultView?.devicePixelRatio ?? 1
@@ -57,7 +58,7 @@ export function tryCreateQuireBrowserTextMeasurer(
         ...(typeof browserMetrics.fontBoundingBoxDescent === "number"
           ? { descent: browserMetrics.fontBoundingBoxDescent }
           : {}),
-        ...(lineHeight === undefined ? {} : { lineHeight }),
+        ...lineMetrics,
         ...(syntheticBoldAdvance === undefined ? {} : { syntheticBoldAdvance })
       };
 

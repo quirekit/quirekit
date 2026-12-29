@@ -38,10 +38,10 @@ implements ClassicEditorTaskFeedbackController {
   /**
    * Creates one controller and subscribes to read-only Host snapshots.
    *
-   * @param host - Committed instance Host controller.
+   * @param host - Host controller when the application also projects resource jobs.
    */
-  constructor(host: ClassicEditorHostResourceController) {
-    this.unsubscribeHost = host.subscribe((snapshot) => {
+  constructor(host?: ClassicEditorHostResourceController) {
+    this.unsubscribeHost = host === undefined ? () => {} : host.subscribe((snapshot) => {
       const projection = projectClassicEditorHostTask(host, snapshot);
       if (projection !== null) this.projectHost(projection.record, projection.actions);
     });

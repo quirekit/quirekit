@@ -27,6 +27,10 @@ export interface RunGrapheme {
   readonly font: string;
   /** Signed spacing added to this grapheme's measured advance. */
   readonly letterSpacing?: number | undefined;
+  /** Spacing an East Asian grapheme or balanced space takes beyond its tracking. */
+  readonly wideSpacing?: number | undefined;
+  /** `false` when the grapheme advances by its own width whatever its neighbours. */
+  readonly kerning?: boolean | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
   /** Declared advance for an atomic replacement grapheme. */
@@ -72,6 +76,8 @@ export function segmentRunGraphemes(runs: readonly QuireTextRun[]): readonly Run
         ...(run.letterSpacing === undefined
           ? {}
           : { letterSpacing: run.letterSpacing }),
+        ...(run.wideSpacing === undefined ? {} : { wideSpacing: run.wideSpacing }),
+        ...(run.kerning === undefined ? {} : { kerning: run.kerning }),
         ...(run.replacement === undefined
           ? {}
           : { replacementInlineSize: run.replacement.inlineSize })

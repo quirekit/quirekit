@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useFlowMessages } from "../messages";
 import { QuireDialogContent, QuireDialogRoot, QuireDialogTrigger, QuireIcon, QuireIconButton, QuireKbd } from "@quirekit/ui/vue";
-import { flowShortcutColumns } from "./catalog";
+import { flowShortcutColumns } from "../../ui/help/catalog";
 import { platformKeys } from "../../locale/keys";
 import "./shortcuts.css";
 

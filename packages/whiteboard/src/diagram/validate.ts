@@ -3,17 +3,21 @@ import type { WhiteboardDiagramPatch } from "./types";
 
 const id = { type: "string", minLength: 1, maxLength: 160 } as const;
 const color = { type: "string", pattern: "^(#[0-9a-fA-F]{6}|transparent)$" } as const;
+const geometry = {
+      x: { type: "number", minimum: -100000, maximum: 100000 }, y: { type: "number", minimum: -100000, maximum: 100000 },
+      width: { type: "number", minimum: 40, maximum: 2000 }, height: { type: "number", minimum: 30, maximum: 2000 },
+} as const;
 /** Public JSON schema for the same bounded programmatic edit request. */
 export const whiteboardDiagramSchema = {
   type: "object", additionalProperties: false,
   properties: {
     title: { type: "string", maxLength: 200 },
     nodes: { type: "array", maxItems: 100, items: { type: "object", required: ["id"], additionalProperties: false, properties: {
-      id, shape: { enum: ["rectangle", "ellipse", "diamond", "text"] }, label: { type: "string", maxLength: 2000 },
-      x: { type: "number", minimum: -100000, maximum: 100000 }, y: { type: "number", minimum: -100000, maximum: 100000 },
-      width: { type: "number", minimum: 40, maximum: 2000 }, height: { type: "number", minimum: 30, maximum: 2000 },
+      id, noteStyle: { enum: ["tape","plain","window"] }, shape: { enum: ["rectangle", "ellipse", "diamond", "text"] }, label: { type: "string", maxLength: 2000 },
+      ...geometry,
       fill: color, color, fontSize: { type: "number", minimum: 12, maximum: 96 },
     } } },
+    objects: { type:"array", maxItems:100, items:{type:"object",required:["id"],additionalProperties:false,properties:{id,...geometry}} },
     edges: { type: "array", maxItems: 200, items: { type: "object", required: ["id", "from", "to"], additionalProperties: false,
       properties: { id, from: id, to: id, label: { type: "string", maxLength: 2000 }, color } } },
     remove: { type: "array", maxItems: 300, items: id },
@@ -24,9 +28,9 @@ export const whiteboardDiagramSchema = {
 export function readWhiteboardDiagramPatch(value: unknown): WhiteboardDiagramPatch {
   if (!whiteboardRecord(value)) throw new Error("白板图形请求必须是对象");
   validate(value, whiteboardDiagramSchema);
-  if (!value.nodes && !value.edges && !value.remove && value.title === undefined) throw new Error("请指定要修改的节点、连线或标题");
+  if (!value.objects && !value.nodes && !value.edges && !value.remove && value.title === undefined) throw new Error("请指定要修改的节点、连线或标题");
   const patch = value as unknown as WhiteboardDiagramPatch;
-  const ids = [...(patch.nodes ?? []), ...(patch.edges ?? [])].map(item => item.id);
+  const ids = [...(patch.objects ?? []),...(patch.nodes ?? []), ...(patch.edges ?? [])].map(item => item.id);
   if (new Set(ids).size !== ids.length || patch.remove?.some(item => ids.includes(item))) throw new Error("白板请求包含重复或同时增删的 ID");
   return patch;
 }

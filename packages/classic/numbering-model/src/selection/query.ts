@@ -6,6 +6,7 @@ import {
   resolveWordParagraphIndentation,
   type WordParagraphSelectionState
 } from "@quirekit/classic-paragraph-model";
+import { resolveWordDocumentStyleRegistry, resolveWordParagraphAppearance } from "@quirekit/classic-styles-model";
 import type {
   WordListKind,
   WordNumberingParagraphSelectionContext,
@@ -95,12 +96,14 @@ export function isWordListKindActive(
  * @param state - Current editor state and selection.
  * @param characterPitchTwips - Effective character pitch for ruler projection.
  * @param paragraphTypes - Registered paragraph-like node names.
- * @returns Paragraph context using level defaults plus direct overrides.
+ * @param sideCharacterPitchTwips - Character pitch of the start and end indents.
+ * @returns Paragraph context using style and level indents plus direct overrides.
  */
 export function readWordNumberingParagraphSelectionContext(
   state: WordParagraphSelectionState,
   characterPitchTwips = defaultWordParagraphCharacterPitchTwips,
-  paragraphTypes: readonly string[] = defaultWordNumberingParagraphTypes
+  paragraphTypes: readonly string[] = defaultWordNumberingParagraphTypes,
+  sideCharacterPitchTwips = characterPitchTwips
 ): WordNumberingParagraphSelectionContext | undefined {
   const targets = collectSelectedWordParagraphs(state, paragraphTypes);
   const selection = resolveWordParagraphSelection(state);
@@ -110,12 +113,14 @@ export function readWordNumberingParagraphSelectionContext(
   ) ?? targets[0];
   if (head === undefined) return undefined;
   const markers = resolveWordNumberingMarkers(state.doc);
+  const registry = resolveWordDocumentStyleRegistry(state.doc.attrs);
+  // Indents come from the paragraph style unless the numbering level or the paragraph sets them;
+  // only the indentation is resolved, so other fields stay direct formatting.
   const effectiveFormatting = (target: typeof head) => {
     const direct = resolveWordParagraphFormatting(target.node.attrs.wordParagraph);
     const marker = markers.get(target.position);
-    return marker === undefined
-      ? direct
-      : { ...direct, indentation: marker.indentation };
+    if (marker !== undefined) return { ...direct, indentation: marker.indentation };
+    return { ...direct, indentation: resolveWordParagraphAppearance(registry, direct).paragraph.indentation };
   };
   const formatting = effectiveFormatting(head);
   const formattingValues = targets.map(effectiveFormatting);
@@ -135,7 +140,8 @@ export function readWordNumberingParagraphSelectionContext(
     formattingValues,
     indentation: resolveWordParagraphIndentation(
       formatting.indentation,
-      characterPitchTwips
+      characterPitchTwips,
+      sideCharacterPitchTwips
     ),
     mixed,
     paragraphCount: targets.length,

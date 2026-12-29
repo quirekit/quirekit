@@ -297,7 +297,7 @@ function createTextFragmentLayoutSignature(fragment: QuireTextFragment): string 
     fragment.rect.width,
     fragment.rect.height,
     fragment.font,
-    fragment.letterSpacing ?? "",
+    fragment.letterSpacing ?? "", fragment.kerning ?? "",
     fragment.horizontalScale ?? "",
     fragment.trailingSpacing ?? "",
     fragment.paintOffset ?? "",

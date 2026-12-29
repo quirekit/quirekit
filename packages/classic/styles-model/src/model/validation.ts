@@ -23,7 +23,7 @@ export function isWordParagraphStyleRegistry(
   if (!isRecord(value.styles)) return false;
   if (value.paragraphDefaults !== undefined && !isRecord(value.paragraphDefaults)) return false;
   if (value.textDefaults !== undefined && !isWordStyleTextProperties(value.textDefaults)) return false;
-  if (value.textPropertiesVersion !== undefined && value.textPropertiesVersion !== 1) return false;
+  if (value.textPropertiesVersion !== 1) return false;
   if (value.characterStyles !== undefined) {
     if (!isRecord(value.characterStyles)) return false;
     if (!Object.entries(value.characterStyles).every(([id, style]) => isWordNamedCharacterStyle(style) && style.id === id && !Object.hasOwn(value.styles as object, id))) return false;

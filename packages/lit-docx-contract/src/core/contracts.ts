@@ -63,134 +63,76 @@ export interface LitAstTableRowStructuralRevision {
   readonly createdAt: string | null;
   /** Number of explicit cells whose matching marker completed the atomic set. */
   readonly cellCount: number;
+  /** Pending `w:ins` written before the `w:del` of a deleted row that was itself inserted (ISO/IEC 29500-1 §17.13.5.17). */
+  readonly insertion?: LitAstTableRowInsertionMarker | undefined;
+}
+
+/** Identity of the pending insertion of a row that is also deleted. */
+export interface LitAstTableRowInsertionMarker {
+  /** Producer `w:id` of the `w:ins` marker. */
+  readonly sourceId: string;
+  /** Producer `w:author` of the `w:ins` marker. */
+  readonly reviewerName: string;
+  /** Producer `w:date` of the `w:ins` marker, or null when omitted. */
+  readonly createdAt: string | null;
 }
 
 /** Cell-marker directions represented by semantic LitAST. */
 export type LitAstTableCellStructuralRevisionKind =
   | "cell-insertion"
   | "cell-deletion"
-  | "cell-merge"
-  | "cell-horizontal-merge";
+  | "cell-merge";
 
-/** One isolated-cell or complete column action parsed from cell/grid markup. */
+/** One cell's own insertion or deletion, from its `w:cellIns` or `w:cellDel` (§17.13.5.5, §17.13.5.6). */
 export interface LitAstTableCellInsertDeleteStructuralRevision {
   /** Whether the current cell is pending insertion or deletion. */
   readonly kind: "cell-insertion" | "cell-deletion";
-  /** Producer `w:id` shared by all proven action members. */
+  /** Producer `w:id`. */
   readonly sourceId: string;
-  /** Producer `w:author` shared by all proven action members. */
+  /** Producer `w:author`. */
   readonly reviewerName: string;
   /** Producer `w:date`, or null when omitted. */
   readonly createdAt: string | null;
-  /** Isolated cell or complete grid-aligned column scope. */
-  readonly structuralScope: "cell" | "column";
-  /** Number of cell members in the proven logical action. */
-  readonly memberCount: number;
-  /** First affected grid column. */
-  readonly gridFrom: number;
-  /** Positive affected grid-column count. */
-  readonly gridSpan: number;
-  /** Exact table row count used for rectangular proof. */
-  readonly tableRowCount: number;
-  /** Grid widths before the action. */
-  readonly beforeColumns: readonly number[];
-  /** Grid widths after the action. */
-  readonly afterColumns: readonly number[];
+  /**
+   * Pending insertion a cell deletion sits on: Word writes its `w:cellIns` in the former properties of a `w:tcPrChange`,
+   * as `w:tcPr` holds one cell mark only (§17.13.5.5, §17.13.5.6).
+   */
+  readonly insertion?: LitAstTableCellPendingInsertion;
+}
+
+/** Insertion of a cell that is now deleted. */
+export interface LitAstTableCellPendingInsertion {
+  /** `w:id` of the `w:cellIns`. */
+  readonly sourceId: string;
+  /** Its `w:author`. */
+  readonly reviewerName: string;
+  /** Its `w:date`, or null when omitted. */
+  readonly createdAt: string | null;
+  /** `w:id` of the `w:tcPrChange` holding it, when the file wrote one. */
+  readonly carrierId?: string;
 }
 
 /** One role in a tracked vertical-merge chain. */
 export type LitAstTableVerticalMergeRole = "restart" | "continue" | null;
 
-/** One direct member of a complete tracked vertical merge or split. */
+/** One cell's own tracked vertical merge change, from its `w:cellMerge` (§17.13.5.3). */
 export interface LitAstTableCellMergeStructuralRevision {
   /** Fixed vertical-merge structural operation. */
   readonly kind: "cell-merge";
-  /** Producer `w:id` shared by every proven chain member. */
+  /** Producer `w:id`. */
   readonly sourceId: string;
-  /** Producer `w:author` shared by every proven chain member. */
+  /** Producer `w:author`. */
   readonly reviewerName: string;
   /** Producer `w:date`, or null when omitted. */
   readonly createdAt: string | null;
-  /** Fixed vertical-merge chain scope. */
-  readonly structuralScope: "vertical-merge";
-  /** Number of direct cells in the proven chain. */
-  readonly memberCount: number;
-  /** Zero-based member index in row order. */
-  readonly memberIndex: number;
-  /** First affected grid column. */
-  readonly gridFrom: number;
-  /** Positive shared grid-column count. */
-  readonly gridSpan: number;
-  /** Exact table row count used for stale-state validation. */
-  readonly tableRowCount: number;
-  /** Complete merge-role vector before the tracked operation. */
-  readonly beforeMergeRoles: readonly LitAstTableVerticalMergeRole[];
-  /** Complete current merge-role vector after the tracked operation. */
-  readonly afterMergeRoles: readonly LitAstTableVerticalMergeRole[];
+  /** The cell's vertical merge now and before the change. */
+  readonly merge: { readonly now: LitAstTableVerticalMergeRole; readonly before: LitAstTableVerticalMergeRole };
 }
 
-/** One direct member of Word's horizontal merge insertion/deletion convention. */
-export interface LitAstTableCellHorizontalMergeStructuralRevision {
-  /** Fixed horizontal-merge structural operation. */
-  readonly kind: "cell-horizontal-merge";
-  /** Producer `w:id` shared by the origin and absorbed members. */
-  readonly sourceId: string;
-  /** Producer `w:author` shared by every member. */
-  readonly reviewerName: string;
-  /** Producer `w:date`, or null when omitted. */
-  readonly createdAt: string | null;
-  /** Fixed single-row fragment scope. */
-  readonly structuralScope: "horizontal-merge";
-  /** Number of current explicit cells in the complete fragment. */
-  readonly memberCount: number;
-  /** Zero-based member index in direct row order. */
-  readonly memberIndex: number;
-  /** Standard marker role for this member. */
-  readonly memberRole: "origin" | "absorbed";
-  /** Direct row containing the fragment. */
-  readonly rowIndex: number;
-  /** First affected grid column. */
-  readonly gridFrom: number;
-  /** Positive complete grid-column span. */
-  readonly gridSpan: number;
-  /** Exact table row count used for stale-state validation. */
-  readonly tableRowCount: number;
-}
-
-/** One direct member of Word's horizontal split deletion/insertion convention. */
-export interface LitAstTableCellHorizontalSplitStructuralRevision {
-  /** Fixed horizontal-split structural operation. */
-  readonly kind: "cell-horizontal-split";
-  /** Producer `w:id` shared by the origin and created members. */
-  readonly sourceId: string;
-  /** Producer `w:author` shared by every member. */
-  readonly reviewerName: string;
-  /** Producer `w:date`, or null when omitted. */
-  readonly createdAt: string | null;
-  /** Fixed single-row fragment scope. */
-  readonly structuralScope: "horizontal-merge";
-  /** Number of current explicit cells in the complete fragment. */
-  readonly memberCount: number;
-  /** Zero-based member index in direct row order. */
-  readonly memberIndex: number;
-  /** Standard marker role for this member. */
-  readonly memberRole: "origin" | "created";
-  /** Direct row containing the fragment. */
-  readonly rowIndex: number;
-  /** First affected grid column. */
-  readonly gridFrom: number;
-  /** Positive complete grid-column span. */
-  readonly gridSpan: number;
-  /** Exact table row count used for stale-state validation. */
-  readonly tableRowCount: number;
-}
-
-/** One admitted isolated-cell, column, or vertical-merge action. */
+/** One cell's own insertion, deletion or vertical-merge change. */
 export type LitAstTableCellStructuralRevision =
   | LitAstTableCellInsertDeleteStructuralRevision
-  | LitAstTableCellMergeStructuralRevision
-  | LitAstTableCellHorizontalMergeStructuralRevision
-  | LitAstTableCellHorizontalSplitStructuralRevision;
+  | LitAstTableCellMergeStructuralRevision;
 
 /** OOXML document-protection editing modes from `ST_DocProtect`. */
 export type LitAstDocumentProtectionEdit =
@@ -242,12 +184,18 @@ export interface LitAstDocumentSettings {
   readonly wrapTrailSpaces?: boolean | undefined;
   /** Explicit document character-spacing mode used for East Asian text. */
   readonly characterSpacingControl?: "doNotCompress" | "compressPunctuation" | "compressPunctuationAndJapaneseKana" | undefined;
+  /** Whether adjacent full-width marks keep their full widths (`w:noPunctuationKerning`). */
+  readonly noPunctuationKerning?: boolean | undefined;
+  /** Whether spaces beside East Asian text are half an em wide (`w:balanceSingleByteDoubleByteWidth`). */
+  readonly balanceSingleByteDoubleByteWidth?: boolean | undefined;
   /** Whether justified soft-break lines retain natural spacing. */
   readonly doNotExpandShiftReturn?: boolean | undefined;
   /** Whether a paragraph mark after a page break moves to the next page (`w:splitPgBreakAndParaMark`). */
   readonly splitPgBreakAndParaMark?: boolean | undefined;
   /** Whether paragraphs in table cells also follow the section line grid (`w:adjustLineHeightInTable`). */
   readonly adjustLineHeightInTable?: boolean | undefined;
+  /** Whether lines leave out the gap fonts ask for between lines (`w:noLeading`). */
+  readonly noLeading?: boolean | undefined;
   /** Word version whose layout the document asks for (`w:compatSetting` `compatibilityMode`); read-only, kept by the settings part. */
   readonly compatibilityMode?: number | undefined;
   /** Where endnotes collect (`w:endnotePr/w:pos` of the settings part), which Word reads only there. */
@@ -389,7 +337,8 @@ export interface LitAstImageOutline extends LitAstImagePaint {
   /** Line width in CSS pixels. */
   readonly width: number;
   /** Dash preset. */
-  readonly dash: "solid" | "dash" | "dot" | "dash-dot";
+  readonly dash: "solid" | "dot" | "dash" | "dash-dot" | "long-dash" | "long-dash-dot" | "long-dash-dot-dot"
+    | "system-dot" | "system-dash" | "system-dash-dot" | "system-dash-dot-dot";
 }
 
 /** Picture fill behind the image and line around it, from `pic:spPr`. */

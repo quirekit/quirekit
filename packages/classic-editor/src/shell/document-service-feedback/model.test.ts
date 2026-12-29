@@ -59,6 +59,28 @@ describe("document-service feedback model", () => {
     expect(copied).toContain("severity: warning\ndisposition: approximated\nmessage: Double line.");
   });
 
+  it("counts the changes a file could not store by kind", () => {
+    const degraded = (revisionKind: "insertion" | "move") => ({
+      code: "word-revision-degraded", message: "Settled.", impact: "revision", revisionKind,
+      severity: "error", disposition: "approximated"
+    }) satisfies ClassicEditorDocumentServiceReportDetail["diagnostics"][number];
+    const diagnostics = [degraded("move"), degraded("insertion"), degraded("insertion")];
+    const report = { ...cleanReport, operation: "export" as const, diagnostics };
+    const chinese = createDocumentServiceReportFeedback(report, message);
+    expect(chinese).toMatchObject({ tone: "warning", title: "有 3 处修订没能写进这个文件" });
+    expect(chinese.issues[0]?.description).toMatch(/^插入 2 处、移动 1 处。这些地方已按现在的样子保存/u);
+    expect(createDocumentServiceReportFeedback(report, englishMessage).issues[0]?.description)
+      .toMatch(/^They are insertions: 2, moves: 1\. /u);
+  });
+
+  it("tells that the imprint may move without calling it a loss", () => {
+    const result = createDocumentServiceReportFeedback({ ...cleanReport, operation: "export", diagnostics: [{
+      code: "export-imprint-unplaced", message: "Started on an even page.", impact: "imprint", severity: "error", disposition: "approximated"
+    }] }, message);
+    expect(result).toMatchObject({ tone: "info", title: "版记的位置可能与窗口里不同" });
+    expect(result.issues[0]?.description).toContain("重新打开后仍会自动排版");
+  });
+
   it("leaves routine preservation notes out of the technical report", () => {
     const result = createDocumentServiceReportFeedback({
       ...cleanReport,

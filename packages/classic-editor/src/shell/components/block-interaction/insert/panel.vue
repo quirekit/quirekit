@@ -5,6 +5,7 @@ import { EditorUIBlockInsertSearch } from "@quirekit/editor-ui/vue/block-rail";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { ClassicEditorBlockInsertionTarget, ClassicEditorInsertItemContribution } from "@classic/types";
 import type { ClassicEditorShellModel } from "../../../types";
+import { matchesClassicBlockPreset, classicBlockInsertGroups } from "@classic/runtime/insert/query";
 import { ClassicEditorInsertCatalog } from "@classic/runtime/insert";
 import { selectVisibleClassicEditorContributions } from "../../../contribution/visibility";
 import type { useBlockTypes } from "../use-block-types";
@@ -32,17 +33,16 @@ const definitions = computed(() => model.value.context ? selectVisibleClassicEdi
 ) : []);
 const catalog = computed(() => new ClassicEditorInsertCatalog({ items: definitions.value }));
 const resolved = computed(() => model.value.context ? catalog.value.resolve(model.value.context, { locale: props.model.locale, value: query.value }) : []);
-const presets = computed(() => props.types.filter(item => !query.value.trim() || `${item.label} ${item.value}`.toLocaleLowerCase().includes(query.value.trim().toLocaleLowerCase())));
+const presets = computed(() => props.types.filter(item => matchesClassicBlockPreset(item, query.value)));
 const entries = computed<readonly QuireKitToolbarEntry[]>(() => [
   ...presets.value.map(item => ({ kind: "action" as const, value: item.value, label: item.label, tooltip: item.label, icon: item.icon,
     disabled: busy.value || !item.node || !model.value.context?.editor.can().insertBlockAt({ ...props.target, content: item.node }) })),
   ...resolved.value.filter(item => definition(item.definition.id)?.quick).map(item => ({ kind: "action" as const,
     value: item.definition.id, label: item.label, tooltip: item.label, ...(item.definition.action.icon ? { icon: item.definition.action.icon } : {}), disabled: busy.value || !item.canExecute }))
 ]);
-const groups = computed(() => [
-  { id: "general", label: english.value ? "General" : "通用", items: resolved.value.filter(item => !definition(item.definition.id)?.quick && item.definition.group !== "control") },
-  { id: "control", label: english.value ? "Content controls" : "内容控件", items: resolved.value.filter(item => item.definition.group === "control") }
-].filter(group => group.items.length));
+const groups = computed(() => classicBlockInsertGroups(resolved.value,
+  item => definition(item.definition.id)?.quick ? undefined : item.definition.group === "control" ? "control" : "general",
+  english.value));
 /** @param id - Retained item identity, used only for matching. @returns The exact installed definition. */
 function definition(id: string): ClassicEditorInsertItemContribution | undefined { return definitions.value.find(item => item.id === id); }
 /** @param value - Existing typed action or paragraph preset selected by the user. */

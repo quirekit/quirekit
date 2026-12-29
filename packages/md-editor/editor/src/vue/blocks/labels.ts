@@ -1,4 +1,4 @@
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import type { SourceBlock } from "@quirekit/msfe-core";
 
 /** @param locale - Product locale. @returns Block chrome labels, independent of document content. */

@@ -4,6 +4,7 @@ import { QuireFileUpload, QuireFileUploadList, QuireFileIcon, QuireIcon, QuireIc
   QuireCodeBlock, QuireField, QuireTextarea, QuireButton } from "@quirekit/ui/vue";
 import type { QuireKitFileUploadChangeDetails } from "@quirekit/ui";
 import type { MdEditorLocale } from "../types";
+import { mdImportPresentation, mdFileClasses as classes } from "../../workspace/files";
 import { mdEditorMessages } from "../messages";
 
 const props = defineProps<{
@@ -17,8 +18,7 @@ const emit = defineEmits<{
 }>();
 const text = computed(() => mdEditorMessages[props.locale]);
 const files = ref<File[]>([]), editing = ref(false);
-const label = computed(() => props.word ? text.value.wordChooseFile : text.value.chooseFile);
-const hint = computed(() => props.word ? text.value.wordFileLimit : text.value.fileTooLarge);
+const source = computed(() => mdImportPresentation(props.word, props.locale));
 /** @param details - Public file collection after selection or removal. */
 function change(details: QuireKitFileUploadChangeDetails): void {
   const previous = files.value[0];
@@ -27,25 +27,25 @@ function change(details: QuireKitFileUploadChangeDetails): void {
 }
 </script>
 <template>
-  <QuireFileUpload :model-value="files" :label="label" :allow-drop="false"
-    :accept="word ? '.docx' : '.md,.markdown,.txt'" :max-file-size="word ? 20_000_000 : 2_000_000"
+  <QuireFileUpload :model-value="files" :label="source.label" :allow-drop="false"
+    :accept="source.accept" :max-file-size="source.maxFileSize"
     @file-change="change">
     <template #default="upload">
-      <div class="flex flex-wrap items-center gap-qk-inline">
+      <div :class="classes.upload">
         <QuireButton :disabled="upload.disabled" @click="upload.openFilePicker">
-          <template #leading><QuireIcon name="upload" /></template>{{ label }}
+          <template #leading><QuireIcon name="upload" /></template>{{ source.label }}
         </QuireButton>
-        <span class="text-qk-helper text-qk-text-muted">{{ hint }}</span>
+        <span :class="classes.metadata">{{ source.hint }}</span>
       </div>
       <QuireFileUploadList v-if="upload.acceptedFiles.length || upload.rejectedFiles.length" layout="compact">
         <template #item="{ file, sizeText, remove }">
           <QuireFileIcon :name="file.name" :media-type="file.type" :size="28" />
-          <div class="min-w-0 flex-1"><p class="truncate" :title="file.name">{{ file.name }}</p><p class="text-qk-helper text-qk-text-muted">{{ sizeText }}</p></div>
+          <div :class="classes.file"><p :class="classes.name" :title="file.name">{{ file.name }}</p><p :class="classes.metadata">{{ sizeText }}</p></div>
           <QuireIconButton :label="`${text.removeFile} ${file.name}`" size="xs" variant="ghost" @click="remove"><QuireIcon name="close" /></QuireIconButton>
         </template>
         <template #rejection="{ rejection, remove }">
           <QuireIcon name="triangleAlert" />
-          <p class="min-w-0 flex-1">{{ rejection.file.name }} — {{ hint }}</p>
+          <p :class="classes.file">{{ rejection.file.name }} — {{ source.hint }}</p>
           <QuireIconButton :label="`${text.removeFile} ${rejection.file.name}`" size="xs" variant="ghost" @click="remove"><QuireIcon name="close" /></QuireIconButton>
         </template>
       </QuireFileUploadList>

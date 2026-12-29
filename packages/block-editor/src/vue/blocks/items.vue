@@ -5,9 +5,10 @@ import type { Editor } from "@quirekit/core";
 import type { QuireKitMenuEntry } from "@quirekit/ui";
 import { QuireIcon, QuireMenuItems, QuireMenuSeparator, QuireMenuSubmenu } from "@quirekit/ui/vue";
 import type { BlockActionTarget } from "../../ui/blocks/types";
+import { blockInsertionSlot } from "../../ui/blocks/directory";
 import { blockStructureMenuItems } from "../../ui/blocks/menu";
 import BlockInsertList from "../insert/list.vue";
-import { BLOCK_INSERT_MENU_WIDTH } from "../insert/layout";
+import { BLOCK_INSERT_MENU_WIDTH } from "../../ui/insert/layout";
 
 const { t, localize, locale } = useBlockLocale();
 
@@ -30,7 +31,7 @@ const structure = computed(() => blockStructureMenuItems(props.target, locale.va
     <QuireMenuSubmenu v-if="target && (item.value === 'before' || item.value === 'after')" :width="BLOCK_INSERT_MENU_WIDTH">
       <template #leading><QuireIcon :name="item.icon!" /></template>
       <template #trigger>{{ t(item.label) }}</template>
-      <BlockInsertList :editor="editor" :destination="{ target: item.value === 'before' ? target.block : target.blocks[target.blocks.length - 1]!, side: item.value, expectedDocumentRevision: target.range.expectedDocumentRevision }" @close="emit('close')" />
+      <BlockInsertList :editor="editor" :destination="blockInsertionSlot(target,item.value)" @close="emit('close')" />
     </QuireMenuSubmenu>
     <QuireMenuItems v-else :items="localize([item])" :close-on-select="false" @select="emit('select', $event)" />
   </template>

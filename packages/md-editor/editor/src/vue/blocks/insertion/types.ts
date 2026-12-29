@@ -1,5 +1,5 @@
 import type { SourceAnchor, SourceBlockControls, SourceBlockSide, SourceInsertionControls } from "@quirekit/msfe-core";
-import type { QuireKitCommandListItem } from "@quirekit/ui/vue";
+import type { QuireKitCommandListItem } from "@quirekit/ui/shared";
 
 /** Search projection of a shared insertion action. */
 export interface MdBlockInsertionSearchItem extends QuireKitCommandListItem {

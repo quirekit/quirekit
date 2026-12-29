@@ -8,6 +8,7 @@ import type {
   OFDRestackObjectsChange,
   OFDSetPageAreaChange
 } from "../page/types";
+import type { OFDAddObjectTagsChange } from "./custom-data/types";
 import type { OFDStrokePath } from "./strokes/types";
 
 /** Native text appearance overrides, independent of editor semantics. */
@@ -310,6 +311,7 @@ export type OFDStructureChange =
   | import("./paths/types").OFDReplacePathsChange
   | OFDReplaceRectanglesChange
   | OFDReplaceTextObjectsChange
+  | OFDAddObjectTagsChange
   | OFDSetCustomDataChange
   | OFDRemoveCustomDataChange
   | OFDInsertImageChange

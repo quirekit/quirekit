@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import { readOFDScene } from "../../../../scene";
 import { archiveRasterFixture, rasterItems } from "../test-support/fixture";
+import { archiveAppearanceBytes, convertOFDArchiveRasters, normalizeOFDArchiveStructure } from "../../../index";
 
 // libjpeg-turbo cjpeg -optimize, with -restart 2B on the 17×9 PGM and
 // 4:2:0 subsampling or -progressive on the 17×9 PPM.
@@ -45,6 +46,23 @@ function evidence(data: Uint8Array) {
 }
 
 describe("GB/T 42133 JPEG archive evidence", () => {
+  it("strips only delimited comments before a verified scan and leaves the encoded image intact", async () => {
+    const comment = metadata(0xfe, Buffer.from([0xff, 0xd9, 0, 0xff, 0xda]));
+    const raster = Buffer.concat([color.subarray(0, 20), comment, comment, color.subarray(20)]);
+    const input = archiveRasterFixture(raster, "JPEG");
+    const normalized = normalizeOFDArchiveStructure(input.bytes);
+    const changes: { clause: string; path: string; message: string }[] = [];
+    const result = await convertOFDArchiveRasters(normalized, changes);
+    expect(changes).toMatchObject([{ clause: "6.2.6 f", path: input.imagePath }]);
+    expect(new TextDecoder().decode(result!.get("Doc/Res.xml"))).toContain('Format="JPEG"');
+    expect(result!.get("ArchiveRaster/Image-1.jpg")).toEqual(new Uint8Array(color));
+    expect(normalized.entries.get(input.imagePath)).toEqual(new Uint8Array(raster));
+    expect(archiveAppearanceBytes(raster)).toEqual(new Uint8Array(color));
+    for (const unsafe of [raster.subarray(0, -1),
+      Buffer.concat([color.subarray(0, 20), comment, metadata(0xe1, Buffer.from("Exif\0\0")), color.subarray(20)]),
+      Buffer.concat([color, comment])]) expect(archiveAppearanceBytes(unsafe)).toBe(unsafe);
+  });
+
   it.each([["greyscale with restart intervals", gray], ["colour with 4:2:0 sampling", color]])(
     "verifies libjpeg-turbo %s and preserves the original package and preview",
     (_, samples) => {

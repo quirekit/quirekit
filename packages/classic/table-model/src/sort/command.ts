@@ -100,7 +100,11 @@ export function sortWordTable(editor: QuireEditor, options: SortWordTableRowsCom
   const plan = planWordTableRowSort(table.node, options);
   if (typeof plan === "string") return false;
   const composition = `word-table-sort:${++compositionSequence}`;
-  const insertCopies = createTableTransformCommand<SortWordTableRowsCommandOptions>(insertSortedWordTableRowCopies, undefined, { granularity: "minimal" });
+  const copies = Array.from({ length: plan.order.length }, (_, index) => plan.start + index);
+  const insertCopies = createTableTransformCommand<SortWordTableRowsCommandOptions>(insertSortedWordTableRowCopies, undefined, {
+    granularity: "minimal",
+    edit: () => ({ kind: "insert", rows: copies })
+  });
   const inserted = editor.chain().command((props: CommandProps) => {
     closeHistory(props.tr).setMeta("composition", composition);
     return insertCopies(located)(props);

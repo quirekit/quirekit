@@ -1,5 +1,13 @@
 # @quirekit/office-kit-pptx-editor
 
+## 0.5.0
+
+### Patch Changes
+
+- Preserve other worksheets, formatting and unrelated formulas when editing supported embedded chart data. Unsafe edits keep the presentation and draft intact. Restore keyboard focus when the chart sheet closes, wrap long SmartArt labels in reconstructed diagrams, and honor native group delays and imported straight motion paths in step playback.
+
+  编辑受支持的图表数据时，保留内嵌工作簿的其他工作表、格式和无关公式。无法安全写入时保留原稿与草稿。关闭数据窗口后键盘焦点回到幻灯片。重排 SmartArt 时长标签自动换行，分步播放支持原生动画组延时和导入的直线运动路径。
+
 ## 0.4.0
 
 ### Patch Changes

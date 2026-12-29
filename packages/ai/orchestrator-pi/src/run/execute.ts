@@ -36,7 +36,7 @@ export async function executePiRun(
   try {
     if (signal.aborted) throw new QuireAiPiError("cancelled", "The document run was cancelled.");
     requestId ??= request.document.captureRequest().id;
-    const state = await sessions.configure(request.runtime, request.systemPrompt);
+    const state = await sessions.configure(request.runtime, request.systemPrompt, request.autoCompactWindow, request.reviews);
     await bindSessionDocument(state.session, request.document.documentId);
     if (signal.aborted) throw new QuireAiPiError("cancelled", "The document run was cancelled.");
     const control = createPiRunControl(state.lane, request.id, signal, timeoutMs);
@@ -49,7 +49,10 @@ export async function executePiRun(
       await state.harness.setTools(tools, BACKGROUND_CONTEXT);
       await state.lane.setActiveTools(tools.map(tool => tool.name), BACKGROUND_CONTEXT);
       const previousTip = await state.lane.getTipId(BACKGROUND_CONTEXT);
-      observers = observePiRun(state, request, requestId, control, limits, requests);
+      let fixed: number | undefined;
+      /** @returns Cost of the current instruction and schemas, computed only after a checkpoint. */
+      const prefix = () => fixed ??= fixedTokens(sessions.helperBase().systemPrompt, tools);
+      observers = observePiRun(state, request, requestId, control, limits, requests, prefix);
       if (signal.aborted) throw new QuireAiPiError("cancelled", "The document run was cancelled.");
       const admission = await state.lane.accept({ kind: "prompt", prompt: request.prompt, operationId: request.id,
         ...(request.images?.length ? { images: request.images.map(image => ({ type: "image" as const, data: image.data, mimeType: image.mimeType })) } : {}) }, BACKGROUND_CONTEXT);
@@ -58,6 +61,7 @@ export async function executePiRun(
       if (signal.aborted) await control.cancel("cancelled");
       const result = await state.lane.drive({ operationId: request.id, waitForRetry: true }, BACKGROUND_CONTEXT);
       await state.lane.waitForIdle(BACKGROUND_CONTEXT);
+      await observers.settled();
       if (control.reason !== undefined) throw new QuireAiPiError(control.reason, failureMessage(control.reason));
       if (!result.ok || result.value.kind !== "settled") {
         throw new QuireAiPiError("session-failed", "The model run did not reach a supported terminal state.");
@@ -77,10 +81,7 @@ export async function executePiRun(
       // Block ids address blocks for the model; the reply people read names blocks instead.
       const content = request.document.presentReply(readFinalAssistantText(owned.reverse(), 0));
       if (content.length === 0) throw new QuireAiPiError("invalid-response", "The model completed without a visible response or tool result.");
-      const { runtime, systemPrompt, autoCompactWindow } = sessions.helperBase();
-      let fixed: number | undefined;
-      /** @returns Cost of the current schemas, computed only on a checkpoint. */
-      const prefix = () => fixed ??= fixedTokens(systemPrompt, tools);
+      const { runtime, autoCompactWindow } = sessions.helperBase();
       observers.finish(entries, prefix);
       const context = contextUsage(entries, runtime.model, autoCompactWindow, prefix);
       const entryId = await state.lane.getTipId(BACKGROUND_CONTEXT);

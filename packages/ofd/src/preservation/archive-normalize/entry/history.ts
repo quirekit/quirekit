@@ -2,8 +2,10 @@ import { readSourceArchive, resolveSourceLocation, writeSourceArchive } from "..
 import { inspectArchiveParts } from "../../archive-check/references";
 import { readSourceBase } from "../../model/read";
 import { escapeAnnotationText } from "../../structure/annotations/write";
+import { requireVersionBudget } from "../../versions/scopes";
 import { applySourceEdits } from "../../xml/edits";
-import { ofdNamespace, parseSourceXml, sourceChild, sourceChildren } from "../../xml/parse";
+import { ofdElementName } from "../../xml/names";
+import { parseSourceXml, sourceChild, sourceChildren } from "../../xml/parse";
 import { archiveEnvelopeBlockers } from "../admission";
 
 const encoder = new TextEncoder();
@@ -17,54 +19,53 @@ const encoder = new TextEncoder();
 export function readOFDArchiveHistory(input: Uint8Array) {
   const files = readSourceArchive(input, {}), base = readSourceBase(input, files);
   const entry = base.xml.get("OFD.xml")!, bodies = sourceChildren(entry.root, "DocBody"), body = bodies[0]!;
-  const roots = sourceChildren(body, "DocRoot"), versions = sourceChildren(body, "Versions"), list = versions[0];
+  const direct = sourceChild(body, "DocRoot"), list = sourceChild(body, "Versions");
+  if (base.versionIssue) throw new Error(base.versionIssue);
   if (archiveEnvelopeBlockers(files).length || base.signatureStatus !== "absent" || bodies.length !== 1
-    || roots.length !== 1 || versions.length !== 1 || !list || !list.children.length || list.children.length > 256
-    || sourceChild(body, "Signatures")) throw new Error("版本入口不完整、受保护或不能独立核验。");
-  const remove = { start: list.outerStart, end: list.outerEnd, value: "" };
+    || !list || !base.versions.length || direct && !direct.text.trim()) {
+    throw new Error("版本入口不完整、受保护或不能独立核验。");
+  }
+  requireVersionBudget(base.versions, files);
+
+  // Table 3 permits an absent direct root. Appendix A.1 requires one on output.
+  // Only the reader's unambiguous package default can fill this gap, never a UI selection.
+  const main = direct ? resolveSourceLocation("OFD.xml", direct.text.trim()) : base.selectedVersions[0]!.documentPath;
   const current = new Map(files);
-  current.set("OFD.xml", encoder.encode(applySourceEdits(entry.text, [remove])));
-  const protectedFiles = new Map<string, Uint8Array>(), ids = new Set<string>(), indices = new Set<number>();
+  current.set("OFD.xml", isolatedEntry(main));
+  const protectedFiles = new Map<string, Uint8Array>();
   const snapshots: { id: string; bytes: Uint8Array; names: Set<string> }[] = [];
-  let active = 0, budget = 0;
-  for (const item of list.children) {
-    const id = item.attributes.get("ID")?.value, index = Number(item.attributes.get("Index")?.value);
-    const location = item.attributes.get("BaseLoc")?.value, flag = item.attributes.get("Current")?.value;
-    if (item.localName !== "Version" || item.namespace !== ofdNamespace || !id || ids.has(id) || !location
-      || !Number.isInteger(index) || indices.has(index)) throw new Error("版本标识、序号或位置无效。");
-    ids.add(id);
-    indices.add(index);
-    if ((flag === "true" || flag === "1") && ++active > 1) throw new Error("多个版本同时声明为当前版本。");
-    const path = resolveSourceLocation("OFD.xml", location);
-    const data = files.get(path);
-    if (!data) throw new Error("缺少版本描述文件 " + path);
-    protectedFiles.set(path, data);
-    const root = parseSourceXml(data, path).root;
-    const doc = sourceChild(root, "DocRoot"), members = sourceChild(root, "FileList");
-    if (root.localName !== "DocVersion" || root.namespace !== ofdNamespace || root.attributes.get("ID")?.value !== id
-      || !doc || !members) throw new Error("版本描述与入口不一致。");
-    const document = resolveSourceLocation(path, doc.text.trim()), names = new Set<string>();
-    const isolated = new Map<string, Uint8Array>();
-    for (const member of members.children) {
-      const target = resolveSourceLocation(path, member.text.trim()), bytes = files.get(target);
-      if (!bytes || names.has(target) || target === "OFD.xml" || target === path) throw new Error("版本文件缺失或位置有歧义。");
-      budget += bytes.length;
-      if (budget > 512 * 1024 * 1024) throw new Error("历史版本超出单次完整核验容量。");
+  for (const { id, path, documentPath, files: members } of base.versions) {
+    protectedFiles.set(path, files.get(path)!);
+    const isolated = new Map<string, Uint8Array>(), names = new Set<string>();
+    for (const { path: target } of members) {
+      const bytes = files.get(target)!;
       names.add(target);
       isolated.set(target, bytes);
       protectedFiles.set(target, bytes);
     }
-    if (!names.has(document)) throw new Error("版本清单中缺少文档入口。");
-    const xml = applySourceEdits(entry.text, [remove, { start: roots[0]!.contentAt, end: roots[0]!.closeAt,
-      value: "/" + escapeAnnotationText(document) }]);
-    isolated.set("OFD.xml", encoder.encode(xml));
+    isolated.set("OFD.xml", isolatedEntry(documentPath));
     const graph = inspectArchiveParts(readSourceBase(new Uint8Array(), isolated));
     if (graph.reachability.disconnected.length || graph.references.some(edge => !edge.target)) {
-      throw new Error("版本清单与文档实际引用不一致。");
+      throw new Error("版本 " + id + " 清单与文档实际引用不一致。");
     }
     snapshots.push({ id, names, bytes: writeSourceArchive(isolated) });
   }
-  return { current: writeSourceArchive(current), snapshots, restore };
+
+  // Isolate historical resources from main-document layout and resource checks.
+  // Keep shared files and any genuinely unrelated members for the usual admission rules.
+  const graph = inspectArchiveParts(readSourceBase(new Uint8Array(), current));
+  for (const path of graph.reachability.disconnected) if (protectedFiles.has(path)) current.delete(path);
+  return { current: writeSourceArchive(current), snapshots, restore, addedDocRoot: !direct };
+
+  /** @param document - Selected document path. @returns Entry with a direct root and no version list. */
+  function isolatedEntry(document: string): Uint8Array {
+    const location = "/" + escapeAnnotationText(document);
+    const name = ofdElementName(body);
+    const value = direct ? "" : `<${name("DocRoot")}>${location}</${name("DocRoot", false)}>`;
+    const edits = [{ start: list!.outerStart, end: list!.outerEnd, value }];
+    if (direct && document !== main) edits.push({ start: direct.contentAt, end: direct.closeAt, value: location });
+    return encoder.encode(applySourceEdits(entry.text, edits));
+  }
 
   /** @param bytes - Validated current document. @returns Restored package after checking every protected file. */
   function restore(bytes: Uint8Array): Uint8Array {
@@ -76,8 +77,12 @@ export function readOFDArchiveHistory(input: Uint8Array) {
     }
     const xml = parseSourceXml(output.get("OFD.xml")!, "OFD.xml");
     const target = sourceChild(xml.root, "DocBody")!;
+    const location = sourceChild(target, "DocRoot")?.text.trim();
+    if (!location || resolveSourceLocation("OFD.xml", location) !== main || sourceChild(target, "Versions")) {
+      throw new Error("归档副本的主入口与版本信息不一致。");
+    }
     const at = sourceChild(target, "Signatures")?.outerStart ?? target.closeAt;
-    output.set("OFD.xml", encoder.encode(applySourceEdits(xml.text, [{ start: at, end: at, value: entry.text.slice(remove.start, remove.end) }])));
+    output.set("OFD.xml", encoder.encode(applySourceEdits(xml.text, [{ start: at, end: at, value: entry.text.slice(list!.outerStart, list!.outerEnd) }])));
     const result = writeSourceArchive(output), reopened = readSourceArchive(result, {});
     for (const [name, data] of protectedFiles) if (!equal(reopened.get(name), data)) throw new Error("历史文件回读不一致。");
     return result;

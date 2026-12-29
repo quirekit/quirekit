@@ -10,6 +10,7 @@ import {
   createQuirePaginationPageRecord
 } from "./page-driver/checkpoint-stream";
 import { createQuireDrivenPageFragment, paginateQuireDrivenPage } from "./page-driver/page-pass";
+import { appendQuireRemainingNotePages, hasQuirePageNotes } from "./page-driver/note-pages";
 import { prepareQuirePaginationDrive } from "./page-driver/resume";
 import type {
   QuireMeasuredContainerDriveContinuation,
@@ -103,8 +104,9 @@ export function driveQuireMeasuredContainerPages(
 
     // Indivisible leaf items always advance (place-and-overflow at page top), so a
     // non-advancing spill there is pathological; force progress to keep the loop
-    // total. Below a page top, an empty spill legitimately defers to the next page.
-    const nextStartIndex = result.nextIndex > startIndex || !isPageTop
+    // total. Below a page top, an empty spill legitimately defers to the next page,
+    // and a page that placed notes made progress without the item.
+    const nextStartIndex = result.nextIndex > startIndex || !isPageTop || hasQuirePageNotes(pageFragment)
       ? result.nextIndex
       : startIndex + 1;
     const nextPageIndex = pageIndex + 1;
@@ -163,7 +165,7 @@ export function driveQuireMeasuredContainerPages(
         convergenceAttempted: true,
         convergenceWork
       });
-      return { fragments, continuation: null };
+      return { fragments: appendQuireRemainingNotePages(options, fragments), continuation: null };
     }
 
     startIndex = nextStartIndex;
@@ -176,7 +178,7 @@ export function driveQuireMeasuredContainerPages(
     }
   }
 
-  return { fragments, continuation: null };
+  return { fragments: appendQuireRemainingNotePages(options, fragments), continuation: null };
 }
 
 export type {

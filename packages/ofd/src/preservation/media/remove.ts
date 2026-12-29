@@ -1,6 +1,5 @@
 import { resolveSourceLocation } from "../archive";
 import { OFDSourceError } from "../error";
-import type { SourceBase } from "../model/types";
 import { applySourceEdits } from "../xml/edits";
 import { parseSourceXml, sourceChild, sourceChildren } from "../xml/parse";
 import type { SourceElement } from "../xml/types";
@@ -11,13 +10,11 @@ const referenceAttributes = ["ResourceID", "Mask", "Substitution"];
 
 /**
  * Removes a document media declaration and its file, unless a drawing or resource of the document still uses it.
- * @param base - Current graph.
  * @param change - Media intent.
  * @param common - Document common data.
  * @param entries - Archive.
  */
 export function removeMedia(
-  base: SourceBase,
   change: OFDSetDocumentMediaChange,
   common: SourceElement,
   entries: Map<string, Uint8Array>

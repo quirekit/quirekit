@@ -26,7 +26,7 @@ export interface PropertyReader {
    */
   consume(count: number): void
 }
-import type { DocReadErrorCode } from '../../types'
+import type { DocReadDiagnostic, DocReadErrorCode } from '../../types'
 
 /** A physical formatting run, before projecting it through logical text pieces. */
 export interface PhysicalPropertyRecord {
@@ -54,6 +54,8 @@ export interface FormattingIndexOptions<Record extends PhysicalPropertyRecord> {
   label: 'Paragraph' | 'Character'
   /** Stable malformed-input category for this family. */
   code: DocReadErrorCode
+  /** Reports damage and treats the affected positions as having no formatting record. */
+  recovery?: DocReadDiagnostic[]
   /**
    * Parses one fixed-size formatting page.
    * @param bytes - Exactly 512 source bytes.
@@ -71,6 +73,12 @@ export interface PhysicalPropertyIndex<Record extends PhysicalPropertyRecord> {
    * @returns Actual source record and BTE extent, or undefined when a required covering interval is wholly absent.
    */
   find(byteOffset: number, width: number): PhysicalPropertyMatch<Record> | undefined
+  /**
+   * Bounds a position without formatting by the next position that may have some.
+   * @param byteOffset - WordDocument FC absent from every readable record.
+   * @returns Exclusive physical end, or infinity after the last record.
+   */
+  gapEnd(byteOffset: number): number
   /**
    * Checks the final index and fully validated final page without extending either extent.
    * @param byteOffset - Exact expected exclusive physical endpoint.

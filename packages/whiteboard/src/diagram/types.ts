@@ -4,6 +4,7 @@ import type { WhiteboardInlinePreview, WhiteboardScene } from "../types";
 export interface WhiteboardDiagramNode {
   /** Stable Excalidraw element identity. */ readonly id: string;
   /** New nodes default to rectangle; existing types cannot be changed. */ readonly shape?: "rectangle" | "ellipse" | "diamond" | "text";
+  /** Create a note or change the style of an existing note. */ readonly noteStyle?: "tape" | "plain" | "window";
   /** Text inside the shape, or the text element's content. */ readonly label?: string;
   /** Scene-local left position in pixels. */ readonly x?: number;
   /** Scene-local top position in pixels. */ readonly y?: number;
@@ -23,10 +24,14 @@ export interface WhiteboardDiagramEdge {
   /** Hex stroke/text color. */ readonly color?: string;
 }
 
+/** Position and size edits retain opaque resources and local path points. */
+export type WhiteboardObjectEdit = Pick<WhiteboardDiagramNode,"id"|"x"|"y"|"width"|"height">;
+
 /** Bounded edits projected into the native scene; never stored as another model. */
 export interface WhiteboardDiagramPatch {
   /** Optional new board title. */ readonly title?: string;
   /** Nodes to create or update, leaving other nodes alone. */ readonly nodes?: readonly WhiteboardDiagramNode[];
+  /** Existing web, file, image, frame or path geometry updates. */ readonly objects?: readonly WhiteboardObjectEdit[];
   /** Connections to create or update. */ readonly edges?: readonly WhiteboardDiagramEdge[];
   /** Element IDs to remove, including their labels and incident connections. */ readonly remove?: readonly string[];
 }

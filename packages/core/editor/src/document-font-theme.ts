@@ -25,6 +25,9 @@ export const quireDefaultDocumentFontTheme: QuireDocumentFontTheme = Object.free
   heading: defaultDocumentFontSet
 });
 
+/** Accent colors, as `RRGGBB`, of the color theme a new document gets when it has no source theme. */
+export const quireDefaultDocumentThemeAccents = ["2563EB", "DC2626", "16A34A", "7C3AED", "0891B2", "EA580C"] as const;
+
 /**
  * Normalizes an untrusted document font set into trimmed, non-empty families.
  *

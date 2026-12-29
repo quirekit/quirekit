@@ -30,9 +30,11 @@ function blockLocation(block: QuireAiIndexedBlock): string {
  * Builds the shared paged reader. Only text returned by this tool can be used as an observed edit target.
  * @param read - Current canonical snapshot.
  * @param request - Private request target.
+ * @param canInsert - Whether the current host permits a draft in this turn.
  * @returns Read-only document tool.
  */
-export function createBlockReadTool(read: () => QuireAiBlockSnapshot, request: (id?: string) => QuireAiBlockRequest): QuireDocumentTool<typeof readParameters> {
+export function createBlockReadTool(read: () => QuireAiBlockSnapshot, request: (id?: string) => QuireAiBlockRequest,
+  canInsert: (id?: string) => boolean): QuireDocumentTool<typeof readParameters> {
   return {
     name: "document_read", label: "Read Document", effect: "read", parameters: readParameters,
     description: "Reads selectable text in document order, with stable block ids and page numbers when available. Continue a listing with from=next. Search literally with find, read an entire block with block and its nextOffset, or use selection:{} to read text selected for this turn.",
@@ -40,6 +42,9 @@ export function createBlockReadTool(read: () => QuireAiBlockSnapshot, request: (
       context.signal.throwIfAborted();
       const target = request(context.requestId);
       const snapshot = read();
+      const blank = snapshot.blocks.length === 1 ? snapshot.blocks[0] : undefined;
+      const hint = blank?.draftable && blank.writable && blank.text === "" && snapshot.revision === target.identity.documentRevision &&
+        canInsert(context.requestId) ? " (blank body: insert available)" : "";
       if (input.page !== undefined && (input.block || input.selection)) throw new QuireDocumentSdkError("invalid-input", "Use page only for block listings.");
       if (input.selection !== undefined) {
         const captured = target.captured;
@@ -58,7 +63,7 @@ export function createBlockReadTool(read: () => QuireAiBlockSnapshot, request: (
         const excerpt = excerptBlock(block.text, offset, 8_000);
         const value = { id: block.id, page: block.page, role: block.role, ...excerpt };
         const next = excerpt.nextOffset === undefined ? "" : `\nContinue with block=${block.id}, offset=${excerpt.nextOffset}.`;
-        return { value, summary: `[${block.id}] ${blockLocation(block)} ${JSON.stringify(excerpt.text)}${next}` };
+        return { value, summary: `[${block.id}] ${blockLocation(block)} ${JSON.stringify(excerpt.text)}${hint}${next}` };
       }
       const first = input.from === undefined ? 0 : snapshot.byId.get(input.from)?.index;
       if (first === undefined) throw new QuireDocumentSdkError("stale-target", "The continuation block is gone. Begin the read again.");
@@ -76,7 +81,7 @@ export function createBlockReadTool(read: () => QuireAiBlockSnapshot, request: (
       }
       const rows = blocks.map(block => {
         const location = [block.page === undefined ? undefined : `page ${block.page}`, block.role].filter(Boolean).join(", ");
-        return `[${block.id}] ${location} ${JSON.stringify(block.text)}${block.truncated ? " (excerpt)" : ""}`;
+        return `[${block.id}] ${location} ${JSON.stringify(block.text)}${block.truncated ? " (excerpt)" : ""}${hint}`;
       });
       if (rows.length === 0) rows.push(input.find === undefined ? (input.page === undefined ? "No selectable text in the document." : `No selectable text on page ${input.page}.`) : "No matching blocks.");
       if (next !== undefined) rows.push(`Continue with from=${next}${input.find === undefined ? "" : ` and find=${JSON.stringify(input.find)}`}.`);

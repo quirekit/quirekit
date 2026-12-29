@@ -1,3 +1,6 @@
+import { copyBlockLink } from "../../sections/links";
+import { sectionTarget } from "../../sections/query";
+import { copyBlockRange } from "./clipboard";
 import { BlockSelection, type Editor } from "@quirekit/core";
 import { readBlockCatalog, resolveBlockRange } from "@quirekit/extensions";
 import { restoreBlockEditorFocus } from "../focus";
@@ -65,4 +68,22 @@ export function executeBlockAction(editor: Editor, target: BlockActionTarget, ac
     destination: { target: action === "before" ? target.block : target.blocks.at(-1)!, side: action === "before" ? "before" : "after", expectedDocumentRevision: catalog.revision },
     ...(action === "duplicate" ? { content: target.block.node.toJSON() } : {})
   }).run();
+}
+
+/**
+ * @param editor - Live document.
+ * @param target - Source frozen on opening.
+ * @param value - Structural menu item.
+ * @returns User feedback for clipboard actions.
+ */
+export async function runBlockMenuAction(editor: Editor, target: BlockActionTarget, value: string) {
+  if (value === "link") return await copyBlockLink(editor, target) ? "已复制块链接" : "复制失败，请重试";
+  if (value === "copy" || value === "cut" || value === "copy-section") {
+    const source = value === "copy-section" ? sectionTarget(editor, target.block.blockId) : target;
+    if (!source || source.range.expectedDocumentRevision !== target.range.expectedDocumentRevision) return;
+    const copied = await copyBlockRange(editor,source,value === "cut");
+    return copied ? (value === "cut" ? "已剪切所选块" : "已复制所选块") : "剪贴板操作未完成，原内容已保留。可使用快捷键重试。";
+  }
+  if (value === "duplicate" || value === "delete" || value === "up" || value === "down") executeBlockAction(editor,target,value);
+  return undefined;
 }

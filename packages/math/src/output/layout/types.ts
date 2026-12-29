@@ -36,6 +36,8 @@ export interface MathFormulaLayout {
   readonly height: number;
   /** Baseline offset from the top edge, in em units. */
   readonly baseline: number;
+  /** Heights above and below the baseline that a line of text leaves for the formula, in em units; never less than the graphic. */
+  readonly line?: { readonly ascent: number; readonly descent: number };
   /** Editing geometry; empty for presentation-only output. */
   readonly slots: readonly MathSlotGeometry[];
 }

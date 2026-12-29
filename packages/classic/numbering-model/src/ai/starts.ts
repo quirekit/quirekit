@@ -30,10 +30,12 @@ export function resolveWordListAiStarts(doc: Node): ReadonlyMap<number, number> 
       run = [];
       return false;
     }
+    // A paragraph inserted and then deleted has no number, and the list counts on past it.
+    if (marker.counter === undefined) return false;
     const previous = run[marker.level];
     run = run.slice(0, marker.level);
     run[marker.level] = marker;
-    if (marker.kind !== "ordered" || marker.counter === undefined) return false;
+    if (marker.kind !== "ordered") return false;
     const natural = previous?.kind === "ordered" && previous.counter !== undefined
       ? previous.counter + 1
       : undefined;

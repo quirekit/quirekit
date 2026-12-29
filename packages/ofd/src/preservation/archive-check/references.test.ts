@@ -24,19 +24,21 @@ describe("GB/T 42133 6.1 file references", () => {
     expect(item.locations[0]).toContain(`：${kind} `);
   });
 
-  it("counts a web address as outside the package and accepts the lookups readers apply", () => {
+  it("counts web addresses and misplaced images as unbound even when a reader can show a file", () => {
     const entries = referenceFixture();
     entries.set("Doc_0/Attachs/Attachments.xml", entries.get("Doc_0/Attachs/Attachments.xml")!.replace("<ofd:FileLoc>note.txt</ofd:FileLoc>", "<ofd:FileLoc>https://example.com/note.txt</ofd:FileLoc>"));
     const web = openOFDSource(createOFDArchive(entries)).inspectArchive().items.find(item => item.id === "self-contained")!;
     expect(web.status).toBe("fail");
     expect(web.locations[0]).toContain("附件 https://example.com/note.txt");
-    // Letter case differs and the image sits elsewhere in its document folder: readers find both.
+    // A unique filename does not bind bytes to the declaration in a different directory.
     const lenient = referenceFixture();
-    lenient.set("Doc_0/Res/FONT.TTF", lenient.get("Doc_0/Res/font.ttf")!);
-    lenient.delete("Doc_0/Res/font.ttf");
     lenient.set("Doc_0/Images/image.png", lenient.get("Doc_0/Res/image.png")!);
     lenient.delete("Doc_0/Res/image.png");
-    expect(openOFDSource(createOFDArchive(lenient)).inspectArchive().items.find(item => item.id === "self-contained")!.status).toBe("pass");
+    const source = openOFDSource(createOFDArchive(lenient));
+    expect(source.findMisplacedEntry("Doc_0/Res/image.png")).toBe("Doc_0/Images/image.png");
+    expect(source.inspectArchive().items.find(item => item.id === "self-contained")).toMatchObject({
+      status: "fail", locations: [expect.stringMatching(/Doc_0\/DocumentRes.xml.*Doc_0\/Res\/image.png.*Doc_0\/Images\/image.png/u)]
+    });
   });
 
   it("reports an external media location without stopping the remaining inspection", () => {
@@ -45,7 +47,7 @@ describe("GB/T 42133 6.1 file references", () => {
     entries.set(path, entries.get(path)!.replace("image.png", "https://example.invalid/image.png"));
     const report = openOFDSource(createOFDArchive(entries)).inspectArchive();
     expect(report.items.find(item => item.id === "self-contained"))
-      .toMatchObject({ status: "fail", locations: [`${path}：多媒体 https://example.invalid/image.png`] });
+      .toMatchObject({ status: "fail", locations: [expect.stringContaining("MediaFile=https://example.invalid/image.png")] });
     expect(report.items.some(item => item.id === "image-interpolation")).toBe(true);
   });
 
@@ -55,7 +57,7 @@ describe("GB/T 42133 6.1 file references", () => {
     entries.set(path, entries.get(path)!.replace('BaseLoc="Res"', 'BaseLoc="https://example.invalid/Res"'));
     const report = openOFDSource(createOFDArchive(entries)).inspectArchive();
     expect(report.items.find(item => item.id === "self-contained")).toMatchObject({
-      status: "fail", locations: [`${path}：多媒体 image.png`]
+      status: "fail", locations: [expect.stringContaining("BaseLoc=https://example.invalid/Res，MediaFile=image.png")]
     });
   });
 });
@@ -121,13 +123,14 @@ describe("GB/T 42133 6.2.1 e package reachability", () => {
     expect(reachability(unreadablePart)).toMatchObject({ status: "unverified", locations: ["Doc_0/Annots/Page_0/Annotation.xml", "unknown.bin"] });
   });
 
-  it("follows declared structural XML with another extension and uses the actual case of resource paths", () => {
+  it("follows structural XML with another extension and reserves case mismatches for review", () => {
     const entries = standardPackage();
     entries.set(documentPath, entries.get(documentPath)!.replace("DocumentRes.xml", "DocumentRes.DATA"));
     entries.set("Doc_0/DocumentRes.DATA", entries.get("Doc_0/DocumentRes.xml")!);
     entries.delete("Doc_0/DocumentRes.xml");
+    expect(reachability(entries)).toMatchObject({ status: "pass", locations: [] });
     entries.set("Doc_0/Res/IMAGE.PNG", entries.get("Doc_0/Res/image.png")!);
     entries.delete("Doc_0/Res/image.png");
-    expect(reachability(entries)).toMatchObject({ status: "pass", locations: [] });
+    expect(reachability(entries)).toMatchObject({ status: "unverified", locations: ["Doc_0/Res/IMAGE.PNG"] });
   });
 });

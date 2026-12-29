@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { QuireBadge, QuireTabs, QuireToaster, createQuireKitToaster } from "@quirekit/ui/vue";
-import type { QuireKitTabsItem } from "@quirekit/ui";
-import { computed, onUnmounted, provide, toRef, watch } from "vue";
+import { EditorFontHubTabs, EditorToolDialog } from "@quirekit/editor-ui/vue";
+import { QuireToaster, createQuireKitToaster } from "@quirekit/ui/vue";
+import { editorFontHubNavigation, editorFontHubSurface } from "@quirekit/editor-ui/controls";
+import { computed, onUnmounted, provide, ref, toRef, watch } from "vue";
 import { fontHubToasterKey } from "./notifications";
 import type {
   ClassicEditorFontHubMessageKey,
@@ -14,7 +15,6 @@ import {
   resolveClassicEditorText
 } from "@classic/localization";
 import { useClassicEditorOverlay } from "@classic/shell/overlays/registry";
-import { ClassicEditorWorkspaceDialog } from "../workspace-dialog";
 import CatalogView from "./catalog/view.vue";
 import ImportedView from "./imported/view.vue";
 import SourcesView from "./sources/view.vue";
@@ -50,7 +50,7 @@ const popupProps = computed(() => ({
   lang: props.locale,
   ...overlay.ownerAttributes
 }));
-const dialogPortalTarget = computed(() => props.themeRoot?.ownerDocument.body);
+const connecting = ref(false);
 const library = computed(() => props.library);
 
 /**
@@ -85,11 +85,16 @@ function sourceLabel(source: ClassicEditorWebFontSource): string {
 }
 
 const hub = useClassicFontHub(open, library, message, sourceLabel);
-const tabs = computed<readonly QuireKitTabsItem[]>(() => [
-  { value: "catalog", label: message("fontCatalog") },
-  { value: "imported", label: message("importedFonts") },
-  { value: "sources", label: message("fontSources") }
-]);
+const editing = computed(() => Boolean(hub.sourceSettings.source.value || connecting.value));
+watch([open, hub.activeView, library], ([visible, view, current], [, , previous]) => {
+  if (!visible || view !== "sources" || current !== previous) {
+    hub.sourceSettings.close();
+    connecting.value = false;
+  }
+});
+const navigation = computed(() => editorFontHubNavigation(
+  props.locale === "zh-CN", hub.importedFamilies.value.length, hub.sources.value.length, message
+));
 const activeView = computed({
   get: () => hub.activeView.value,
   set: (value: string | undefined) => {
@@ -116,18 +121,6 @@ function isClassicFontHubView(value: string | undefined): value is ClassicFontHu
 }
 
 /**
- * Resolves the quiet count shown beside a management tab.
- *
- * @param value - Stable Font Hub view.
- * @returns Count for views that manage retained resources.
- */
-function tabCount(value: string): number | undefined {
-  if (value === "imported") return hub.importedFamilies.value.length;
-  if (value === "sources") return hub.sources.value.length;
-  return undefined;
-}
-
-/**
  * Mirrors public dialog visibility into controlled product state.
  *
  * @param value - Next modal visibility.
@@ -138,71 +131,45 @@ function updateOpen(value: boolean): void {
 </script>
 
 <template>
-  <ClassicEditorWorkspaceDialog
-    :show="open"
-    :title="message('fontHub')"
-    :theme-root="themeRoot"
-    :theme-variables="themeVariables"
-    :owner-attributes="overlay.ownerAttributes"
-    surface-class="qk-classic-font-hub"
-    body-class="qk-font-hub"
-    size="large"
-    :height="600"
-    :mask-closable="true"
-    :auto-focus="true"
-    @update:show="updateOpen"
+  <EditorToolDialog
+    :open="open"
+    :title="navigation.title"
+    v-bind="themeRoot ? { themeRoot } : {}"
+    :surface-class="editorFontHubSurface.className"
+    :size="editorFontHubSurface.size"
+    :height="editorFontHubSurface.height"
+    :close-on-interact-outside="editorFontHubSurface.maskClosable"
+    :close-on-escape="!editing"
+    @update:open="updateOpen"
   >
-    <QuireTabs
-      v-model="activeView"
-      class="qk-font-hub__tabs"
-      :label="message('fontHub')"
-      :items="tabs"
-      content-padding="none"
-      lazy-mount
-    >
-      <template #trigger="{ item }">
-        <span class="qk-font-hub__tab-label">
-          {{ item.label }}
-          <QuireBadge
-            v-if="tabCount(item.value) !== undefined"
-            color="neutral"
-            variant="soft"
-            size="xs"
-            :count="tabCount(item.value) ?? 0"
-            :show-zero="true"
-            :label="`${tabCount(item.value) ?? 0}`"
-          />
-        </span>
-      </template>
-      <template #content="{ item }">
-        <CatalogView
-          v-if="item.value === 'catalog'"
-          :hub="hub"
-          :locale="locale"
-          :message="message"
-          :popup-props="popupProps"
-          :script-filter-options="scriptFilterOptions"
-        />
-        <ImportedView
-          v-else-if="item.value === 'imported'"
-          :popup-props="popupProps"
-          :hub="hub"
-          :locale="locale"
-          :message="message"
-        />
-        <SourcesView
-          v-else
-          :hub="hub"
-          :library="library"
-          :locale="locale"
-          :message="message"
-          :source-label="sourceLabel"
-          :text="text"
-          :popup-props="popupProps"
-          :dialog-portal-target="dialogPortalTarget"
-        />
-      </template>
-    </QuireTabs>
+    <EditorFontHubTabs v-bind="popupProps" v-model="activeView" :navigation="navigation" v-slot="{ item }">
+      <CatalogView
+        v-if="item.value === 'catalog'"
+        :hub="hub"
+        :locale="locale"
+        :message="message"
+        :popup-props="popupProps"
+        :script-filter-options="scriptFilterOptions"
+      />
+      <ImportedView
+        v-else-if="item.value === 'imported'"
+        :popup-props="popupProps"
+        :hub="hub"
+        :locale="locale"
+        :message="message"
+      />
+      <SourcesView
+        v-else
+        :hub="hub"
+        :library="library"
+        :locale="locale"
+        :message="message"
+        :source-label="sourceLabel"
+        :text="text"
+        :popup-props="popupProps"
+        v-model:connecting="connecting"
+      />
+    </EditorFontHubTabs>
     <QuireToaster :toaster="toaster" />
-  </ClassicEditorWorkspaceDialog>
+  </EditorToolDialog>
 </template>

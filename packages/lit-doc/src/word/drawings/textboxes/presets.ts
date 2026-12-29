@@ -2,8 +2,7 @@ import type { ShapeLineEnd } from './types'
 
 /**
  * OfficeArt shape types (MS-ODRAW MSOSPT) that have an equivalent DrawingML preset.
- * Types absent from this table keep their explicit refusal instead of a guessed outline. Adjustment
- * values are not projected; shapes draw with the preset's default adjustments.
+ * Types absent from this table keep their explicit refusal instead of a guessed outline.
  */
 const presets = new Map<number, string>([
   [1, 'rect'], [2, 'roundRect'], [3, 'ellipse'], [4, 'diamond'], [5, 'triangle'], [6, 'rtTriangle'],

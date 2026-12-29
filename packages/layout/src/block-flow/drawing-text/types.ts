@@ -62,7 +62,7 @@ export interface QuireDrawingTextLayoutBox extends QuireBlockFlowBox {
 }
 
 /** Sizing behavior selected by the drawing owner before measurement. */
-export type QuireDrawingTextSizing = "fixed-frame" | "fit-frame" | "height" | "width-and-height";
+export type QuireDrawingTextSizing = "fixed-frame" | "fit-frame" | "height" | "width" | "width-and-height";
 
 /** Parameters for measuring and accepting a drawing's inner text frame. */
 export interface QuireDrawingTextLayoutOptions<Layout extends QuireDrawingTextLayoutBox> {

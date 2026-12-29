@@ -3,7 +3,30 @@ import { escapeAnnotationText } from "../../structure/annotations/write";
 import { ofdNamespace, sourceChildren } from "../../xml/parse";
 import type { SourceEdit, SourceElement } from "../../xml/types";
 import type { StaticPlan } from "./types";
-import { allocate } from "./xml";
+import { actionEffect } from "../actions";
+import { allocate, parameters } from "./xml";
+
+/**
+ * Collect actual page images that invoke a movie before the actions disappear. An
+ * unlinked reuse of the same bitmap cannot inherit the role of the clickable image.
+ * @param posters - Unique appearances per movie in this document.
+ * @param video - Local video resource ID checked by resource admission.
+ * @param path - Physical page part.
+ * @param effect - Movie inside a native action.
+ */
+export function recordVideoImage(posters: Map<number, Set<string>>, video: number, path: string, effect: SourceElement): void {
+  const action = effect.parent, actions = action?.parent, image = actions?.parent;
+  if (!action || action.attributes.get("Event")?.value !== "CLICK" || actionEffect(action) !== effect
+    || actions?.localName !== "Actions" || actions.namespace !== ofdNamespace || image?.localName !== "ImageObject"
+    || image.namespace !== ofdNamespace || !["Play", "Stop", "Pause", "Resume"].includes(effect.attributes.get("Operator")?.value ?? "Play")) return;
+  let parent = image.parent;
+  while (parent?.localName === "PageBlock") parent = parent.parent;
+  if (parent?.localName !== "Layer" || parent.parent?.localName !== "Content" || parent.parent.parent?.localName !== "Page") return;
+  const attributes = ["ID", "ResourceID", "Boundary", "CTM"].map(key => image.attributes.get(key)?.value.trim() ?? "");
+  const rows = posters.get(video) ?? new Set<string>();
+  rows.add(JSON.stringify([path, ...attributes]));
+  posters.set(video, rows);
+}
 
 /**
  * Retire AV resources when splitting a resource file. Leave still-image posters in their
@@ -13,9 +36,11 @@ import { allocate } from "./xml";
  * @param path - Original resource part, before any move to DocumentRes.
  * @param group - A MultiMedias element.
  * @param incoming - Number of reachable references to each resolved asset.
+ * @param posters - Physical image bindings attached to each video.
  * @returns Original-coordinate removals for the document-resource half of the split.
  */
-export function retireMedia(plan: StaticPlan, path: string, group: SourceElement, incoming: ReadonlyMap<string, number>): SourceEdit[] {
+export function retireMedia(plan: StaticPlan, path: string, group: SourceElement, incoming: ReadonlyMap<string, number>,
+  posters: ReadonlyMap<number, ReadonlySet<string>>): SourceEdit[] {
   const media = sourceChildren(group, "MultiMedia");
   const removed = media.filter(node => ["Audio", "Video"].includes(node.attributes.get("Type")?.value.trim() ?? ""));
   if (!removed.length) return [];
@@ -53,10 +78,12 @@ export function retireMedia(plan: StaticPlan, path: string, group: SourceElement
     // A nonprinting document-level remark on the first page records even unplayed media.
     // It contains no destination, trigger or drawable content.
     const list = plan.additions.get(page) ?? [];
+    const images = posters.get(Number(id));
+    const bindings = images ? "<ofd:Parameters>" + parameters({ 视频封面: "[" + [...images].join(",") + "]" }) + "</ofd:Parameters>" : "";
     list.push(`<ofd:Annot xmlns:ofd="${ofdNamespace}" ID="${allocate(plan)}" Type="Link" Subtype="MediaSummary"` +
       ` Creator="QuireKit" LastModDate="${new Date().toISOString().slice(0, 10)}" Visible="false" Print="false"` +
       ` ReadOnly="true" NoZoom="true" NoRotate="true"><ofd:Remark>${escapeAnnotationText(summary)}</ofd:Remark>` +
-      '<ofd:Appearance Boundary="0 0 1 1"/></ofd:Annot>');
+      bindings + '<ofd:Appearance Boundary="0 0 1 1"/></ofd:Annot>');
     plan.additions.set(page, list);
     plan.changes.push({ clause: "6.2.6 g", path, message: `已移除${kind}资源 ${id}，摘要存于首页注释。` });
     edits.push({ start: node.outerStart, end: node.outerEnd, value: "" });

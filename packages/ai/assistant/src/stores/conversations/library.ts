@@ -1,4 +1,4 @@
-import type { AiChatConversationLibrary, AiChatConversationRecord, AiChatConversationSummary } from "@quirekit/ai-chat";
+import type { AiChatConversationLibrary, AiChatConversationRecord, AiChatConversationSummary } from "@quirekit/ai-chat/session";
 import { conversationStore, type QuireAiConversationDatabase } from "./database";
 
 /**

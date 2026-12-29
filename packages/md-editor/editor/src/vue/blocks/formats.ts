@@ -1,7 +1,7 @@
 import type { QuireKitToolbarEntry, QuireKitToolbarRow } from "@quirekit/ui";
 import type { SourceBlockControls } from "@quirekit/msfe-core";
 import { convertMdBlock } from "../../commands/block";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import { mdEditorMessages } from "../messages";
 import { blockLabels } from "./labels";
 

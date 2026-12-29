@@ -15,12 +15,20 @@ export function readXmindArchive(bytes: Uint8Array): XmindArchive {
     return false;
   } });
 
-  /** @param names - Requested entries. @param perEntry - Single inflation bound. @param aggregate - Combined inflation bound. @returns Exact bytes of existing entries. */
-  function read(names: readonly string[], perEntry: number, aggregate: number): Map<string, Uint8Array> {
-    const selected = new Map<string, { key: string; size: number }>();
+  /**
+   * @param names - Requested entries. @param perEntry - Single inflation bound. @param aggregate - Combined inflation bound.
+   * @param skip - Omit entries whose declared size does not fit instead of failing; content reads never skip.
+   * @returns Exact bytes of the admitted existing entries.
+   */
+  function read(names: readonly string[], perEntry: number, aggregate: number, skip = false): Map<string, Uint8Array> {
+    const selected = new Map<string, { key: string; size: number }>(); let declared = 0;
     for (const name of new Set(names)) {
       const entry = entries.get(name); if (!entry) continue;
-      if (entry.size > perEntry) throw new RangeError("XMind: entry budget exceeded");
+      if (entry.size > perEntry || declared + entry.size > aggregate) {
+        if (skip) continue;
+        throw new RangeError("XMind: entry budget exceeded");
+      }
+      declared += entry.size;
       selected.set(entry.name, { key: name, size: entry.size });
     }
     const result = new Map<string, Uint8Array>(); const started = new Set<string>(); let total = 0;
@@ -43,8 +51,8 @@ export function readXmindArchive(bytes: Uint8Array): XmindArchive {
       file.start();
     });
     unzip.register(UnzipInflate);
-    // Bound temporary inflation even when declared lengths are false. Resources
-    // are inflated in one pass after references have been resolved from content.
+    // Admission uses declared sizes; actual inflation beyond them is a false
+    // header and still fails. Resources inflate in one pass after content resolved them.
     for (let offset = 0; offset < bytes.length; offset += 1024) unzip.push(bytes.subarray(offset, offset + 1024), offset + 1024 >= bytes.length);
     if (result.size !== selected.size) throw new TypeError("XMind: incomplete ZIP entries");
     return result;
@@ -54,5 +62,5 @@ export function readXmindArchive(bytes: Uint8Array): XmindArchive {
   const xml = key === "content.xml", content = read([key, ...(xml && entries.has("styles.xml") ? ["styles.xml"] : [])], 4000000, 8000000);
   return { source: strFromU8(content.get(key)!), xml,
     ...(content.has("styles.xml") ? { styles: strFromU8(content.get("styles.xml")!) } : {}),
-    readResources: names => read(names, 750000, 3000000) };
+    readResources: names => read(names, 750000, 3000000, true) };
 }

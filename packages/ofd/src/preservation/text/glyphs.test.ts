@@ -114,6 +114,78 @@ describe("CGTransform placement across several TextCodes", () => {
     expect(sceneMappings(await twoLines(body => beforeCode(body, 1, mapping(0, [30]))))).toEqual([{ codePosition: 2, codeCount: 1, glyphs: [30] }]);
   });
 
+  it("moves a run with partial local mappings without granting character or spacing edits", async () => {
+    const part = mapping(1, [27]);
+    const bytes = await twoLines(body => beforeCode(body, 0, part));
+    const source = openOFDSource(bytes), object = source.objects[0]!;
+    expect(object.text?.editable).toBe(false);
+    const code = { ...object.text!.codes[0]!, x: 2, y: 5 };
+    const shift = { type: "set-text-code" as const, key: object.key, index: 0, code };
+    const edited = source.apply([shift]);
+    expect(strFromU8(edited.readEntry(object.pagePath)!)).toContain(part);
+    const reopened = openOFDSource(edited.save());
+    expect(reopened.objects[0]?.text?.codes).toEqual([code, object.text!.codes[1]]);
+    expect(sceneMappings(edited.save())).toEqual([{ codePosition: 1, codeCount: 1, glyphs: [27] }]);
+    expect(source.save()).toEqual(bytes);
+    for (const change of [{ code: { ...code, text: "AC" } }, { code: { ...code, deltaX: [3] } },
+      { glyphs: [27, 28] }, { readDirection: 90 as const }]) {
+      expect(() => edited.apply([{ ...shift, ...change }])).toThrow();
+    }
+
+    for (const invalid of [await twoLines(body => beforeCode(body, 0, part + part)),
+      await twoLines(body => body + part), await twoLines(body => beforeCode(body, 0, part.replace('CodeCount="1"', 'CodeCount="2"')))]) {
+      const restricted = openOFDSource(invalid);
+      expect(() => restricted.apply([{ ...shift, key: restricted.objects[0]!.key }])).toThrow(/CGTransform/u);
+    }
+  });
+
+  it.each(["deltaX", "deltaY"])("preserves explicit zero %s through save, reopen and reversal", async axis => {
+    const bytes = await twoLines(body => body.replace(/ DeltaX="4"/u, ""));
+    const source = openOFDSource(bytes), object = source.objects[0]!, initial = object.text!.codes[0]!;
+    expect(initial).toEqual({ text: "AB", x: 0, y: 4 });
+    const change = { type: "set-text-code" as const, key: object.key, index: 0 };
+    const code = { ...initial, [axis]: [0] };
+    const zero = source.apply([{ ...change, code }]);
+    expect(zero.modified).toBe(true);
+    expect(openOFDSource(zero.save()).objects[0]?.text?.codes[0]).toEqual(code);
+    expect(zero.apply([{ ...change, code: initial }]).save()).toEqual(bytes);
+    const absent = openOFDSource(zero.save()).apply([{ ...change, code: { ...initial, x: 3 } }]);
+    expect(openOFDSource(absent.save()).objects[0]?.text?.codes[0]).toEqual({ ...initial, x: 3 });
+  });
+
+  const spacing = [
+    { axes: "neither", xml: "", offsets: {} },
+    { axes: "X", xml: ' DeltaX="0"', offsets: { deltaX: [0] } },
+    { axes: "Y", xml: ' DeltaY="0"', offsets: { deltaY: [0] } },
+    { axes: "both", xml: ' DeltaX="0" DeltaY="0"', offsets: { deltaX: [0], deltaY: [0] } }
+  ] as const;
+
+  it.each(spacing)("preserves the declared zero axes ($axes) when moving a partially mapped run", async initial => {
+    const bytes = await twoLines(body => beforeCode(body.replace(' DeltaX="4"', initial.xml), 0, mapping(1, [30])));
+    const source = openOFDSource(bytes), object = source.objects[0]!;
+    const target = { type: "set-text-code" as const, key: object.key, index: 0 };
+    const original = { text: "AB", x: 0, y: 4, ...initial.offsets };
+    expect(object.text?.codes[0]).toEqual(original);
+    const shifted = source.apply([{ ...target, code: { ...original, y: 5 } }]);
+
+    // Exercise both the no-op check and origin-only permission on the original and a pending revision.
+    for (const current of [source, shifted]) {
+      const { text, x, y } = current.objects[0]!.text!.codes[0]!;
+      for (const next of spacing) for (const dx of [0, 2]) {
+        const code = { text, x: x + dx, y, ...next.offsets };
+        if (initial.axes !== next.axes) {
+          expect(() => current.apply([{ ...target, code }])).toThrow(/Partial CGTransform/u);
+          continue;
+        }
+        const edited = current.apply([{ ...target, code }]), saved = edited.save();
+        expect(edited.objects[0]?.text?.codes[0]).toEqual(code);
+        expect(openOFDSource(saved).objects[0]?.text?.codes[0]).toEqual(code);
+        expect(sceneMappings(saved)).toEqual([{ codePosition: 1, codeCount: 1, glyphs: [30] }]);
+        expect(edited.apply([{ ...target, code: original }]).save()).toEqual(bytes);
+      }
+    }
+  });
+
   it("still reads whole-object positions written after the last TextCode or ahead of the first", async () => {
     expect(openOFDSource(await twoLines(body => body + mapping(0, [20, 21, 30]))).objects[0]?.text?.glyphs).toEqual([20, 21, 30]);
     expect(openOFDSource(await twoLines(body => beforeCode(body, 0, mapping(0, [20, 21, 30])))).objects[0]?.text?.glyphs).toEqual([20, 21, 30]);

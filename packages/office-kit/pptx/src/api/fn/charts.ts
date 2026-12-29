@@ -1,5 +1,9 @@
 // Charts (read + write).
 
+import type { ChartData, ChartDataKind, ChartDataSeries } from '../../internal/chartml/data/types.ts';
+import { updateWorkbook } from '../../internal/chartml/workbook/update.ts';
+import { editChartData, validateData } from '../../internal/chartml/data/write.ts';
+
 import { validateChartSpecEnums } from '../../internal/chartml/enum-validation.ts';
 import type { Emu } from '../units.ts';
 import {
@@ -27,9 +31,7 @@ import {
 import {
   NS,
   type XmlElement,
-  allChildElements,
   attr,
-  childElements,
   elem,
   firstChildElement,
   getAttrValue,
@@ -428,9 +430,8 @@ export const resolveChartPartName = (
  * workbook. The shape's geometry (position / size / rotation) is
  * preserved verbatim.
  *
- * The embedded xlsx is re-written too — it's what the "Edit data"
- * affordance opens. The previous workbook is replaced wholesale (no
- * attempt to preserve styles a user added in a spreadsheet app).
+ * Preserve worksheet references and formatting in an existing workbook.
+ * Unsupported or conflicting write targets reject the whole operation.
  *
  * Pass any `ChartSpec`, including a different `kind` from the
  * original; this acts as "change my column chart to a line chart with
@@ -449,186 +450,51 @@ export const setChartSpec = (chart: SlideChartData, spec: ChartSpec): void => {
 
   // Rewrite the chart XML, with the same unset-color baking as addSlideChart.
   const doc = buildChartSpaceDoc(withChartDefaultTextColor(spec, resolveDeckBodyTextColor(slide)));
-  const chartBytes = encode(serializeXml(doc));
   const chartPart = pkg.getPart(resolved.partName);
   if (!chartPart) {
     throw new Error(`setChartSpec: chart part ${resolved.partName} not found`);
   }
-  chartPart.data = chartBytes;
-
-  // Rewrite the embedded xlsx (the part chart→package rel points at).
-  const workbook = embeddedWorkbookPart(pkg, resolved.partName);
-  if (workbook) workbook.data = buildEmbeddedXlsx(layoutChartSheet(spec).grid);
+  const original = parseXml(decode(chartPart.data)).root;
+  const workbook = embeddedWorkbookPart(pkg, resolved.partName, original);
+  // A producer may use any relationship id. Reuse its external-data node
+  // including autoUpdate, and never invent a workbook link on a literal chart.
+  const external = firstChildElement(original, externalTag);
+  const generated = firstChildElement(doc.root, externalTag);
+  if (generated) doc.root.children.splice(doc.root.children.indexOf(generated), 1, ...(external ? [external] : []));
+  const bytes = workbook && updateWorkbook(workbook.data, original, doc.root);
+  chartPart.data = encode(serializeXml(doc));
+  if (workbook && bytes) workbook.data = bytes;
 };
 
-// The workbook "Edit data" opens, or `null` when the chart has none (a chart
-// without a package rel, or one linked to an external file).
-const embeddedWorkbookPart = (pkg: OpcPackage, chartPartName: PartName) => {
-  const xlsxRel = pkg.getRels(chartPartName)?.items.find((r) => r.type === REL_TYPES.package);
-  if (!xlsxRel || xlsxRel.targetMode === 'External') return null;
-  const xlsxName = xlsxRel.target.startsWith('/')
-    ? partName(xlsxRel.target)
-    : resolveTarget(chartPartName, xlsxRel.target);
-  return pkg.getPart(xlsxName) ?? null;
-};
-
-/** A chart kind whose values {@link setChartData} can replace. */
-export type ChartDataKind = 'bar' | 'column' | 'line' | 'area' | 'pie' | 'doughnut';
-
-/** One series of {@link ChartData}: its name and one value per category. */
-export interface ChartDataSeries {
-  readonly name: string;
-  /** One value per category; `null` leaves the point empty. */
-  readonly values: ReadonlyArray<number | null>;
-}
-
-/** The data of a chart, as {@link setChartData} takes it. Omitted fields keep the chart's own. */
-export interface ChartData {
-  readonly kind?: ChartDataKind;
-  readonly categories?: ReadonlyArray<string>;
-  /** Every series of the chart, in order. */
-  readonly series?: ReadonlyArray<ChartDataSeries>;
-}
-
-const CHART_DATA_KINDS: ReadonlySet<ChartKind> = new Set<ChartDataKind>([
-  'bar',
-  'column',
-  'line',
-  'area',
-  'pie',
-  'doughnut',
-]);
-const isChartDataKind = (kind: ChartKind): kind is ChartDataKind => CHART_DATA_KINDS.has(kind);
-
-const NAME_C_PLOT_AREA = qname('c', 'plotArea', NS.chart);
-const NAME_C_SER = qname('c', 'ser', NS.chart);
-const NAME_C_TX = qname('c', 'tx', NS.chart);
-const NAME_C_CAT = qname('c', 'cat', NS.chart);
-const NAME_C_VAL = qname('c', 'val', NS.chart);
-const NAME_C_F = qname('c', 'f', NS.chart);
-const NAME_C_STR_REF = qname('c', 'strRef', NS.chart);
-const NAME_C_STR_LIT = qname('c', 'strLit', NS.chart);
-const NAME_C_STR_CACHE = qname('c', 'strCache', NS.chart);
-const NAME_C_NUM_REF = qname('c', 'numRef', NS.chart);
-const NAME_C_NUM_LIT = qname('c', 'numLit', NS.chart);
-const NAME_C_NUM_CACHE = qname('c', 'numCache', NS.chart);
-const NAME_C_MULTI_LVL_STR_REF = qname('c', 'multiLvlStrRef', NS.chart);
-const NAME_C_MULTI_LVL_STR_CACHE = qname('c', 'multiLvlStrCache', NS.chart);
-const NAME_C_LVL = qname('c', 'lvl', NS.chart);
-const NAME_C_FORMAT_CODE = qname('c', 'formatCode', NS.chart);
-const NAME_C_PT_COUNT = qname('c', 'ptCount', NS.chart);
-const NAME_C_EXT_LST = qname('c', 'extLst', NS.chart);
-const ATTR_VAL = qname('', 'val', '');
-const ATTR_IDX = qname('', 'idx', '');
-
-/** A `c:` element named like `sibling`, so it uses the prefix the part already declares. */
-const chartElem = (
-  sibling: XmlElement,
-  localName: string,
-  init: Parameters<typeof elem>[1] = {},
-): XmlElement => elem(qname(sibling.name.prefix, localName, NS.chart), init);
-
-const setFormula = (ref: XmlElement, formula: string): void => {
-  const f = firstChildElement(ref, NAME_C_F);
-  if (f) f.children = [textNode(formula)];
-};
-
-// Rewrites the points of a CT_StrData / CT_NumData, keeping its
-// `formatCode` and `extLst`: they are what a number format or an
-// extension written by another app lives in.
-const setCachePoints = (cache: XmlElement, points: ReadonlyArray<string | null>): void => {
-  const formatCode = allChildElements(cache, NAME_C_FORMAT_CODE);
-  const extLst = allChildElements(cache, NAME_C_EXT_LST);
-  const ptCount = firstChildElement(cache, NAME_C_PT_COUNT) ?? chartElem(cache, 'ptCount');
-  ptCount.attrs = [attr(ATTR_VAL, String(points.length))];
-  cache.children = [...formatCode, ptCount, ...pointElems(cache, points), ...extLst];
-};
-
-const pointElems = (sibling: XmlElement, points: ReadonlyArray<string | null>): XmlElement[] =>
-  points.flatMap((point, i) =>
-    point === null
-      ? []
-      : [
-          chartElem(sibling, 'pt', {
-            attrs: [attr(ATTR_IDX, String(i))],
-            children: [chartElem(sibling, 'v', { children: [textNode(point)] })],
-          }),
-        ],
-  );
+const externalTag = qname('c', 'externalData', NS.chart);
 
 /**
- * Rewrites a `c:cat` / `c:val` / `c:tx` channel: its formula when `formula`
- * is given, its cached points when `points` is.
+ * @param pkg - Open presentation package.
+ * @param chartPartName - Owner of the workbook relationship.
+ * @param root - Chart space naming the relationship.
+ * @returns The local workbook targeted by the chart, if any.
  */
-const setChannel = (
-  channel: XmlElement,
-  formula: string | null,
-  points: ReadonlyArray<string | null> | null,
-): void => {
-  for (const [refName, cacheName] of [
-    [NAME_C_STR_REF, NAME_C_STR_CACHE],
-    [NAME_C_NUM_REF, NAME_C_NUM_CACHE],
-  ] as const) {
-    const ref = firstChildElement(channel, refName);
-    if (!ref) continue;
-    if (formula !== null) setFormula(ref, formula);
-    if (points !== null) {
-      let cache = firstChildElement(ref, cacheName);
-      if (!cache) {
-        cache = chartElem(ref, cacheName.localName);
-        ref.children.push(cache);
-      }
-      setCachePoints(cache, points);
-    }
-    return;
-  }
-  const literal =
-    firstChildElement(channel, NAME_C_STR_LIT) ?? firstChildElement(channel, NAME_C_NUM_LIT);
-  if (literal && points !== null) setCachePoints(literal, points);
-  const multiLevel = firstChildElement(channel, NAME_C_MULTI_LVL_STR_REF);
-  if (!multiLevel) return;
-  if (formula !== null) setFormula(multiLevel, formula);
-  if (points !== null) setSingleLevelCache(multiLevel, points);
+const embeddedWorkbookPart = (pkg: OpcPackage, chartPartName: PartName, root: XmlElement) => {
+  const external = firstChildElement(root, externalTag);
+  const id = external && getAttrValue(external, qname('r','id',NS.officeDocRels));
+  const items = pkg.getRels(chartPartName)?.items.filter(r => r.type === REL_TYPES.package) ?? [];
+  if (!items.length) return null;
+  const targets = items.filter(r => r.id === id);
+  if (targets.length !== 1) throw new Error('Ambiguous chart workbook relationship');
+  const rel = targets[0]!;
+  if (rel.targetMode === 'External') return null;
+  const workbook = pkg.getPart(resolveTarget(chartPartName, rel.target));
+  if (!workbook) throw new Error('Missing chart workbook');
+  return workbook;
 };
 
-// pptxgenjs writes plain text categories as a one-level `c:multiLvlStrRef`;
-// several levels never reach here (setChartData refuses them).
-const setSingleLevelCache = (ref: XmlElement, points: ReadonlyArray<string | null>): void => {
-  const cache =
-    firstChildElement(ref, NAME_C_MULTI_LVL_STR_CACHE) ?? chartElem(ref, 'multiLvlStrCache');
-  if (!ref.children.includes(cache)) ref.children.push(cache);
-  const lvl = firstChildElement(cache, NAME_C_LVL) ?? chartElem(cache, 'lvl');
-  const ptCount = firstChildElement(cache, NAME_C_PT_COUNT) ?? chartElem(cache, 'ptCount');
-  ptCount.attrs = [attr(ATTR_VAL, String(points.length))];
-  lvl.children = [...pointElems(cache, points), ...allChildElements(lvl, NAME_C_EXT_LST)];
-  cache.children = [ptCount, lvl, ...allChildElements(cache, NAME_C_EXT_LST)];
-};
-
-const isNumericChannel = (channel: XmlElement): boolean =>
-  firstChildElement(channel, NAME_C_NUM_REF) !== null ||
-  firstChildElement(channel, NAME_C_NUM_LIT) !== null;
+export type { ChartData, ChartDataKind, ChartDataSeries } from '../../internal/chartml/data/types.ts';
 
 /**
- * Replaces the data of a bar, column, line, area, pie or doughnut chart.
- *
- * When `kind` is the chart's own and `series` names the same series (in any
- * order), only the values change: everything else in the chart, its
- * formatting included, is kept. Changing `kind`, or adding, removing or
- * renaming a series, builds the chart again from its title, axis titles,
- * legend, series names and colors, and the rest of its formatting returns
- * to the defaults; to keep it, copy the series names exactly as they are
- * read. Each series needs one value per category: when changing
- * `categories`, pass every series with values of the same length. A pie or
- * doughnut chart takes exactly one series. On a date axis the categories
- * are read as date serial numbers (days since 1899-12-30, e.g. `"45292"`
- * for 2024-01-01) and must be passed the same way. The embedded workbook
- * is rewritten with the new data.
- *
- * Throws when the chart is of another kind (scatter, bubble, stock,
- * surface, radar, or one this library cannot read), when `categories` or
- * `series` is empty, when a series has more or fewer values than there are
- * categories, when a date-axis category is not a number, and when
- * categories change on a chart whose categories have several levels.
+ * Updates native series and workbook channels together. Unchanged series retain their
+ * plot, axes and per-series XML. An explicit kind change rebuilds the chart.
+ * @param chart - Chart handle on the open slide.
+ * @param data - New categories and series. XY series carry their own X coordinates.
  */
 export const setChartData = (chart: SlideChartData, data: ChartData): void => {
   const slide = chart.shape[SHAPE_SLIDE];
@@ -639,121 +505,35 @@ export const setChartData = (chart: SlideChartData, data: ChartData): void => {
   if (!part) throw new Error(`setChartData: chart part ${resolved.partName} not found`);
   const doc = parseXml(decode(part.data));
   const current = readChartSpec(doc.root);
-  if (current === null || !isChartDataKind(current.kind)) {
-    throw new Error(
-      `setChartData: the data of ${current === null ? 'this chart' : `a ${current.kind} chart`} cannot be replaced; build the chart again instead`,
-    );
-  }
-  if (data.categories?.length === 0 || data.series?.length === 0) {
-    throw new Error('setChartData: categories and series must not be empty');
-  }
-  const kind = data.kind ?? current.kind;
-  const categories = data.categories ?? current.categories;
-  const series = data.series ?? current.series;
-  for (const s of series) {
-    if (s.values.length !== categories.length) {
-      throw new Error(
-        `setChartData: series "${s.name}" has ${s.values.length} values for ${categories.length} categories`,
-      );
-    }
-    if (s.values.some((v) => v !== null && !Number.isFinite(v))) {
-      throw new Error(`setChartData: series "${s.name}" has a value that is not a finite number`);
-    }
-  }
-  const byName = new Map(series.map((s) => [s.name, s]));
-  if (data.series !== undefined && byName.size !== series.length) {
-    throw new Error('setChartData: series names must be distinct');
-  }
-  const sameSeries =
-    data.series === undefined ||
-    (new Set(current.series.map((s) => s.name)).size === series.length &&
-      current.series.every((s) => byName.has(s.name)));
-  if (kind !== current.kind || !sameSeries) {
-    setChartSpec(chart, rebuiltChartSpec(current, kind, categories, series));
+  if (!current) throw new Error('setChartData: the data of this chart cannot be replaced');
+  if (data.kind !== undefined && data.kind !== current.kind) {
+    validateData(current, data, data.kind);
+    setChartSpec(chart, rebuiltChartSpec(current, data.kind, data.categories ?? current.categories, data.series ?? current.series));
     return;
   }
 
-  if (data.categories !== undefined && current.categoryGroupLevels !== undefined) {
-    throw new Error(
-      'setChartData: the categories of a chart with several category levels cannot be replaced',
-    );
-  }
-  const sers = childElements(
-    firstChildElement(firstChildElement(doc.root, NAME_C_CHART)!, NAME_C_PLOT_AREA)!,
-  ).flatMap((group) => allChildElements(group, NAME_C_SER));
-  const values = current.series.map((s) =>
-    data.series === undefined ? s.values : byName.get(s.name)!.values,
-  );
-  const numericCategories = sers.some((ser) => {
-    const cat = firstChildElement(ser, NAME_C_CAT);
-    return cat !== null && isNumericChannel(cat);
-  });
-  if (
-    data.categories !== undefined &&
-    numericCategories &&
-    categories.some((c) => !Number.isFinite(Number(c)) || c.trim() === '')
-  ) {
-    throw new Error('setChartData: this chart has numeric (date) categories; pass numbers');
-  }
-
-  // The workbook is rebuilt in the layout this library writes, so every
-  // formula is pointed at it; without a workbook the formulas are left be.
-  const workbook = embeddedWorkbookPart(pkg, resolved.partName);
-  const layout = workbook
-    ? layoutChartSheet({
-        ...current,
-        categories,
-        series: current.series.map((s, i) => ({ ...s, values: values[i]! })),
-      })
-    : null;
-  sers.forEach((ser, i) => {
-    const refs = layout?.series[i];
-    const tx = firstChildElement(ser, NAME_C_TX);
-    if (tx && refs) setChannel(tx, refs.name, null);
-    let cat = firstChildElement(ser, NAME_C_CAT);
-    const val = firstChildElement(ser, NAME_C_VAL);
-    if (!val) throw new Error('setChartData: a series of this chart has no values');
-    if (!cat && data.categories !== undefined) {
-      cat = chartElem(ser, 'cat', {
-        children: [
-          layout
-            ? chartElem(ser, 'strRef', {
-                children: [chartElem(ser, 'f'), chartElem(ser, 'strCache')],
-              })
-            : chartElem(ser, 'strLit'),
-        ],
-      });
-      ser.children.splice(ser.children.indexOf(val), 0, cat);
-    }
-    if (cat) {
-      setChannel(
-        cat,
-        layout?.categories ?? null,
-        data.categories === undefined
-          ? null
-          : isNumericChannel(cat)
-            ? categories.map((c) => String(Number(c)))
-            : categories,
-      );
-    }
-    setChannel(
-      val,
-      refs?.values ?? null,
-      data.series === undefined ? null : values[i]!.map((v) => (v === null ? null : String(v))),
-    );
-  });
+  // No package bytes change until both the new chart and its spreadsheet are valid.
+  const workbook = embeddedWorkbookPart(pkg, resolved.partName, doc.root);
+  editChartData(doc.root, current, data, !!workbook);
+  const sheet = workbook && updateWorkbook(workbook.data, parseXml(decode(part.data)).root, doc.root);
   part.data = encode(serializeXml(doc));
-  if (workbook && layout) workbook.data = buildEmbeddedXlsx(layout.grid);
+  if (workbook && sheet) workbook.data = sheet;
 };
 
-// The chart `setChartData` builds when the data no longer fits the chart's
-// series: what does not depend on the kind carries over.
+/**
+ * @param current - Chart before changing its plot type.
+ * @param kind - Requested plot.
+ * @param categories - Shared category labels.
+ * @param series - Updated series.
+ * @returns A replacement chart carrying the compatible attributes across the type change.
+ */
 const rebuiltChartSpec = (
   current: ReadChartSpec,
   kind: ChartDataKind,
   categories: ReadonlyArray<string>,
   series: ReadonlyArray<ChartDataSeries>,
 ): ChartSpec => {
+  if (kind === 'scatter' || kind === 'bubble') throw new Error('setChartData: use a complete XY chart specification');
   const colors = new Map(current.series.map((s) => [s.name, s.color]));
   const plain = series.map(({ name, values }) => {
     const color = colors.get(name);
@@ -780,6 +560,7 @@ const rebuiltChartSpec = (
       ? { kind, ...common, series: [only] }
       : { kind, ...common, series: [only] };
   }
+  if (kind === 'radar') return {kind, ...common, series: plain};
   return {
     kind,
     ...common,

@@ -20,13 +20,13 @@ const colorTargets: Readonly<Record<ClassicEditorColorTarget, ClassicColorToolba
   color: {
     messageKey: "textColor", icon: "textColor", fallbackColor: "#111827", startsWithFallback: false, showMore: true,
     read: editor => readHexColor(editor.getAttributes("textStyle").color),
-    apply: (editor, color) => editor.commands.setColor(color),
+    apply: (editor, color, group) => group === undefined ? editor.commands.setColor(color) : grouped(editor, group).setColor(color).run(),
     clear: editor => editor.commands.unsetColor()
   },
   backgroundColor: {
-    messageKey: "backgroundColor", icon: "fillColor", fallbackColor: "#FFF2A8", startsWithFallback: false, showMore: true,
+    messageKey: "backgroundColor", icon: "fillColor", fallbackColor: "#FFF2A8", startsWithFallback: true, showMore: true,
     read: editor => readHexColor(editor.getAttributes("textStyle").backgroundColor),
-    apply: (editor, color) => editor.commands.setBackgroundColor(color),
+    apply: (editor, color, group) => group === undefined ? editor.commands.setBackgroundColor(color) : grouped(editor, group).setBackgroundColor(color).run(),
     clear: editor => editor.commands.unsetBackgroundColor()
   },
   // OOXML highlight only stores named tokens, so the picker offers Word's
@@ -48,6 +48,17 @@ const colorTargets: Readonly<Record<ClassicEditorColorTarget, ClassicColorToolba
     }
   }
 };
+
+/**
+ * Starts a command chain whose transaction joins one undo group.
+ *
+ * @param editor - Editor receiving the change.
+ * @param group - Group id; history merges consecutive transactions that carry the same composition id.
+ * @returns Chain ready for the color command.
+ */
+function grouped(editor: ClassicColorToolbarEditor, group: string) {
+  return editor.chain().setMeta("composition", group);
+}
 
 /**
  * Arms the highlighter pen; it replaces an active format painter, as only one brush tool owns gestures.

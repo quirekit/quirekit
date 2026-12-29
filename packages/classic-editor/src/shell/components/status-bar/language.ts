@@ -4,13 +4,14 @@ import {
   classicEditorStatusTargetKey,
   type ResolvedClassicEditorTargetStatus
 } from "./types";
-import { formatClassicEditorSemanticStatus, resolveClassicEditorStatusMessage } from "./format";
+import { formatClassicEditorSemanticStatus } from "./format";
 import { readClassicEditorStatusTarget } from "./parse";
+import { formatClassicEditorSelection, summarizeClassicEditorSelection } from "./selection";
 
 export { readClassicEditorStatusTarget } from "./parse";
 
 /**
- * Resolves one honest target-aware status from controller facts or a proven text selection.
+ * Resolves the target-aware status from controller facts, or else from the selection itself.
  *
  * @param context - Mounted product context.
  * @returns Localized target status and its semantic source.
@@ -19,13 +20,9 @@ export function resolveClassicEditorTargetStatus(
   context: ClassicEditorRenderContext
 ): ResolvedClassicEditorTargetStatus {
   const selection = context.editor.state.pm.selection;
-  if (selection instanceof BlockSelection) {
-    return { kind: "blocks", source: "block-selection", text: resolveClassicEditorStatusMessage(context, "selectedBlocks", {
-      count: selection.$to.index() - selection.$from.index()
-    }) };
-  }
   const semantic = context.ui.state.semantic;
-  const target = readClassicEditorStatusTarget(
+  const blocks = selection instanceof BlockSelection;
+  const target = blocks ? null : readClassicEditorStatusTarget(
     semantic.values[classicEditorStatusTargetKey]
   );
   if (target !== null) {
@@ -36,26 +33,14 @@ export function resolveClassicEditorTargetStatus(
     };
   }
 
-  // Character counts are safe only when Core proves the selection is textual.
-  if (isTextSelection(selection)) {
-    const range = resolveTextRange(semantic, selection.from, selection.to, selection.empty);
-    return {
-      kind: range.empty ? "caret" : "text",
-      text: range.empty
-        ? resolveClassicEditorStatusMessage(context, "caret")
-        : resolveClassicEditorStatusMessage(
-            context,
-            "selectedCharacters",
-            { count: range.to - range.from }
-          ),
-      source: "text-selection"
-    };
-  }
-
+  const text = isTextSelection(selection);
+  const range = text ? resolveTextRange(semantic, selection.from, selection.to, selection.empty) : null;
+  const summary = range === null ? summarizeClassicEditorSelection(selection)
+    : { kind: range.empty ? "caret" as const : "text" as const, count: range.to - range.from };
   return {
-    kind: "unavailable",
-    text: resolveClassicEditorStatusMessage(context, "selectionDetailsUnavailable"),
-    source: "fallback"
+    kind: summary.kind,
+    text: formatClassicEditorSelection(context.locale, summary),
+    source: blocks ? "block-selection" : text ? "text-selection" : "object-selection"
   };
 }
 

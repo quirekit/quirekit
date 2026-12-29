@@ -5,6 +5,7 @@ import type { EditorSealPlacementListItem } from "./types";
 import "./styles.css";
 
 const props = defineProps<{
+  /** Language of the built-in labels. Defaults to Chinese. */ locale?: string | undefined;
   /** Pending placements visible in the current document. */ items: readonly EditorSealPlacementListItem[];
   /** Selected placement in the document and the list. */ selected?: string | undefined;
   /** Describes the list when it has no current placements. */ empty: string;
@@ -18,7 +19,7 @@ const current = computed(() => props.items.find(item => item.id === props.select
 
 <template>
   <section class="qk-editor-seal-placements qk-layout-stack">
-    <QuireListbox label="待签章位" :items="options" :model-value="selected ? [selected] : []" :disabled="disabled" density="compact"
+    <QuireListbox :label="locale === 'en' ? 'Pending placements' : '待签章位'" :items="options" :model-value="selected ? [selected] : []" :disabled="disabled" density="compact"
       @select="emit('pick', $event)">
       <template #empty><p class="qk-editor-seal-placements__empty">{{ empty }}</p></template>
     </QuireListbox>

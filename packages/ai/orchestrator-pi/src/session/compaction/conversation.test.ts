@@ -18,7 +18,7 @@ async function conversation(window: number, boundary: number, autoCompactWindow?
     fetch: async (_, init) => {
       const call = JSON.parse(String(init?.body));
       calls.push(call);
-      const summary = calls.length === 4 && boundary > (autoCompactWindow ? autoCompactWindow - 32_768 : window - 16_384);
+      const summary = calls.length === 4 && boundary > (window > 400_000 && autoCompactWindow !== window ? (autoCompactWindow ?? 400_000) - 32_768 : window - 16_384);
       const usage = { prompt_tokens: (summary ? 12_100 : reported.shift() ?? 30_000) - 8, completion_tokens: 8 };
       const chunks = [
         { choices: [{ index: 0, delta: { role: "assistant", content: summary ? "Keep the approved wording." : "OK." }, finish_reason: null }] },
@@ -43,7 +43,7 @@ async function conversation(window: number, boundary: number, autoCompactWindow?
 
 describe("document conversation compaction", () => {
   it.each([128_000, 1_000_000])("avoids re-summarizing the previous summary at %i", async window => {
-    const { calls, last, follow } = await conversation(window, window - 16_383);
+    const { calls, last, follow } = await conversation(window, window - 16_383, window);
     expect(last.requests?.map(r => !!r.summary)).toEqual([false, true]);
     expect(follow.requests?.map(r => !!r.summary)).toEqual([false]);
     expect(calls).toHaveLength(5);
@@ -54,7 +54,9 @@ describe("document conversation compaction", () => {
     expect(next).toContain("Keep the approved wording.");
     expect(next).toContain("User correction");
     expect(next).toContain("Latest task");
-    expect(next).not.toContain("Original instruction");
+    expect(next).toContain("Original instruction");
+    expect(next).toContain("characters omitted");
+    expect(next.split(" old").length).toBeLessThan(1_200);
   });
 
   it("reuses the ordered model prefix for a summary and reports usage independently", async () => {
@@ -69,10 +71,10 @@ describe("document conversation compaction", () => {
     expect(JSON.stringify(last.requests)).not.toContain("Original instruction");
   });
 
-  it("separates the optional working window from model capacity and summary output", async () => {
-    const baseline = await conversation(1_000_000, 367_233);
+  it.each([undefined, 400_000])("separates the usable context (%s) from model capacity and summary output", async usable => {
+    const baseline = await conversation(1_000_000, 367_233, 1_000_000);
     expect(baseline.calls).toHaveLength(4);
-    const { calls, last } = await conversation(1_000_000, 367_233, 400_000);
+    const { calls, last } = await conversation(1_000_000, 367_233, usable);
     expect(calls).toHaveLength(5);
     expect(calls[3]!.max_tokens).toBe(13_107);
     expect(last.context).toMatchObject({ window: 1_000_000, compactAt: 367_232, estimated: true });

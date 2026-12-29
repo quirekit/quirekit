@@ -18,5 +18,6 @@ export function isSameQuireTableMeasurementEnvironment(
     && left.lineHeight === right.lineHeight
     && left.textBaselineOffset === right.textBaselineOffset
     && left.lineBreakMode === right.lineBreakMode
-    && left.lineBreakerName === right.lineBreakerName;
+    && left.lineBreakerName === right.lineBreakerName
+    && left.frameSizes === right.frameSizes;
 }

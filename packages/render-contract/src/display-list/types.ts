@@ -66,6 +66,8 @@ export interface QuireTextCommand extends QuireDisplayCommandBase {
   readonly font: string;
   /** Signed CSS-pixel character spacing for native text paint. */
   readonly letterSpacing?: number | undefined;
+  /** Whether pairs of letters are kerned; `false` paints glyphs at their own advances without ligatures, absent keeps the platform default. */
+  readonly kerning?: boolean | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
   /** CSS color or renderer-defined fill token. */
@@ -76,6 +78,8 @@ export interface QuireTextCommand extends QuireDisplayCommandBase {
   readonly strokeStyle?: string;
   /** Optional glyph-outline width in renderer coordinates. */
   readonly lineWidth?: number;
+  /** Alternating dash and gap lengths of the glyph outline in renderer coordinates; solid when absent. */
+  readonly lineDash?: readonly number[];
   /** Gradient replacing the fill color; stroke passes matching the fill color share it. */
   readonly fillGradient?: QuireGradientPaint;
   /** Shadow cast once by the whole painted run. */
@@ -129,6 +133,8 @@ export interface QuireGlyphRunCommand extends QuireDisplayCommandBase {
   readonly font: string;
   /** Signed CSS-pixel character spacing for native fallback paint. */
   readonly letterSpacing?: number | undefined;
+  /** Whether pairs of letters are kerned; `false` paints glyphs at their own advances without ligatures, absent keeps the platform default. */
+  readonly kerning?: boolean | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
   /** CSS color or renderer-defined fill token. */
@@ -139,6 +145,8 @@ export interface QuireGlyphRunCommand extends QuireDisplayCommandBase {
   readonly strokeStyle?: string;
   /** Optional glyph-outline width in renderer coordinates. */
   readonly lineWidth?: number;
+  /** Alternating dash and gap lengths of the glyph outline in renderer coordinates; solid when absent. */
+  readonly lineDash?: readonly number[];
   /** Gradient replacing the fill color; stroke passes matching the fill color share it. */
   readonly fillGradient?: QuireGradientPaint;
   /** Shadow cast once by the whole painted run. */
@@ -262,13 +270,18 @@ export interface QuirePathCommand extends QuireDisplayCommandBase {
   readonly fillGradient?: QuireGradientPaint | undefined;
   /** Bitmap pattern painted instead of fillStyle; fillStyle stays the fallback color. */
   readonly fillPattern?: QuireFillPattern | undefined;
-  /**
-   * Nested stroke widths from widest to narrowest, painted and cleared alternately
-   * about the path center line; `[w, w / 3]` draws a double line of total width `w`.
-   */
-  readonly strokeCompound?: readonly number[] | undefined;
+  /** Lines side by side painted instead of one line as wide as lineWidth; what lies beneath shows between them. */
+  readonly strokeCompound?: readonly QuireStrokeLine[] | undefined;
   /** Drop shadow cast once by the filled and stroked path together. */
   readonly shadow?: QuireShadowPaint | undefined;
+}
+
+/** One of the lines side by side that make up a stroke. */
+export interface QuireStrokeLine {
+  /** Distance of its middle from the path; positive to the right of the drawing direction, which is inside a clockwise outline. */
+  readonly offset: number;
+  /** Its width. */
+  readonly width: number;
 }
 
 /** One gradient color stop. */
@@ -303,8 +316,28 @@ export interface QuireRadialGradientPaint {
   readonly stops: readonly QuireGradientStop[];
 }
 
-/** Gradient fill supported by path commands. */
-export type QuireGradientPaint = QuireLinearGradientPaint | QuireRadialGradientPaint;
+/** Piece of a faceted gradient: a polygon painted with a linear gradient of its own. */
+export interface QuireGradientFacet {
+  /** Corners in order, in canvas coordinate space. */
+  readonly points: readonly QuirePoint[];
+  /** Point painted with offset zero; the same as `to` for a piece in the first color. */
+  readonly from: QuirePoint;
+  /** Point painted with offset one. */
+  readonly to: QuirePoint;
+}
+
+/** Gradient pieced together from polygons that meet, such as one whose bands are rectangles. Nothing is painted outside them. */
+export interface QuireFacetedGradientPaint {
+  /** Discriminator for faceted gradients. */
+  readonly kind: "faceted";
+  /** Pieces sharing the color stops. */
+  readonly facets: readonly QuireGradientFacet[];
+  /** Color stops in ascending offset order. */
+  readonly stops: readonly QuireGradientStop[];
+}
+
+/** Gradient fill of path and text commands. */
+export type QuireGradientPaint = QuireLinearGradientPaint | QuireRadialGradientPaint | QuireFacetedGradientPaint;
 
 /** Blurred, offset silhouette painted beneath a command. */
 export interface QuireShadowPaint {

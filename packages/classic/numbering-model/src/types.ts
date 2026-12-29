@@ -3,75 +3,10 @@ import type {
   WordParagraphIndentation,
   WordParagraphSelectionContext
 } from "@quirekit/classic-paragraph-model";
+import type { NumberFormat, NumberLanguage } from "@quirekit/numbering";
 
 /** Number formats represented and resolved by canonical Word numbering. */
-export type WordNumberingFormat =
-  | "aiueo"
-  | "aiueoFullWidth"
-  | "arabicAbjad"
-  | "arabicAlpha"
-  | "bahtText"
-  | "bullet"
-  | "cardinalText"
-  | "chicago"
-  | "chineseCounting"
-  | "chineseCountingThousand"
-  | "chineseLegalSimplified"
-  | "chosung"
-  | "custom"
-  | "decimal"
-  | "decimalEnclosedCircle"
-  | "decimalEnclosedCircleChinese"
-  | "decimalEnclosedFullstop"
-  | "decimalEnclosedParen"
-  | "decimalFullWidth"
-  | "decimalFullWidth2"
-  | "decimalHalfWidth"
-  | "decimalZero"
-  | "dollarText"
-  | "ganada"
-  | "hebrew1"
-  | "hebrew2"
-  | "hex"
-  | "hindiConsonants"
-  | "hindiCounting"
-  | "hindiNumbers"
-  | "hindiVowels"
-  | "ideographDigital"
-  | "ideographEnclosedCircle"
-  | "ideographLegalTraditional"
-  | "ideographTraditional"
-  | "ideographZodiac"
-  | "ideographZodiacTraditional"
-  | "iroha"
-  | "irohaFullWidth"
-  | "japaneseCounting"
-  | "japaneseDigitalTenThousand"
-  | "japaneseLegal"
-  | "koreanCounting"
-  | "koreanDigital"
-  | "koreanDigital2"
-  | "koreanLegal"
-  | "lowerLetter"
-  | "lowerRoman"
-  | "none"
-  | "numberInDash"
-  | "ordinal"
-  | "ordinalText"
-  | "russianLower"
-  | "russianUpper"
-  | "taiwaneseCounting"
-  | "taiwaneseCountingThousand"
-  | "taiwaneseDigital"
-  | "thaiCounting"
-  | "thaiLetters"
-  | "thaiNumbers"
-  | "upperLetter"
-  | "upperRoman"
-  | "vietnameseCounting";
-
-/** Canonical numbering formats that consume a numeric counter. */
-export type WordNumberingCounterFormat = Exclude<WordNumberingFormat, "bullet">;
+export type WordNumberingFormat = NumberFormat | "bullet";
 
 /** Content inserted between a generated marker and editable paragraph text. */
 export type WordNumberingSuffix = "tab" | "space" | "nothing";
@@ -95,24 +30,6 @@ export type WordNumberingMarkerThemeFont =
   | "minorBidi"
   | "minorEastAsia"
   | "minorHAnsi";
-
-/** Explicit OOXML language slots attached to one numbering-marker run. */
-export interface WordNumberingLanguage {
-  /** Default Latin or general language tag. */
-  readonly value?: string | undefined;
-  /** East Asian language tag used by ideographic marker formats. */
-  readonly eastAsia?: string | undefined;
-  /** Bidirectional language tag used by Arabic and Hebrew marker formats. */
-  readonly bidi?: string | undefined;
-}
-
-/** Context required by language-aware and custom counter formatters. */
-export interface WordNumberingCounterFormatOptions {
-  /** Explicit marker-run language slots. */
-  readonly language?: WordNumberingLanguage | undefined;
-  /** Office 2010 expression accompanying `w:numFmt w:val="custom"`. */
-  readonly customFormat?: string | undefined;
-}
 
 /** Explicit font slots attached to one numbering marker run. */
 export interface WordNumberingMarkerFonts {
@@ -159,7 +76,7 @@ export interface WordNumberingMarkerStyle {
   /** Explicit single-strike on/off override. */
   readonly strike?: boolean | undefined;
   /** Explicit marker-run language slots used by textual number formats. */
-  readonly language?: WordNumberingLanguage | undefined;
+  readonly language?: NumberLanguage | undefined;
 }
 
 /** One reusable Word numbering level in an abstract definition. */
@@ -187,7 +104,7 @@ export interface WordNumberingLevel {
   readonly isLegal?: boolean | undefined;
   /** Associated paragraph style retained for file interoperability. */
   readonly paragraphStyleId?: string | undefined;
-  /** Level tab stops; omission retains legacy authoring stops, empty means default stops. */
+  /** Level tab stops; omission uses the indentation start as the only stop, empty means default stops. */
   readonly paragraphTabs?: readonly WordParagraphTabStop[] | undefined;
   /** Paragraph indentation inherited by list paragraphs at this level. */
   readonly paragraphIndentation: WordParagraphIndentation;
@@ -223,12 +140,16 @@ export interface WordAbstractNumbering {
   readonly levels: Readonly<Record<string, WordNumberingLevel>>;
 }
 
-/** One concrete numbering instance with an independent counter sequence. */
+/** One concrete numbering instance; instances of one definition count on from each other. */
 export interface WordNumberingInstance {
   /** Stable concrete list identifier referenced by paragraphs. */
   readonly id: string;
   /** Referenced abstract numbering definition identifier. */
   readonly abstractNumId: string;
+  /** Definition whose counters the instance advances when its own levels made it need a separate one. */
+  readonly countsWith?: string | undefined;
+  /** Instance this one was split from where numbering starts again; both advance the same counters. */
+  readonly splitFrom?: string | undefined;
 }
 
 /** Document-level registry persisted on the canonical ProseMirror document. */
@@ -287,10 +208,12 @@ export interface ResolvedWordNumberingMarker {
   readonly position: number;
   /** Generated visible marker text. */
   readonly text: string;
-  /** Counter value of the paragraph's own level, the number its marker shows; set by the document resolver. */
+  /** Counter value of the paragraph's own level, the number its marker shows; set by the document resolver, absent for a paragraph inserted and then deleted. */
   readonly counter?: number | undefined;
   /** Immutable counter context at this paragraph; absent ancestors retain their declared starts. */
   readonly counterValues?: readonly (number | undefined)[];
+  /** Counters the paragraph advances; paragraphs with the same key count on from each other. */
+  readonly counterKey?: string | undefined;
   /** Product-visible marker family. */
   readonly kind: WordListKind;
   /** Concrete numbering instance id. */

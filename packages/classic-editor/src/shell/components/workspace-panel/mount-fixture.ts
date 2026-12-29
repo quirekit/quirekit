@@ -95,7 +95,6 @@ export async function mountWorkspacePanelFixture(
       menuBar: true,
       ribbon: true,
       toolbar: true,
-      ribbonOverflow: "scroll",
       ruler: false,
       leftSidebar: false,
       rightSidebar: false,

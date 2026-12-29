@@ -18,6 +18,7 @@ import {
   resolveWordNumberingRegistry,
   resolveWordParagraphNumbering
 } from "../model";
+import { startWordNumberingSequence } from "./sequence-start";
 import {
   collectWordNumberingCommandTargets,
   findAdjacentWordNumberingInstance,
@@ -221,6 +222,7 @@ function toggleWordList(
     registry,
     kind
   );
+  const joins = numId !== undefined;
   if (numId === undefined) {
     const created = createWordNumberingInstance(
       registry,
@@ -236,12 +238,18 @@ function toggleWordList(
     const numbering: WordParagraphNumbering = {
       numId,
       level,
-      startOverride: index === 0 ? options.start : null,
+      startOverride: index === 0 && !joins ? options.start : null,
       task: kind === "task" ? { checked: options.checked } : null
     };
     context.tr.setNodeMarkup(target.position, undefined, {
       ...target.node.attrs,
       wordNumbering: numbering
+    });
+  }
+  // A new list starts at the number itself; in a list that was there, what follows counts on from it.
+  if (joins && options.start !== null) {
+    startWordNumberingSequence(context.tr, {
+      position: targets[0]!.position, start: options.start, paragraphTypes, until: targets.at(-1)!.position
     });
   }
   context.dispatch?.(context.tr);

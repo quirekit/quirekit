@@ -17,8 +17,9 @@ const ribbonIconNames = [
   "checkbox",
   "clearFormatting",
   "formatPainter",
-  "contentControlComboBox",
-  "contentControlDropDown",
+  "contentControl",
+  "comboBoxField",
+  "dropDownField",
   "extension",
   "fillColor",
   "fontLibrary",
@@ -33,12 +34,27 @@ const ribbonIconNames = [
   "listNumbered",
   "listTask",
   "lineSpacing",
-  "messageSquarePlus",
+  "messageSquareText",
   "paragraphSettings",
+  "paragraphShading",
+  "watermark",
   "redo",
   "strike",
   "table",
-  "textBox",
+  "textFrame",
+  "dropCap",
+  "phoneticGuide",
+  "enclosedCharacter",
+  "autoCorrect",
+  "pasteText",
+  "cellShading",
+  "shapeFill",
+  "pageMargins",
+  "documentGrid",
+  "pageNumber",
+  "pageBorder",
+  "pageBackground",
+  "repeat",
   "textCursorInput",
   "textColor",
   "textDirectionLtr",
@@ -127,7 +143,7 @@ describe("Classic Editor trusted icon catalog", () => {
       expect(resolveClassicEditorIcon(name)).toBe(resolveClassicEditorIconData(name)?.svg);
     }
     expect(resolveClassicEditorIcon("fontSizeIncrease")).not.toBe(resolveClassicEditorIcon("fontSizeDecrease"));
-    expect(resolveClassicEditorIcon("contentControlComboBox")).not.toBe(resolveClassicEditorIcon("contentControlDropDown"));
+    expect(resolveClassicEditorIcon("comboBoxField")).not.toBe(resolveClassicEditorIcon("dropDownField"));
   });
 
   it("preserves public color accent layers for legacy SVG consumers", () => {

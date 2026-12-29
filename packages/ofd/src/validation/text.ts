@@ -1,7 +1,8 @@
+import { groupOFDGlyphTransforms } from "../text/glyphs";
 import type { OFDValidationIssue } from "../document/types";
 import type { OFDGraphicObjectState, OFDTextCode } from "../model/types";
 import { validateOFDColor } from "./color";
-import { hasFiniteOFDNumbers, isOFDPositiveFinite } from "./numbers";
+import { hasFiniteOFDNumbers, isOFDPositiveFinite, isValidOFDDashPattern } from "./numbers";
 
 /**
  * Validates text placement, size, paint, and coordinate values.
@@ -28,23 +29,16 @@ export function validateOFDText(
       objectIndex
     });
   }
-  for (const transform of glyphTransforms ?? []) {
-    if (
-      !Number.isInteger(transform.codePosition) ||
-      transform.codePosition < 0 ||
-      !Number.isInteger(transform.codeCount) ||
-      transform.codeCount < 1 ||
-      transform.codePosition + transform.codeCount > [...object.text].length ||
-      transform.glyphs.length < 1 ||
-      transform.glyphs.some(glyph => !Number.isInteger(glyph) || glyph < 0)
-    ) {
-      issues.push({
-        code: "invalid-text-placement",
-        message: `Page ${pageIndex} object ${objectIndex} has an invalid CGTransform.`,
-        pageIndex,
-        objectIndex
-      });
-    }
+  try {
+    if (glyphTransforms?.length) groupOFDGlyphTransforms(codes, glyphTransforms);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    issues.push({
+      code: "invalid-text-placement",
+      message: `Page ${pageIndex} object ${objectIndex} ${error.message}`,
+      pageIndex,
+      objectIndex
+    });
   }
   if (!isOFDPositiveFinite(size)) {
     issues.push({
@@ -58,6 +52,15 @@ export function validateOFDText(
     validateOFDTextCode(code, pageIndex, objectIndex, issues);
   }
 
+  const { lineWidth, dashPattern } = object.options;
+  if ((lineWidth !== undefined && !isOFDPositiveFinite(lineWidth)) || (dashPattern && !isValidOFDDashPattern(dashPattern))) {
+    issues.push({
+      code: "invalid-number",
+      message: `Page ${pageIndex} object ${objectIndex} has an invalid text outline.`,
+      pageIndex,
+      objectIndex
+    });
+  }
   validateOFDColor(fillColor, pageIndex, objectIndex, issues);
   validateOFDColor(strokeColor, pageIndex, objectIndex, issues);
 }

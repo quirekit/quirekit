@@ -33,6 +33,17 @@ async function render(children: ReactNode) {
 const items = [{ label: "Alpha", value: "a" }, { label: "Beta", value: "b", description: "Hint" },
   { label: "Locked", value: "c", disabled: true }];
 
+test("modal focus follows the marked text field and skips disabled controls", async () => {
+  const form = await render(<>
+    <QuireField label="Name" required><QuireInput autoFocus disabled /></QuireField>
+    <QuireTextarea autoFocus />
+    <QuireInput />
+  </>);
+  expect(form.querySelector(".qk-field__label")?.textContent).toBe("Name *");
+  expect(form.querySelectorAll("[data-autofocus]")).toHaveLength(1);
+  expect(form.querySelector("[data-autofocus]")).toBe(form.querySelector("textarea"));
+});
+
 test("field semantics connect implicit and explicit native controls and prioritize errors", async () => {
   const form = await render(<QuireFieldset legend="Settings" description="Optional" invalid errorText="Review" legendHidden>
     <QuireField controlId="mail" label="Mail" description="Hint" invalid errorText="Invalid" required busy>

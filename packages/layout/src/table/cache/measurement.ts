@@ -51,9 +51,10 @@ export class QuireTableMeasurementCache<
   /**
    * Clears measurement products when shaping authority changes.
    *
-   * @param environment - Current snapshot measurement authority.
+   * @param changes - Current snapshot measurement authority; facts left out keep their last value.
    */
-  prepare(environment: QuireTableMeasurementEnvironment): void {
+  prepare(changes: Partial<QuireTableMeasurementEnvironment>): void {
+    const environment = { ...this.environment, ...changes } as QuireTableMeasurementEnvironment;
     if (isSameQuireTableMeasurementEnvironment(this.environment, environment)) {
       return;
     }
@@ -68,9 +69,10 @@ export class QuireTableMeasurementCache<
   /**
    * Reads the revision of one table's products.
    *
-   * It changes whenever a product of the table is measured, projected or
-   * removed, and when the environment clears every product, so an unchanged
-   * revision means every earlier read would return the same entry again.
+   * It changes whenever a product of the table is measured or removed, and when
+   * the environment clears every product. Projecting a cell to another source
+   * range writes nothing, so an unchanged revision means an earlier read with
+   * the same source ranges would return equal products again.
    *
    * @param tableId - Exact retained table identity.
    * @returns Revision number, unique across the cache's lifetime.
@@ -135,7 +137,6 @@ export class QuireTableMeasurementCache<
         ? retained.layout
         : request.project?.(retained.layout, retained.sourceRange, key.sourceRange);
       if (layout !== undefined) {
-        if (layout !== retained.layout) this.revisions.set(key.tableId, ++this.revision);
         this.cellHits += 1;
         return layout;
       }

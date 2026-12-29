@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fontFamilyState } from "@quirekit/editor-ui/controls";
 import { QuireButton, QuirePopconfirm, QuireTypography } from "@quirekit/ui/vue";
 import { nextTick, ref, useId, type HTMLAttributes } from "vue";
 import type { ClassicEditorLocale, ClassicEditorWebFontFamily } from "@classic/types";
@@ -72,7 +73,7 @@ async function togglePreview(): Promise<void> {
     ref="row"
     class="qk-font-hub__font-card"
     :data-family-state="
-      hub.isPending(family) ? 'pending' : hub.isMounted(family) ? 'mounted' : hub.isImported(family) ? 'imported' : 'available'
+      fontFamilyState(hub.isPending(family), hub.isMounted(family), hub.isImported(family))
     "
   >
     <div class="qk-font-hub__font-copy">

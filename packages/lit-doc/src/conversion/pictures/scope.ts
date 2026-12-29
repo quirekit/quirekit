@@ -9,6 +9,8 @@ import { pictureDrawing } from './drawing'
 import { preparePictureMedia } from './media'
 import { nextGroupDrawingId } from '../groups/identity'
 import { projectDrawingGroup } from '../groups/projection'
+import { embeddedObjectDrawing } from '../objects/drawing'
+import type { EmbeddedObjectSource } from '../objects/types'
 import type { PictureProjection, PictureProjectionOwner } from './types'
 import type { TextboxProjectionResult } from '../textboxes/types'
 import { recoverStorySource } from '../source/policy'
@@ -36,8 +38,8 @@ export function createPictureScope(owner: PictureProjectionOwner, source: Conver
       relationships.push(relationship); registeredRelationships.add(relationship.key)
     }
   }
-  /** @param position - Exact original CP. @param runIndex - Resolved character owner. @param floating - Source anchor family. @returns Complete validated drawing or explicit known refusal. */
-  function project(position: number, runIndex: number, floating: boolean) {
+  /** @param position - Exact original CP. @param runIndex - Resolved character owner. @param floating - Source anchor family. @param object - Embedded object that the picture previews. @returns Complete validated drawing or explicit known refusal. */
+  function project(position: number, runIndex: number, floating: boolean, object?: EmbeddedObjectSource) {
     if (floating && linkedFrames.has(position)) return linkedFrames.get(position)
     const located = withSourceRange(context, position, position + 1)
     let picture: SourcePictureFrame, resourceKey: string, placement: FloatingPicturePlacement | undefined
@@ -134,12 +136,21 @@ export function createPictureScope(owner: PictureProjectionOwner, source: Conver
     const media = preparePictureMedia(owner, picture, resourceKey, sourcePart, located)
     if (placement && ['tight', 'through'].includes(placement.wrap)) located.diagnose({ code: 'floating-picture-wrap-approximated', kind: 'approximation', source: 'picture',
       message: 'Source tight/through wrapping is explicitly approximated as square; the image codec does not yet retain the original contour through fresh LitAST and Classic export.' })
+    if (object) {
+      const resourceKey = `doc-object-${object.id}`, key = `${sourcePart}:${resourceKey}`
+      const drawing = embeddedObjectDrawing(object, picture, media.geometry, media.relationship.key, key, id, located)
+      install({ resources: [media.resource, { key: resourceKey, kind: 'object', mediaType: 'application/vnd.openxmlformats-officedocument.oleObject', data: object.bytes }],
+        relationships: [media.relationship, { key, sourcePart, relationshipType: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/oleObject',
+          target: resourceKey, targetMode: 'internal' }] })
+      handledRuns.add(runIndex)
+      return drawing
+    }
     const drawing = pictureDrawing(picture, media.geometry, media.relationship.key, id, located, placement)
     install({ resources: [media.resource], relationships: [media.relationship] })
     handledRuns.add(runIndex)
     return drawing
   }
   return { resources, relationships, handledRuns,
-    project: (position, index) => project(position, index, false),
+    project: (position, index, object) => project(position, index, false, object),
     projectFloating: (position, index) => project(position, index, true) }
 }

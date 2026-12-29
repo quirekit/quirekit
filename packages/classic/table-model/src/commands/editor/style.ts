@@ -28,7 +28,7 @@ export function createWordTableStyleEditorCommands(): AnyCommands {
   const applyToTable = createTableTransformCommand<ApplyWordTableStyleCommandOptions>(
     (tableNode, options) => success(applyWordTableStyleToNode(tableNode, options)),
     withSelectedTablePosition,
-    { preserveSelectionWithinTable: true }
+    { preserveSelectionWithinTable: true, granularity: "minimal" }
   );
   const applyWordTableStyle: CommandSpec = (options) => (context) => {
     const request = options as ApplyWordTableStyleOptions | undefined;
@@ -83,7 +83,7 @@ export function createWordTableStyleEditorCommands(): AnyCommands {
       run: createTableTransformCommand<SetWordTableLookCommandOptions>(
         (tableNode, options: SetWordTableLookOptions) => success(setWordTableLookOnNode(tableNode, options)),
         withSelectedTablePosition,
-        { preserveSelectionWithinTable: true }
+        { preserveSelectionWithinTable: true, granularity: "minimal" }
       )
     })
   };

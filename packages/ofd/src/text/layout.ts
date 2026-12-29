@@ -26,6 +26,7 @@ export function measureOFDText(
   assertTextMeasureOptions(text, options);
   const face = resolveFontFace(font);
   const scale = options.size / face.unitsPerEm;
+  const horizontalScale = options.horizontalScale ?? 1;
   const letterSpacing = options.letterSpacing ?? 0;
   const codePoints = Array.from(text);
   const advances = codePoints.map((character, index) => {
@@ -38,7 +39,7 @@ export function measureOFDText(
     }
 
     const spacing = index < codePoints.length - 1 ? letterSpacing : 0;
-    return face.glyphForCodePoint(codePoint).advanceWidth * scale + spacing;
+    return face.glyphForCodePoint(codePoint).advanceWidth * scale * horizontalScale + spacing;
   });
 
   return Object.freeze({
@@ -130,6 +131,7 @@ function isFontCollection(value: Font | FontCollection): value is FontCollection
  * @param options - Measurement options.
  */
 function assertTextMeasureOptions(text: string, options: OFDTextMeasureOptions): void {
+  assertHorizontalScale(options.horizontalScale);
   if (text.length === 0) {
     throw new TypeError("OFD text measurement requires non-empty text.");
   }
@@ -138,6 +140,13 @@ function assertTextMeasureOptions(text: string, options: OFDTextMeasureOptions):
   }
   if (options.letterSpacing !== undefined && !Number.isFinite(options.letterSpacing)) {
     throw new TypeError("OFD text letter spacing must be finite.");
+  }
+}
+
+/** @param value - Authored ratio or the standard default when omitted. */
+export function assertHorizontalScale(value: number | undefined): void {
+  if (value !== undefined && (!Number.isFinite(value) || value <= 0)) {
+    throw new RangeError("OFD text horizontal scale must be positive and finite.");
   }
 }
 

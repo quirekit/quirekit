@@ -44,3 +44,6 @@ export interface MdActivityChange {
 export type MdVersionRestoreResult =
   | { readonly ok: true; readonly changed: boolean }
   | { readonly ok: false; readonly reason: "unavailable" | "readonly" | "missing" | "format" | "rejected" };
+
+/** A refusal the version preview can translate and leave open for retry. */
+export type MdVersionRefusal = Extract<MdVersionRestoreResult, {ok:false}>["reason"];

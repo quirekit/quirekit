@@ -1,6 +1,7 @@
 import { createQuireAiCommandContext } from "./authorization";
 import type { Transaction } from "@quirekit/pm";
 import { createQuireAiDocumentRevision } from "./revision";
+import { isQuireAiUntrackedTransaction, readQuireAiUnrecorded } from "./editor-chain";
 import { QuireAiToolWriteError, type QuireAiToolHostOptions, type QuireAiToolWriteMode,
   type QuireAiToolWriteReceipt, type QuireAiToolWriteRequest, type QuireAiToolWriteResult } from "./types";
 
@@ -16,10 +17,26 @@ import { QuireAiToolWriteError, type QuireAiToolHostOptions, type QuireAiToolWri
 export function commitQuireAiWrite(options: QuireAiToolHostOptions, request: QuireAiToolWriteRequest,
   mode: QuireAiToolWriteMode, sourceDocumentRevision: string, untracked = false): QuireAiToolWriteResult {
   let accepted = false;
+  let refused = false;
   let receipt: QuireAiToolWriteReceipt | null = null;
+  // A tracked write the revision system applied in part without a record is untracked as well.
+  const watch = ({ transaction }: { transaction: Transaction }) => { untracked ||= isQuireAiUntrackedTransaction(transaction); };
+  const unrecorded = new Set<string>();
+  const refuse = ({ transaction }: { transaction: Transaction }) => {
+    refused = true;
+    for (const kind of readQuireAiUnrecorded(transaction)) unrecorded.add(kind);
+  };
+  if (mode === "tracked") {
+    options.editor.on("transaction", watch);
+    options.editor.on("transactionRefused", refuse);
+  }
   try {
     accepted = request.apply(options.editor, createQuireAiCommandContext(options, request, mode));
   } finally {
+    if (mode === "tracked") {
+      options.editor.off("transaction", watch);
+      options.editor.off("transactionRefused", refuse);
+    }
     const documentRevision = createQuireAiDocumentRevision(options.editor.state.doc);
     if (documentRevision !== sourceDocumentRevision) {
       receipt = Object.freeze({ toolCallId: request.toolCallId, capabilityId: request.capabilityId,
@@ -29,8 +46,11 @@ export function commitQuireAiWrite(options: QuireAiToolHostOptions, request: Qui
     }
   }
   if (receipt !== null) return Object.freeze({ applied: true, receipt });
-  if (!accepted) throw new QuireAiToolWriteError("command-rejected", `Command rejected ${request.capabilityId} without changing the document.`);
-  return Object.freeze({ applied: false, receipt: null, reason: "unchanged" });
+  if (!accepted && !refused) throw new QuireAiToolWriteError("command-rejected", `Command rejected ${request.capabilityId} without changing the document.`);
+  // Refused, the caller may write it directly or ask for approval; accepted without a change, it is already so, as
+  // deleting what is already pending deletion.
+  return Object.freeze({ applied: false, receipt: null, reason: "unchanged",
+    ...(refused ? { refused: true as const, ...(unrecorded.size > 0 ? { unrecorded: Object.freeze([...unrecorded]) } : {}) } : {}) });
 }
 
 /**

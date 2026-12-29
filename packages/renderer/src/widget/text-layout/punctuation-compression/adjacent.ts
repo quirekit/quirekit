@@ -2,7 +2,7 @@ import { parseQuireFontPixelSize } from "../../../core/font/size";
 import type { RunGrapheme } from "../units";
 import type { QuireTextLayoutOptions } from "../types";
 
-// Classes measured from Word output; see docs/research/word-punctuation-compression.zh-CN.md.
+// Classes measured from Word output; see docs/research/word-paragraph-tabs-punctuation-and-list-suffix.zh-CN.md.
 // A closing mark's blank is its trailing half and an opening mark's its leading
 // half. The full-width question mark keeps its whole cell on both sides.
 const closing = new Set([..."，。、；：！）》」』】〕〉”’"]);
@@ -12,6 +12,8 @@ const opening = new Set([..."（《「『【〔〈“‘"]);
  * Records the blank removed between two adjacent full-width marks as negative leading
  * spacing of the second mark, before wrapping. Wrap discards it when that mark starts
  * a physical slot, so a pair split by a line break keeps both full cells.
+ *
+ * The first mark of the pair decides: text without kerning keeps its full cells.
  *
  * Only glyphs that actually measure one em are admitted: a mark rendered by a
  * proportional Latin face (a curly quote outside an East Asian font) has no blank half.
@@ -43,7 +45,7 @@ export function markAdjacentPunctuationCompression(
     const left = graphemes[index - 1]!, right = graphemes[index]!;
     const pair = closing.has(left.text) ? closing.has(right.text) || opening.has(right.text)
       : opening.has(left.text) && opening.has(right.text);
-    if (!pair || left.inlineFit || right.inlineFit || left.characterGrid !== undefined || right.characterGrid !== undefined
+    if (!pair || left.kerning === false || left.inlineFit || right.inlineFit || left.characterGrid !== undefined || right.characterGrid !== undefined
       || (left.level ?? 0) % 2 !== 0 || (right.level ?? 0) % 2 !== 0) continue;
     const leftHalf = half(left), rightHalf = half(right);
     if (leftHalf === 0 || rightHalf === 0) continue;

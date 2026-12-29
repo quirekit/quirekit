@@ -2,12 +2,12 @@ import type { DocxXmlElementPlan } from '@quirekit/lit-docx-contract'
 import { DocReadError } from '../../errors'
 import { createCharacterStyles } from '../../word/characters/formatting/styles'
 import { readNumberingRecords } from '../../word/numbering/records'
-import type { ParagraphNumberingState } from '../../word/numbering/types'
+import type { DocNumberingDefinition, DocNumberingRecords, NumberingRecovery, ParagraphNumberingState } from '../../word/numbering/types'
 import type { ConversionSource } from '../source/types'
 import type { ProjectionContext } from '../xml/types'
 import { projectNumberingLevel, projectNumberingOverride } from './level'
 import { prepareNumberingLevels } from './preflight'
-import { numberingReference, referencedInstances, styleNumberingReference } from './references'
+import { admittedReference, numberingReference, referencedInstances, styleNumberingReference } from './references'
 import type { NumberingLevelContext, NumberingProjection } from './types'
 
 const sourceRefusals = new Set(['invalid-numbering-data', 'unsupported-numbering', 'unsupported-formatting', 'invalid-formatting-data'])
@@ -38,20 +38,26 @@ export function projectNumbering(source: ConversionSource, context: ProjectionCo
  * @returns Atomic candidate part and reference closures.
  */
 function compileNumbering(source: ConversionSource, context: ProjectionContext, stories: readonly ConversionSource[]): NumberingProjection {
-  const records = readNumberingRecords(source.table, source.header, source.limits)
+  const recovery: NumberingRecovery | undefined = context.report.lossPolicy !== 'best-effort' ? undefined
+    : message => context.diagnose({ code: 'numbering-record-repaired', kind: 'loss', source: 'numbering',
+      message: `${message}. Only the affected reference or list field uses a default; other lists are unchanged.` })
+  const records = readNumberingRecords(source.table, source.header, source.limits, recovery)
   const styleStates = new Map<number, ParagraphNumberingState>()
   source.context.styles.forEach((style, index) => {
     if (style?.kind === 1) styleStates.set(index, source.paragraphStyles.resolveNumbering(index)!)
   })
+  const paragraphStates = new Map(stories.map(story => [story, story.paragraphNumbering]))
+  if (recovery) admitReferences(source, records, styleStates, paragraphStates, recovery)
   // The old-style sentinel names an ANLD authority, never an LFO slot. Actual
   // story references still require a complete modern graph; only style output
   // can isolate that unprojected authority with a diagnosed cancellation.
   const modernStyles = [...styleStates.values()].filter(state => state.rawIndex !== 0x7ff)
-  const needed = new Set(referencedInstances([...stories.flatMap(story => story.paragraphNumbering), ...modernStyles], records))
+  const needed = new Set(referencedInstances([...[...paragraphStates.values()].flat(), ...modernStyles], records))
   const definitions = new Set([...needed].map(index => records.instances[index - 1]!.definitionIndex))
   const e = context.element
   const levelContext: NumberingLevelContext = { source, xml: context, characters: createCharacterStyles(source.context, source.limits), levels: new Map() }
-  prepareNumberingLevels(records, needed, levelContext)
+  if (recovery) for (const index of definitions) unlinkMissingStyles(records.definitions[index]!, source, recovery)
+  prepareNumberingLevels(records, needed, levelContext, recovery)
   const children: DocxXmlElementPlan[] = []
   // Keep source graph identity independent of formatting equality. Two concrete
   // instances sharing one definition must still point at that same abstract ID.
@@ -80,7 +86,7 @@ function compileNumbering(source: ConversionSource, context: ProjectionContext, 
   }
   if ([...users.values()].some(count => count > 1)) context.diagnose({ code: 'numbering-shared-counter-host-limit', kind: 'host-limit', source: 'numbering',
     message: 'Shared abstract-list identity is retained in OOXML; Classic does not yet reproduce every shared-instance counter and override sequence.' })
-  for (const story of stories) story.paragraphNumbering.forEach((state, index) => {
+  for (const story of stories) paragraphStates.get(story)!.forEach((state, index) => {
     if (!state.rawIndex || state.rawIndex === 0xf801 || state.rawLevel === 12) return
     const instance = records.instances[state.rawIndex - 1]!
     const definition = records.definitions[instance.definitionIndex]!
@@ -100,6 +106,39 @@ function compileNumbering(source: ConversionSource, context: ProjectionContext, 
     code: 'numbering-unused-records-omitted', kind: 'compatibility', source: 'numbering',
     message: 'Unused source list definitions and instances are omitted; all active paragraph and paragraph-style references retain their original graph identities.' })
   return { root: children.length ? e('numbering', {}, children) : null, handled: true,
-    paragraph: (index, story = source) => numberingReference(story.paragraphNumbering[index]!, context),
+    paragraph: (index, story = source) => numberingReference(paragraphStates.get(story)![index]!, context),
     style: index => styleNumberingReference(styleStates.get(index)!, index, context) }
+}
+
+/**
+ * Replaces unusable references before the graph is selected, styles first because paragraphs inherit from them.
+ * @param source - Style definitions owning inheritance.
+ * @param records - Numbering graph read with recovery.
+ * @param styleStates - Final named-style references, updated in place.
+ * @param paragraphStates - Final references of every story, updated in place.
+ * @param recovery - Loss sink of this conversion.
+ */
+function admitReferences(source: ConversionSource, records: DocNumberingRecords, styleStates: Map<number, ParagraphNumberingState>,
+  paragraphStates: Map<ConversionSource, readonly ParagraphNumberingState[]>, recovery: NumberingRecovery): void {
+  const cancelled = new Set<number>()
+  // 0x7ff names the old numbering of a style and is cancelled with its own report when styles are written.
+  for (const [index, state] of styleStates) {
+    if (state.rawIndex !== 0x7ff && state.rawIndex !== 0xf801 && admittedReference(state, records, false, recovery).rawIndex === 0xf801) cancelled.add(index)
+  }
+  for (const [index, state] of styleStates) if (state.rawIndex !== 0x7ff)
+    styleStates.set(index, admittedReference(state, records, cancelled.has(source.context.styles[index]!.parent), recovery))
+  for (const [story, states] of paragraphStates) paragraphStates.set(story, states.map((state, index) =>
+    admittedReference(state, records, cancelled.has(story.paragraphFormats[index]!.styleIndex), recovery)))
+}
+
+/**
+ * Drops links to styles the document does not define; the level itself still numbers its paragraphs.
+ * @param definition - Selected abstract list, updated in place.
+ * @param source - Document style definitions.
+ * @param recovery - Loss sink of this conversion.
+ */
+function unlinkMissingStyles(definition: DocNumberingDefinition, source: ConversionSource, recovery: NumberingRecovery): void {
+  if (definition.styleIndexes.every(style => style === 0xfff || source.context.styles[style]?.kind === 1)) return
+  recovery('Numbering level links to an invalid paragraph style')
+  definition.styleIndexes = definition.styleIndexes.map(style => source.context.styles[style]?.kind === 1 ? style : 0xfff)
 }

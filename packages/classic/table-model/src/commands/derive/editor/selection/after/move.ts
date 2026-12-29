@@ -1,6 +1,6 @@
 import { Selection } from "@quirekit/pm";
 import { createWordTableMap } from "../../../../../map";
-import { WordTableSelection } from "../../../../../selection";
+import { WordTableSelection, wordTableColumnSelectionCells } from "../../../../../selection";
 import type {
   MoveWordTableColumnsCommandOptions,
   MoveWordTableRowsCommandOptions
@@ -63,7 +63,7 @@ function selectMovedWordTableAxis(
   const map = createWordTableMap(context.nextTable);
   const cells = axis === "row"
     ? [...map.rowCells(start), ...map.rowCells(end)]
-    : [...map.columnCells(start), ...map.columnCells(end)];
+    : [...wordTableColumnSelectionCells(map, start), ...wordTableColumnSelectionCells(map, end)];
   const anchor = cells[0];
   const head = cells.at(-1);
   if (anchor === undefined || head === undefined) {

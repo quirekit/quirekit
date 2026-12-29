@@ -6,6 +6,7 @@ export {
 } from "./navigation";
 export { resolveQuireKitToolbarEntrySpan, sumQuireKitToolbarSpans } from "./span";
 export type {
+  QuireKitToolbarCollapse,
   QuireKitToolbarCollapseUnit,
   QuireKitToolbarEntry,
   QuireKitToolbarSizing,
@@ -27,6 +28,7 @@ export type {
   QuireKitToolbarContentAttributes,
   QuireKitToolbarOverlayProps,
   QuireKitToolbarPopup,
+  QuireKitToolbarSheetDismissal,
   QuireKitToolbarRovingItem,
   QuireKitToolbarToggleState,
   QuireKitToolbarTokens,

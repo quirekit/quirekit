@@ -17,7 +17,7 @@ export function QuireToggleGroup(props: QuireToggleGroupProps) {
     <ToggleGroup.Root value={value} onValueChange={details => update(details.value)}
       multiple={multiple} deselectable={deselectable} disabled={disabled} orientation={orientation} rovingFocus={rovingFocus}
       loopFocus={loopFocus} aria-label={label} aria-invalid={invalid || undefined} data-readonly={readOnly ? "" : undefined}
-      style={columns ? { display: "grid", gridTemplateColumns: "repeat(" + Math.max(1, Math.floor(columns)) + ", minmax(0, 1fr))" } : undefined}
+      data-columns={columns || undefined} style={columns ? { gridTemplateColumns: "repeat(" + Math.max(1, Math.floor(columns)) + ", minmax(0, 1fr))" } : undefined}
       className={cx("qk-toggle-group", "qk-toggle-group--" + orientation, className)}>
       {items.map(item => {
         const selected = value.includes(item.value);

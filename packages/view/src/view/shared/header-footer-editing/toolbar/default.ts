@@ -21,7 +21,7 @@ export function createDefaultHeaderFooterToolbar(
   const decrement = createButton(ownerDocument, "−", () => state.onDistanceStep(-1));
   const increment = createButton(ownerDocument, "+", () => state.onDistanceStep(1));
   const separator = ownerDocument.createElement("span");
-  const close = createButton(ownerDocument, "", () => state.onClose());
+  const close = createButton(ownerDocument, "×", () => state.onClose());
 
   element.setAttribute("role", "toolbar");
   applyToolbarStyle(element);
@@ -32,14 +32,13 @@ export function createDefaultHeaderFooterToolbar(
   value.style.textAlign = "center";
   value.style.fontVariantNumeric = "tabular-nums";
   value.style.color = "var(--qk-color-text-primary, rgb(15, 23, 42))";
-  decrement.style.width = increment.style.width = "24px";
+  decrement.style.width = increment.style.width = close.style.width = "24px";
   separator.setAttribute("aria-hidden", "true");
   separator.style.width = "1px";
   separator.style.height = "16px";
   separator.style.margin = "0 4px";
   separator.style.background = "var(--qk-color-border-subtle, rgba(100, 116, 139, 0.24))";
   close.dataset.qkHeaderFooterExit = initial.region;
-  close.style.padding = "0 8px";
 
   /** Projects the latest copy and distance availability. */
   const render = (): void => {
@@ -49,7 +48,6 @@ export function createDefaultHeaderFooterToolbar(
     value.value = state.distanceText ?? "";
     decrement.setAttribute("aria-label", messages.decreaseDistance);
     increment.setAttribute("aria-label", messages.increaseDistance);
-    close.textContent = messages.close;
     close.setAttribute("aria-label", messages.closeLabel);
     close.title = messages.closeTooltip;
     const distance = state.distanceText !== null;

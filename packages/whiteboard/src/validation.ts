@@ -1,11 +1,12 @@
+import { whiteboardPageLimit } from "./pages";
 import { WhiteboardError } from "./error";
 import type { WhiteboardDocument, WhiteboardScene } from "./types";
-import { previewAddress } from "./address";
+import { previewAddress, whiteboardWebAddress } from "./address";
 
 /** Maximum encoded source plus preview; hosts may impose a tighter storage quota. */
 export const whiteboardMaximumBytes = 16 * 1024 * 1024;
 const raster = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/\r\n]+={0,2}$/u;
-const elementTypes = new Set(["rectangle", "diamond", "ellipse", "arrow", "line", "freedraw", "text", "image", "frame", "magicframe"]);
+const elementTypes = new Set(["rectangle", "stickynote", "diamond", "ellipse", "arrow", "line", "freedraw", "text", "image", "frame", "magicframe", "embeddable"]);
 
 /** @param value - Untrusted input. @returns Plain record without array or null. */
 export function whiteboardRecord(value: unknown): value is Record<string, unknown> {
@@ -28,13 +29,41 @@ function validateJson(value: unknown, depth = 0): void {
 /** @param value - Unknown source. @returns Validated native scene without modifying its fields. */
 export function readWhiteboardScene(value: unknown): WhiteboardScene {
   validateJson(value);
+  const scene = readFlatScene(value);
+  const pages: unknown = scene.quirekitPages;
+  if (pages === undefined) return scene;
+  const invalid = new WhiteboardError("pages","白板页集无效，请检查页面名称、数量和标识");
+  if (!whiteboardRecord(pages) || pages.version !== 1 || !Array.isArray(pages.rest) || pages.rest.length >= whiteboardPageLimit) throw invalid;
+  const ids = new Set<string>();
+  let count = scene.elements.length;
+  for (const [index,page] of [pages.first,...pages.rest].entries()) {
+    if (!whiteboardRecord(page) || typeof page.id !== "string" || !page.id.trim() || page.id.length > 160 ||
+      ids.has(page.id) || typeof page.title !== "string" || page.title.length > 80) throw invalid;
+    ids.add(page.id);
+    if (index === 0) {
+      if (page.scene !== undefined) throw invalid;
+      continue;
+    }
+    const child = readFlatScene(page.scene);
+    if (child.quirekitPages !== undefined) throw invalid;
+    count += child.elements.length;
+    if (count > 10_000) throw new WhiteboardError("elementLimit", "白板最多支持 10,000 个元素");
+  }
+  return scene;
+}
+
+/** @param value - Already JSON-safe scene. @returns Validated local element and file table. */
+function readFlatScene(value: unknown): WhiteboardScene {
   if (!whiteboardRecord(value) || value.type !== "excalidraw" || value.version !== 2 || typeof value.source !== "string"
     || !Array.isArray(value.elements) || !whiteboardRecord(value.appState) || !whiteboardRecord(value.files)) throw new WhiteboardError("format", "不支持的 Excalidraw 文件格式");
   if (value.elements.length > 10_000) throw new WhiteboardError("elementLimit", "白板最多支持 10,000 个元素");
   const ids = new Set<string>();
   for (const element of value.elements) {
     if (!whiteboardRecord(element) || typeof element.id !== "string" || !element.id || ids.has(element.id)
-      || !elementTypes.has(String(element.type))) throw new WhiteboardError("element", "白板元素类型或身份无效；暂不支持网页嵌入");
+      || !elementTypes.has(String(element.type))) throw new WhiteboardError("element", "白板元素类型或身份无效");
+    if (element.type === "embeddable" && element.link != null && !whiteboardWebAddress(element.link)) {
+      throw new WhiteboardError("website", "请输入不含账号和密码的完整 HTTP 或 HTTPS 网址");
+    }
     ids.add(element.id);
     for (const key of ["x", "y", "width", "height"]) {
       if (typeof element[key] !== "number" || !Number.isFinite(element[key]) || Math.abs(element[key]) > 10_000_000) throw new WhiteboardError("dimensions", "白板元素尺寸无效");

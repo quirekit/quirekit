@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { createChatFixture } from "../session/fixture.test-support";
 import { createAiChatController } from "../session/controller";
-import { chosenReferences, recoveredReferences } from "../vue/composer/mentions";
+import { chosenReferences, recoveredReferences } from "../composer/mentions";
 import { createAiChatPageReferences } from "./pages";
 
 it("links only successful reads using the original arguments, and rechecks page count on navigation", async () => {

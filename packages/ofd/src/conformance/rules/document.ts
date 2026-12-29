@@ -49,14 +49,14 @@ export function checkDocumentClauses(context: ClauseContext): void {
       if (element.namespace === root.namespace) {
         prefixes.add(colon < 0 ? "" : element.qname.slice(0, colon));
       }
-      if (element.local === "DocID" && directText(element).trim().length !== 32) {
+      if (element.local === "DocID" && !/^[0-9a-f]{32}$/iu.test(directText(element).trim())) {
         reportClause(
           context,
           site,
           "doc-id",
           "DocInfo/DocID",
           "7.4 表 4",
-          `DocID "${directText(element).trim()}" 不是 32 个字符的 UUID`
+          `DocID "${directText(element).trim()}" 不是 32 位十六进制 UUID`
         );
       }
       if (element.local === "DocUsage" && !documentUsages.has(directText(element).trim())) {

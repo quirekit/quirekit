@@ -65,6 +65,7 @@ export function createMountedWordDrawingManipulationPatch(
   const y = v.kind === "offset" ? v : placed?.verticalPosition;
 
   if (intent.kind === "move") {
+    if (attrs.layoutMode === "inline") return relocation && {};
     if (x === undefined || y === undefined) return undefined;
     return {
       horizontalPosition: { ...x, offset: relocation === undefined

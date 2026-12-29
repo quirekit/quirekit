@@ -1,4 +1,4 @@
-import type { QuireGradientPaint, QuirePoint, QuireTextPaintCommand } from "@quirekit/render-contract";
+import type { QuireFacetedGradientPaint, QuireGradientPaint, QuirePoint, QuireTextPaintCommand } from "@quirekit/render-contract";
 
 /**
  * Converts final layout coordinates into the local space of a width-only paint transform.
@@ -34,6 +34,15 @@ export function formatQuireTextScaleTransform(command: QuireTextPaintCommand): s
 }
 
 /**
+ * @param gradient - Faceted gradient.
+ * @param map - Coordinate change keeping straight lines straight.
+ * @returns Gradient with every point moved.
+ */
+export function mapQuireGradientFacets(gradient: QuireFacetedGradientPaint, map: (point: QuirePoint) => QuirePoint): QuireFacetedGradientPaint {
+  return { ...gradient, facets: gradient.facets.map(facet => ({ points: facet.points.map(map), from: map(facet.from), to: map(facet.to) })) };
+}
+
+/**
  * @param gradient - Gradient in final coordinates.
  * @param originX - Fixed x of the width transform.
  * @param scale - Horizontal scale.
@@ -41,6 +50,7 @@ export function formatQuireTextScaleTransform(command: QuireTextPaintCommand): s
  */
 function unscaleGradient(gradient: QuireGradientPaint, originX: number, scale: number): QuireGradientPaint {
   const point = (value: QuirePoint) => ({ x: originX + (value.x - originX) / scale, y: value.y });
+  if (gradient.kind === "faceted") return mapQuireGradientFacets(gradient, point);
   return gradient.kind === "linear" ? { ...gradient, from: point(gradient.from), to: point(gradient.to) }
     : { ...gradient, center: point(gradient.center) };
 }

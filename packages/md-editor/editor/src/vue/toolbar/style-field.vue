@@ -3,14 +3,13 @@ import { computed, inject, shallowRef } from "vue";
 import { QuireChoicePicker, QuireSelect, QuireToolbarField, QuireToolbarSelector, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
 import type { QuireKitChoiceSubmitRequest } from "@quirekit/ui";
 import type { MdToolbarContext } from "./types";
-import { mdEditorMessages } from "../messages";
 import { mdNarrowKey } from "../context";
 import { editorInput, useNarrowToolbar } from "./presentation";
+import { commitMdHeading, mdHeadingItems } from "../../workspace/toolbar";
 const props = defineProps<{
   /** Public toolbar field state and original execution bridge. */ scope: QuireKitToolbarRendererScope;
 }>();
-const items = computed(() => (props.scope.item.items ?? []).map(item => ({ value: item.value, label: item.label,
-  ...(item.shortcut ? { shortcut: typeof item.shortcut === "string" ? [item.shortcut] : item.shortcut } : {}) })));
+const items = computed(() => mdHeadingItems(props.scope.item));
 const narrow = inject(mdNarrowKey, () => useNarrowToolbar(() => (props.scope.context as MdToolbarContext).editor), true);
 // Desktop keeps the compact select; narrow screens use the adaptive bottom panel.
 // The presentation stays fixed while a panel is open so a resize cannot swap it mid-task.
@@ -19,13 +18,7 @@ const mobile = computed<boolean>(previous => props.scope.expanded || mobileOpen.
 let committed = false;
 /** @param request - One selection accepted by the public picker. */
 function submit(request: QuireKitChoiceSubmitRequest): void {
-  const context = props.scope.context as MdToolbarContext, value = request.value[0];
-  if (request.signal.aborted || props.scope.disabled || !context.anchor?.target() || !items.value.some(item => item.value === value)) {
-    throw new Error(mdEditorMessages[context.locale].conflict);
-  }
-  // The Toolbar's captured source intent remains authoritative after the panel takes focus.
-  props.scope.execute(value);
-  if (!context.editor.lastCommandResult?.ok) throw new Error(mdEditorMessages[context.locale].rejected);
+  commitMdHeading(props.scope, request);
   committed = true;
 }
 /** @returns Document input after a write, otherwise the picker's default trigger focus. */

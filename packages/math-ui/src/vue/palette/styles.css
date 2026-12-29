@@ -21,7 +21,6 @@
 .qk-math-matrix__preview { display:grid;place-items:center;min-height:88px;max-height:180px;overflow:auto;padding:var(--qk-space-surface-compact);font-size:22px; }
 .qk-math-matrix__actions {justify-content:space-between; }
 
-.qk-math-gallery__glyph { font-family:math;font-size:18px;line-height:1;white-space:nowrap; }
 .qk-math-gallery__anchor { display:inline-flex; }
 .qk-math-gallery { display:flex;flex-direction:column;overflow:hidden; }
 .qk-math-gallery__header {flex:none;margin-bottom:var(--qk-space-surface-compact); }

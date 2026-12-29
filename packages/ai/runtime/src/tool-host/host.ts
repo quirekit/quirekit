@@ -89,7 +89,7 @@ export function createQuireAiToolHost(
       }
       const revertible = finalDecision.untrackedFallback === "revert";
       const result = commitQuireAiWrite(options, request, finalDecision.mode, sourceDocumentRevision);
-      if (result.applied || finalDecision.mode !== "tracked") return result;
+      if (result.applied || finalDecision.mode !== "tracked" || result.refused !== true) return result;
       // A change the revision system cannot record is written directly when the request review can
       // take it back; otherwise it may be offered for approval.
       if (revertible) return commitQuireAiDirectFallback(options, request, sourceDocumentRevision, true);

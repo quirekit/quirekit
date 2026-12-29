@@ -7,7 +7,7 @@ import type {
   ClassicEditorText
 } from "../../types";
 
-/** Resolved immutable group used only by the default compatibility ribbon. */
+/** Resolved immutable group used only by the default ribbon. */
 export type ResolvedClassicEditorCommandBarGroup = Readonly<{
   /** Stable render key from contribution grouping or consumer configuration. */
   id: string;
@@ -23,21 +23,21 @@ export type ResolvedClassicEditorCommandBarGroup = Readonly<{
   mobile?: ClassicEditorMobileGroupPlacement | undefined;
   /** Group order within an edit-bar panel. */
   mobileOrder?: number | undefined;
-  /** Legacy controls, direct actions, and widgets retained until cutover. */
+  /** Controls, direct actions, and widgets. */
   items: readonly ClassicEditorRibbonItemContribution[];
 }>;
 
 /**
- * Resolves the default compatibility ribbon without changing its capability set.
+ * Resolves the default ribbon without changing its capability set.
  *
  * Unknown and unavailable control ids are omitted. A configured group with no
  * surviving controls is omitted as well. The typed preview has an independent
- * resolver under `command-strip/` and never calls this compatibility path.
+ * resolver under `command-strip/` and never calls this path.
  *
  * @param groups - Visible ribbon-group contributions.
- * @param items - Visible compatibility and direct ribbon items.
+ * @param items - Visible ribbon items.
  * @param options - Optional consumer command-bar composition.
- * @returns New immutable compatibility group records in display order.
+ * @returns New immutable group records in display order.
  */
 export function resolveClassicEditorCommandBarGroups(
   groups: readonly ClassicEditorRibbonGroupContribution[],

@@ -147,6 +147,8 @@ export interface QuireInlineSourceCapabilityResolverInput {
   readonly position?: number | undefined;
   /** Current pagination convergence candidate, measured before paragraph shaping. */
   readonly occurrenceValue?: string | undefined;
+  /** Reads the candidate of another source, for text that repeats what the source at that position shows. */
+  readonly occurrenceValueAt?: ((position: number) => string | undefined) | undefined;
   /** Optional inherited typography for text-like inline capabilities. */
   readonly textStyle?: QuireInlineSourceTextStyle | undefined;
 }

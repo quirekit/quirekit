@@ -9,10 +9,11 @@ import { resolveClassicEffectiveFontFamily } from "@classic/extensions/typograph
 import { builtinClassicEditorPanelIds } from "@classic/preset/builtin/ids";
 import { globalFontSettingsSectionId } from "@classic/extensions/typography/global-settings";
 import { localFontAction } from "../../local-fonts/choices";
-import { logicalClassicFontOptionPrefix } from "./options";
-import { createClassicFontOptionKey, type ClassicFontTarget } from "@classic/shell/components/font-library/model";
+import { classicFontChoiceName } from "./options";
+import { commitClassicFont } from "./commit";
+import type { ClassicFontTarget } from "@classic/shell/components/font-library/model";
 import { useClassicFontOptions } from "./use-font-options";
-import { createClassicFontTargetMenu, describeClassicFontTarget, isClassicFontTarget } from "./targets";
+import { applyClassicFontFamily, createClassicFontTargetMenu, describeClassicFontTarget, isClassicFontTarget } from "./targets";
 
 /**
  * Retains font loading and script-target state across reactive toolbar updates.
@@ -63,9 +64,6 @@ export function useClassicFontLibrary(state: ClassicEditorToolbarContributionSta
   const { locale, currentFamilyOptionKey, fontPickerOptions, requestLocalFonts } = useClassicFontOptions(
     context, fontTarget, currentFamily, importedFamilies, mountedFamilies, recentFamilies, busyFamily, pickerOpen
   );
-  const familyByOptionKey = computed(() => new Map(importedFamilies.value.map(
-    (family) => [createClassicFontOptionKey(family), family]
-  )));
   const targetOptions = computed(() => createClassicFontTargetMenu(fontTarget.value, locale.value));
   const targetLabel = computed(() => describeClassicFontTarget(fontTarget.value, locale.value));
   const currentLoaderStatus = computed(() => {
@@ -74,78 +72,30 @@ export function useClassicFontLibrary(state: ClassicEditorToolbarContributionSta
     return family === null ? undefined : library.value?.getStatus(family);
   });
 
-  /**
-   * Installs an imported font when needed and applies the selected script target.
-   *
-   * @param family - Exact imported family name.
-   */
-  async function applyFamily(family: string): Promise<void> {
+  /** @param key - Family option or an explicit request for local font access. */
+  async function selectFontOption(key: string | number | null | undefined): Promise<void> {
+    if (key == null || busyFamily.value || disposed || !context.value.editor.isEditable || state.isTargetCurrent?.() === false) return;
+    if (key === localFontAction) {
+      requestLocalFonts(pickerOpen);
+      return;
+    }
     const currentLibrary = library.value;
-    const requestedEditor = context.value.editor;
-    const requestedTarget = fontTarget.value;
-    if (busyFamily.value !== "" || disposed) return;
-    busyFamily.value = family;
+    const family = classicFontChoiceName(String(key),currentLibrary);
+    if (!family) return;
+    const editor = context.value.editor;
+    const target = fontTarget.value;
     errorMessage.value = "";
     try {
-      const phase = currentLibrary?.getStatus(family).phase;
-      if (currentLibrary !== undefined && !["installed", "local", "registered"].includes(phase ?? "")) {
-        await currentLibrary.install(family);
-      }
-      // A delayed font download cannot act on a replaced editor, library, or script target.
-      if (
-        !disposed
-        && context.value.editor === requestedEditor
-        && library.value === currentLibrary
-        && fontTarget.value === requestedTarget
-      ) applyLogicalFamily(family);
+      const result = commitClassicFont(currentLibrary,family,() => !disposed && context.value.editor === editor &&
+        library.value === currentLibrary && target === fontTarget.value && state.isTargetCurrent?.() !== false,
+      () => applyClassicFontFamily(editor,target,family));
+      if (typeof result !== "boolean") busyFamily.value = family;
+      if (typeof result === "boolean" ? result : await result) pickerOpen.value = false;
     } catch (error) {
       if (!disposed) errorMessage.value = error instanceof Error ? error.message : String(error);
     } finally {
       busyFamily.value = "";
     }
-  }
-
-  /**
-   * Keeps the permission action separate from direct and imported font selection.
-   *
-   * @param key - Stable option value emitted by the public component.
-   */
-  async function selectFontOption(key: string | number | null | undefined): Promise<void> {
-    if (key == null || disposed || !context.value.editor.isEditable || state.isTargetCurrent?.() === false) return;
-    if (key === localFontAction) {
-      requestLocalFonts(pickerOpen);
-      return;
-    }
-    const optionKey = String(key);
-    if (optionKey.startsWith(logicalClassicFontOptionPrefix)) {
-      applyLogicalFamily(optionKey.slice(logicalClassicFontOptionPrefix.length));
-      return;
-    }
-    const family = familyByOptionKey.value.get(optionKey);
-    if (family !== undefined) await applyFamily(family.family);
-  }
-
-  /**
-   * Applies one logical family to the active compact-picker script target.
-   *
-   * @param family - Exact logical family retained by the document.
-   */
-  function applyLogicalFamily(family: string): void {
-    const editor = context.value.editor;
-    // Permission can change during installation or after a callback was retained.
-    if (disposed || !editor.isEditable || state.isTargetCurrent?.() === false) return;
-    let applied: boolean;
-    if (fontTarget.value === "latin") {
-      applied = editor.commands.setLatinFontFamily(family);
-    } else if (fontTarget.value === "eastAsia") {
-      applied = editor.commands.setEastAsiaFontFamily(family);
-    } else if (fontTarget.value === "complexScript") {
-      applied = editor.commands.setComplexScriptFontFamily(family);
-    } else {
-      applied = editor.commands.setFontFamily(family);
-    }
-    if (applied) library.value?.rememberRecentFamily(family);
-    pickerOpen.value = false;
   }
 
   /**

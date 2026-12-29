@@ -2,7 +2,9 @@ import type { QuireAnyExtension } from "@quirekit/core";
 import { defaultTheme } from "@quirekit/ui";
 import { collectClassicEditorPluginExtensions, resolveClassicEditorSurfaceMode } from "../plugin/registry/audience";
 import { resolveClassicEditorFeatures } from "../plugin/registry/features";
-import { classicEditorPreset } from "../preset/preset";
+import { classicExtensionPreset } from "../preset/extensions";
+import { createClassicKit } from "../extensions/assembly/kit";
+import { createClassicSessionExtensions } from "../extensions/assembly/session";
 import type {
   ClassicEditorExtensionOptions,
   ClassicEditorPlugin,
@@ -25,7 +27,7 @@ export function assembleClassicEditorExtensions(
   plugins: readonly ClassicEditorPlugin[],
   surfaceMode: ClassicEditorSurfaceMode
 ): QuireAnyExtension[] {
-  return [...presetExtensions, ...extensions, ...collectClassicEditorPluginExtensions(plugins, surfaceMode)];
+  return createClassicSessionExtensions(presetExtensions, extensions, collectClassicEditorPluginExtensions(plugins, surfaceMode));
 }
 
 /**
@@ -36,7 +38,7 @@ export function assembleClassicEditorExtensions(
  * @returns Ordered extensions; their views stay unmounted in an editor created without an element.
  */
 export function resolveClassicEditorExtensions(options: ClassicEditorExtensionOptions = {}): QuireAnyExtension[] {
-  const preset = options.preset ?? classicEditorPreset;
+  const preset = options.preset ?? classicExtensionPreset(createClassicKit());
   // Views read the viewport only after mounting; a headless editor never mounts one.
   const detachedViewport = Object.freeze({}) as HTMLElement;
   const presetExtensions = preset.resolveExtensions({

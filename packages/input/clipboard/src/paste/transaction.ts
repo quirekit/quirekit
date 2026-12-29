@@ -1,6 +1,8 @@
 import type { QuireEditor, QuireMountedEditorView } from "@quirekit/core";
 import { closeHistory, type Slice } from "@quirekit/pm";
 import type { QuireClipboardResourcePastePreparation } from "../types";
+import { replaceSelectionWithBlocks } from "./blocks";
+import { textOnlySlice } from "./text-only";
 
 /**
  * Composes structural replacement and resources before a single guarded commit.
@@ -22,18 +24,37 @@ export function commitQuireClipboardPaste(
   // selection or history entry can escape if geometry/protection rejects it.
   if (view.someProp("quireClipboardPaste", prepare => prepare(transaction, source, view)) !== true) {
     if (requireResourcePlacement) transaction.setMeta("preventDispatch", true);
-    else transaction.replaceSelection(source);
+    else if (!replaceSelectionWithBlocks(transaction, source)) transaction.replaceSelection(source);
   }
+  const omitted = (resources?.contributions ?? []).reduce((sum, contribution) => sum + (contribution.omitted ?? 0), 0);
   if (transaction.getMeta("preventDispatch") === true) {
-    editor.emit("clipboardPasteResult", { editor, transaction, status: "rejected", reason: "prevent-dispatch" });
+    editor.emit("clipboardPasteResult", { editor, transaction, status: "rejected", reason: "prevent-dispatch", omitted });
     return;
   }
-  for (const contribution of resources?.contributions ?? []) contribution.apply(transaction);
-  closeHistory(transaction);
-  editor.dispatchTransaction(transaction.setMeta("uiEvent", "paste"));
-  // Core/filterTransaction may refuse a valid plan. Comparing state identity also
-  // accepts equal-content pastes and revision-owned rewritten transactions.
-  const rejected = editor.state.pm === before;
-  editor.emit("clipboardPasteResult", { editor, transaction,
-    status: rejected ? "rejected" : "applied", reason: rejected ? "filtered" : null });
+  const carried = resources?.carried ?? (() => undefined);
+  for (const contribution of resources?.contributions ?? []) contribution.apply(transaction, carried);
+  /** @param attempt - Paste to commit as its own history step. @returns Whether the document took it. */
+  const commit = (attempt: typeof transaction): boolean => {
+    closeHistory(attempt);
+    editor.dispatchTransaction(attempt.setMeta("uiEvent", "paste"));
+    // Core/filterTransaction may refuse a valid plan. Comparing state identity also
+    // accepts equal-content pastes and revision-owned rewritten transactions.
+    return editor.state.pm !== before;
+  };
+  if (commit(transaction)) {
+    editor.emit("clipboardPasteResult", { editor, transaction, status: "applied", reason: null, omitted });
+    return;
+  }
+  // What a rule refused as copied still goes in as its text, so a paste is never lost without a word.
+  for (const marks of [true, false]) {
+    const text = textOnlySlice(source, before.schema, marks);
+    if (text === null) break;
+    const retry = before.tr;
+    if (!replaceSelectionWithBlocks(retry, text)) retry.replaceSelection(text);
+    if (commit(retry)) {
+      editor.emit("clipboardPasteResult", { editor, transaction: retry, status: "applied", reason: null, omitted, textOnly: true });
+      return;
+    }
+  }
+  editor.emit("clipboardPasteResult", { editor, transaction, status: "rejected", reason: "filtered", omitted });
 }

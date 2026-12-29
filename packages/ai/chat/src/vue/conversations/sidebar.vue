@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { conversationLabels } from "../../session/choices/conversations";
 import { QuireButton, QuireIcon } from "@quirekit/ui/vue";
 import type { AiChatConversationSummary } from "../../conversations/types";
 import ConversationList from "./list.vue";
@@ -30,10 +31,10 @@ function choose(id: string): void { if (!props.disabled && id !== props.currentI
 </script>
 
 <template>
-  <nav class="qk-ai-chat__sidebar" :aria-label="locale === 'zh-CN' ? '对话' : 'Conversations'" data-ai-conversation-sidebar>
+  <nav class="qk-ai-chat__sidebar" :aria-label="conversationLabels(locale).nav" data-ai-conversation-sidebar>
     <QuireButton class="qk-ai-chat__sidebar-new" size="sm" variant="soft" block :disabled="disabled" @click="emit('create')">
-      <template #leading><QuireIcon name="messageSquarePlus" :size="16" /></template>
-      {{ locale === 'zh-CN' ? '新对话' : 'New conversation' }}
+      <template #leading><QuireIcon name="plus" :size="16" /></template>
+      {{ conversationLabels(locale).fresh }}
     </QuireButton>
     <ConversationList :conversations="conversations" :current-id="currentId" :locale="locale"
       @open="choose" @rename="(id, title) => emit('rename', id, title)" @pin="(id, pinned) => emit('pin', id, pinned)" @remove="emit('remove', $event)" />

@@ -54,3 +54,9 @@
   .qk-ai-provider-row__status { grid-column: 1 / -1; grid-row: 2; }
 }
 .qk-ai-provider-row__body { padding: 4px 16px 16px; }
+
+.qk-ai-webui-guide { color: var(--qk-color-text-secondary); font-size: var(--qk-type-compact-font-size); line-height: 1.65; }
+.qk-ai-webui-guide strong { color: var(--qk-color-text-primary); font-weight: 600; }
+.qk-ai-webui-guide ol { margin: 6px 0; padding-inline-start: 1.5em; list-style: decimal; }
+.qk-ai-webui-guide span { color: var(--qk-color-text-tertiary); }
+.qk-ai-webui-warning { margin: -6px 0 0; color: var(--qk-color-warning-text); font-size: var(--qk-type-helper-font-size); }

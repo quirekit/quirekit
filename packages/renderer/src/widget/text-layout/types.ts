@@ -52,6 +52,10 @@ export interface QuireTextRun {
   readonly baselineShift?: number;
   /** Signed layout-pixel spacing added after each paintable grapheme. */
   readonly letterSpacing?: number | undefined;
+  /** Spacing each East Asian grapheme and balanced space takes beyond `letterSpacing` where the line fit balances spaces. */
+  readonly wideSpacing?: number | undefined;
+  /** Whether pairs of letters are kerned; `false` advances every grapheme by its own width, absent keeps the measurer's default. */
+  readonly kerning?: boolean | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
   /** Optional contiguous text span with one target advance across style boundaries. */
@@ -417,6 +421,8 @@ export interface QuireTextLineSpacing {
   readonly fallbackMetrics?: QuireTextLineMetricContribution | undefined;
   /** Fixed baseline as a fraction of an exact line box; absent keeps metric-based alignment. */
   readonly exactBaselineRatio?: number | undefined;
+  /** Line pitch of the document grid the lines sit on; absent off the grid. */
+  readonly gridPitch?: number | undefined;
 }
 
 /** Source and geometry inputs to the editor-neutral text layout primitive. */
@@ -448,13 +454,6 @@ export interface QuireTextLayoutOptions {
   readonly lineSpacing?: QuireTextLineSpacing | undefined;
   /** Whether content metrics may grow a line beyond the requested height. */
   readonly lineHeightMode?: "minimum" | "exact" | undefined;
-  /**
-   * Optional block-axis quantum for a grown minimum line box.
-   *
-   * A line whose content outgrows the layout line height is rounded up to this
-   * step with the content centred. Exact line height ignores this field.
-   */
-  readonly lineHeightStep?: number | undefined;
   /** Baseline offset from each line's top edge. */
   readonly baselineOffset: number;
   /**
@@ -533,6 +532,8 @@ export interface QuireTextLineFit {
   readonly compressPunctuation?: boolean | undefined;
   /** Remove the blank half between adjacent full-width marks, such as a stop before a closing bracket. */
   readonly compressAdjacentPunctuation?: boolean | undefined;
+  /** Make spaces beside East Asian text, and rows of spaces, half an em wide each. */
+  readonly balanceSpaces?: boolean | undefined;
   /** Let one full-width closing mark extend past the line end instead of moving to the next line. */
   readonly hangPunctuation?: boolean | undefined;
   /**

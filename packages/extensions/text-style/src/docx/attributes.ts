@@ -60,19 +60,27 @@ export function copyNamedPointSize(
 /**
  * Validates and copies one direct sRGB color.
  *
+ * Automatic text color is LitAST `auto` and canonical `currentColor`, the value Word styles already import to.
+ *
  * @param source - Source attribute record.
  * @param name - Color attribute name.
  * @param target - Mutable target fragment.
  * @param path - Structural diagnostic path.
+ * @param direction - Whether the value is imported from LitAST or exported to it.
  */
 export function copyHexColor(
   source: Readonly<Record<string, unknown>>,
   name: "color" | "backgroundColor",
   target: Record<string, unknown>,
-  path: string
+  path: string,
+  direction: "import" | "export"
 ): void {
   const value = readNonEmptyString(source[name]);
   if (value === undefined) return;
+  if (name === "color" && value === (direction === "import" ? "auto" : "currentColor")) {
+    target[name] = direction === "import" ? "currentColor" : "auto";
+    return;
+  }
   if (!/^#[0-9a-f]{6}$/iu.test(value)) {
     throw new Error(`Unsupported textStyle ${name} "${value}" at ${path}.`);
   }

@@ -1,11 +1,12 @@
-import type { Transaction } from "@quirekit/pm";
+import { isHistoryTransaction, type Transaction } from "@quirekit/pm";
 import type { QuireEditorInputResult } from "../../types";
 import { captureQuireInputResult } from "../input-result";
 import type { QuireEditorInputControllerRuntime } from "../runtime";
 import { isQuireTransactionInsideStoryCommandBoundary } from "../../story-boundary";
 
 /**
- * Dispatches a transaction while applying temporary composition metadata.
+ * Dispatches a transaction while applying temporary composition metadata. Undo and redo
+ * may reach outside the active story, as they do from the toolbar.
  *
  * @param runtime - Shared input-controller runtime.
  * @param transaction - PM transaction to dispatch.
@@ -16,21 +17,11 @@ export function dispatchQuireControllerTransaction(
 ): void {
   const storyCommandBoundary = runtime.resolveStoryCommandBoundary();
 
-  if (
-    storyCommandBoundary !== null &&
-    !isQuireTransactionInsideStoryCommandBoundary(
-      transaction,
-      storyCommandBoundary
-    )
-  ) {
-    return;
-  }
+  if (storyCommandBoundary !== null && !isHistoryTransaction(transaction)
+    && !isQuireTransactionInsideStoryCommandBoundary(transaction, storyCommandBoundary)) return;
 
   const compositionId = runtime.composition.dispatchCompositionId;
-
-  if (compositionId !== null) {
-    transaction.setMeta("composition", compositionId);
-  }
+  if (compositionId !== null) transaction.setMeta("composition", compositionId);
 
   runtime.editor.dispatchTransaction(transaction);
 }

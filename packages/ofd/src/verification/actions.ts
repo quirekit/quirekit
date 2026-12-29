@@ -70,20 +70,26 @@ function verifyOFDDocumentOpenAction(
   }
 
   const gotoTargets = getOFDPackageXmlChildren(action, "Goto");
-  const unsupportedTargetNames = ["URI", "GotoA", "Sound", "Movie"];
+  const media = ["Sound", "Movie"].flatMap(name => getOFDPackageXmlChildren(action, name));
+  const unsupportedTargetNames = ["URI", "GotoA"];
   const unsupported = unsupportedTargetNames.some(
     name => getOFDPackageXmlChildren(action, name).length > 0
   );
 
-  if (gotoTargets.length !== 1 || unsupported) {
+  if (gotoTargets.length + media.length !== 1 || unsupported) {
     addInvalidActionIssue(
       entryPath,
       issues,
-      "Document-open actions must contain exactly one Goto target."
+      "Document-open actions must contain exactly one internal jump or local media target."
     );
     return;
   }
 
+  if (media.length) {
+    const id = getOFDPackageXmlAttribute(media[0]!, "ResourceID");
+    if (!id || !/^\d+$/u.test(id) || Number(id) <= 0) addInvalidActionIssue(entryPath, issues, "Missing media ResourceID.");
+    return;
+  }
   const goto = gotoTargets[0]!;
   const destinations = getOFDPackageXmlChildren(goto, "Dest");
   const bookmarks = getOFDPackageXmlChildren(goto, "Bookmark");

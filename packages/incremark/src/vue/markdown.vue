@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineComponent, h, onUnmounted, useId, watch } from "vue";
 import type { EditorState } from "@quirekit/cm-state";
-import { QuireProse, quireRichProseComponents } from "@quirekit/ui/vue";
+import { QuireLocaleProvider, QuireProse, quireRichProseComponents } from "@quirekit/ui/vue";
 import { MarkdownStream } from "../parse/session";
 import type { MarkdownReadingError } from "../types";
 import type { QuireMarkdownProps } from "./types";
@@ -9,6 +9,7 @@ import { useMarkdownSource } from "./stream/source";
 import { MarkdownRenderer } from "./cache/renderer";
 import { sameReadingSnapshot } from "./rendering/snapshot";
 
+defineOptions({ inheritAttrs: false });
 const props = withDefaults(defineProps<QuireMarkdownProps>(), { locale: "zh-CN", status: "complete", ssr: "semantic", cache: true });
 const emit = defineEmits<{ /** Reports a local source-preserving failure. */ error: [failure: MarkdownReadingError] }>();
 const prefix = useId();
@@ -34,4 +35,6 @@ const nodes = computed(() => {
 });
 const Content = defineComponent({ setup: () => () => nodes.value });
 </script>
-<template><QuireProse :key="generation" density="compact" :data-state="status" :aria-busy="pending || status === 'receiving'"><Content /></QuireProse></template>
+<template><QuireLocaleProvider :locale="locale">
+  <QuireProse :key="generation" class="quire-markdown" v-bind="$attrs" density="compact" :data-state="status" :aria-busy="pending || status === 'receiving'"><Content /></QuireProse>
+</QuireLocaleProvider></template>

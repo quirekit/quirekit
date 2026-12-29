@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from "vue";
 import { QuireButton, QuireColorEditor, QuireColorPalette, QuireColorPickerRoot } from "@quirekit/ui/vue";
+import { focusEditorColorMenu, handleEditorColorMenuKey } from "../../formatting/color";
 import type { QuireKitColorPickerProps, QuireKitColorRows } from "@quirekit/ui";
 
 const props = defineProps<{
@@ -32,19 +33,12 @@ const draft = ref(props.color);
 const precise = ref(false);
 const surface = ref<HTMLElement>();
 
-/** @param event - Keep swatch and field navigation local while Escape dismisses the parent menu. */
-function keydown(event: KeyboardEvent): void {
-  if (event.key !== "Escape") event.stopPropagation();
-}
+onMounted(() => { void nextTick(() => focusEditorColorMenu(surface.value)); });
 
-// A native menu highlights menu items. Its embedded palette needs its own keyboard entry point.
-onMounted(() => {
-  void nextTick(() => surface.value?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true }));
-});
 </script>
 
 <template>
-  <div ref="surface" @keydown="keydown">
+  <div ref="surface" @keydown="handleEditorColorMenuKey">
     <QuireColorPickerRoot v-model="draft" inline :disabled="disabled">
       <QuireColorPalette v-if="!precise" class="qk-layout-color-menu" :class="contentClass" :reset-label="resetLabel"
         :show-more="showMore" v-bind="{ ...(colors ? { colors } : {}), ...(recentColors ? { recentColors } : {}) }"

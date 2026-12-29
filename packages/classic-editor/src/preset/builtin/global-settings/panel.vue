@@ -2,6 +2,7 @@
 import { QuireInspectorSection } from "@quirekit/ui/vue";
 import { nextTick, ref, watch } from "vue";
 import { resolveClassicEditorText } from "../../../localization";
+import { revealClassicSettingsSection } from "./navigation";
 import type { ClassicEditorGlobalSettingsPanelState } from "./types";
 
 const props = defineProps<{ state: ClassicEditorGlobalSettingsPanelState }>();
@@ -26,19 +27,7 @@ async function revealRequestedSection(): Promise<void> {
   const targetId = props.state.context.ui.state.rightSidebar.targetId;
   if (targetId === null) return;
   await nextTick();
-  const target = [...(root.value?.querySelectorAll<HTMLElement>(
-    "[data-global-settings-section]"
-  ) ?? [])].find(element => element.dataset.globalSettingsSection === targetId);
-  if (!target) return;
-  // Opening the first group should also reveal the panel title and its close action.
-  if (target === root.value?.firstElementChild) {
-    const sidebar = target.closest<HTMLElement>(".qk-classic-editor__sidebar");
-    if (sidebar) {
-      sidebar.scrollTop = 0;
-      return;
-    }
-  }
-  target.scrollIntoView?.({ block: "start" });
+  revealClassicSettingsSection(root.value, targetId);
 }
 
 watch(

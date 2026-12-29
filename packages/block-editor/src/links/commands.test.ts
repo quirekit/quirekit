@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it } from "vitest";
 import { createBlockEditor, type BlockEditorInstance } from "../runtime";
+import { observeBlockLinkTarget, selectBlockLink } from "./context";
+import { blockLinkTools, runBlockLinkTool } from "./tools";
 import { captureBlockLink, applyBlockLink, removeBlockLink } from "./commands";
 
 const instances: BlockEditorInstance[] = [];
@@ -85,4 +87,46 @@ it("retains multi-paragraph structure and inline atoms, allowing only address ch
   expect(applyBlockLink(editor, atom, "example.org", "replace")).toBe(false);
   expect(applyBlockLink(editor, atom, "example.org", atom.text)).toBe(true);
   expect(editor.state.doc.firstChild?.child(1).type.name).toBe("hardBreak");
+});
+
+it("uses the complete link across toolbar, delegated activation and a revoked task", () => {
+  const editor = setup();
+  const target = selectBlockLink(editor)!;
+  expect(target.text).toBe("Hello world");
+  expect(editor.state.pm.selection.from).toBe(1);
+  expect(editor.state.pm.selection.to).toBe(12);
+  const root = document.createElement("div");
+  const dismissed: boolean[] = [];
+  const release = observeBlockLinkTarget(editor,root,target,undefined,focus => dismissed.push(!!focus));
+  expect(runBlockLinkTool(editor,target,document,"edit")).toBe("edit");
+  const items = blockLinkTools(editor,target,"en",false);
+  expect(items.find(item => item.value === "address")?.label).toBe("https://example.com");
+  expect(items.find(item => item.value === "edit")?.label).toBe("Edit link");
+  const before = editor.state.doc;
+  editor.commands.setTextSelection(15);
+  expect(dismissed).toEqual([false]);
+  release();
+  expect(applyBlockLink(editor,target,"https://other.example","")).toBe(false);
+  expect(editor.state.doc).toBe(before);
+  editor.commands.setTextSelection(1);
+  expect(dismissed).toEqual([false]);
+});
+
+it("allows reading without granting edits and releases the popup's document gestures", () => {
+  const editor = setup();
+  editor.setEditable(false);
+  expect(selectBlockLink(editor)).toBeNull();
+  const target = selectBlockLink(editor,false)!;
+  expect(blockLinkTools(editor,target,"zh-CN",false).find(item => item.value === "edit")?.disabled).toBe(true);
+  expect(runBlockLinkTool(editor,target,document,"remove")).toBeUndefined();
+  const root = document.createElement("div");
+  const dismissed: boolean[] = [];
+  const release = observeBlockLinkTarget(editor,root,target,() => root,focus => dismissed.push(!!focus));
+  document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape", isComposing:true}));
+  expect(dismissed).toEqual([]);
+  document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
+  expect(dismissed).toEqual([true]);
+  release();
+  document.dispatchEvent(new PointerEvent("pointerdown"));
+  expect(dismissed).toEqual([true]);
 });

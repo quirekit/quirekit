@@ -41,7 +41,7 @@ console.log(stream.content)
 
 - [Incremark Documentation & Live Playground](https://markdown.quirekit.com/en/)
 - [Vue 3 reader (`@quirekit/incremark`)](https://www.npmjs.com/package/@quirekit/incremark)
-- [React 19 reader (`@quirekit/incremark-react`)](https://www.npmjs.com/package/@quirekit/incremark-react)
+- [React 18 and 19 reader (`@quirekit/incremark-react`)](https://www.npmjs.com/package/@quirekit/incremark-react)
 - [Source-first Markdown editor (`@quirekit/msfe-core`)](https://msfe.quirekit.com/en/)
 
 ## License

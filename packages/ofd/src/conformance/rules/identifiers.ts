@@ -1,4 +1,5 @@
 import type { XsdTypedValue } from "../xsd/types";
+import { attributeValue } from "../xml/query";
 import { documentOf, reportClause, type ClauseContext } from "./context";
 
 /** Declaration kinds an `ST_RefID` may point to, keyed by `Element@Attribute` or `@Attribute`. */
@@ -141,6 +142,12 @@ export function checkIdentifiers(context: ClauseContext): void {
     const kinds =
       referenceKinds[key] ?? (value.attribute ? referenceKinds[`@${value.attribute}`] : undefined);
 
+    if (declaration.kind === "MultiMedia" && kinds?.includes("MultiMedia")) {
+      const expected = value.element.local === "Sound" ? "Audio" : value.element.local === "Movie" ? "Video" : "Image";
+      const actual = attributeValue(declaration.value.element, "Type");
+      if (actual !== expected) reportClause(context, value, "media-type", value.context, "7.9 表 19",
+        `引用的多媒体 ${value.value.trim()} 为 ${actual ?? "未声明"}，应为 ${expected}`);
+    }
     if (kinds && !kinds.includes(declaration.kind)) {
       reportClause(
         context,

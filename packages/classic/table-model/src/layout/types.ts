@@ -15,8 +15,10 @@ export interface QuireTableWordMapSourceOptions {
   readonly tableMap: WordTableMap;
   /** Document table-style registry, when the schema declares one. */
   readonly tableStyleRegistry?: WordTableStyleRegistry | undefined;
-  /** Whether the owning imported document uses legacy floating text-edge anchors. */
-  readonly legacyFloatingOrigin?: boolean | undefined;
+  /** Whether the table lines up by its cell text, as in documents of Word 2010 and earlier. */
+  readonly legacyOrigin?: boolean | undefined;
+  /** Whether the table stays in the text flow whatever floating position it declares. */
+  readonly inFlow?: boolean | undefined;
 }
 
 /** Word-owned context carried opaquely through the table facet. */

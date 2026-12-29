@@ -8,7 +8,7 @@ import type { HunspellProofingOptions } from "./types";
  *
  * Dictionaries load on first use of their language and stay loaded up to a
  * limit; the least recently used one is released first. A language resolves
- * to its exact tag, then an explicit fallback, then its primary language tag.
+ * to its exact tag, then an explicit fallback, then its primary language tag and that tag's fallback.
  *
  * @param options - Dictionaries, fallbacks, and worker factory.
  * @returns Word engine.
@@ -30,10 +30,12 @@ export function createHunspellWordEngine(options: HunspellProofingOptions): Proo
    */
   const resolve = (language: string): string | null => {
     const tag = language.toLowerCase();
-    const fallback = fallbacks.get(tag);
+    const primary = tag.split("-")[0]!;
+    const fallback = fallbacks.get(tag) ?? fallbacks.get(primary);
     return keys.get(tag)
+      ?? (fallbacks.has(tag) ? keys.get(fallback!.toLowerCase()) : undefined)
+      ?? keys.get(primary)
       ?? (fallback === undefined ? undefined : keys.get(fallback.toLowerCase()))
-      ?? keys.get(tag.split("-")[0]!)
       ?? null;
   };
 

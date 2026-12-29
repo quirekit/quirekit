@@ -3,6 +3,7 @@ import { resolveClassicEditorIconData } from "../../../icons";
 import { resolveClassicEditorText } from "../../../localization";
 import type { ResolvedClassicEditorCommandBarGroup } from "../command-bar";
 import { projectClassicToolbarControl, projectClassicToolbarMenuItem } from "./control";
+import { classicToolbarGroup } from "./group";
 import { projectClassicToolbarFeature } from "./features";
 import type { ClassicToolbarContext, ClassicToolbarControl, ClassicToolbarEntryMeta } from "./types";
 
@@ -21,21 +22,23 @@ export function isClassicToolbarMenu(group: ResolvedClassicEditorCommandBarGroup
  * @param adapter - Current context, retained factories and menu ownership.
  * @param previous - Last presented entries retained through hidden tabs and menu exits.
  * @param active - Whether inline commands are currently visible.
+ * @param separate - Whether a compound menu gives up its commands because the tab places them one by one.
  * @returns Native public groups, controls, menus and explicitly registered business bodies.
  */
 export function createClassicToolbarConfiguration(
   groups: readonly ResolvedClassicEditorCommandBarGroup[],
   adapter: ClassicToolbarContext,
   previous: readonly QuireKitToolbarEntry[] = [],
-  active = true
+  active = true,
+  separate: (group: ResolvedClassicEditorCommandBarGroup) => boolean = () => false
 ): readonly QuireKitToolbarEntry[] {
   const context = adapter.model.context;
   const locale = context?.locale ?? adapter.model.locale;
   const previousByValue = new Map(previous.map(entry => [entry.value, entry]));
   return groups.flatMap((group, index) => {
     const label = resolveClassicEditorText(group.label, locale);
-    const separator: QuireKitToolbarEntry[] = index ? [{ value: `separator:${group.id}`, label: "", kind: "separator" }] : [];
-    if (isClassicToolbarMenu(group)) {
+    if (isClassicToolbarMenu(group) && !separate(group)) {
+      const separator: QuireKitToolbarEntry[] = index ? [{ value: `separator:${group.id}`, label: "", kind: "separator" }] : [];
       const owner = adapter.menus.get(group.id);
       const expanded = owner?.isVisible() ?? false;
       const previousMenu = previousByValue.get(`menu:${group.id}`);
@@ -64,18 +67,10 @@ export function createClassicToolbarConfiguration(
         const retained = previousChildren.get(item.id);
         return active ? [projectClassicToolbarControl(item, context, locale)] : retained ? [retained] : [];
       }
-      if (item.toolbar) {
-        const featureKey = `${group.id}/${item.id}`;
-        const feature = adapter.features.get(featureKey);
-        return feature ? projectClassicToolbarFeature(featureKey, feature.items) : [];
-      }
-      const meta: ClassicToolbarEntryMeta = { kind: "widget", contribution: item };
-      if (!active) {
-        const retained = previousChildren.get(`widget:${item.id}`);
-        return retained ? [retained] : [];
-      }
-      return [{ value: `widget:${item.id}`, label: item.id, kind: "custom", renderer: "classic-widget", meta } satisfies QuireKitToolbarEntry];
+      const featureKey = `${group.id}/${item.id}`;
+      const feature = adapter.features.get(featureKey);
+      return feature ? projectClassicToolbarFeature(featureKey, feature.items) : [];
     });
-    return [...separator, { value: `group:${group.id}`, label, kind: "group", children } satisfies QuireKitToolbarEntry];
+    return classicToolbarGroup(group.id, label, children, index > 0);
   });
 }

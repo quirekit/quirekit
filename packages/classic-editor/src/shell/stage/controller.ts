@@ -1,11 +1,11 @@
 import { containsQuirePoint, type QuireRect } from "@quirekit/renderer";
 import type { ClassicEditorZoomMode } from "../../types";
-import type { ClassicEditorShellRegions } from "../types";
+import type { ClassicStageRegions } from "./types";
 import {
   calculateResponsiveRailWidth, classicEditorMarksGap, classicEditorMarksWidth, fitsResponsiveRail, needsMarksStrip, placeResponsiveStage, projectResponsiveScrollLeft
 } from "./geometry";
 import { calculateFitRailWidth, calculateFitZoom, findReadingPage, findReadingStagePage, calculateContentFitZoom } from "./fit";
-import { containsClassicEditorPagePoint, readClassicEditorPageRect } from "./page-hit";
+import { containsClassicEditorPagePoint, readClassicEditorPageRect, readClassicEditorPages } from "./page-hit";
 import { createClassicEditorHeaderProjection } from "./header";
 import type { ClassicEditorFitZoomListener, ClassicEditorStageController, ClassicEditorStagePage } from "./types";
 
@@ -16,7 +16,7 @@ import type { ClassicEditorFitZoomListener, ClassicEditorStageController, Classi
  * @param onFirstStage - Runs once the first document geometry is staged, so the shell can reveal the paper.
  * @returns Controller released with the shell.
  */
-export function createClassicEditorStageController(elements: ClassicEditorShellRegions, onFitZoom: ClassicEditorFitZoomListener,
+export function createClassicEditorStageController(elements: ClassicStageRegions, onFitZoom: ClassicEditorFitZoomListener,
   onFirstStage?: () => void): ClassicEditorStageController {
   const viewport = elements.workspaceViewport;
   const header = createClassicEditorHeaderProjection(elements);
@@ -100,9 +100,9 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     const automaticMode = mode === "manual" ? undefined : mode;
     const automatic = automaticMode !== undefined;
     const compact = elements.root?.dataset.layout === "compact";
-    const companion = !compact && !elements.documentSidebar.hidden;
+    const companion = !compact && elements.documentSidebar?.hidden === false;
     // A fitted paper leaves room for the rail itself; at a chosen scale there may only be room for marks.
-    const marks = companion && !automatic && elements.documentSidebar.dataset.narrow === "marks"
+    const marks = companion && !automatic && elements.documentSidebar?.dataset.narrow === "marks"
       && !fitsResponsiveRail(width * requestedScale, viewportWidth);
     const sidebar = !companion ? 0 : automatic ? calculateFitRailWidth(viewportWidth, true)
       : marks ? classicEditorMarksWidth : calculateResponsiveRailWidth(width * requestedScale, viewportWidth);
@@ -136,8 +136,8 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     const nextOffset = scrollAxis === "y" ? fittedLeft! : 0;
     // The fixed-height header projects the same rail origin and native scroll
     // offset as the cards, including when the column is outside the viewport.
-    elements.workspaceToolbar.style.setProperty("--qk-classic-companion-width", `${sidebar}px`);
-    elements.workspaceToolbar.style.setProperty("--qk-classic-companion-start", `${stageStart + stageWidth}px`);
+    elements.workspaceToolbar?.style.setProperty("--qk-classic-companion-width", `${sidebar}px`);
+    elements.workspaceToolbar?.style.setProperty("--qk-classic-companion-start", `${stageStart + stageWidth}px`);
     showMarks(marks, strip);
     // Marks stand over the gutter next to the paper, which ends this far before the end of the stage.
     elements.documentScrollContent.style.setProperty("--qk-classic-marks-inset", `${(stageWidth - width * nextScale) / 2 - classicEditorMarksGap}px`);
@@ -188,6 +188,7 @@ export function createClassicEditorStageController(elements: ClassicEditorShellR
     readPageRect(clientY) {
       return destroyed ? undefined : readClassicEditorPageRect(pages, bounds, elements.canvasMount, clientY);
     },
+    readPages() { return destroyed ? [] : readClassicEditorPages(pages, bounds, elements.canvasMount); },
     /**
      * @param clientX - Horizontal pointer coordinate in client CSS pixels.
      * @param clientY - Vertical pointer coordinate in client CSS pixels.

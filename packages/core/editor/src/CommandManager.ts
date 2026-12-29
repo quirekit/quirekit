@@ -2,6 +2,7 @@ import type { EditorState as PMEditorState, Transaction } from "@quirekit/pm";
 import type { QuireEditor } from "./Editor";
 import { createChainableState } from "./helpers/createChainableState";
 import { createQuireCommandMethods } from "./helpers/command-methods";
+import { isQuireTransactionRefused } from "./transactions/refusal";
 import type {
   AnyCommands,
   CanCommands,
@@ -75,7 +76,7 @@ export class QuireCommandManager {
           this.editor.view.dispatch(transaction);
         }
 
-        return handled;
+        return handled && !isQuireTransactionRefused(transaction);
       }
     ) as unknown as SingleCommands;
   }
@@ -131,7 +132,7 @@ export class QuireCommandManager {
         this.editor.view.dispatch(transaction);
       }
 
-      return callbacks.every((callback) => callback === true);
+      return callbacks.every((callback) => callback === true) && !isQuireTransactionRefused(transaction);
     };
 
     return chain;

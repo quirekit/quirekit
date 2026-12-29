@@ -60,6 +60,7 @@ export class ClassicDocumentImportController {
         importClassicEditorDocument(registry, serviceId, {
           ...context, signal: attempt.controller.signal,
           commit: write => this.commit(attempt, write),
+          openDocument: document => this.owner.openDocument?.(document) ?? document,
           prepareDocument: async document => {
             this.assertCurrent(attempt);
             await this.owner.prepareDocument?.(document, attempt.controller.signal);

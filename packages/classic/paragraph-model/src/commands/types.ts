@@ -15,6 +15,8 @@ export interface SetWordParagraphPropertiesOptions {
 export interface SetWordParagraphIndentationOptions {
   /** Complete normalized indentation target. */
   readonly indentation: WordParagraphIndentation;
+  /** Fields written to each paragraph; the others keep each paragraph's own value. Defaults to every field. */
+  readonly fields?: readonly (keyof WordParagraphIndentation)[];
 }
 
 /** Direction accepted by the selection-aware paragraph-indent step command. */

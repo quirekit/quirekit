@@ -91,7 +91,9 @@ export function placeQuireFragmentNotes(
     for (const note of items.at(index)?.notes ?? []) fresh.push({ id: note.id, consumed: 0 });
   }
   const pending = readQuirePendingNotes(options.incomingEndInfo);
-  return placeQuireNotes(options, fresh, pending, options.availableHeight - bodyHeight);
+  // Notes below a balanced column band are limited by the page, which admits the band only when they fit there.
+  return placeQuireNotes(options, fresh, pending,
+    options.notesBelowFlow === true ? Number.POSITIVE_INFINITY : options.availableHeight - bodyHeight);
 }
 
 /**
@@ -112,6 +114,16 @@ export function withQuirePendingNotes(
   const continuationState = pending.length === 0 ? rest : { ...rest, [pendingNotesKey]: pending };
   const { continuationState: _old, ...base } = endInfo;
   return Object.keys(continuationState).length === 0 ? base : { ...base, continuationState };
+}
+
+/**
+ * Tells whether notes continue on the next fragment.
+ *
+ * @param endInfo - Resume state entering that fragment.
+ * @returns Whether it carries unfinished notes.
+ */
+export function hasQuirePendingNotes(endInfo: QuirePageEndInfo): boolean {
+  return readQuirePendingNotes(endInfo).length > 0;
 }
 
 /**

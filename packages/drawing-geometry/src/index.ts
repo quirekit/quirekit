@@ -11,11 +11,15 @@ export type { DrawingConnectionSite, DrawingCustomGeometry, DrawingGeometryPoint
 export { resolveDrawingAdjustmentHandles } from "./adjustments/resolve";
 export { solveDrawingAdjustment } from "./adjustments/solve";
 export type { DrawingAdjustmentAxis, DrawingAdjustmentHandle, DrawingAdjustmentRequest } from "./adjustments/types";
-export { drawingPatternPresets, formatDrawingPaintColor, projectDrawingFramePoint, readDrawingPatternRows, resolveDrawingPaintEffects } from "./paint";
-export type { DrawingPaintEffects, DrawingPaintPoint, DrawingPaintRect, DrawingResolvedGradient, DrawingResolvedPattern, DrawingResolvedShadow } from "./paint";
+export {
+  drawingDashPresets, drawingPatternPresets, drawingStrokeDashPresets, formatDrawingPaintColor, isDrawingStrokeDash, projectDrawingFramePoint,
+  readDrawingPatternRows, readDrawingStrokeDash, resolveDrawingDash,
+  resolveDrawingGradient, resolveDrawingPaintEffects, resolveOutlineGradientFacets, resolveRectGradientFacets
+} from "./paint";
+export type { DrawingDashPreset, DrawingGradientFacet, DrawingGradientPlacement, DrawingPaintEffects, DrawingPaintPoint, DrawingPaintRect, DrawingPaintTransform, DrawingResolvedGradient, DrawingResolvedPattern, DrawingResolvedShadow, DrawingStrokeLine } from "./paint";
 export type {
   DrawingAppearance, DrawingExtent, DrawingFill, DrawingGradient, DrawingGradientFocus, DrawingGradientStop, DrawingPatternFill, DrawingShadow, DrawingKind, DrawingLineEnd, DrawingPayload, DrawingShapeGeometry, DrawingShapePath,
-  DrawingShapePoint, DrawingShapeSegment, DrawingShapeTextRect, DrawingStroke, DrawingTextBody, DrawingTextFrameGrowth, DrawingTextInsets, DrawingTextWarp, DrawingTextWritingMode,
+  DrawingShapePoint, DrawingShapeSegment, DrawingShapeTextRect, DrawingStroke, DrawingStrokeDash, DrawingTextBody, DrawingTextFrameGrowth, DrawingTextInsets, DrawingTextWarp, DrawingTextWritingMode,
   DrawingTransform, DrawingEmbeddedReference, DrawingEmbeddedReplacement, DrawingEmbeddedPresentation
 } from "./model/types";
 export type {

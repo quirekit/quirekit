@@ -198,7 +198,10 @@ async function testResourceClosure(): Promise<void> {
     "Attachments/0-evidence.bin"
   );
   expect(readEntry(entries, "Doc_0/Attachments.xml")).toContain(
-    'CreationDate="2026-07-28T04:34:56"'
+    'CreationDate="2026-07-28T12:34:56.789+08:00"'
+  );
+  expect(readEntry(entries, "Doc_0/Attachments.xml")).toContain(
+    'ModDate="2026-07-28T04:34:56.789123Z"'
   );
   expect(readEntry(entries, "Doc_0/Document.xml")).toContain(
     "Attachments.xml"
@@ -328,7 +331,8 @@ function createRichDocument(): OFDDocumentType {
   document.addAttachment(Uint8Array.of(1, 2, 3), {
     name: "evidence.bin",
     format: "application/octet-stream",
-    creationDate: "2026-07-28T12:34:56.789+08:00"
+    creationDate: "2026-07-28T12:34:56.789+08:00",
+    modificationDate: "2026-07-28T04:34:56.789123Z"
   });
   document.addBookmark({
     name: "Start",

@@ -1,5 +1,5 @@
 import { linkedStyleText } from "../model/text/toggles";
-import { admitsWordStyleBase } from "./named/validation";
+import { admitsWordStyleBase, admitsWordStyleName } from "./named/validation";
 import { normalizeWordStyleTextEdit } from "../model/text/edit";
 import type { CommandSpec } from "@quirekit/core";
 import { synchronizeWordStyleFontSize } from "../model/text-size";
@@ -44,6 +44,7 @@ export function createUpdateWordParagraphStyleCommand(): CommandSpec {
     if (existingStyle === undefined || existingStyle.locked) return false;
     if (existingStyle.default !== value.style.default || existingStyle.link !== value.style.link
       || !admitsWordStyleBase(registry, value.style.id, value.style.basedOn, false)
+      || (value.style.name !== existingStyle.name && !admitsWordStyleName(registry, value.style.name, value.style.id))
       || (value.style.next !== null && !registry.styles[value.style.next])) return false;
     const next = synchronizeWordStyleFontSize(existingStyle, value.style);
     const style = { ...next, text: normalizeWordStyleTextEdit(existingStyle.text, next.text) };

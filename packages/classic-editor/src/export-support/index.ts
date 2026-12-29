@@ -8,6 +8,7 @@ export {
 export {
   tryCreateClassicEditorDetachedCanvasTextMeasurer
 } from "./measurement";
+export { drawClassicEditorPage, type DrawClassicEditorPageOptions } from "./page-picture";
 export { readClassicEditorStylesheetFontFaces } from "./stylesheet-fonts";
 export type {
   BuildClassicEditorFixedLayoutFrameOptions,

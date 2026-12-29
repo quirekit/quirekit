@@ -4,7 +4,6 @@ import { prepareQuireLayoutDocumentPagination } from "../../../layout/engine/pag
 import { resolveQuireDocumentProfile } from "../../../document-profile";
 import { resolveQuirePageBandPageGeometry } from "../page-bands";
 import { appendQuirePageEndnotes, collectQuireStoryLineBottoms } from "../page-notes";
-import { quireDefaultLayoutBlockHeight } from "../constants";
 import { traceQuireLayoutStage } from "../trace";
 import type { SectionLayoutContext, SectionLayoutSource } from "../sections/types";
 import type { QuireInfiniteLayoutCompilation } from "./types";
@@ -29,8 +28,7 @@ export function paginateQuireLayoutPart(options: QuireLayoutSnapshotOptions, com
       ...options, document, collectSourceFragments: false, pageGeometry: paginationPageGeometry,
       notes: footnoteSources.map(source => ({ id: source.noteId, referencePosition: source.referencePosition,
         height: source.layout.rect.height, lines: collectQuireStoryLineBottoms(source.layout), noticeHeight: source.continuationNotice?.rect.height })),
-      noteSeparatorHeight: quireDefaultLayoutBlockHeight,
-      noteContinuationSeparatorHeight: quireDefaultLayoutBlockHeight
+      noteSeparatorHeight: footnoteSources[0]?.separatorHeight
     }));
   if (paginationPageGeometry !== undefined) paginatedDocument = appendQuirePageEndnotes(paginatedDocument, endnoteSources, paginationPageGeometry);
   if (sectionContext) paginatedDocument = { ...paginatedDocument,

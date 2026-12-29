@@ -50,6 +50,8 @@ export interface QuireColorPaletteProps extends Pick<OptionalColorOptions, "colo
 
 /** Channel editor within a color root. */
 export interface QuireColorEditorProps extends Pick<OptionalColorOptions, "label" | "showAlpha" | "showEyedropper" | "inputFormats" | "defaultInputFormat" | "formatContentAttributes"> {
+  /** Host layout shared with the palette when switching views. */
+  className?: string | undefined;
   /** Host actions beside the return control, such as committing a color draft. */
   headerActions?: ReactNode;
   /** Show a return action. */
@@ -62,6 +64,8 @@ export interface QuireColorEditorProps extends Pick<OptionalColorOptions, "label
 export interface QuireColorPickerProps extends Omit<QuireKitColorPickerProps, "modelValue">, Pick<QuireColorPickerRootProps, "value" | "onValueChange" | "onValueChangeEnd" | "onOpenChange" | "ref" | "id" | "className">, Pick<QuireColorPaletteProps, "onCommit" | "onReset"> {
   /** Update the independent no-color flag. */
   onResetActiveChange?: (active: boolean) => void;
-  /** Focusable opening control. */
+  /** A disclosure that already owns the color machine trigger, such as a toolbar split button. */
+  boundTrigger?: ReactElement;
+  /** Focusable opening control wrapped in a single picker trigger. */
   renderTrigger?: (state: { reset: boolean; value: string }) => ReactElement;
 }

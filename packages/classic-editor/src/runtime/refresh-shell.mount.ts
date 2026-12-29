@@ -9,8 +9,7 @@ vi.mock("./document-fonts", () => ({
     resolveFamily: (family: string) => Promise.resolve({ requestedFamily: family, renderedFamily: null, status: "fallback", source: "fallback" })
   }),
   gateClassicEditorFirstPaint: () => () => undefined,
-  startClassicDocumentFontPreload: () => undefined,
-  classicMountFontPreloadTimeoutMs: 2500
+  releaseClassicInitialRender: () => undefined
 }));
 
 const cleanups: (() => void)[] = [];

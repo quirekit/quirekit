@@ -1,13 +1,16 @@
 import { inspectArchiveRaster, rasterSignature } from "../../archive-check/raster/inspect";
+import { withoutJpegComments } from "./jpeg";
 
 /**
  * Remove only ancillary text records. Never use a CRC or byte comparison of a rewritten
  * package as proof about the source signature. All original non-text chunks are retained.
  * @param data - Original image or signature appearance.
- * @returns The originally checked encoding, minus inert PNG text if safely separable.
+ * @returns The originally checked encoding, minus inert PNG text or JPEG comments if safely separable.
  */
 export function archiveAppearanceBytes(data: Uint8Array): Uint8Array {
-  if (rasterSignature(data) !== "PNG") return data;
+  const format = rasterSignature(data);
+  if (format === "JPEG") return withoutJpegComments(data);
+  if (format !== "PNG") return data;
   const evidence = inspectArchiveRaster(data);
   if (evidence.format.status !== "pass" || evidence.customData.status !== "unverified") return data;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);

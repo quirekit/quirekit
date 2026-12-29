@@ -28,7 +28,7 @@ export interface EditorRulerInteractionOptions {
   readonly readGeometry: () => (EditorRulerMargins & { readonly pageWidth: number }) | undefined;
   /** @returns Current paragraph direction and indentation, or undefined outside a paragraph. */
   readonly readParagraph: () => { readonly direction: "ltr" | "rtl" | "auto"; readonly indentation: EditorRulerIndentation } | undefined;
-  /** @returns Character pitch to fix for a paragraph gesture. */ readonly readCharacterPitch: () => number;
+  /** @param handle - Dragged marker. @returns Character pitch to fix for its gesture. */ readonly readCharacterPitch: (handle: EditorRulerParagraphSurfaceHandleKind) => number;
   /** Minimum writable body width a margin drag keeps. */ readonly minimumBodyWidth: number;
   /** Smallest stored margin increment; one page unit when omitted. */ readonly resolution?: number;
   /** @param raw - Raw margin. @param precise - Alt held. @returns Snapped margin. */ readonly snapMargin: (raw: number, precise: boolean) => number;

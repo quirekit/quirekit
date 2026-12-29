@@ -1329,6 +1329,7 @@ export const readChartSpec = (root: XmlElement): ReadChartSpec | null => {
     const values = valEl !== null ? readNumRef(valEl) : null;
     const xValEl = firstChildElement(ser, qname('c', 'xVal', NS_C));
     const xValues = xValEl !== null ? readNumRef(xValEl) : null;
+    const xLabels = xValEl !== null && xValues === null ? readStringRef(xValEl) : null;
     const bubbleSizeEl = firstChildElement(ser, qname('c', 'bubbleSize', NS_C));
     const bubbleSizes = bubbleSizeEl !== null ? readNumRef(bubbleSizeEl) : null;
     const color = readSeriesColor(ser);
@@ -1367,6 +1368,7 @@ export const readChartSpec = (root: XmlElement): ReadChartSpec | null => {
       ...(groupKind !== kind && isComboSeriesKind(groupKind) ? { chartKind: groupKind } : {}),
       ...(secondary ? { secondaryAxis: true } : {}),
       ...(xValues !== null ? { xValues } : {}),
+      ...(xLabels !== null ? { xLabels } : {}),
       ...(bubbleSizes !== null ? { bubbleSizes } : {}),
       ...(color !== undefined ? { color } : {}),
       ...(lineWidthEmu !== undefined ? { lineWidthEmu } : {}),

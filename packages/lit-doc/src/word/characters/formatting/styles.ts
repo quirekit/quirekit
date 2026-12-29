@@ -69,6 +69,7 @@ export function createCharacterStyles(context: WordFormattingContext, limits: Do
    * @returns Immutable cached text settings.
    */
   function paragraph(index: number): DocCharacterBaseFormat {
+    if (context.recoverProperties && styles[index]?.kind !== 1) index = 0
     let result = paragraphs.get(index)
     if (!result) {
       result = compile(defaultCharacterFormat(index, fonts!), ancestry(index, 1))
@@ -84,6 +85,7 @@ export function createCharacterStyles(context: WordFormattingContext, limits: Do
    * @returns Immutable compiled settings.
    */
   function character(baseline: DocCharacterBaseFormat, index: number): DocCharacterBaseFormat {
+    if (context.recoverProperties && index !== 10 && styles[index]?.kind !== 2) return baseline
     const key = `${baseline.paragraphStyleIndex}:${index}`
     let result = characters.get(key)
     if (!result) {

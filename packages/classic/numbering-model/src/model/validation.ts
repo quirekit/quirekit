@@ -1,9 +1,9 @@
+import type { NumberLanguage } from "@quirekit/numbering";
 import type {
   WordAbstractNumbering,
   WordListKind,
   WordNumberingInstance,
   WordNumberingLevel,
-  WordNumberingLanguage,
   WordNumberingMarkerFonts,
   WordNumberingMarkerStyle,
   WordNumberingMarkerThemeFont,
@@ -201,7 +201,7 @@ function isMarkerStyle(value: unknown): value is WordNumberingMarkerStyle {
  * @param value - Candidate language-slot record.
  * @returns Whether every present language is non-empty.
  */
-function isMarkerLanguage(value: unknown): value is WordNumberingLanguage {
+function isMarkerLanguage(value: unknown): value is NumberLanguage {
   if (!isRecord(value)) return false;
   return isOptionalNonEmptyString(value.value)
     && isOptionalNonEmptyString(value.eastAsia)
@@ -279,7 +279,9 @@ function isLevelRestart(value: unknown, level: number): boolean {
 function isNumberingInstance(value: unknown): value is WordNumberingInstance {
   return isRecord(value)
     && typeof value.id === "string"
-    && typeof value.abstractNumId === "string";
+    && typeof value.abstractNumId === "string"
+    && (value.countsWith === undefined || value.countsWith === null || typeof value.countsWith === "string")
+    && (value.splitFrom === undefined || value.splitFrom === null || typeof value.splitFrom === "string");
 }
 
 /** @param value - Candidate paragraph indentation. @returns Whether its measurement fields are retained shapes. */

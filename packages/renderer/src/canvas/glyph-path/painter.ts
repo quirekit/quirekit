@@ -5,6 +5,7 @@ import type {
   CanvasGlyphRunPaintContext,
   CanvasGlyphRunPainter
 } from "../types";
+import { resolveCanvasTextPaint } from "../text-paint";
 import { applyGlyphPathOutline, hasCanvasGlyphPathApis } from "./path";
 import { reportGlyphPathFallback, resolveGlyphPaths } from "./resolve";
 import type { CanvasGlyphPathSource } from "./types";
@@ -77,11 +78,12 @@ class CanvasPathGlyphRunPainter implements CanvasGlyphRunPainter {
 
     const mode = command.paintMode ?? "fill";
     if (mode === "fill" || mode === "fill-stroke") {
-      context.target.fillStyle = command.fillStyle;
+      context.target.fillStyle = resolveCanvasTextPaint(context.target, command, command.fillStyle);
     }
     if (mode === "stroke" || mode === "fill-stroke") {
-      context.target.strokeStyle = command.strokeStyle ?? command.fillStyle;
+      context.target.strokeStyle = resolveCanvasTextPaint(context.target, command, command.strokeStyle ?? command.fillStyle);
       context.target.lineWidth = command.lineWidth ?? 1;
+      context.target.setLineDash?.(command.lineDash ?? []);
     }
     context.target.beginPath();
 

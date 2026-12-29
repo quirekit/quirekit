@@ -1,5 +1,5 @@
 import type { CommandSpec } from "@quirekit/core";
-import { distributeWordTableColumns, distributeWordTableRows } from "../formatting";
+import { distributeWordTableColumns, distributeWordTableRows, setWordTableColumnWidth } from "../formatting";
 import { distributeMeasuredColumns } from "../derive/distribution/columns";
 import { distributeMeasuredRows } from "../derive/distribution/rows";
 import { autoFitMeasuredTable } from "../derive/distribution/autofit";
@@ -8,7 +8,7 @@ import { createWordTableMap } from "../../map";
 import { isObjectRecord, locateWordTable } from "../derive/editor/table";
 import { createTableTransformCommand } from "../derive/editor/transform";
 import { resolveWordTableSelectionOptions, withSelectedColumnRange, withSelectedRowRange } from "../derive/editor/selection/options";
-import type { AutoFitWordTableCommandOptions, DistributeWordTableColumnsCommandOptions, DistributeWordTableRowsCommandOptions } from "../types";
+import type { AutoFitWordTableCommandOptions, DistributeWordTableColumnsCommandOptions, DistributeWordTableRowsCommandOptions, SetWordTableColumnWidthCommandOptions } from "../types";
 
 /**
  * Resolves measured sizing in the Word owner, shared by every UI command entry.
@@ -36,7 +36,7 @@ export function createWordTableDistributionCommand(axis: "row" | "column"): Comm
     if (!hasTotal && readChrome !== undefined
       && (chrome?.sourceDocument !== context.tr.doc || !chrome.sizing)) return false;
     const sizing = chrome?.sizing;
-    const behavior = { preserveSelectionWithinTable: true, scrollIntoView: false };
+    const behavior = { preserveSelectionWithinTable: true, scrollIntoView: false, granularity: "minimal" } as const;
     if (axis === "row") {
       return createTableTransformCommand<DistributeWordTableRowsCommandOptions>(
         (node, value) => sizing ? distributeMeasuredRows(node, value, sizing) : distributeWordTableRows(node, value),
@@ -69,7 +69,25 @@ export function createWordTableAutoFitCommand(): CommandSpec {
     }
     return createTableTransformCommand<AutoFitWordTableCommandOptions>(
       (node, value) => autoFitMeasuredTable(node, value.behavior, sizing),
-      undefined, { preserveSelectionWithinTable: true, scrollIntoView: false }
+      undefined, { preserveSelectionWithinTable: true, scrollIntoView: false, granularity: "minimal" }
     )({ tablePos: located.pos, behavior })(context);
+  };
+}
+
+/**
+ * Sets a column's width; every other column keeps the width the mounted table shows.
+ * Later steps of a chain, and editors without a mounted table, change only the requested column.
+ * @returns Canonical column-width command.
+ */
+export function createWordTableColumnWidthCommand(): CommandSpec {
+  return options => context => {
+    const tablePos = isObjectRecord(options) && typeof options.tablePos === "number" ? options.tablePos : undefined;
+    const located = locateWordTable(context, tablePos);
+    const chrome = located && context.editor.view.getTableChrome?.call(context.editor.view, located.pos, context.tr.selection.head);
+    const sizing = chrome?.sourceDocument === context.tr.doc ? chrome.sizing ?? null : null;
+    return createTableTransformCommand<SetWordTableColumnWidthCommandOptions>(
+      (node, value) => setWordTableColumnWidth(node, value, sizing),
+      undefined, { preserveSelectionWithinTable: true, scrollIntoView: false, granularity: "minimal" }
+    )(options)(context);
   };
 }

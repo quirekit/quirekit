@@ -1,4 +1,4 @@
-import type { AiChatEvidence, AiChatAttachment, AiChatAttachmentOptions } from "@quirekit/ai-chat";
+import type { AiChatEvidence, AiChatAttachment, AiChatAttachmentOptions } from "@quirekit/ai-chat/session";
 import type { QuireAiReferenceLibrary, QuireAiReferenceQuery } from "@quirekit/ai-runtime";
 import { parts, readReference } from "../references";
 import { analyzeCells, tabular } from "./numbers";

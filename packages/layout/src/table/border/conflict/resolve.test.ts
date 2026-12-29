@@ -106,6 +106,16 @@ describe("Quire table border resolver", () => {
       { style: "single", width: 3.5, color: "2e74b5", spacing: null })).toBe("right");
   });
 
+  it("weighs a thin-thick-thin small-gap line by its number in the standard", () => {
+    const line = (style: string, width: number) => ({ style, width, color: "000000", spacing: null });
+    const resolve = (left: string, right: string) => resolveQuireTableBorderSegments({
+      snapshot, candidates: [createCandidate(left, line(left, 1), 0), createCandidate(right, line(right, 1), 0)]
+    })[0]?.id;
+    expect(resolve("thinThickThinSmallGap", "single")).toBe("thinThickThinSmallGap");
+    expect(resolve("thickThinSmallGap", "thinThickThinSmallGap")).toBe("thinThickThinSmallGap");
+    expect(resolve("thinThickThinSmallGap", "thinThickMediumGap")).toBe("thinThickMediumGap");
+  });
+
   it("uses style and color for equal-priority equal-width candidates", () => {
     const styleCandidates: readonly QuireTableBorderCandidate[] = [
       createCandidate("cell-single", {

@@ -5,7 +5,7 @@ import { normalizeHexColor } from "@quirekit/ui";
 import { EditorUIColorSplitButton } from "@quirekit/editor-ui/vue/formatting";
 import type { QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
 import type { FlowchartColorTarget } from "@quirekit/flowchart-x6";
-import type { FlowColorIntent, FlowFormattingContext } from "./types";
+import type { FlowColorIntent, FlowFormattingContext } from "../../ui/formatting/types";
 
 const { t } = useFlowMessages();
 const props = defineProps<{

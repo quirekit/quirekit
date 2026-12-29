@@ -3,6 +3,9 @@ import type { QuireMeasuredContainerNote, QuireMeasuredContainerPaginationOption
 import type { QuireNotePlacement, QuirePendingNote } from "./types";
 import { readQuireNoteDefinitions } from "./definitions";
 
+/** Height a note may lack and still fit: accepting lines and placing notes add their heights up in another order. */
+const fitTolerance = 0.01;
+
 /**
  * Places continued notes then fresh notes into the available note space.
  *
@@ -28,6 +31,7 @@ export function placeQuireNotes(
   const separator = pending.length > 0
     ? options.noteContinuationSeparatorHeight ?? options.noteSeparatorHeight ?? 0
     : options.noteSeparatorHeight ?? 0;
+  const limit = space + fitTolerance;
   const placed: QuirePageNote[] = [];
   const carry: QuirePendingNote[] = [];
   let height = separator;
@@ -39,14 +43,14 @@ export function placeQuireNotes(
       carry.push({ id: entry.id, consumed: entry.consumed });
       continue;
     }
-    if (height + remaining <= space) {
+    if (height + remaining <= limit) {
       placed.push({ id: entry.id, offset: entry.consumed, height: remaining, continuation: entry.continuation });
       height += remaining;
       continue;
     }
     // A note that continues ends this fragment's area with its continuation notice.
     const notice = definition.noticeHeight ?? 0;
-    const cut = findQuireLastNoteCut(definition, entry.consumed, space - height - notice);
+    const cut = findQuireLastNoteCut(definition, entry.consumed, limit - height - notice);
     // The first note of an area always makes progress: an indivisible or
     // first-line-too-tall note overflows rather than continuing forever.
     if (cut === entry.consumed && placed.length === 0) {

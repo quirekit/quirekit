@@ -40,7 +40,7 @@ const catalog: readonly Omit<BlockInsertItem, "icon" | "group">[] = [
 ];
 
 /** @param editor - Host schema. @param query - Search input. @param slash - Slash entry admission. @param locale - Reactive interface language. @returns Installed matching entries. */
-export function blockInsertItems(editor: Editor, query = "", slash = false, locale = readBlockEditorLocale(editor)): readonly BlockInsertItem[] {
+export function blockInsertItems(editor: Editor, query = "", slash = false, locale: string = readBlockEditorLocale(editor)): readonly BlockInsertItem[] {
   const needle = query.trim().toLocaleLowerCase();
   const table = readBlockTableFeature(editor);
   const headingLevels = editor.extensions.find(extension => extension.name === "heading")?.options.levels;

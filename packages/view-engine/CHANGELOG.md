@@ -1,5 +1,85 @@
 # @quirekit/view-engine
 
+## 0.5.0
+
+### Patch Changes
+
+- Fields now show a light gray on screen: under the pointer, one step darker while the caret or selection is inside, or always. Choose When selected, Always or Never in View → Field shading; the choice is kept per browser, and the shading is never printed, exported, saved, undone or shared with collaborators.
+
+  域现在会在屏幕上显示浅灰底纹：鼠标移到域上时出现，光标或选区在域里时深一档，也可设为始终显示。在“视图 → 域底纹”中可选“选中时显示”“始终显示”或“不显示”，选择按浏览器保存；底纹不会打印、导出、保存，也不进撤销，不发给协作者。
+
+- A paragraph with space before no longer lands on top of a floating table as wide as the column; it moves below the table.
+
+  整栏宽的浮动表格后面，有段前距的段落不再压在表格上，而是排到表格下面。
+
+- Continue long footnotes on pages of their own after the last text, or before text that starts a new page, instead of drawing them off the page. The footnote separator now takes one body line, as in Word.
+
+  正文结束后还没排完的长脚注，以及要另起页的正文之前没排完的脚注，现在排到单独的页上，不再画出纸外；脚注分隔线的高度与 Word 一致，占正文一行。
+
+- The first line of a page no longer appears at the bottom of the page before it. When a page broke inside a paragraph, rounding could place the next page's first line under the previous page's text and leave an empty line at the top of its own page. This could happen while typing and also right after opening a long document.
+
+  一页的第一行不再画到上一页的末尾。分页落在段落中间时，数值舍入可能让下一页的首行跑到上一页正文下面，自己那页的顶上空出一行。打字时会出现，刚打开长文档时也会出现。
+
+- The blank page before a section that starts on an odd or even page now follows page numbers instead of counting sheets, as Word does. When odd and even pages differ, or margins are mirrored, a next-page section that restarts its numbers also gets the blank page Word adds.
+
+  With the gutter at the top, turning a page and inserting a portrait or landscape blank page now take the gutter from the page height instead of its width.
+
+  从奇数页或偶数页开始的节，前面是否补空白页改为按页码判断，与 Word 一致，不再按纸张张数。文档设置了奇偶页不同或对称页边距时，重新编号的“下一页”节也会像 Word 那样补上空白页。
+
+  装订线在上方时，旋转纸张方向以及插入横向或纵向空白页，会从页面高度而不是宽度里扣除装订线。
+
+- A Format shape panel sets a shape's or text box's fill, outline and shadow. Each is one line that shows the current value and opens its settings: gradient stops, type, angle or starting point, a preset for each theme color of the document, patterns, outline width, dash, compound type and transparency, and the shadow's color, blur, distance and angle. All eleven standard dashes are kept when a document is saved, and drawn with the standard lengths.
+
+  新增“形状格式”面板，可以设置形状和文本框的填充、轮廓和阴影。每项一行，显示当前值，点开后设置：渐变的色标、类型、角度或起点，每个文档主题色一个预设，图案，轮廓的粗细、线型、复合类型和透明度，阴影的颜色、模糊、距离和角度。标准的 11 种线型保存后不再变成别的线型，虚线长度按标准绘制。
+
+- Text with a solid Word text fill is now drawn in the color and opacity of that fill, as in Word. Choosing a font color removes the solid fill from the selected text so that the new color shows.
+
+  带纯色“文本填充”的 Word 文字现在按填充的颜色和不透明度绘制，与 Word 一致。改字体颜色时会去掉所选文字的纯色填充，新颜色能直接看到。
+
+- Tables whose columns fit their content now have the same column widths as in Word: the widths of the cells decide instead of the recorded grid, and a word that does not fit widens the table. A column inserted into a table with set widths takes the width of the column beside it instead of almost none.
+
+  由内容决定列宽的表格，列宽与 Word 一致：以单元格的宽度为准，不看文件里记的网格，放不下的长词会撑宽表格。在有列宽的表格里插入列时，新列与旁边的列同宽，不再窄得看不见。
+
+- A table floating inside a table cell is now drawn. As in Word, it is placed from where it stands in the cell, by its horizontal and vertical offsets, whatever page or margin it is anchored to, and the cell grows to hold it.
+
+  单元格里的浮动表格现在会画出来。与 Word 一样，它从在单元格里的位置按横向、纵向偏移摆放，不看锚定的是页面还是页边距，单元格随之撑高。
+
+- Typing in a document whose tables follow text wrapped around objects is faster. Every table before the caret keeps its layout, including tables that wrapping tries at several heights. In a 77-page thesis, a character typed near the end now lays out 4 tables again instead of 20.
+
+  正文环绕图片等对象、后面又有表格的文档，打字更快。绕排时表格会在几个高度反复试排，现在光标之前的表格都沿用已有的排版结果。一份 77 页的论文在末尾打一个字，重新排版的表格从 20 次减到 4 次。
+
+- In columns of different widths, a table fits the column it lies in and no longer covers the next one.
+
+  分栏宽度不等时，表格按所在的一栏排，不再盖住相邻的栏。
+
+- Set the text of text boxes on the document line grid, as Word does. Lines in boxes were closer together than in Word when the document had a grid.
+
+  文本框里的文字按文档的行网格排，与 Word 一致。此前文档有行网格时，框里的行比 Word 更密。
+
+- A text box that resizes to fit its text also grows inside a table cell, so the added text stays visible.
+
+  设为随文字调整大小的文本框放在表格单元格里也会变高，新增的文字不再被裁掉。
+
+- WordArt fill, outline and shadow are set in the Text panel. Each is one line that shows the current value and opens its settings: gradient stops, type, angle or starting point, a preset for each theme color of the document, outline width, dash and transparency, and the shadow's color, blur, distance and angle. Rectangular and path gradients are drawn as such instead of as radial ones.
+
+  艺术字的填充、轮廓和阴影在“文本”面板设置。每项一行，显示当前值，点开后设置：渐变的色标、类型、角度或起点，每个文档主题色一个预设，轮廓的粗细、线型和透明度，阴影的颜色、模糊、距离和角度。矩形和路径渐变按各自的样子绘制，不再画成径向渐变。
+
+- Indents set in characters are as wide as in Word: left and right indents count in the size of the default paragraph style, the first line and hanging amount in the size of the first text. Paragraphs that only say "zero characters" keep the indent of their list or style instead of losing it.
+
+  按“字符”设置的缩进与 Word 一样宽：左右缩进按默认段落样式的字号算，首行与悬挂按段首文字的字号算。只写了“0 字符”的段落沿用编号或样式的缩进，不再被清掉。
+
+- Letters are kerned only where the document turns kerning on, adjacent full-width punctuation is squeezed only in kerned text, a line gives up at most 0.59 of a character to keep its last mark, and spaces beside Chinese text are half a character wide when the document balances full-width and half-width characters. Line breaks in imported Word documents move accordingly.
+
+  只有文档开启了字距调整的文字才调整西文字距、挤压相邻全角标点；一行最多让出 0.59 个字宽来收进行末标点；文档开启“平衡全角半角字符宽度”时，中文旁的空格为半个汉字宽。导入的 Word 文档换行位置随之变化。
+
+- Lines in Word documents are as tall as in Word, and text sits at Word's height in them: Western line heights are no longer rounded to whole pixels, the extra space of multiple line spacing goes below the text and that of a minimum above it, only the lines of a paragraph that hold larger text take more grid lines, and documents that leave out the fonts' line gap are laid out without it.
+
+  Word 文档的行高和文字在行里的高低与 Word 一致：西文行高不再取整到像素；倍数行距多出的空间放在字下，最小值行距多出的空间放在字上；有行网格时，一段里只有含大字的那几行多占格；文档设置“行高不含行间空隙”时按该设置排版。
+
+- Text boxes that do not wrap now keep each paragraph on one line and are as wide as that line, as in Word. WordArt between two curves, the square shape included, is stretched over its whole text area, and letters set so tightly that they touch stay solid.
+
+  设为不自动换行的文本框现在每段只排一行，框宽随文字变化，与 Word 一致。“正方形”“波形”等艺术字会铺满整个文字区，字距很小、笔画相连时保持实心。
+
 ## 0.4.0
 
 ### Patch Changes

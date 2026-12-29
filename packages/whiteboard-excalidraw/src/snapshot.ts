@@ -1,6 +1,6 @@
 import type { ExcalidrawImperativeAPI, AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement, NonDeletedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import { readWhiteboardScene, whiteboardRecord } from "@quirekit/whiteboard";
+import { readWhiteboardScene, whiteboardRecord, whiteboardWebAddress } from "@quirekit/whiteboard";
 import type { WhiteboardScene } from "@quirekit/whiteboard";
 import type { WhiteboardSnapshot } from "./types";
 
@@ -13,7 +13,13 @@ function previewDimensions(width: number, height: number) {
 /** @param api - Mounted scene owner. @param serialize - Public upstream serializer. @returns Detached source without viewport or ephemeral state. */
 export function captureScene(api: ExcalidrawImperativeAPI, serialize: typeof import("@excalidraw/excalidraw").serializeAsJSON): WhiteboardScene {
   const source: unknown = JSON.parse(serialize(api.getSceneElements(), api.getAppState(), api.getFiles(), "local"));
-  if (whiteboardRecord(source)) source.version = 2;
+  if (whiteboardRecord(source)) {
+    source.version = 2;
+    // The native editor retains rejected input on the frame. Keep the empty frame without unsafe navigation.
+    if (Array.isArray(source.elements)) for (const element of source.elements) {
+      if (element?.type === "embeddable" && !whiteboardWebAddress(element.link)) element.link = null;
+    }
+  }
   return readWhiteboardScene(source);
 }
 
@@ -22,7 +28,13 @@ export function captureScene(api: ExcalidrawImperativeAPI, serialize: typeof imp
 export async function snapshotScene(scene: WhiteboardScene, owner: Document, render: typeof import("@excalidraw/excalidraw").exportToCanvas): Promise<WhiteboardSnapshot> {
   const elements = scene.elements as unknown as readonly ExcalidrawElement[];
   const visible = elements.filter((element): element is NonDeletedExcalidrawElement => !element.isDeleted);
-  const canvas = visible.length ? await render({ elements: visible, appState: { ...scene.appState, exportBackground: true, exportWithDarkMode: false } as Partial<AppState>,
+  // Keep query strings and fragments out of printed pages and the host's preview image.
+  const printable = visible.map(element => {
+    if (element.type !== "embeddable") return element;
+    const url = whiteboardWebAddress(element.link);
+    return { ...element, link: url?.host ?? null };
+  });
+  const canvas = visible.length ? await render({ elements: printable, appState: { ...scene.appState, exportBackground: true, exportWithDarkMode: false } as Partial<AppState>,
     files: scene.files as BinaryFiles, getDimensions: previewDimensions, exportPadding: 24 }) : owner.createElement("canvas");
   if (!visible.length) {
     canvas.width = 720; canvas.height = 420;

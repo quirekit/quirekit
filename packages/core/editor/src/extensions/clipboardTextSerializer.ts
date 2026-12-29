@@ -89,8 +89,9 @@ function getSliceTextBetween(
     readonly textSerializers: Readonly<Record<string, TextSerializer>>;
   }
 ): string {
-  const from = 0;
-  const to = slice.content.size;
+  // The copied text starts inside the open nodes; those around it are not blocks of their own.
+  const from = slice.openStart;
+  const to = slice.content.size - slice.openEnd;
   const blockSeparator = options.blockSeparator ?? "\n\n";
   let text = "";
 

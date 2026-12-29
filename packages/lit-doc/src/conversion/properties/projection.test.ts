@@ -88,6 +88,11 @@ describe('normative source property projection', () => {
       ['keepLines', { val: '0' }], ['spacing', { before: '0' }], ['ind', { hanging: '360' }],
     ])
   })
+  it('writes automatic space before and after only where the source sets it', () => {
+    const format = { ...defaultParagraphFormat(0), spacingBeforeTwips: 100, autoSpacingBefore: true }
+    expect(attributes(paragraphProperties(format, new Set(['spacingBeforeTwips', 'autoSpacingBefore', 'autoSpacingAfter']), context(), 'paragraph')[0]!))
+      .toEqual({ before: '100', beforeAutospacing: '1', afterAutospacing: '0' })
+  })
   it('keeps physical compression distinct from distributed justification and reports the unproven Arabic mapping', () => {
     const format = defaultParagraphFormat(0); format.alignment = { value: 4, logical: false }
     const owner = context()

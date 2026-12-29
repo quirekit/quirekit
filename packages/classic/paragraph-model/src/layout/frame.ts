@@ -12,6 +12,18 @@ export interface WordFramedIndentation {
 }
 
 /**
+ * Recognizes the all-default tuple Word writes to return a paragraph to the text flow below a framed style.
+ *
+ * @param frame - Effective Word frame.
+ * @returns Whether the frame leaves its paragraph in the text flow.
+ */
+export function isWordFrameReset(frame: WordParagraphFrame): boolean {
+  return frame.yAlign === "inline" && frame.vAnchor === "margin"
+    && (frame.hAnchor ?? "text") === "text" && (frame.xAlign ?? "left") === "left" && (frame.dropCap ?? "none") === "none"
+    && !frame.x && !frame.y && !frame.w && !frame.h;
+}
+
+/**
  * Projects a Word text frame (ISO/IEC 29500-1 §17.3.1.11) into the engine's neutral frame description.
  *
  * Text and margin anchors resolve in the containing flow, as Word does for them; a margin drop cap hangs before the

@@ -46,8 +46,23 @@ export interface OcrResult {
   readonly regions: readonly OcrRegion[];
 }
 
+/** Scope of an explicit recognition action, before any image is sent. */
+export interface OcrScope {
+  /** One-based page for a single-page request, omitted for a batch. */
+  readonly page?: number;
+  /** Physical page count of the source document. */
+  readonly pageCount: number;
+}
+
 /** Replaceable implementation, including browser workers and native or remote bridges. */
 export interface OcrProvider {
+  /**
+   * Selects one provider per explicit user action. Background consumers keep using recognize directly.
+   * @param scope - Requested pages.
+   * @param signal - The editor cancels selection when the document changes.
+   * @returns The approved engine, or null if the user cancels.
+   */
+  selectForRecognition?(scope: OcrScope, signal: AbortSignal): Promise<OcrProvider | null>;
   /**
    * @param image - One raster to recognize without mutating its bytes.
    * @param signal - Cancels the request and any underlying work the provider owns.

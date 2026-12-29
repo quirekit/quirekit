@@ -2,6 +2,7 @@ import type { QuireBlockLayoutInput } from "../block-types";
 import {
   measureQuireTableCellBlockFlow,
   type QuireTableCellBlockFlowLayout,
+  type QuireTableLayoutInput,
   resolveQuireTableGridTracks,
   type QuireTableSourceCell
 } from "@quirekit/layout/table";
@@ -48,22 +49,11 @@ export function layoutQuireTableProviderContribution(options: {
   const contentByCellId = new Map(
     options.table.cellContent.map((content) => [content.semanticCellId, content])
   );
-  const cellInlineMetrics = new Map(
-    options.table.cellContent.flatMap((content) => content.inlineMetrics === undefined
-      ? []
-      : [[content.semanticCellId, content.inlineMetrics] as const]
-    )
-  );
 
   return layoutQuireSinglePageTable({
     tableId: options.table.source.tableId,
     tableRange: options.table.source.tableRange,
-    source: options.table.source,
-    constraints: {
-      rect: { x: options.x, y: options.y, width: options.width, height: 0 }, defaultRowHeight: defaultTableRowHeight,
-      defaultCellPadding: defaultTableCellPadding, defaultBorderWidth: defaultTableBorderWidth, fitToWidth: options.fitToWidth
-    },
-    cellInlineMetrics,
+    ...createQuireTableLayoutSource(options.table, { x: options.x, y: options.y, width: options.width, height: 0 }, options.fitToWidth),
     measureContent: (cell, contentRect) =>
       measureQuireTableCellContent({
         tableId: options.table.source.tableId, cell, contentRect, contentByCellId, blockHeight: options.blockHeight,
@@ -90,6 +80,29 @@ export function layoutQuireTableProviderContribution(options: {
             })
         })
   });
+}
+
+/**
+ * Pairs a table with the constraints and cell metrics its columns are sized from.
+ *
+ * @param table - Table source and cell content.
+ * @param rect - Containing flow rectangle.
+ * @param fitToWidth - Whether an overwide table shrinks into the flow width.
+ * @returns Source, constraints and intrinsic metrics by semantic cell.
+ */
+export function createQuireTableLayoutSource(
+  table: QuireTableBlockInput,
+  rect: QuireLayoutBox["rect"],
+  fitToWidth?: boolean
+): Pick<QuireTableLayoutInput, "source" | "constraints" | "cellInlineMetrics"> {
+  return {
+    source: table.source,
+    constraints: { rect, defaultRowHeight: defaultTableRowHeight, defaultCellPadding: defaultTableCellPadding,
+      defaultBorderWidth: defaultTableBorderWidth, fitToWidth },
+    cellInlineMetrics: new Map(table.cellContent.flatMap((content) => content.inlineMetrics === undefined
+      ? []
+      : [[content.semanticCellId, content.inlineMetrics] as const]))
+  };
 }
 
 /**

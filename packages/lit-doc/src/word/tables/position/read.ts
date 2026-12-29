@@ -1,5 +1,5 @@
 import { ByteView } from '../../../binary/bytes'
-import { requireDoc } from '../../../errors'
+import { DocReadError, requireDoc } from '../../../errors'
 import type { PropertyOperation, PropertyReader } from '../../properties/types'
 import { tableBoolean } from '../formatting/values'
 import type { DocTableHorizontalPosition, DocTablePosition, DocTableVerticalPosition } from './types'
@@ -7,6 +7,12 @@ import type { DocTableHorizontalPosition, DocTablePosition, DocTableVerticalPosi
 export const tablePositionOpcodes = new Set([0x360d, 0x940e, 0x940f, 0x9410, 0x9411, 0x941e, 0x941f, 0x3465])
 export const paragraphFrameOpcodes = new Set([0x261b, 0x8418, 0x8419, 0x841a, 0x442b, 0x442c,
   0x2423, 0x842e, 0x842f, 0x2430, 0x2462, 0x443a])
+// Frame and table placement share one encoding for anchors, plus-one offsets and
+// alignment sentinels; a frame stores one clearance for both sides of an axis.
+const frameAsTable = new Map<number, readonly number[]>([[0x261b, [0x360d]], [0x8418, [0x940e]], [0x8419, [0x940f]],
+  [0x842e, [0x9411, 0x941f]], [0x842f, [0x9410, 0x941e]], [0x2462, [0x3465]]])
+const horizontalAnchors = ['column', 'margin', 'page'] as const
+const verticalAnchors = ['margin', 'page', 'paragraph'] as const
 const horizontalAlignments = new Map<number, DocTableHorizontalPosition>([
   [0, { alignment: 'left' }], [-4, { alignment: 'center' }], [-8, { alignment: 'right' }],
   [-12, { alignment: 'inside' }], [-16, { alignment: 'outside' }],
@@ -15,6 +21,22 @@ const verticalAlignments = new Map<number, DocTableVerticalPosition>([
   [0, { alignment: 'inline' }], [-4, { alignment: 'top' }], [-8, { alignment: 'center' }],
   [-12, { alignment: 'bottom' }], [-16, { alignment: 'inside' }], [-20, { alignment: 'outside' }],
 ])
+
+/** @param code - Stored anchor byte. @returns Horizontal reference, or undefined for a none anchor. */
+export function decodeHorizontalAnchor(code: number): (typeof horizontalAnchors)[number] | undefined { return horizontalAnchors[code >>> 6 & 3] }
+
+/** @param code - Stored anchor byte. @returns Vertical reference, or undefined for a none anchor. */
+export function decodeVerticalAnchor(code: number): (typeof verticalAnchors)[number] | undefined { return verticalAnchors[code >>> 4 & 3] }
+
+/** @param encoded - Signed plus-one word within its legal range. @returns Fresh alignment or decoded twip offset. */
+export function decodeHorizontalPosition(encoded: number): DocTableHorizontalPosition {
+  return { ...(horizontalAlignments.get(encoded) ?? { offset: encoded - 1 }) }
+}
+
+/** @param encoded - Signed plus-one word within its legal range. @returns Fresh alignment or decoded twip offset. */
+export function decodeVerticalPosition(encoded: number): DocTableVerticalPosition {
+  return { ...(verticalAlignments.get(encoded) ?? { offset: encoded - 1 }) }
+}
 
 /**
  * Resolves one complete table-local tuple before table identity or XML allocation.
@@ -53,19 +75,33 @@ export function readTablePosition(operations: readonly PropertyOperation[], read
   }
   // None anchors carry no absolute coordinate system. Admit the complete empty
   // reset only; mixed None axes or retained nondefault positions need separate evidence.
-  const horizontalAnchor = (anchors ?? 0) >>> 6
-  const verticalAnchor = ((anchors ?? 0) >>> 4) & 3
-  if (horizontalAnchor === 3 || verticalAnchor === 3) {
-    requireDoc(horizontalAnchor === 3 && verticalAnchor === 3 && defaultValues,
+  const horizontalAnchor = decodeHorizontalAnchor(anchors ?? 0)
+  const verticalAnchor = decodeVerticalAnchor(anchors ?? 0)
+  if (!horizontalAnchor || !verticalAnchor) {
+    requireDoc(!horizontalAnchor && !verticalAnchor && defaultValues,
       'unsupported-table', 'Mixed or nonempty None table anchors require separate interpretation')
     return undefined
   }
   return {
-    horizontalAnchor: (['column', 'margin', 'page'] as const)[horizontalAnchor]!,
-    verticalAnchor: (['margin', 'page', 'paragraph'] as const)[verticalAnchor]!,
-    horizontal: { ...(horizontalAlignments.get(horizontal) ?? { offset: horizontal - 1 }) },
-    vertical: { ...(verticalAlignments.get(vertical) ?? { offset: vertical - 1 }) },
+    horizontalAnchor, verticalAnchor,
+    horizontal: decodeHorizontalPosition(horizontal), vertical: decodeVerticalPosition(vertical),
     ...distances, allowOverlap,
+  }
+}
+
+/**
+ * Reads the frame shared by every paragraph of a table as the placement of the table itself.
+ * @param operations - One paragraph's final frame properties.
+ * @param reader - Shared document property-work budget.
+ * @returns Equivalent table placement, or none when the frame states no usable absolute position.
+ */
+export function readFramePosition(operations: readonly PropertyOperation[], reader: PropertyReader): DocTablePosition | undefined {
+  try {
+    return readTablePosition(operations.flatMap(({ opcode, operand }) =>
+      (frameAsTable.get(opcode) ?? []).map(target => ({ opcode: target, operand }))), reader)
+  } catch (error) {
+    if (error instanceof DocReadError && error.code !== 'limit-exceeded') return undefined
+    throw error
   }
 }
 

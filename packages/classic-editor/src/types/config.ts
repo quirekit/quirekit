@@ -123,6 +123,8 @@ export interface ClassicEditorOptions {
   readonly media?: ClassicEditorMediaServices | undefined;
   /** Create-time Host resource adapter boundary. It cannot be replaced by update(). */
   readonly host?: ClassicEditorHostServices | undefined;
+  /** @returns Current time read when a document opens. Defaults to the system clock; tests pass a fixed one. */
+  readonly now?: (() => Date) | undefined;
 }
 
 /** Runtime options accepted by `ClassicEditorInstance.update()`. */

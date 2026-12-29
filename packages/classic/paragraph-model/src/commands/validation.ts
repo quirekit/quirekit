@@ -83,10 +83,15 @@ export function isSetWordParagraphIndentationOptions(
 ): value is SetWordParagraphIndentationOptions {
   if (!isRecord(value) || !isRecord(value.indentation)) return false;
   const indentation = value.indentation as Partial<WordParagraphIndentation>;
+  const fields = value.fields;
   return isOptionalMeasurement(indentation.start)
     && isOptionalMeasurement(indentation.end)
-    && isOptionalMeasurement(indentation.firstLine);
+    && isOptionalMeasurement(indentation.firstLine)
+    && (fields === undefined || Array.isArray(fields) && fields.every(field => indentationFields.has(field)));
 }
+
+/** Indentation fields a partial update may name. */
+const indentationFields: ReadonlySet<unknown> = new Set(["start", "end", "firstLine"]);
 
 /**
  * Checks the contextual-spacing command argument.

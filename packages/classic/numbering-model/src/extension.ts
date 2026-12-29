@@ -1,14 +1,17 @@
 import {
+  isAtParentEdge,
   Extension,
   type CommandProps
 } from "@quirekit/core";
+import { WordResources } from "@quirekit/classic-paragraph-model";
 import { createWordNumberingCommands } from "./commands";
-import { createWordNumberingInputRules } from "./input";
+import { createWordNumberingInputRules, WordNumberingBackspace } from "./input";
 import { createWordNumberingFormattingProvider } from "./formatting-provider";
 import { wordNumberingViewEventHandlers } from "./interaction";
-import { resolveWordParagraphNumbering } from "./model";
+import { createDefaultWordNumberingRegistry, resolveWordParagraphNumbering } from "./model";
 import { defaultWordNumberingParagraphTypes } from "./selection";
 import { createBuiltinWordNumberingPresets } from "./presets";
+import { createWordNumberingResources } from "./model/resources";
 import { splitWordParagraphNumbering } from "./model/split";
 import { wordNumberingAiCapabilities } from "./ai/facts";
 import { createWordNumberingClipboardPlugin } from "./clipboard/plugin";
@@ -33,7 +36,8 @@ export const WordNumbering = Extension.create<WordNumberingOptions>({
       {
         types: ["doc"],
         attributes: {
-          wordNumberingRegistry: { default: null, rendered: false }
+          // An empty table, not null: undoing the first entry writes this back, and writing null would remove what others add meanwhile.
+          wordNumberingRegistry: { default: createDefaultWordNumberingRegistry(), rendered: false }
         }
       },
       {
@@ -48,6 +52,15 @@ export const WordNumbering = Extension.create<WordNumberingOptions>({
         }
       }
     ];
+  },
+
+  addExtensions() {
+    return [WordNumberingBackspace.configure({ types: this.options.types }), WordResources];
+  },
+
+  /** @returns The lists of its paragraphs. */
+  addWordResources() {
+    return createWordNumberingResources(this.options.types);
   },
 
   addCommands() {
@@ -128,5 +141,5 @@ function handleEmptyWordListEnter(
  */
 function isWordListLevelTabPosition(context: CommandProps): boolean {
   const { $from, $to } = context.state.selection;
-  return $from.parentOffset === 0 || !$from.sameParent($to);
+  return isAtParentEdge($from, "start") || !$from.sameParent($to);
 }

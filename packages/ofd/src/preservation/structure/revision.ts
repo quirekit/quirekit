@@ -14,6 +14,7 @@ import { replaceSourceFontFile } from "./font-files";
 import { setSourceDocumentInfo } from "../document-info/write";
 import { setSourcePageTemplate } from "../page-template/write";
 import { restrictSourceEditing } from "../permissions/write";
+import { preserveObjectRefs } from "./custom-data/guard";
 import { removeSourceCustomData, setSourceCustomData } from "./custom-data";
 import { replaceSourceTextObjects, writeSourceTextPlans } from "./objects";
 import { planSourceTextRun } from "./text-runs";
@@ -52,6 +53,7 @@ export function isSourceStructureChange(change: OFDSourceChange): change is OFDS
     change.type === "replace-paths" ||
     change.type === "replace-rectangles" ||
     change.type === "replace-text-objects" ||
+    change.type === "add-object-tags" ||
     change.type === "set-custom-data" ||
     change.type === "remove-custom-data" ||
     change.type === "insert-image" ||
@@ -179,7 +181,7 @@ export function sourceFieldChanges(changes: readonly OFDSourceChange[]): OFDSour
       }
       metadata.add(key);
     }
-    if (change.type === "set-custom-data") {
+    if (change.type === "set-custom-data" || change.type === "add-object-tags") {
       const key = JSON.stringify([change.documentPath, change.namespace]);
       if (metadata.has(key)) {
         throw new OFDSourceError("Duplicate custom-data assignment.");
@@ -218,6 +220,7 @@ export function applySourceStructure(
 ) {
   const entries = new Map(base.entries);
   const objects = new Set<string>();
+  const anchors = [base];
 
   for (let index = 0; index < changes.length; index++) {
     const change = changes[index]!;
@@ -330,6 +333,7 @@ export function applySourceStructure(
         ])
       );
     } else if (
+      change.type !== "add-object-tags" &&
       change.type !== "set-custom-data" &&
       change.type !== "remove-custom-data" &&
       change.type !== "embed-font" &&
@@ -394,7 +398,7 @@ export function applySourceStructure(
       replaceSourceImage(base, change, entries);
     } else if (change.type === "embed-font") {
       embedSourceFont(base, change, entries);
-    } else if (change.type === "set-custom-data") {
+    } else if (change.type === "set-custom-data" || change.type === "add-object-tags") {
       setSourceCustomData(base, change, entries);
     } else if (change.type === "remove-custom-data") {
       removeSourceCustomData(base, change, entries);
@@ -436,6 +440,12 @@ export function applySourceStructure(
     }
     // Source references and global drawing IDs are checked before any result is published.
     base = readSourceBase(base.original, entries, base);
+    if (change.type === "add-object-tags") anchors.push(base);
+  }
+  // Runs and individual edits must prove the same final ownership before publishing a revision.
+  if (changes.some(change => change.type.startsWith("replace-") || change.type === "remove-objects"
+    || change.type === "move-objects" || change.type === "remove-page" || change.type === "set-grid")) {
+    for (const anchor of anchors) preserveObjectRefs(anchor, base);
   }
   return { base, objects: Object.freeze([...objects]) };
 }

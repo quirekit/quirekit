@@ -60,6 +60,25 @@ describe("OFD embedded-font text layout", () => {
       .toThrow("does not contain U+1F600");
   });
 
+  it("scales font-derived advances once but leaves physical letter spacing and explicit origins unchanged", async () => {
+    const document = OFDDocument.create();
+    const font = document.embedFont(loadNotoSansHansBytes(), { fontName: "Noto Sans Hans" });
+    const page = document.addPage({ width: 210, height: 297 });
+    const options = { boundary: { x: 5, y: 5, width: 60, height: 12 }, font, size: 8, horizontalScale: 0.5 };
+    page.drawText("中中", { ...options, letterSpacing: 1 });
+    const codes = [{ text: "中中", x: 1, y: 8, deltaX: [7] }];
+    page.drawText("中中", { ...options, codes });
+    for (const horizontalScale of [0, -1, NaN, Infinity]) {
+      expect(() => page.drawText("中中", { ...options, horizontalScale, codes })).toThrow(RangeError);
+      expect(() => measureOFDText("中中", font, { size: 8, horizontalScale })).toThrow(RangeError);
+    }
+    const entries = unzipSync(await document.save());
+    const xml = new TextDecoder().decode(entries["Doc_0/Pages/Page_0/Content.xml"]);
+    expect(xml.match(/HScale="0.5"/gu)).toHaveLength(2);
+    expect(xml).toContain('DeltaX="5"');
+    expect(xml).toContain('DeltaX="7"');
+  });
+
   it("lets drawText derive explicit placement without caller-written deltas", async () => {
     const bytes = loadNotoSansHansBytes();
     const document = OFDDocument.create();

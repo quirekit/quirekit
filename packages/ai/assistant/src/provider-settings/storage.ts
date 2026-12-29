@@ -1,3 +1,4 @@
+import { connectMarker } from "./providers/connect";
 import type {
   QuireAiBrowserModelDraft,
   QuireAiProviderSettingsStorage,
@@ -38,7 +39,7 @@ export function loadQuireAiProviderSettings(
     hostUrl: persisted.hostUrl,
     profiles: persisted.profiles.map(profile => ({
       ...profile,
-      apiKey: localSecrets[profile.id] ?? ""
+      apiKey: profile.sessionOnly ? connectMarker : localSecrets[profile.id] ?? ""
     }))
   };
   try {
@@ -68,7 +69,7 @@ export function saveQuireAiProviderSettings(
   };
   const localSecrets: Record<string, string> = {};
   for (const profile of validated.profiles) {
-    if (profile.apiKey.length === 0) continue;
+    if (profile.sessionOnly || profile.apiKey.length === 0) continue;
     localSecrets[profile.id] = profile.apiKey;
   }
   storage.local.setItem(publicSettingsKey, JSON.stringify(persisted));
@@ -111,8 +112,8 @@ function createDefaultDraft(defaultHostUrl: string): QuireAiProviderSettingsDraf
 function stripProfileSecret(
   profile: QuireAiBrowserModelDraft
 ): QuireAiPersistedModelProfile {
-  const { apiKey: _apiKey, ...persisted } = profile;
-  return persisted;
+  const { apiKey: _apiKey, sessionOnly: _sessionOnly, ...persisted } = profile;
+  return _sessionOnly && _apiKey === connectMarker ? { ...persisted, sessionOnly: true } : persisted;
 }
 
 /**
@@ -169,6 +170,7 @@ function parsePersistedProfile(
     || !Number.isInteger(profile.contextBudgetPercent)
     || !isThinkingLevel(profile.thinkingLevel)) return undefined;
   return {
+    ...(profile.sessionOnly === true ? { sessionOnly: true } : {}),
     id: profile.id,
     protocol: profile.protocol,
     baseUrl: profile.baseUrl,

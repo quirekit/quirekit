@@ -2,7 +2,7 @@ import Vue from "unplugin-vue/rolldown";
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: { index: "src/index.ts", settings: "src/provider-settings/validate.ts" },
+  entry: { lazy: "src/lazy.ts", index: "src/index.ts", settings: "src/provider-settings/validate.ts", headless: "src/headless.ts" },
   format: "esm",
   platform: "browser",
   fixedExtension: true,

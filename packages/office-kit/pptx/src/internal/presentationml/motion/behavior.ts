@@ -37,14 +37,37 @@ export function motionNode(shape: number, path: string, type: string, delay: num
   });
 }
 
-/** @param node - Effect time node. @returns One supported motion behavior, never a guessed member of a compound effect. */
-export function motionBehavior(node: XmlElement) {
+/** @param node - Effect time node. @returns A single layout-relative motion behavior. */
+function singleMotion(node: XmlElement) {
   if (getAttrValue(node, key('presetClass')) !== 'path') return;
   const children = firstChildElement(node, p('childTnLst'))?.children.filter(item => item.kind === 'element');
   const motion = children?.[0];
   if (children?.length !== 1 || !motion || motion.name.namespaceURI !== NS.pml || motion.name.localName !== 'animMotion') return;
   const path = getAttrValue(motion, key('path'));
-  if (!path || !motionPathEndpoint(path) || getAttrValue(motion, key('origin')) !== 'layout' ||
+  if (!path || getAttrValue(motion, key('origin')) !== 'layout' ||
       getAttrValue(motion, key('pathEditMode')) !== 'relative' || !firstChildElement(motion, p('cBhvr'))) return;
   return { motion, path };
+}
+
+/** @param node - Effect time node. @returns An editable path in the authoring grammar. */
+export function motionBehavior(node: XmlElement) {
+  const value = singleMotion(node);
+  return value && motionPathEndpoint(value.path) ? value : undefined;
+}
+
+/**
+ * Some producers emit exponent notation, nonzero starts and no end token.
+ * Accept only a single absolute line, retaining the original path verbatim.
+ * @param node - Effect time node.
+ * @returns Start and end in fractions of slide width and height.
+ */
+export function readLinearMotion(node: XmlElement): readonly [number,number,number,number] | undefined {
+  const value = singleMotion(node);
+  if (!value || value.path.length > 1024) return;
+  const tokens = value.path.trim().split(/\s+/u);
+  if (tokens.at(-1) === 'E') tokens.pop();
+  if (tokens.length !== 6 || tokens[0] !== 'M' || tokens[3] !== 'L') return;
+  const coordinates = [tokens[1]!,tokens[2]!,tokens[4]!,tokens[5]!];
+  if (coordinates.some(s => !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u.test(s) || Math.abs(Number(s)) > 10)) return;
+  return [Number(tokens[1]),Number(tokens[2]),Number(tokens[4]),Number(tokens[5])];
 }

@@ -1,6 +1,7 @@
 import type { Node as PMNode } from "@quirekit/pm";
 import { createWordTableMap } from "../../map";
-import { setGridColumnWidth } from "../derive/formatting/grid";
+import { resizeTableColumn } from "../derive/distribution/resize";
+import type { WordTableMeasuredSizing } from "../derive/distribution/types";
 import { cloneRowWithAttrs, cloneTableWithRows } from "../derive/node/clone";
 import type {
   SetWordTableAttrsOptions,
@@ -36,15 +37,17 @@ export function setWordTableAttrs(
 }
 
 /**
- * Updates one declared grid column width.
+ * Sets one column's width in the grid and in the cells that Word reads it from.
  *
  * @param tableNode - Source table node.
  * @param options - Column width update options.
+ * @param sizing - Laid-out widths of this exact table, when it is on screen.
  * @returns Command result containing the updated table node.
  */
 export function setWordTableColumnWidth(
   tableNode: PMNode,
-  options: SetWordTableColumnWidthOptions
+  options: SetWordTableColumnWidthOptions,
+  sizing: WordTableMeasuredSizing | null = null
 ): WordTableCommandResult<PMNode> {
   const map = createWordTableMap(tableNode);
 
@@ -52,15 +55,5 @@ export function setWordTableColumnWidth(
     return wordTableCommandFailure("invalid-selection");
   }
 
-  return wordTableCommandSuccess(
-    cloneTableWithRows(tableNode, {
-      ...(options.width === null ? {} : { tableLayout: "fixed" }),
-      grid: setGridColumnWidth(
-        tableNode.attrs.grid,
-        map.width,
-        options.columnIndex,
-        options.width
-      )
-    }, tableNode.children)
-  );
+  return resizeTableColumn(tableNode, map.width, options, sizing);
 }

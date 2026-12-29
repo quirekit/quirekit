@@ -1,8 +1,8 @@
 /** Function shape accepted without imposing an engine's command result. */
 export type CommandFactory = (...args: never[]) => unknown;
 
-/** Side effect declared for policy evaluation by the consuming AI runtime. */
-export type CommandRisk = "read" | "write" | "policy";
+/** Side effect declared for policy evaluation by the consuming AI runtime; `decision` accepts or rejects tracked changes. */
+export type CommandRisk = "read" | "write" | "policy" | "decision";
 
 /** Engine-neutral command facts; each engine supplies its own targeting context. */
 export interface CommandDescriptor<Context, Target extends string = "document" | "block" | "text"> {

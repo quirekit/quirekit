@@ -1,3 +1,4 @@
+import { resolveClassicEditorObjectBarLayout } from "@classic/runtime/object-workspace/presentation";
 import { onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 import type { ClassicEditorObjectWorkspaceLayout } from "../../../types/object-workspace";
 
@@ -31,8 +32,5 @@ export function useClassicEditorObjectWorkspaceLayout(
 
 /** @param root - Owning Classic root. @returns Responsive object layout. */
 function measureLayout(root: HTMLElement): ClassicEditorObjectWorkspaceLayout {
-  const width = root.getBoundingClientRect().width;
-  if (width < 480) return "narrow";
-  if (width < 768) return "compact";
-  return "wide";
+  return resolveClassicEditorObjectBarLayout(root.getBoundingClientRect().width);
 }

@@ -48,3 +48,19 @@ export interface BlockContentTemplate {
   /** One short purpose, not internal implementation text. */ readonly description: string;
   /** Complete canonical blocks. */ readonly content: readonly QuireJSONContent[];
 }
+
+
+/** Framework portal targeting one retained web card, asset or column group. */
+export type RichContentEntry = import("../ui/views/types").BlockViewEntry<RichContentSurface>;
+
+/** One template picker, retaining the host storage boundary only for its lifetime. */
+export interface BlockTemplateState {
+  /** Origin-local storage, when the embedding policy allows it. */
+  readonly storage: Storage | undefined;
+  /** Validated imported records, kept in the user's original language. */
+  readonly custom: readonly BlockContentTemplate[];
+  /** Current built-in or user-authored identity. */
+  readonly selected: string | null;
+  /** Localized by the host alongside other document errors. */
+  readonly error: string;
+}

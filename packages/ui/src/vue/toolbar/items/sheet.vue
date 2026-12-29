@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, useId } from "vue";
+import { computed, getCurrentInstance, provide, ref, shallowRef, useId } from "vue";
 import QuireTaskPanel from "../../task-panel/root.vue";
 import QuireButton from "../../button/button.vue";
 import QuireIcon from "../../icon/icon.vue";
@@ -9,7 +9,8 @@ import QuireToolbarSelector from "../toolbar-selector.vue";
 import { useQuireKitMessages } from "../../locale-provider/context";
 import type { QuireKitToolbarExecuteEvent } from "../../../components/toolbar/types";
 import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "./types";
-import { toolbarSheetClosesOn, toolbarSheetEntries } from "../../../components/toolbar/items/sheet-entries";
+import { toolbarSheetClosesOn, toolbarSheetDismissal, toolbarSheetEntries } from "../../../components/toolbar/items/sheet-entries";
+import { toolbarSheetFooterKey } from "./sheet-context";
 
 // Touch presentation of a menu or popup entry: the same trigger opens a bottom
 // sheet, as the overflow panel does, instead of a small anchored surface.
@@ -20,6 +21,8 @@ const props = defineProps<{
   renderers: QuireKitToolbarRenderers;
   /** Shared trigger attributes: name, availability, tooltip and description. */
   common: Record<string, unknown>;
+  /** Accessible name of the split disclosure; its primary button remains on the toolbar. */
+  splitLabel?: string;
   /** Visible trigger text, when the entry shows one. */
   text: Record<string, unknown>;
 }>();
@@ -34,6 +37,11 @@ const emit = defineEmits<{
   select: [value: string, nativeEvent: Event | undefined];
 }>();
 const cancelText = useQuireKitMessages("actionSheet");
+const toolbarText = useQuireKitMessages("toolbar");
+const footer = shallowRef<HTMLElement | null>(null);
+const drafts = ref(0);
+provide(toolbarSheetFooterKey, { footer, draft: () => { drafts.value++; return () => { drafts.value--; }; } });
+const dismissLabel = computed(() => drafts.value > 0 || toolbarSheetDismissal(props.scope.item) === "cancel" ? cancelText.value.cancel : toolbarText.value.done);
 // The trigger sits inside a Tooltip fragment, so the sheet finds the real button by a marker in its own document.
 const marker = useId();
 const instance = getCurrentInstance();
@@ -55,11 +63,16 @@ function choose(event: QuireKitToolbarExecuteEvent): void {
 </script>
 
 <template>
-  <QuireTaskPanel :open="scope.expanded" :title="item.label" presentation="bottom" max-height="72dvh" :anchor-el="trigger"
+  <QuireTaskPanel :open="scope.expanded" :title="splitLabel ?? item.label" presentation="bottom" max-height="72dvh" :anchor-el="trigger"
     :portal-target="item.overlayProps?.portalTarget ?? 'body'" :restore-focus="item.overlayProps?.restoreFocus ?? true"
     @update:open="emit('update:expanded', $event)">
     <template #trigger="task">
-      <QuireToolbarDisclosure v-if="disclosure" v-bind="{ ...common, ...text }" :label="item.label" :data-qk-toolbar-sheet="marker" :toggle-on-click="false" popup="dialog"
+      <QuireToolbarDisclosure v-if="splitLabel" class="qk-toolbar__split-disclosure" :data-qk-toolbar-sheet="marker"
+        :label="splitLabel" :tooltip="item.disclosureTooltip ?? item.tooltip ?? splitLabel"
+        :disabled="scope.disabled || !!item.disclosureDisabled" :toggle-on-click="false" popup="dialog" :expanded="task.open">
+        <QuireIcon name="chevronDown" />
+      </QuireToolbarDisclosure>
+      <QuireToolbarDisclosure v-else-if="disclosure" v-bind="{ ...common, ...text }" :label="item.label" :data-qk-toolbar-sheet="marker" :toggle-on-click="false" popup="dialog"
         :indicator="item.indicator ?? item.kind === 'menu'" :expanded="task.open">
         <template v-if="hasIcon" #default><QuireIcon :name="item.icon" :data="item.iconData" :accent-color="item.iconAccentColor" :empty="item.iconEmpty" /></template>
       </QuireToolbarDisclosure>
@@ -73,6 +86,11 @@ function choose(event: QuireKitToolbarExecuteEvent): void {
       <component v-if="item.contentRenderer && renderers[item.contentRenderer]" :is="renderers[item.contentRenderer]" :scope="scope" />
       <slot v-else name="content" v-bind="scope" />
     </template>
-    <template #footer><QuireButton variant="soft" class="qk-task__target w-full" @click="emit('update:expanded', false)">{{ cancelText.cancel }}</QuireButton></template>
+    <template #footer>
+      <div class="qk-toolbar__sheet-footer">
+        <QuireButton variant="soft" @click="emit('update:expanded', false)">{{ dismissLabel }}</QuireButton>
+        <div ref="footer" class="qk-toolbar__sheet-actions" />
+      </div>
+    </template>
   </QuireTaskPanel>
 </template>

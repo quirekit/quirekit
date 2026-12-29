@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue';
 import type { Ref } from 'vue';
-import type { MathEditor, MathEditorSnapshot, MathSurfaceRect } from '@quirekit/math';
+import type { MathEditor, MathEditorSnapshot } from '@quirekit/math';
 import { bindMathEditor } from '@quirekit/math/browser';
 import type { MathBrowserBinding, MathBrowserSnapshot } from '@quirekit/math/browser';
 
@@ -47,13 +47,4 @@ export function useMathBrowser(editor: () => MathEditor, surface: Ref<HTMLElemen
   /** Restores focus without changing core selection. */
   function focus(): void { binding?.focus(); }
   return { snapshot, focus };
-}
-
-/**
- * Converts neutral content pixels into consumer-owned overlay styles.
- * @param rect - Numeric core/browser rectangle.
- * @returns Explicit CSS dimensions, or no decoration.
- */
-export function mathRectStyle(rect: MathSurfaceRect | undefined) {
-  return rect ? { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` } : undefined;
 }

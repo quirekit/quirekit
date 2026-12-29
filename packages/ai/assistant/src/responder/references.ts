@@ -1,4 +1,4 @@
-import type { AiChatEvidence, AiChatAttachment } from "@quirekit/ai-chat";
+import type { AiChatEvidence, AiChatAttachment } from "@quirekit/ai-chat/session";
 import type { QuireAiPiRunRequest } from "@quirekit/ai-orchestrator-pi";
 import type { QuireAiReferenceQuery } from "@quirekit/ai-runtime";
 

@@ -57,6 +57,10 @@ const props = withDefaults(defineProps<Props>(), {
   readOnly: false,
   invalid: false
 });
+const emit = defineEmits<{
+  /** 松开拇指或一次键盘调整结束后触发。 */
+  valueChangeEnd: [values: number[]];
+}>();
 const values = defineModel<number[] | undefined>({ default: undefined });
 
 const currentValues = computed(() => values.value ?? props.defaultValue);
@@ -92,6 +96,7 @@ function updateValues(nextValues: number[]): void {
     :invalid="invalid"
     :class="['qk-slider', `qk-slider--${orientation}`]"
     @update:model-value="updateValues"
+    @value-change-end="emit('valueChangeEnd', $event.value)"
   >
     <div v-if="!hideLabel || showValue" class="qk-slider__header">
       <span :class="['qk-slider__label', hideLabel && 'sr-only']">{{ label }}</span>

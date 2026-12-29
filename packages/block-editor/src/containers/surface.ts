@@ -9,7 +9,7 @@ import { blockContainerLabels, blockContainerTone } from "./attributes";
  * @param removed - Header disposal notification.
  * @returns One contentDOM owner; no nested editor or persisted disclosure state.
  */
-export function createBlockContainerSurface(props: QuireNodeViewRendererProps, changed: () => void, removed: () => void): BlockContainerSurface {
+export function createBlockContainerSurface(props: QuireNodeViewRendererProps, changed?: () => void, removed?: () => void): BlockContainerSurface {
   const { editor } = props, document = props.view.dom.ownerDocument;
   const dom = document.createElement("section"), header = document.createElement("div"), contentDOM = document.createElement("div");
   dom.className = "qk-prose-container qk-block-container";
@@ -19,22 +19,22 @@ export function createBlockContainerSurface(props: QuireNodeViewRendererProps, c
   dom.append(header, contentDOM);
   let node = props.node, disposed = false, expanded = node.attrs.kind !== "details" || props.decorations.some(item => item.spec.revealContainer);
   let state: BlockContainerState;
-  /** Reprojects only attributes and local visibility, preserving all retained content children. */
-  function project(): void {
+  // Only an unbound editor needs a native disclosure control. Product hosts own their header DOM.
+  const fallback = changed ? undefined : document.createElement("button");
+  /** @param publish - Suppress the initial notification until the framework has an entry for this node. */
+  function project(publish = true): void {
     const attrs = node.attrs as BlockContainerAttributes;
     state = { ...attrs, editable: editor.isEditable, expanded };
     dom.dataset.qkBlockContainer = attrs.kind; dom.dataset.tone = blockContainerTone(attrs.kind);
     if (attrs.kind === "highlight") dom.dataset.qkProseHighlight = attrs.color; else delete dom.dataset.qkProseHighlight;
     if (attrs.textColor && attrs.kind === "highlight") dom.dataset.qkProseHighlightText = attrs.textColor; else delete dom.dataset.qkProseHighlightText;
     contentDOM.hidden = attrs.kind === "details" && !expanded;
-    fallback.textContent = attrs.title || blockContainerLabels[attrs.kind];
-    fallback.setAttribute("aria-expanded", String(expanded));
-    changed();
+    if (fallback) {
+      fallback.textContent = attrs.title || blockContainerLabels[attrs.kind];
+      fallback.setAttribute("aria-expanded", String(expanded));
+    }
+    if (publish) changed?.();
   }
-  // The fallback uses native controls; the Vue product replaces only this header.
-  const fallback = document.createElement("button"); fallback.type = "button";
-  fallback.textContent = node.attrs.title || blockContainerLabels[node.attrs.kind as BlockContainerAttributes["kind"]];
-  header.append(fallback);
   const surface: BlockContainerSurface = {
     dom, header, contentDOM,
     /** @returns Current attribute and permission projection. */
@@ -66,13 +66,13 @@ export function createBlockContainerSurface(props: QuireNodeViewRendererProps, c
     /** @param mutation - Retained DOM observation. @returns Whether header or visibility owns the mutation. */
     ignoreMutation(mutation) { return header.contains(mutation.target) || mutation.type === "attributes" && (mutation.target === dom || mutation.target === contentDOM); },
     /** Revokes callbacks before removing controls. */
-    destroy() { if (!disposed) { disposed = true; removed(); } }
+    destroy() { if (!disposed) { disposed = true; removed?.(); } }
   };
-  fallback.addEventListener("click", () => surface.toggle());
-  // The initial synchronous projection cannot publish a header entry before it exists.
-  state = { ...node.attrs as BlockContainerAttributes, editable: editor.isEditable, expanded };
-  dom.dataset.qkBlockContainer = state.kind; dom.dataset.tone = blockContainerTone(state.kind);
-  if (state.kind === "highlight") { dom.dataset.qkProseHighlight = state.color; if (state.textColor) dom.dataset.qkProseHighlightText = state.textColor; }
-  contentDOM.hidden = state.kind === "details" && !expanded;
+  if (fallback) {
+    fallback.type = "button";
+    fallback.addEventListener("click", () => surface.toggle());
+    header.append(fallback);
+  }
+  project(false);
   return surface;
 }

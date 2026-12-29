@@ -1,5 +1,57 @@
 # @quirekit/classic-numbering-model
 
+## 0.5.0
+
+### Patch Changes
+
+- Backspace at the start of a numbered paragraph now takes the number off and keeps the text in place, as Word does, with changes tracked or not; the next Backspace joins it to the paragraph before.
+
+  在带编号的段落开头按退格，现在先去掉编号并让文字留在原位，与 Word 一致，开着修订时也一样；再按一次才并入上一段。
+
+- Footnotes, text boxes, comments, lists and prompts are copied, pasted and removed by one mechanism, which extensions join with `addWordResources()`. In a protected document, footnotes, text boxes and comments can now be pasted into an editable range. An extension listed by several others is installed once.
+
+  脚注、文本框、批注、列表和占位提示的复制、粘贴、清理改由同一套机制处理，扩展用 `addWordResources()` 登记。限制编辑的文档里，可编辑区域现在能粘贴脚注、文本框和批注。多个扩展列出同一个扩展时只安装一次。
+
+- Lists with undecided paragraph changes are numbered as in Word: a deleted paragraph keeps its original number, the others are numbered as if every change were accepted, and a paragraph inserted and then deleted has no number. Both changes of such a paragraph mark are kept when the document is saved, and rejecting only the deletion brings the insertion back.
+
+  列表里有未处理的段落修订时，编号与 Word 一致：删除的段落保留原来的编号，其余按修订全部接受后编号，插入后又删除的段落没有编号。这种段落标记上的两种修订保存后都在，只拒绝删除时回到插入状态。
+
+- Numbered and bulleted paragraphs copied from one document into another now keep their list definitions; a list whose id clashes with a different list in the receiving document is installed under a new id, and one undo removes it with the pasted content.
+
+  在两份文档之间复制带编号或项目符号的段落，现在会带上列表定义；与目标文档里不同列表撞号的，换新编号再装入，一次撤销连同粘贴内容一起撤回。
+
+- When two people edit together, a numbered list that one adds is no longer rejected while the other undoes the first list of the document.
+
+  多人协作时，一人撤销了文档里的第一个编号列表，另一人同时新增的编号不再被拒绝。
+
+- Add `@quirekit/numbering`, the rules of numbered, bulleted and task lists shared by the Classic and OFD editors: number formats, counting, markers, marker layout and built-in presets. Numbers in documents do not change. `formatNumber` and `NumberFormat` replace `formatTextCounter` and `TextCounterFormat` of `@quirekit/renderer/text-counters`, which is removed, and `formatWordNumberingCounter` and `WordNumberingCounterFormat` of `@quirekit/classic-numbering-model`.
+
+  新增 `@quirekit/numbering`：Classic 与 OFD 编辑器共用的有序编号、项目符号和任务列表规则，包括数字格式、计数、编号文字、编号位置和内置预设。文档里的编号不变。`formatNumber` 与 `NumberFormat` 取代 `@quirekit/renderer/text-counters` 的 `formatTextCounter` 与 `TextCounterFormat`（该入口已移除），也取代 `@quirekit/classic-numbering-model` 的 `formatWordNumberingCounter` 与 `WordNumberingCounterFormat`。
+
+- Restarting numbering moves the paragraphs that count on from it to a list instance of their own, as Word does. With changes tracked, every affected paragraph keeps its former numbering, so rejecting works after saving to DOCX and reopening; before, the paragraphs after the first kept the new numbers. Continuing puts them back. The parts stay one list: a new format or preset still changes all of them. Instances in `wordNumberingRegistry` gain an optional `splitFrom`.
+
+  重新开始编号时，后面接着数的段落会和首段一起换到自己的列表实例，和 Word 一样。开着修订时，每个受影响的段落都保留原来的编号，存成 DOCX 再打开也能正确拒绝；以前只有首段能退回，后面的段落会留在新编号上。继续编号会把它们放回原来的列表。分开的几段仍是同一个列表，改格式或换预设时一起变。`wordNumberingRegistry` 里的实例多了一个可选字段 `splitFrom`。
+
+- A table pasted into a paragraph with text stays whole: the paragraph splits at the caret with the table between its halves, or the table goes above it when the caret is at its start. The text around the caret no longer joins the first or last cell, and with tracked changes on the paste is recorded, so it can be rejected. Text copied from inside a block content control is pasted as text, without a new control taking in the paragraph, and a copy that reaches out of a control pastes the control whole, keeping the text around the caret out of it.
+
+  表格粘贴到有文字的段落里保持完整：段落在光标处断开，表格放在两段中间；光标在段首时表格放在段落上方，不多出空段。光标前后的文字不再并进首格或末格；开着修订时整次粘贴记入修订，可以拒绝。从块级内容控件里复制的文字按文字粘贴，不再新建控件把原段落包进去；复制的内容跨出控件时，控件整个贴入，光标前后的文字不会进到控件里。
+
+- The ruler and the Paragraph panel now show indents that a paragraph takes from its style, and dragging a ruler marker keeps the other indents as they were instead of resetting them to zero.
+
+  标尺和“段落”面板显示段落从样式继承的缩进；拖动标尺上的一个标记时，其余缩进保持原样，不再被清零。
+
+- Lists in a Word document that share one numbering definition now count on from each other, as in Word. Separate lists created in the editor keep starting at 1 when the exported document is opened in Word.
+
+  Word 文档里共用一个编号定义的列表现在接着计数，与 Word 一致。在编辑器里新建的几个列表，导出后在 Word 中打开仍各自从 1 开始。
+
+- Indents set in characters are as wide as in Word: left and right indents count in the size of the default paragraph style, the first line and hanging amount in the size of the first text. Paragraphs that only say "zero characters" keep the indent of their list or style instead of losing it.
+
+  按“字符”设置的缩进与 Word 一样宽：左右缩进按默认段落样式的字号算，首行与悬挂按段首文字的字号算。只写了“0 字符”的段落沿用编号或样式的缩进，不再被清掉。
+
+- Text that one reviewer inserted and another deleted now opens struck through with its formatting, instead of turning the whole paragraph into plain text. Rejecting the deletion brings back the pending insertion, and saving writes both changes. Legacy DOC files keep both changes too. List numbers leave out referenced bullet levels, and levels without a number of their own keep their text, as in Word.
+
+  一位审阅者插入、另一位又删除的文字，现在打开后带删除线并保留格式，不再让整段变成纯文字；拒绝删除后回到待处理的插入，保存时两种修订都写出。旧版 DOC 文件同样保留两种修订。列表编号引用项目符号级别时该处留空，自身没有数字的级别照常显示级别文字，与 Word 一致。
+
 ## 0.4.0
 
 ### Patch Changes

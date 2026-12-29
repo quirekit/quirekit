@@ -14,6 +14,7 @@ export type OFDPackageVerificationIssueCode =
   | "max-unit-id-missing"
   | "required-entry-missing"
   | "resource-reference-missing"
+  | "version-invalid"
   | "xml-invalid"
   | "xml-root-invalid";
 

@@ -1,5 +1,5 @@
 import { createEditor, Extension, type QuireClipboardResourcePasteContext } from "@quirekit/core";
-import { Plugin, Slice, TextSelection, type Transaction } from "@quirekit/pm";
+import { Fragment, Plugin, Slice, TextSelection, type Transaction } from "@quirekit/pm";
 import { StarterKit } from "@quirekit/starter-kit";
 import { describe, expect, it, vi } from "vitest";
 import { canvasInternalClipboardMime, pasteQuireClipboardData, pasteQuireClipboardSlice, serializeQuireClipboardSlice } from "./index";
@@ -36,6 +36,25 @@ describe("atomic clipboard rejection", () => {
     expect(editor.state.pm).toBe(before);
     expect(result).toHaveBeenCalledOnce();
     expect(result).toHaveBeenCalledWith(expect.objectContaining({ status: "rejected", reason: "filtered" }));
+    editor.destroy();
+  });
+
+  it("pastes the text of content a rule refuses as copied, and says so", () => {
+    const result = vi.fn();
+    const noBold = Extension.create({ name: "no-bold", addProseMirrorPlugins: () => [new Plugin({ filterTransaction: tr => {
+      let bold = false;
+      tr.doc.descendants(node => { if (node.marks.some(mark => mark.type.name === "bold")) bold = true; });
+      return !bold;
+    } })] });
+    const editor = createEditor({ extensions: [StarterKit, noBold], content, onClipboardPasteResult: result });
+    const quote = editor.state.schema.nodeFromJSON({ type: "blockquote", content: [{ type: "paragraph", content: [
+      { type: "text", text: "甲", marks: [{ type: "bold" }] }, { type: "text", text: "乙" }] }] });
+    editor.commands.setTextSelection(5);
+    pasteQuireClipboardSlice(editor, new Slice(Fragment.from(quote), 0, 0), { type: "paste" } as ClipboardEvent);
+    expect(editor.state.doc.textContent).toBe("keep甲乙");
+    expect(result).toHaveBeenCalledWith(expect.objectContaining({ status: "applied", textOnly: true }));
+    editor.commands.undo();
+    expect(editor.state.doc.textContent).toBe("keep");
     editor.destroy();
   });
 

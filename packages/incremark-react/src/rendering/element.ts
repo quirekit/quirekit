@@ -1,9 +1,8 @@
 import { Children, createElement as h } from "react";
-import type { ReactNode } from "react";
+import type { ElementType, ReactNode } from "react";
 import type { SyntaxNode } from "@lezer/common";
-import type { MarkdownLocale } from "@quirekit/incremark-core";
+import { quireRichProseComponents, QuireProseSource } from "@quirekit/ui-react";
 import type { MarkdownComponents, MarkdownComponentProps } from "../types";
-import { Source } from "./source";
 
 /** @param attributes - Sanitized semantic properties. @returns React DOM spelling, with no internal source metadata. */
 function domProperties(attributes: Record<string, unknown>): Record<string, unknown> {
@@ -15,18 +14,41 @@ function domProperties(attributes: Record<string, unknown>): Record<string, unkn
   return result;
 }
 
+/** @param props - Validated source and projected children. @returns The open variant with the same code slot and copy target. */
+function ExpandedSource({ children, ...props }: MarkdownComponentProps): ReactNode {
+  return source(props, children, true);
+}
+
+/** Document readers expand source blocks without disclosing front matter. */
+export const expandedCodeComponents: MarkdownComponents = Object.freeze({ pre: ExpandedSource });
+
+/** @param attributes - Validated source and language. @param children - Trusted code component or sanitized HTML descendants.
+ * @param open - Initial disclosure only. @returns A source body independent of its plain-text clipboard value. */
+function source(attributes: Record<string, unknown>, children: ReactNode, open = false): ReactNode {
+  return h(QuireProseSource, {
+    ...domProperties(attributes), code: String(attributes.code ?? ""), defaultCollapsed: !open,
+    ...(typeof attributes.language === "string" && { language: attributes.language }),
+  }, children);
+}
+
+const prose: Readonly<Record<string, ElementType>> = quireRichProseComponents;
+const defaults: Readonly<Record<string, ElementType>> = {
+  img: quireRichProseComponents.img, pre: QuireProseSource, table: quireRichProseComponents.table,
+};
+
 /** @param components - Trusted local overrides. @param node - Canonical source owner. @param tag - Semantic tag.
- * @param attributes - Validated properties. @param children - Projected content. @param locale - Control language.
+ * @param attributes - Validated properties. @param children - Projected content.
  * @returns A native element or registered component, without raw HTML or template execution. */
 export function renderElement(components: MarkdownComponents | undefined, node: SyntaxNode, tag: string,
-  attributes: Record<string, unknown> = {}, children?: ReactNode, locale?: MarkdownLocale): ReactNode {
-  const component = components?.[tag];
-  if (component && typeof component !== "string") {
+  attributes: Record<string, unknown> = {}, children?: ReactNode): ReactNode {
+  const component = components?.[tag] ?? defaults[tag];
+  if (component && typeof component !== "string" && component !== prose[tag]) {
     const props = { ...attributes, node: Object.freeze({ type: node.name, from: node.from, to: node.to }) } as MarkdownComponentProps;
     return h(component, props, Children.toArray(children));
   }
-  if (!component && tag === "pre" && typeof attributes.code === "string") return h(Source, { code: attributes.code, language: String(attributes.language ?? "text"), locale });
-  const props = domProperties(attributes), native = component ?? tag;
-  if (["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"].includes(native)) return h(native, props);
-  return h(native, props, Children.toArray(children));
+  if (component === QuireProseSource) return source(attributes, children);
+  const props = domProperties(attributes), output = typeof component === "string" ? component : component ? prose[tag]! : tag;
+  const native = typeof output === "string" ? output : tag;
+  if (["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"].includes(native)) return h(output, props);
+  return h(output, props, Children.toArray(children));
 }

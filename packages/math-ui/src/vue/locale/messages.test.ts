@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mathCommandCategories } from '@quirekit/math';
 import { mathUiMessages } from './messages';
-import { resolveMathUiText } from './context';
+import { resolveMathUiText } from './messages';
 
 describe('formula panel copy', () => {
   it('covers the same interface copy in every language', () => {

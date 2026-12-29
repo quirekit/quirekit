@@ -1,7 +1,7 @@
 import type { AiChatDocumentResult, AiChatOutcome, AiChatReference, AiChatReferences } from "./document/types";
 import type { QuireKitChatQuestionAnswer, QuireKitTheme } from "@quirekit/ui";
-import type { QuireAiQuestion, QuireAiSessionActions, QuireAiTaskStep, QuireAiModelRequestUsage, QuireDocumentChange, QuireDocumentSdk, QuireDocumentSelectionSource } from "@quirekit/ai-runtime";
-import type { AiChatContextUsage, AiChatConversationLibrary, AiChatConversationSummary } from "./conversations/types";
+import type { QuireAiQuestion, QuireAiSessionActions, QuireAiTaskStep, QuireAiModelRequestUsage, QuireDocumentChange, QuireDocumentReviewProgress, QuireDocumentSdk, QuireDocumentSelectionSource } from "@quirekit/ai-runtime";
+import type { AiChatCompaction, AiChatContextLimit, AiChatContextUsage, AiChatConversationLibrary, AiChatConversationSummary } from "./conversations/types";
 import type { AiChatEvidence, AiChatAttachment, AiChatAttachmentOptions, AiChatPageRenderer } from "./attachments/types";
 import type { AiChatStartPage } from "./start/types";
 
@@ -30,6 +30,8 @@ export interface AiChatModelDescriptor {
   readonly maxOutputTokens?: number | undefined;
   /** Optional declared total context window for conversation budgeting. */
   readonly contextWindowTokens?: number | undefined;
+  /** Usable context suggested for this model, such as the end of its lower price tier; people can choose another. */
+  readonly suggestedContextTokens?: number | undefined;
   /** Reasoning effort the model is configured with, shown beside the conversation; absent when unknown. */
   readonly thinkingLevel?: AiChatThinkingLevel | undefined;
   /** Capabilities used for honest routing decisions. */
@@ -122,6 +124,10 @@ export interface AiChatModelSelectionStore {
   loadThinkingLevels?(): Readonly<Record<string, AiChatThinkingLevel>> | undefined | Promise<Readonly<Record<string, AiChatThinkingLevel>> | undefined>;
   /** @param levels - The thinking level last chosen for each model, by model id. */
   saveThinkingLevels?(levels: Readonly<Record<string, AiChatThinkingLevel>>): void | Promise<void>;
+  /** @returns The usable context last chosen for each model, by model id. */
+  loadContextLimits?(): Readonly<Record<string, AiChatContextLimit>> | undefined | Promise<Readonly<Record<string, AiChatContextLimit>> | undefined>;
+  /** @param limits - The usable context last chosen for each model, by model id. */
+  saveContextLimits?(limits: Readonly<Record<string, AiChatContextLimit>>): void | Promise<void>;
 }
 
 /** Chronological audited execution entry attached to one assistant turn. */
@@ -178,6 +184,10 @@ export interface AiChatReasoningMessagePart {
   readonly status: "streaming" | "available";
   /** Provider-authored reasoning content exactly as received. */
   readonly content: string;
+  /** Arrival of the first text in milliseconds since the Unix epoch; absent in older conversations. */
+  readonly startedAt?: number | undefined;
+  /** End of the stream in milliseconds since the Unix epoch; absent in older conversations. */
+  readonly endedAt?: number | undefined;
 }
 
 /** One audited Agent event rendered at its exact first-arrival position. */
@@ -221,12 +231,14 @@ export interface AiChatSteerMessagePart {
   readonly content: string;
 }
 
-/** Where the conversation was compacted: earlier turns were summarized for the model. */
+/** Where the conversation was compacted: earlier turns were summarized for the model, and stay readable here. */
 export interface AiChatCompactionMessagePart {
   /** Stable chronological slot identity. */
   readonly id: string;
   /** Compaction discriminator. */
   readonly kind: "compaction";
+  /** State and outcome; absent on markers stored before compactions were reported. */
+  readonly compaction?: AiChatCompaction | undefined;
 }
 
 /** Serializable user decisions. The live continuation only exists on the active run. */
@@ -349,6 +361,21 @@ export interface AiChatReview {
   readonly preview: AiChatEditPreview;
   /** User decision, or pending while no decision was made. */
   readonly state: "pending" | "approved" | "rejected" | "expired";
+  /** What became of the changes in the document, for a review of a whole request; follows undo, redo and decisions made there. */
+  readonly progress?: QuireDocumentReviewProgress | undefined;
+  /** State the model was told last, and the answer that received it. */
+  readonly told?: { readonly state: string; readonly messageId: string } | undefined;
+}
+/** What became of one earlier request's edits, for the model. Taken from the review and the document, never from the conversation's text. */
+export interface AiChatReviewFact {
+  /** Beginning of the person's request. */
+  readonly request: string;
+  /** Beginnings of the first changed places. */
+  readonly changes: readonly string[];
+  /** State of the review card. */
+  readonly decision: AiChatReview["state"];
+  /** Counts read from the document, when it can tell. */
+  readonly progress?: QuireDocumentReviewProgress | undefined;
 }
 /** Thin application adapter to a persistent harness session. */
 export interface AiChatResponder {
@@ -376,14 +403,22 @@ export interface AiChatResponder {
   /**
    * Summarizes the conversation to free context.
    * @param model - Model that writes the summary, the one selected now.
-   * @param settings - Optional focus, current thinking preference and estimate observer.
-   * @returns Whether it was compacted; false when there was nothing to compact.
+   * @param settings - Optional focus, current preferences, cancellation and progress.
+   * @returns Whether it was compacted; false when there was nothing to compact or it was stopped.
    */
   compact?(model: AiChatModelDescriptor, settings?: {
     /** Requested focus of this summary. */
     readonly focus?: string | undefined;
     /** Thinking level selected for this conversation. */
     readonly thinkingLevel?: AiChatThinkingLevel | undefined;
+    /** Usable context the refreshed estimate is measured against, in tokens. */
+    readonly contextTokens?: number | undefined;
+    /** Stops the summary and leaves the conversation unchanged. */
+    readonly signal?: AbortSignal | undefined;
+    /** @returns State of the reviewed edits when the summary is written. */
+    readonly reviews?: (() => readonly AiChatReviewFact[]) | undefined;
+    /** Receives the start and the outcome. */
+    readonly onCompaction?: ((compaction: AiChatCompaction) => void) | undefined;
     /** Receives the estimated size after a successful compaction. */
     readonly measured?: (context: AiChatContextUsage) => void;
   }): Promise<boolean>;
@@ -437,6 +472,14 @@ export interface AiChatResponderRequest {
   readonly onReasoningDelta: (content: string) => void;
   /** Ends the current visible reasoning block without waiting for the final answer. */
   readonly onReasoningEnd?: (() => void) | undefined;
+  /** Usable context chosen for the model, in tokens. */
+  readonly contextTokens?: number | undefined;
+  /** What became of earlier edits since the model was last told; absent when nothing changed. */
+  readonly reviewUpdates?: readonly AiChatReviewFact[] | undefined;
+  /** @returns State of every reviewed edit, for a summary written while the request runs. */
+  readonly reviews?: (() => readonly AiChatReviewFact[]) | undefined;
+  /** Automatic compactions of this conversation while the request runs. */
+  readonly onCompaction?: ((compaction: AiChatCompaction) => void) | undefined;
   /** Sanitized harness progress. */
   readonly onTrace: (entry: AiChatExecutionTraceEntry) => void;
 }
@@ -460,6 +503,8 @@ export interface AiChatResponderResult {
 export interface AiChatWorkspaceOptions {
   /** @returns Native delivery actions, only after a verified committed document operation. */
   readonly delivery?: (() => AiChatDocumentResult | undefined) | undefined;
+  /** Usable context for models without a suggestion of their own, in tokens; default 400,000. */
+  readonly defaultContextTokens?: number | undefined;
   /** Host-provided unit prices per million tokens, keyed by application model ID. */
   readonly modelPrices?: Readonly<Record<string, { currency: string; input: number; output: number; cacheRead: number; cacheWrite?: number }>>;
   /** Host-defined project namespace for preferences, falling back to the document key. */
@@ -607,6 +652,10 @@ export interface AiChatSnapshot {
   readonly sessionId?: string | undefined;
   /** Context the last answer used, when known. */
   readonly context?: AiChatContextUsage | undefined;
+  /** Usable context for the selected model: the person's choice, else the model's suggestion, else the default. */
+  readonly contextLimit?: AiChatContextLimit | undefined;
+  /** Whether the person's own compaction is running. It can be stopped, and new requests join the queue. */
+  readonly compacting?: boolean | undefined;
   /** Stored conversations of this document, newest first with pinned ones on top; absent when conversations are not stored. */
   readonly conversations?: readonly AiChatConversationSummary[] | undefined;
 }
@@ -615,6 +664,8 @@ export type AiChatRestoredConversation = Pick<AiChatSnapshot, "conversationId" |
 
 /** Headless controller retained by the product, never by a mounted component. */
 export interface AiChatController {
+  /** Settles once initial conversation restoration releases the composer. Absent for synchronous hosts. */
+  readonly ready?: Promise<void>;
   /** @param file - Library file. @param action - User choice. @param signal - Dialog lifetime. @returns Whether the change was saved. */
   manageFile?(file: AiChatAttachment, action: "remove" | "retain" | "forget" | "reparse", signal: AbortSignal): Promise<boolean>;
   /** @param messageId - Owning answer. @param resume - Also branch before this request. @returns Whether restoration succeeded. */
@@ -651,6 +702,8 @@ export interface AiChatController {
   selectModel(id: string): void;
   /** @param level - Thinking level for the selected model, remembered for that model. */
   selectThinkingLevel(level: AiChatThinkingLevel): void;
+  /** @param limit - Usable context for the selected model, remembered for that model. */
+  selectContextLimit(limit: AiChatContextLimit): void;
   /** @param id - Model. @param pinned - Whether it stays on top of the model menu. */
   pinModel(id: string, pinned: boolean): void;
   /** Selects the next pinned model, or the next model when none is pinned. */
@@ -661,7 +714,11 @@ export interface AiChatController {
   directPlan?(id: string, text: string): Promise<boolean>;
   /** @param id - Active helper group. @param index - Helper ordinal. @returns Whether this helper was still running. */
   stopHelper?(id: string, index: number): boolean;
-  /** @param focus - Optional guidance for the summary. @returns Whether the conversation was compacted. */
+  /**
+   * Compacts the conversation. Requests queued meanwhile are sent when it succeeds and wait for the person otherwise.
+   * @param focus - Optional guidance for the summary.
+   * @returns Whether the conversation was compacted.
+   */
   compactConversation(focus?: string): Promise<boolean>;
   /**
    * Starts a new stored conversation holding this one up to an answer, with the model's memory up to the same point.
@@ -691,7 +748,7 @@ export interface AiChatController {
    * @returns Settlement of the turn started by this call.
    */
   resumeQueue(): Promise<void>;
-  /** Cancel an active turn without discarding already committed document effects. */
+  /** Cancel an active turn without discarding already committed document effects, or a running compaction. */
   stop(): void;
   /** Decide one SDK-owned candidate.
    * @param id - Stable preview identity.

@@ -1,7 +1,7 @@
 import type {
   AiChatAuthorizationMode,
   AiChatAuthorizationModeStore
-} from "@quirekit/ai-chat";
+} from "@quirekit/ai-chat/session";
 
 const authorizationStorageKey = "quirekit.ai.authorization-mode.v1";
 

@@ -30,10 +30,10 @@ describe("Canvas path paint effects", () => {
     expect(fills).toEqual([gradient]);
   });
 
-  it("falls back to one full-width stroke without offscreen layers", () => {
+  it("strokes each line of a double line", () => {
     const { target, strokes } = createTarget();
-    paintCanvasPathCommand(target, { ...command, strokeStyle: "#7f6000", lineWidth: 6, strokeCompound: [6, 2] });
-    expect(strokes).toEqual([6]);
+    paintCanvasPathCommand(target, { ...command, strokeStyle: "#7f6000", lineWidth: 6, strokeCompound: [{ offset: -2, width: 2 }, { offset: 2, width: 2 }] });
+    expect(strokes).toEqual([2, 2]);
   });
 });
 

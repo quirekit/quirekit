@@ -8,8 +8,16 @@ export type { AiChatLocale } from "../types";
  */
 export type AiChatLayout = "side" | "wide" | "page";
 
+/** Transient host UI. Only the operation ID enters the message projection, never the element or draft. */
+export interface AiChatOperationResult {
+  /** Stable operation owning the assistant reply. */ readonly operationId: string;
+  /** Host-managed UI moved into the message when the matching reply is visible. */ readonly element: HTMLElement;
+}
+
 /** Host facts that may change while the workspace stays mounted. */
 export interface AiChatWorkspaceMountState extends AiChatPresentation {
+  /** Optional review surface for a private host operation. */
+  readonly operationResult?: AiChatOperationResult | undefined;
   /** Hides the host surface; the conversation outlives the mount. */
   readonly onClose: () => void;
   /** Current layout; default side. */

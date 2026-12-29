@@ -1,4 +1,3 @@
-import { posToDOMRect } from "@quirekit/core";
 import type {
   ClassicEditorRenderContext,
   ClassicEditorSelectionPopupTrigger
@@ -11,26 +10,7 @@ import { isClassicEditorPresentationActionAvailable } from "../../../runtime/ui/
 import type { ClassicEditorAnySelectionPopupItemContribution } from "@classic/types";
 export type { ClassicEditorAnySelectionPopupItemContribution } from "@classic/types";
 
-/**
- * Resolves one current non-empty text selection and its viewport geometry.
- *
- * @param context - Current mounted editor context.
- * @returns Normalized selection trigger or null outside a text selection.
- */
-export function resolveClassicEditorSelectionPopupTrigger(
-  context: ClassicEditorRenderContext | undefined
-): ClassicEditorSelectionPopupTrigger | null {
-  if (context === undefined) return null;
-  const selection = context.editor.state.pm.selection;
-  if (selection.empty || selection.toJSON().type !== "text") return null;
-  const rect = posToDOMRect(context.editor.view, selection.from, selection.to);
-  return {
-    kind: "selection-popup",
-    from: selection.from,
-    to: selection.to,
-    rect: copyRect(rect)
-  };
-}
+export { resolveClassicEditorSelectionPopupTrigger } from "./geometry";
 
 /**
  * Resolves applicable and installed items for the current selection.
@@ -60,23 +40,4 @@ export function resolveClassicEditorSelectionPopupItems(
       return behavior !== undefined && context.instance.isContributionAvailable(behavior, payload);
     })()
   ));
-}
-
-/**
- * Copies mutable DOM geometry into the immutable contribution trigger.
- *
- * @param rect - View-derived selection rectangle.
- * @returns Frozen viewport rectangle.
- */
-function copyRect(
-  rect: DOMRect
-): ClassicEditorSelectionPopupTrigger["rect"] {
-  return Object.freeze({
-    top: rect.top,
-    right: rect.right,
-    bottom: rect.bottom,
-    left: rect.left,
-    width: rect.width,
-    height: rect.height
-  });
 }

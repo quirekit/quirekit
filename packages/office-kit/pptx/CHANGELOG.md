@@ -1,5 +1,17 @@
 # @quirekit/office-kit-pptx
 
+## 0.5.0
+
+### Patch Changes
+
+- Renaming or adding chart series keeps existing trendlines, combination plots and secondary axes. Both editors now support radar, scatter and existing bubble chart data, update the embedded worksheet and preview all 54 standard pattern fills.
+
+  修改或新增图表系列时，保留原有趋势线、组合图类型和次坐标轴。Vue 和 React 编辑器都能编辑雷达图、散点图和已有气泡图的数据，同步更新内嵌工作表，并可选择和预览全部 54 种标准填充图案。
+
+- Preserve other worksheets, formatting and unrelated formulas when editing supported embedded chart data. Unsafe edits keep the presentation and draft intact. Restore keyboard focus when the chart sheet closes, wrap long SmartArt labels in reconstructed diagrams, and honor native group delays and imported straight motion paths in step playback.
+
+  编辑受支持的图表数据时，保留内嵌工作簿的其他工作表、格式和无关公式。无法安全写入时保留原稿与草稿。关闭数据窗口后键盘焦点回到幻灯片。重排 SmartArt 时长标签自动换行，分步播放支持原生动画组延时和导入的直线运动路径。
+
 ## 0.4.0
 
 ### Patch Changes

@@ -1,6 +1,7 @@
-import type { ChainedCommands, CommandProps } from "@quirekit/core";
+import { setQuireEditStarts, type ChainedCommands, type CommandProps } from "@quirekit/core";
 import { Selection, TextSelection, type Node, type Transaction } from "@quirekit/pm";
 import { createQuireAiInlineContent, quireAiLineBreak, replaceQuireAiTextWithLineBreaks } from "./text";
+import type { QuireAiEditOrigin } from "./origin";
 import type { QuireAiEditRange, QuireAiFormatValue, QuireAiPlannedOperation } from "./types";
 
 /**
@@ -9,7 +10,8 @@ import type { QuireAiEditRange, QuireAiFormatValue, QuireAiPlannedOperation } fr
  * Every operation runs as an inline command on the chain's shared transaction.
  * Positions were planned against the start document and are mapped through the
  * transaction when each operation runs, so earlier operations never shift later
- * targets. The original selection is mapped and restored at the end.
+ * targets. The original selection is mapped and restored at the end. Each operation is declared a separate edit, so
+ * tracked changes record and decide it alone; one replacement of a replace-all is one operation.
  *
  * @param chain - AI-provenance chain, or a capability chain for preflight.
  * @param operations - Planned operations.
@@ -24,15 +26,23 @@ export function appendQuireAiEdit(
   report: QuireAiEditReport
 ): ChainedCommands {
   let next = chain;
+  const starts: number[] = [];
   report.alreadySatisfied = operations.every(operation => operation.kind === "format" || (operation.kind === "delete" && operation.ranges.length === 0));
   operations.forEach((operation, index) => {
     next = next.command((props: CommandProps) => {
+      if (index === 0) starts.length = 0;
+      starts.push(props.tr.steps.length);
+      report.refusal = undefined;
       const done = runQuireAiOperation(props, operation, report);
-      if (!done) report.failed ??= index;
+      if (!done && report.failed === undefined) {
+        report.failed = index;
+        report.failure = report.refusal;
+      }
       return done;
     });
   });
   return next.command(({ tr }: CommandProps) => {
+    setQuireEditStarts(tr, starts);
     restoreSelection(tr, selection);
     return true;
   });
@@ -42,10 +52,18 @@ export function appendQuireAiEdit(
 export interface QuireAiEditReport {
   /** Index of the first operation whose commands failed. */
   failed?: number | undefined;
+  /** Why that operation failed, when its action said. */
+  failure?: string | undefined;
+  /** What the running action said about why it cannot run. */
+  refusal?: string | undefined;
+  /** Whether inline content is deleted pending review, as the removal facts say. */
+  pending?: ((node: Node) => boolean) | undefined;
   /** Whether every operation is a format whose values were already in place. */
   alreadySatisfied: boolean;
   /** Product-configured AI identity handed to actions; absent while previewing. */
   author?: { readonly id: string; readonly name: string } | null | undefined;
+  /** The document the edit was planned on, followed since; absent where nothing counts on it. */
+  origin?: QuireAiEditOrigin | undefined;
 }
 
 /**
@@ -139,7 +157,15 @@ export function runQuireAiOperation(props: CommandProps, operation: QuireAiPlann
         }
         void props.state.tr;
         report.alreadySatisfied = false;
-        return operation.action.apply({ tr, commands: props.commands, pos, range, author: report.author ?? null, prepared: operation.prepared, text: operation.text ?? null }, operation.params);
+        const origin = report.origin;
+        // What the model counted on the document it read, such as rows of a table, is found through every earlier change.
+        const read = origin === undefined ? undefined : { doc: origin.doc, pos: operation.readPos ?? null, map: (at: number) => {
+          const now = origin.map(at), result = now === null ? null : tr.mapping.mapResult(now, 1);
+          return result === null || result.deleted ? null : result.pos;
+        }, refuse: (message: string) => { report.refusal ??= message; } };
+        const applied = operation.action.apply({ tr, commands: props.commands, pos, range, author: report.author ?? null, prepared: operation.prepared, text: operation.text ?? null, read }, operation.params);
+        if (!applied && report.refusal === undefined && holdsPendingObject(tr.doc, pos, range, report.pending)) report.refusal = quireAiPendingObjectMessage;
+        return applied;
       }
       case "format":
         return operation.targets.every(target => {
@@ -228,4 +254,40 @@ function restoreSelection(tr: Transaction, selection: QuireAiEditRange): void {
   } catch {
     tr.setSelection(Selection.near(tr.doc.resolve(Math.min(from, tr.doc.content.size))));
   }
+}
+
+/** Why an action on an object deleted pending review did not run. */
+export const quireAiPendingObjectMessage = "what it acts on is already deleted pending review. Do not send it again; tell the user it is already pending review and needs their decision.";
+
+/**
+ * @param doc - Document of the edit.
+ * @param pos - Target block, or null.
+ * @param range - Target text, or null for the whole block.
+ * @param pending - Removal facts.
+ * @returns Whether the target holds an object, not text, that is deleted pending review.
+ */
+function holdsPendingObject(doc: Node, pos: number | null, range: { readonly from: number; readonly to: number } | null,
+  pending: ((node: Node) => boolean) | undefined): boolean {
+  if (pending === undefined) return false;
+  const block = pos === null ? null : doc.nodeAt(pos);
+  const from = range?.from ?? (block === null || pos === null ? null : pos + 1);
+  const to = range?.to ?? (block === null || pos === null ? null : pos + block.nodeSize - 1);
+  if (from === null || to === null || to < from) return false;
+  let found = false;
+  doc.nodesBetween(from, to, node => {
+    if (!found && node.isInline && !node.isText && (pending(node) || removedWhole(node, pending))) found = true;
+    return !found;
+  });
+  return found;
+}
+
+/** @returns Whether an inline container, such as a content control, holds text and all of it is deleted pending review. */
+function removedWhole(node: Node, pending: (node: Node) => boolean): boolean {
+  if (node.isLeaf) return false;
+  let text = false, all = true;
+  node.descendants(child => {
+    if (child.isText) { text = true; all &&= pending(child); }
+    return all;
+  });
+  return text && all;
 }

@@ -27,7 +27,7 @@ export function parseXmindContent(input: unknown, options: XmindImportOptions = 
     const sheet = xmindRecord(value, path);
     reportXmindFields(sheet, ["id", "title", "rootTopic", "class", "coreVersion", "topicPositioning", "topicOverlapping", "theme", "relationships"], path, context);
     const root = xmindRecord(sheet.rootTopic, `${path}.rootTopic`);
-    const canvas: XmindCanvas = { floatingTopics: [], ids: new Map(), groups: [], resources: options,
+    const canvas: XmindCanvas = { floatingTopics: [], ids: new Map(), groups: [], resources: options, images: { size: 0, pixels: 0 },
       theme: readXmindTheme(sheet.theme, `${path}.theme`, context), origin: root.position === undefined ? { x: 0, y: 0 }
       : xmindPosition(root.position, `${path}.rootTopic.position`, context) };
     const layout = xmindLayout(root.structureClass, `${path}.rootTopic.structureClass`, context);

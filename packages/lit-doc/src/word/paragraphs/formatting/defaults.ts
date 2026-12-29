@@ -9,8 +9,9 @@ export function defaultParagraphFormat(styleIndex: number): DocParagraphBaseForm
   return { scope: 'paragraph-base', styleIndex, outlineLevel: 9, alignment: { value: 0, logical: false },
     leftIndent: { twips: 0, logical: false }, rightIndent: { twips: 0, logical: false },
     firstLineIndentTwips: 0, spacingBeforeTwips: 0, spacingAfterTwips: 0,
-    lineSpacing: { value: 240, multiple: true }, tabs: { stops: [], changes: [], rangeDeletion: false }, shading: null, borders: {}, keepLines: false, keepNext: false,
-    pageBreakBefore: false, widowControl: true, bidi: false, autoSpaceLatin: true, autoSpaceNumber: true, unsupportedOpcodes: [] }
+    lineSpacing: { value: 240, multiple: true }, tabs: { stops: [], changes: [], rangeDeletion: false }, shading: null, borders: {}, frame: null, keepLines: false, keepNext: false,
+    pageBreakBefore: false, widowControl: true, bidi: false, autoSpaceLatin: true, autoSpaceNumber: true,
+    autoSpacingBefore: false, autoSpacingAfter: false, unsupportedOpcodes: [] }
 }
 
 /**

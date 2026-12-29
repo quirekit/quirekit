@@ -196,8 +196,11 @@ type VariantField<V extends ChartVariant> = (typeof VARIANT_FIELDS)[V][number];
  */
 type ChartSeriesCommon = Omit<
   ChartSeries,
-  'xValues' | 'bubbleSizes' | 'chartKind' | 'secondaryAxis'
->;
+  'xValues' | 'xLabels' | 'bubbleSizes' | 'chartKind' | 'secondaryAxis'
+> & {
+  /** Only in-place data edits can retain a textual X channel. */
+  readonly xLabels?: never;
+};
 
 /** A series plotted as one value channel against the categories. */
 export type PlainChartSeries = ChartSeriesCommon & {
@@ -444,7 +447,7 @@ const seriesFits = (spec: ReadChartSpec, variant: ChartVariant): boolean => {
   const wantsX = variant === 'scatter' || variant === 'bubble';
   return spec.series.every(
     (series) =>
-      (series.xValues !== undefined) === wantsX &&
+      series.xLabels === undefined && (series.xValues !== undefined) === wantsX &&
       (series.bubbleSizes !== undefined) === (variant === 'bubble') &&
       (variant === 'combo' ||
         (series.chartKind === undefined && series.secondaryAxis === undefined)),

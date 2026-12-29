@@ -17,7 +17,7 @@ const highlights: Readonly<Record<string, string>> = {
  */
 export function mergeWordStyleText(inherited: QuireNodeCanvasTextStyle, delta: WordStyleTextProperties): QuireNodeCanvasTextStyle {
   const { toggles, fontReferences: _fonts, colorReference: _color, fontFamilyHighAnsi, highlight,
-    strike, doubleStrike, verticalAlignment, fontHint, ...absolute } = delta;
+    strike, doubleStrike, verticalAlignment, fontHint, kerningMinimum, ...absolute } = delta;
   let result = { ...inherited };
   for (const [name, enabled] of Object.entries(toggles ?? {})) {
     if (enabled) result = toggle(result, name as WordStyleToggle);
@@ -28,7 +28,10 @@ export function mergeWordStyleText(inherited: QuireNodeCanvasTextStyle, delta: W
   }
   if (absolute.fontScale !== undefined && absolute.fontSize === undefined) delete result.fontSize;
   result = { ...result, ...absolute };
+  // An automatic fill is no shading, and takes away the parent's; as a background color it would hide the text.
+  if (absolute.backgroundColor === "currentColor") delete result.backgroundColor;
   if (fontHint !== undefined) result.fontSelectionHint = fontHint;
+  if (kerningMinimum !== undefined) result.kerning = kerningMinimum > 0;
   if (fontFamilyHighAnsi !== undefined && absolute.fontFamilyLatin === undefined) result.fontFamilyLatin = fontFamilyHighAnsi;
   if (strike !== undefined) setDecoration(result, "line-through", strike);
   if (doubleStrike !== undefined) setDecoration(result, "double-line-through", doubleStrike);

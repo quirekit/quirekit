@@ -1,5 +1,14 @@
+import type { ClassicEditorShellRegions } from "../types";
 import type { QuireRect } from "@quirekit/renderer";
-import type { ClassicEditorPaperGeometry, ClassicEditorZoomMode } from "../../types";
+import type { ClassicEditorPaperGeometry, ClassicEditorPaperPage, ClassicEditorPaperRange, ClassicEditorZoomMode } from "../../types";
+
+/** A directly mounted editor may have no companion or fixed header. */
+export type ClassicStageRegions = Pick<ClassicEditorShellRegions,
+  "root" | "canvasMount" | "documentScrollContent" | "workspaceViewport"> &
+  Partial<Pick<ClassicEditorShellRegions, "workspaceToolbar" | "ruler">> & {
+    /** Current in-flow companion, absent for embedded or collapsed workspaces. */
+    readonly documentSidebar?: HTMLElement | undefined;
+  };
 
 /** Minimal public page geometry needed by product reading controls. */
 export interface ClassicEditorStagePage {
@@ -7,6 +16,10 @@ export interface ClassicEditorStagePage {
   readonly pageRect: QuireRect;
   /** Public laid-out body bounds, independent of document-format units. */
   readonly bodyRect?: QuireRect | undefined;
+  /** Body positions on the sheet. */
+  readonly range?: ClassicEditorPaperRange | undefined;
+  /** Positions of the notes on the sheet. */
+  readonly noteRanges?: readonly ClassicEditorPaperRange[] | undefined;
 }
 
 /** Horizontal placement of the paper stage inside the workspace. */
@@ -40,6 +53,8 @@ export interface ClassicEditorStageController extends ClassicEditorPaperGeometry
    * @param pages - Complete public sheet table before viewport clipping.
    */
   setDocumentLayout(bounds: QuireRect, pages: readonly ClassicEditorStagePage[] | undefined): void;
+  /** @returns Every sheet with its text, in client CSS pixels. */
+  readPages(): readonly ClassicEditorPaperPage[];
   /**
    * Checks whether a client point belongs to visible document paper.
    * @param clientX - Horizontal pointer coordinate in viewport CSS pixels.

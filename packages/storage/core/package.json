@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/storage",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -19,7 +19,9 @@
   "bugs": "https://github.com/quirekit/quirekit/issues",
   "description": "One interface for opening and saving files in any storage, with plugins and conflict-safe writes.",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "files": [
     "LICENSE.md",
     "THIRD_PARTY_NOTICES.md",
@@ -34,6 +36,11 @@
     "./http": {
       "types": "./dist/http.d.mts",
       "import": "./dist/http.mjs"
+    },
+    "./styles.css": "./src/workspace/styles.css",
+    "./workspace": {
+      "types": "./dist/workspace.d.mts",
+      "import": "./dist/workspace.mjs"
     },
     "./testing": {
       "types": "./dist/testing.d.mts",

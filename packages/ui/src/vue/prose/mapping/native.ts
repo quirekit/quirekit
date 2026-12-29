@@ -4,10 +4,10 @@ import { QuireProseP, QuireProseBlockquote, QuireProsePre, QuireProseHr } from "
 import { QuireProseUl, QuireProseOl, QuireProseLi, QuireProseDl, QuireProseDt, QuireProseDd } from "../lists";
 import { QuireProseTable, QuireProseThead, QuireProseTbody, QuireProseTfoot, QuireProseTr, QuireProseTh, QuireProseTd, QuireProseCaption } from "../table";
 import { QuireProseImg, QuireProseFigure, QuireProseFigcaption } from "../media";
-import type { QuireKitProseComponentMap } from "../types";
+import type { NativeProseComponents, QuireKitProseComponentMap } from "../types";
 
 /** Immutable native tag defaults. Spread into the host renderer map before applying local overrides. */
-export const quireProseComponents = /* @__PURE__ */ Object.freeze({
+export const quireProseComponents: NativeProseComponents = /* @__PURE__ */ Object.freeze({
   h1: QuireProseH1,
   h2: QuireProseH2,
   h3: QuireProseH3,

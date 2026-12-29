@@ -38,14 +38,14 @@ export function projectStoryBlocks(source: ConversionSource, styles: StyleProjec
   requireDoc(!firstTable || firstTable.start >= range.start, 'invalid-story-data', 'Story starts inside another table')
   requireDoc(source.paragraphs[index]?.start === range.start, 'invalid-story-data', 'Story starts inside a source paragraph')
 
-  /** @param index - Canonical paragraph slot. @param positioned - Whether its table owns frame placement. @returns Paragraph with its own main-body section transition. */
-  function paragraph(index: number, positioned = false): DocxXmlElementPlan {
-    return body.paragraph(index, sectionEnds.get(source.paragraphs[index]!.end), positioned)
+  /** @param index - Canonical paragraph slot. @param placement - Placement of its table, if any. @returns Paragraph with its own main-body section transition. */
+  function paragraph(index: number, placement?: 'flow' | 'positioned'): DocxXmlElementPlan {
+    return body.paragraph(index, sectionEnds.get(source.paragraphs[index]!.end), placement)
   }
 
-  /** @param blocks - Canonical ordered cell children. @param positioned - Current table placement authority. @returns Complete cell XML without index remapping. */
-  function blocks(blocks: readonly DocTableBlock[], positioned: boolean): DocxXmlElementPlan[] {
-    return blocks.map(block => block.kind === 'paragraph' ? paragraph(block.index, positioned) : table(block.index))
+  /** @param blocks - Canonical ordered cell children. @param placement - Current table placement. @returns Complete cell XML without index remapping. */
+  function blocks(blocks: readonly DocTableBlock[], placement: 'flow' | 'positioned'): DocxXmlElementPlan[] {
+    return blocks.map(block => block.kind === 'paragraph' ? paragraph(block.index, placement) : table(block.index))
   }
 
   /** @param index - Canonical table slot. @returns A complete table within the current story and section. */
@@ -54,7 +54,8 @@ export function projectStoryBlocks(source: ConversionSource, styles: StyleProjec
     requireDoc(value.start >= range.start && value.end <= range.end, 'invalid-story-data', 'Table crosses a story boundary')
     requireDoc(!sections.some(section => section.end > value.start && section.end < value.end),
       'unsupported-table', 'Section boundaries inside a table require a dedicated projection')
-    return projectSourceTable(source, index, children => blocks(children, !!value.identity.position), context)
+    const column = value.parent ? undefined : sections.find(section => section.end >= value.end)?.column
+    return projectSourceTable(source, index, children => blocks(children, value.identity.position ? 'positioned' : 'flow'), context, column)
   }
 
   // Look up the first paragraph and table once. Each successful interval then

@@ -1,13 +1,9 @@
 import type { QuireKitColorRows } from "@quirekit/ui";
-import type { ClassicEditorToolbarContributionState } from "@classic/types";
+import type { Editor } from "@quirekit/core";
 import type { BuiltinClassicEditorMessageKey } from "@classic/localization";
-import type { useClassicColorToolbar } from "./factory";
-
-/** Document state and operations supplied to the public ColorPicker adapter. */
-export type ClassicColorToolbarController = ReturnType<typeof useClassicColorToolbar>;
 
 /** Editor driven by a Classic color widget. */
-export type ClassicColorToolbarEditor = ClassicEditorToolbarContributionState["context"]["editor"];
+export type ClassicColorToolbarEditor = Editor;
 
 /** Document adapter and picker preset for one color slot. */
 export interface ClassicColorToolbarTarget {
@@ -35,9 +31,10 @@ export interface ClassicColorToolbarTarget {
    *
    * @param editor - Editor receiving the command.
    * @param color - Uppercase six-digit hex color.
+   * @param group - Undo group shared by every change of one continuous edit, such as a drag.
    * @returns Whether the command was accepted.
    */
-  apply(editor: ClassicColorToolbarEditor, color: string): boolean;
+  apply(editor: ClassicColorToolbarEditor, color: string, group?: string): boolean;
   /**
    * Removes the direct color from the selection.
    *

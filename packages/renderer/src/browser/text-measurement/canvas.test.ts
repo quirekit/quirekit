@@ -19,18 +19,36 @@ describe("shared browser font metrics", () => {
       }
     } as unknown as Document;
     const reader = tryCreateQuireBrowserTextMeasurer({ ownerDocument, cacheSize: 2 })!;
-    expect(reader.measureText("abc", "16px Test")).toEqual({ width: 24, ascent: 14, descent: 4, lineHeight: 18 });
+    expect(reader.measureText("abc", "16px Test")).toEqual({ width: 24, ascent: 14, descent: 4, lineHeight: 18,
+      face: { ascent: 14 * 0.016, descent: 4 * 0.016, lineHeight: 18 * 0.016 } });
     reader.measureText("abc", "16px Test");
-    expect(measureText).toHaveBeenCalledTimes(1);
+    // One read at the text's size and one of the font box at the reference size.
+    expect(measureText).toHaveBeenCalledTimes(2);
     expect(reader.measureText("中文", "16px Test").lineHeight).toBe(22);
     reader.measureText("汉字", "16px Test");
-    expect(samples).toEqual(["Hg", "田"]);
+    expect(samples).toEqual(["Hg", "Hg", "田", "田"]);
     reader.measureText("abc", "16px Test");
-    expect(measureText).toHaveBeenCalledTimes(4);
+    expect(measureText).toHaveBeenCalledTimes(6);
     reader.clear();
     reader.measureText("abc", "16px Test");
-    expect(samples).toEqual(["Hg", "田", "Hg"]);
-    expect(remove).toHaveBeenCalledTimes(3);
+    expect(samples).toEqual(["Hg", "Hg", "田", "田", "Hg", "Hg"]);
+    expect(remove).toHaveBeenCalledTimes(6);
+  });
+
+  it("reads font boxes free of rounding to whole pixels", () => {
+    const pixels = (font: string) => Number(/([\d.]+)px/u.exec(font)![1]);
+    const context = { font: "", measureText: () => ({ width: 1,
+      fontBoundingBoxAscent: Math.round(pixels(context.font) * 0.905), fontBoundingBoxDescent: Math.round(pixels(context.font) * 0.212) }) };
+    const ownerDocument = {
+      body: { appendChild: vi.fn() },
+      createElement: (tag: string) => tag === "canvas" ? { getContext: () => context } : {
+        style: { font: "" }, remove: vi.fn(), getBoundingClientRect() { return { height: Math.round(pixels(this.style.font) * 1.15) }; }
+      }
+    } as unknown as Document;
+    const metrics = tryCreateQuireBrowserTextMeasurer({ ownerDocument })!.measureText("a", "italic 13.333333px/1.5 Arial");
+    expect(metrics).toMatchObject({ ascent: 12, descent: 3, lineHeight: 15 });
+    expect(metrics.face!.lineHeight).toBeCloseTo(13.333333 * 1.15, 5);
+    expect(metrics.face!.ascent).toBeCloseTo(13.333333 * 0.905, 5);
   });
 
   it("keeps a document's worth of distinct measurements by default", () => {
@@ -40,7 +58,7 @@ describe("shared browser font metrics", () => {
     const texts = Array.from({ length: 5000 }, (_, index) => `text ${index}`);
     for (const text of texts) reader.measureText(text, index(text) % 2 === 0 ? "16px A" : "16px B");
     for (const text of texts) reader.measureText(text, index(text) % 2 === 0 ? "16px A" : "16px B");
-    expect(measureText).toHaveBeenCalledTimes(5000);
+    expect(measureText).toHaveBeenCalledTimes(5000 + 2);
   });
 
   it("reports Word's extra advance for bold text the font cannot embolden", () => {

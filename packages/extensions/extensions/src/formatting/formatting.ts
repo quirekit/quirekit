@@ -4,6 +4,7 @@ import {
 import { Plugin, type Transaction } from "@quirekit/pm";
 import { createCharacterFormattingProvider } from "./character/provider";
 import { createFormattingCommands } from "./commands";
+import { pasteFormatting } from "./mutation";
 import {
   formattingPluginKey,
   getFormattingPluginState,
@@ -85,6 +86,16 @@ export const Formatting = Extension.create<FormattingOptions>({
    */
   addProseMirrorPlugins() {
     const editor = this.editor!;
+    const builtin = createCharacterFormattingProvider(this.options);
+    /** Paints the finished gesture's target. A plain click on text or blank space leaves the painter armed. */
+    const paintSelection = (): void => {
+      if (getFormattingPluginState(editor.state.pm).mode === "off") return;
+      editor.commands.command(context => pasteFormatting(
+        context,
+        collectFormattingProviders(editor.extensions, builtin),
+        true
+      ));
+    };
     return [new Plugin({
       key: formattingPluginKey,
       state: {
@@ -99,18 +110,11 @@ export const Formatting = Extension.create<FormattingOptions>({
       props: {
         handleDOMEvents: {
           pointerup: () => {
-            if (getFormattingPluginState(editor.state.pm).mode !== "off") {
-              editor.commands.pasteFormatting();
-            }
+            paintSelection();
             return false;
           },
           keyup: (_view, event) => {
-            if (
-              getFormattingPluginState(editor.state.pm).mode !== "off"
-              && isKeyboardSelectionCompletion(event as KeyboardEvent)
-            ) {
-              editor.commands.pasteFormatting();
-            }
+            if (isKeyboardSelectionCompletion(event as KeyboardEvent)) paintSelection();
             return false;
           }
         }

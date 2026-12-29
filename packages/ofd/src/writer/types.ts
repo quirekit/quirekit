@@ -10,6 +10,7 @@ import type {
 import type { OFDAnnotationSnapshot } from "../annotation/state";
 import type { OFDGraphicObjectState } from "../model/types";
 import type { OFDPageImage } from "../document/page/resources";
+import type { OFDMedia } from "../resources";
 
 /** Assigned font resource. */
 export interface OFDAssignedFont {
@@ -176,6 +177,8 @@ export interface OFDAssignedDocument {
   readonly fonts: readonly OFDAssignedFont[];
   /** Assigned images. */
   readonly images: readonly OFDAssignedImage[];
+  /** Audio and video assets with their own document-wide resource IDs. */
+  readonly media: readonly (Omit<OFDAssignedImage, "source"> & { readonly source: OFDMedia })[];
   /** Page-local images flattened in page and registration order. */
   readonly pageImages: readonly OFDAssignedPageImage[];
   /** Assigned reusable device color spaces. */

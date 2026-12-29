@@ -20,7 +20,7 @@ const externalEffects = new Set(["URI", "GotoA", "Sound", "Movie"]);
  * @param action - One direct element of an Actions container.
  * @returns The single standard action effect, if recognized.
  */
-function actionEffect(action: SourceElement): SourceElement | undefined {
+export function actionEffect(action: SourceElement): SourceElement | undefined {
   if (action.namespace !== ofdNamespace || action.localName !== "Action" || action.text.trim()) return;
   const first = action.children[0];
   const region = first?.namespace === ofdNamespace && first.localName === "Region";

@@ -1,3 +1,4 @@
+import { graphZoom } from "@quirekit/editor-ui/workspace";
 import type { FlowchartDirection, FlowchartQuickCreate, FlowchartArrow, FlowchartCrossing, FlowchartConnector, FlowchartDrawingStyle, FlowchartShape } from "@quirekit/flowchart";
 import type { FlowchartCommand, FlowchartEditor } from "@quirekit/flowchart-x6";
 import { downloadFlowchart } from "./download";
@@ -19,7 +20,7 @@ export async function executeFlowAction(instance: FlowchartEditor, value: string
   }
   else if (value === "fit") instance.fit();
   else if (value === "fit-selection") instance.fitSelection();
-  else if (value.startsWith("zoom-")) instance.setZoom(value === "zoom-in" ? instance.getState().scale * 1.15 : value === "zoom-out" ? instance.getState().scale / 1.15 : 1);
+  else if (value === "zoom-in" || value === "zoom-out" || value === "zoom-reset") instance.setZoom(graphZoom(instance.getState().scale, value));
   else if (value.startsWith("export-")) await downloadFlowchart(instance, value.slice(7) as "json" | "svg" | "png", locale);
   else if (value.startsWith("insert-")) instance.addNode(value.slice(7) as FlowchartShape);
   else if (value.startsWith("template-")) {

@@ -5,6 +5,7 @@ import { readIndirectPropertyGroup } from './indirect'
 import { readPropertyOperand } from './operand'
 import type { PropertyOperation, PropertyReader, PropertyStyleContext } from './types'
 
+const incompleteTail = 'An incomplete property and its remaining group tail were omitted; preceding complete properties remain.'
 const forbiddenInParagraphStyle = new Set([0x2416, 0x2417, 0x6649, 0x244b, 0x6465, 0x2664,
   0x6467, 0xc66f, 0xc645, 0x2443, 0x4600, 0xc601, 0x2602, 0x4610, 0xc615, 0x442c,
   0x6646, 0x244c, 0x245a, 0x465f, 0x2462, 0xc669, 0x646b, 0xc66c, 0xc666])
@@ -57,6 +58,10 @@ export function createPropertyReader(data: Uint8Array | undefined, limits: DocRe
     const result: PropertyOperation[] = []
     for (let position = 0; position < bytes.length;) {
       consume(1)
+      if (recover && position + 2 > bytes.length) {
+        noteStyleVariant('property-tail-omitted', incompleteTail)
+        break
+      }
       const opcode = source.u16(position)
       requireDoc(style !== 'paragraph' || (opcode >>> 10 & 7) === 1
         && (!forbiddenInParagraphStyle.has(opcode) || opcode === 0xc615 || opcode === 0x2462)
@@ -68,7 +73,7 @@ export function createPropertyReader(data: Uint8Array | undefined, limits: DocRe
         'invalid-formatting-data', 'Illegal operation in character style')
       const operand = readPropertyOperand(source, position + 2, opcode, recover)
       if (!operand) {
-        noteStyleVariant('property-tail-omitted', 'An incomplete structural property and its remaining group tail were omitted; preceding complete properties remain.')
+        noteStyleVariant('property-tail-omitted', incompleteTail)
         break
       }
       const length = operand.length

@@ -1,8 +1,8 @@
 import { compileQuireInlineVisualPlacement, resolveQuireInlineExclusionGeometry, translateQuireInlineExclusionGeometry,
   type QuireInlineSourcePlacementDeclaration, type QuirePagePlacementRecord } from "@quirekit/layout/inline";
 import { containsQuireDocumentRange } from "@quirekit/renderer";
-import { createQuireColumnWidthExclusions, resolveQuireColumnWidthDeficits } from "@quirekit/layout/pagination";
-import { resolveQuireTableFloatingExclusion } from "@quirekit/layout/table";
+import { createQuireColumnWidthExclusions, resolveQuireColumnWidthDeficits, resolveQuireColumnWidthSlots } from "@quirekit/layout/pagination";
+import { resolveQuireTableFloatingExclusion, resolveQuireTableFloatingFlowFootprint } from "@quirekit/layout/table";
 import { createQuireFloatingTableFrame } from "../../../layout/engine/pagination/projection/translate/floating-table";
 import type { QuireLayoutBox, QuireLayoutContainer } from "../../../layout/engine/types";
 import type { QuireBlockFlowExclusion } from "../../../layout/engine/block-types";
@@ -26,9 +26,10 @@ export function requiresQuirePageWrap(placement: QuireInlineSourcePlacementDecla
       || placement.blockPlacement.kind !== "offset" || placement.blockPlacement.reference !== "paragraph");
 }
 
-/** @param box - Source-flow box. @returns Floating tables with zero flow height, which wrap text through this feedback. */
+/** @param box - Source-flow box. @returns Floating tables out of flow (their box may hold the next paragraph's space before), which wrap text through this feedback. */
 function collectQuireSideFlowTables(box: QuireLayoutBox): QuireLayoutBox[] {
-  return box.table ? box.table.floating && !box.rect.height ? [box] : [] : "children" in box ? (box as QuireLayoutContainer).children.flatMap(collectQuireSideFlowTables) : [];
+  return box.table ? box.table.floating && resolveQuireTableFloatingFlowFootprint({ placement: box.table.floating, tableWidth: box.table.rect.width,
+    tableHeight: box.table.rect.height, containingInlineSize: box.rect.width }).kind === "none" ? [box] : [] : "children" in box ? (box as QuireLayoutContainer).children.flatMap(collectQuireSideFlowTables) : [];
 }
 
 /**
@@ -83,8 +84,7 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
       if (projection.page.pageIndex !== pageIndex) continue;
       const body = projection.page.bodyRect;
       const x = Math.max(body.x, expanded.x), y = Math.max(body.y, expanded.y);
-      const right = Math.min(body.x + body.width, expanded.x + expanded.width);
-      const bottom = Math.min(body.y + body.height, expanded.y + expanded.height);
+      const right = Math.min(body.x + body.width, expanded.x + expanded.width), bottom = Math.min(body.y + body.height, expanded.y + expanded.height);
       if (right <= x || bottom <= y) continue;
       exclusions.push({ sourceAnchorId: anchor.sourceAnchorId, objectId: capability.placement.objectId,
         rect: { x: x - projection.dx, y: y - projection.dy, width: right - x, height: bottom - y },
@@ -93,6 +93,8 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
   }
   /** @param box - Source-flow body box; providers retain their independent scope. */
   function visit(box: QuireLayoutBox): void {
+    const narrowed = box.table && resolveQuireColumnWidthSlots(deficits, source.paginationPageGeometry?.columns, box.rect);
+    if (narrowed) slots.set(box.range.from, narrowed);
     if (box.table || box.viewRegion && box.viewRegion.kind !== "body") return;
     const service = box.textFlowReflow;
     if (service) {
@@ -101,11 +103,9 @@ export function deriveQuirePageWrapFeedback(source: SectionLayoutSource): QuireP
         rect: { ...item.rect, x: item.rect.x - box.rect.x, y: item.rect.y - box.rect.y },
         geometry: translateQuireInlineExclusionGeometry(item.geometry, -box.rect.x, -box.rect.y) }))
         .concat(createQuireColumnWidthExclusions(deficits, box.rect).map(item => ({ ...item, sourceAnchorId: "", objectId: "" })));
-      if (local.length) {
-        const count = Math.max(...local.map(item => Math.ceil((item.rect.y + item.rect.height) / service.lineHeight)));
-        const rows = Array.from({ length: Math.max(0, count) }, (_, row) => resolveQuireBlockFlowRowSlots(box.rect.width, service.lineHeight, row, local));
-        if (rows.some(row => row.length !== 1 || row[0]?.x !== 0 || row[0]?.width !== box.rect.width)) slots.set(box.range.from, { rows, signature: createQuireBlockFlowSlotSignature(rows) });
-      }
+      const count = Math.max(0, ...local.map(item => Math.ceil((item.rect.y + item.rect.height) / service.lineHeight)));
+      const rows = Array.from({ length: count }, (_, row) => resolveQuireBlockFlowRowSlots(box.rect.width, service.lineHeight, row, local));
+      if (rows.some(row => row.length !== 1 || row[0]?.x !== 0 || row[0]?.width !== box.rect.width)) slots.set(box.range.from, { rows, signature: createQuireBlockFlowSlotSignature(rows) });
     }
     for (const child of "children" in box ? (box as QuireLayoutContainer).children : []) visit(child);
   }

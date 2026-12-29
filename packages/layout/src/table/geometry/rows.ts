@@ -42,7 +42,7 @@ export function layoutQuireTableRows(
       rect: {
         x: placement.x + cellSpacing,
         y,
-        width: Math.max(0, placement.width - (cellSpacing * 2)),
+        width: Math.max(0, placement.width - (cellSpacing * 2)) + overflow(tracks, index, placement.width - (cellSpacing * 2)),
         height
       }
     };
@@ -50,6 +50,22 @@ export function layoutQuireTableRows(
     y += height + (tracks.rowCellSpacings[index + 1] ?? cellSpacing);
     return fragment;
   });
+}
+
+/**
+ * A table without a declared width is no wider than its container, yet fixed columns may run past it: the row then
+ * reaches as far as its cells do, so what fills or outlines the row covers every cell.
+ *
+ * @param tracks - Resolved table and row-local track facts.
+ * @param index - Source row index.
+ * @param width - Row width the table gives.
+ * @returns How far the row's columns run past that width; 0 when they fit.
+ */
+function overflow(tracks: QuireTableTrackLayout, index: number, width: number): number {
+  const row = tracks.rowTracks[index] ?? tracks.tracks;
+  if (row.length === 0) return 0;
+  const span = Math.max(...row.map(track => track.x + track.width)) - Math.min(...row.map(track => track.x));
+  return Math.max(0, span - width);
 }
 
 /**

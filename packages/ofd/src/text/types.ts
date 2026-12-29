@@ -2,6 +2,8 @@
 export interface OFDTextMeasureOptions {
   /** Font size in millimetres. */
   readonly size: number;
+  /** Horizontal glyph scale applied before physical letter spacing. Defaults to 1. */
+  readonly horizontalScale?: number;
   /** Additional spacing after every code point except the last, in millimetres. */
   readonly letterSpacing?: number;
 }

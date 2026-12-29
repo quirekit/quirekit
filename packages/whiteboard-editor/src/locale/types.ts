@@ -1,3 +1,14 @@
 import type { zhCN } from "./zh-cn";
 /** Complete feature-owned interface catalogue, separate from canonical drawing data. */
-export type WhiteboardMessages = { readonly [Key in keyof typeof zhCN]: string };
+export type WhiteboardMessages = {
+  readonly [Key in Exclude<keyof typeof zhCN, "touchHint" | "imageSource" | "aiDownload" | "aiStorage">]: string;
+} & {
+  /** Recovery after a failed assistant download. */
+  readonly aiDownload?: string;
+  /** Recovery when the browser denies access to assistant settings. */
+  readonly aiStorage?: string;
+  /** Optional for hosts with an existing desktop-only message catalogue. */
+  readonly touchHint?: string;
+  /** Optional for hosts predating editable image imports. */
+  readonly imageSource?: string;
+};

@@ -81,10 +81,12 @@ defineExpose({ focus, getInputElement });
           <p role="alert" class="qk-command-palette__error">{{ errorText }}</p>
           <QuireButton variant="outline" :size="size" :disabled="disabled" @click="emit('retry')">{{ text.retry }}</QuireButton>
         </div>
-        <Combobox.Content class="qk-command-palette__results" v-show="!loading && !errorText && groups.length">
+        <Combobox.Content class="qk-command-palette__results" :data-empty="loading || !!errorText || !groups.length || undefined">
           <Combobox.ItemGroup v-for="group in groups" :key="group.key" class="qk-command-palette__group">
             <Combobox.ItemGroupLabel class="qk-command-palette__group-label">{{ group.label }}</Combobox.ItemGroupLabel>
-            <Combobox.Item v-for="item in group.items" :key="item.key" :item="item" class="qk-command-palette__item">
+            <!-- Cancelling touch pointerdown on the list suppresses WebKit's click. Keep focus on mousedown instead. -->
+            <Combobox.Item v-for="item in group.items" :key="item.key" :item="item" class="qk-command-palette__item"
+              @pointerdown="$event.pointerType === 'touch' && $event.stopPropagation()" @mousedown.prevent>
               <span v-if="$slots.leading" class="qk-command-palette__adornment" aria-hidden="true"><slot name="leading" :item="item" /></span>
               <span class="qk-command-palette__copy">
                 <Combobox.ItemText>{{ item.label }}</Combobox.ItemText>

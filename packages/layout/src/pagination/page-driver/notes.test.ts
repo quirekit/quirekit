@@ -125,6 +125,80 @@ describe("page-bottom notes", () => {
   });
 });
 
+describe("notes that outlast the text", () => {
+  /** A 200px note of 10px lines, twice what a page holds. */
+  const long = { id: "long", height: 200, lines: Array.from({ length: 20 }, (_, line) => line * 10 + 10) };
+
+  /**
+   * Lists each page's body range and note parts.
+   *
+   * @param pages - Accepted pages.
+   * @returns Body ranges with note offsets and heights.
+   */
+  const outline = (pages: ReturnType<typeof driveQuireMeasuredContainerPages>["fragments"]) =>
+    pages.map((page) => [page.range, page.notes?.map((note) => [note.offset, note.height]) ?? []]);
+
+  it("puts what does not fit below the last text on pages of its own", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(2, { 1: { notes: [long] } }), pageGeometry, noteSeparatorHeight: 10
+    });
+
+    expect(outline(fragments)).toEqual([
+      [{ from: 0, to: 2 }, [[0, 70]]],
+      [{ from: 2, to: 2 }, [[70, 90]]],
+      [{ from: 2, to: 2 }, [[160, 40]]]
+    ]);
+    expect(resolveQuirePageFootnoteAreas(fragments[2]!)?.[0]?.rect).toEqual({ x: 0, y: 300, width: 100, height: 50 });
+    expect(fragments[2]).toMatchObject({ pageIndex: 2, sourceFlowY: 20, sourceFlowHeight: 0 });
+  });
+
+  it("finishes the notes before text that starts a page", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(3, { 1: { notes: [long] }, 2: { breakBefore: "page" } }), pageGeometry, noteSeparatorHeight: 10
+    });
+
+    expect(outline(fragments)).toEqual([
+      [{ from: 0, to: 2 }, [[0, 70]]],
+      [{ from: 2, to: 2 }, [[70, 90]]],
+      [{ from: 2, to: 2 }, [[160, 40]]],
+      [{ from: 2, to: 3 }, []]
+    ]);
+  });
+
+  it("lets text behind a page break in the text share the page with the notes", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(3, { 1: { notes: [long], breakAfter: "page" } }), pageGeometry, noteSeparatorHeight: 10
+    });
+
+    expect(outline(fragments).slice(0, 2)).toEqual([
+      [{ from: 0, to: 2 }, [[0, 70]]],
+      [{ from: 2, to: 3 }, [[70, 80]]]
+    ]);
+  });
+
+  it("fills every column of a page without text", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(1, { 0: { notes: [long] } }),
+      pageGeometry: { ...pageGeometry, balanceLastPageColumns: true,
+        columns: { columns: [{ offset: 0, width: 45 }, { offset: 55, width: 45 }], separator: false, measureWidth: 45 } },
+      noteSeparatorHeight: 10
+    });
+
+    expect(fragments.map((page) => page.columns?.map((column) => column.notes?.map((note) => [note.offset, note.height])))).toEqual([
+      [[[0, 80]]],
+      [[[80, 90]], [[170, 30]]]
+    ]);
+  });
+
+  it("lets nothing hang into notes", () => {
+    const { fragments } = driveQuireMeasuredContainerPages({
+      container: container(8, { 0: { notes: [{ id: "a", height: 25 }] }, 7: { pageEndOverhang: 10 } }), pageGeometry, noteSeparatorHeight: 5
+    });
+
+    expect(fragments.map((page) => page.range)).toEqual([{ from: 0, to: 7 }, { from: 7, to: 8 }]);
+  });
+});
+
 describe("notes on a balanced column page", () => {
   const columns: QuirePageGeometry = {
     ...pageGeometry,

@@ -123,6 +123,7 @@ function copyOptionalQuireTextFragmentFields(
   }
   if (source.horizontalScale !== undefined) target.horizontalScale = source.horizontalScale;
   if (source.paintOffset !== undefined) target.paintOffset = source.paintOffset;
+  if (source.kerning !== undefined) target.kerning = source.kerning;
   if (source.letterSpacing !== undefined) {
     target.letterSpacing = source.letterSpacing;
   }

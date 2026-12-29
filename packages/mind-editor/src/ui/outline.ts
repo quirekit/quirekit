@@ -1,3 +1,4 @@
+import { findMindMapText } from "@quirekit/mind-map";
 import { mindEditorTranslator } from "../locale/resolve";
 import type { MindEditorTranslate } from "../locale/types";
 import type { QuireKitTreeNode } from "@quirekit/ui";
@@ -15,8 +16,12 @@ export function mindEditorOutlineNodes(entries: readonly MindMapOutlineEntry[], 
   }
   return roots;
 }
-/** @param entries - Cached literal topic text. @param query - Untrusted literal search text. @returns Matching entries, including hidden topics. */
+/**
+ * Filters the outline with the find bar's matching rules; surrounding spaces of the filter are ignored.
+ * @param entries - Cached literal topic text. @param query - Untrusted literal search text.
+ * @returns Matching entries, including hidden topics.
+ */
 export function findMindEditorTopics(entries: readonly MindMapOutlineEntry[], query: string): readonly MindMapOutlineEntry[] {
-  const needle = query.trim().toLocaleLowerCase();
-  return needle ? entries.filter(entry => entry.text.toLocaleLowerCase().includes(needle)) : [];
+  const text = query.trim();
+  return text ? entries.filter(entry => findMindMapText(entry.text, { text }).length > 0) : [];
 }

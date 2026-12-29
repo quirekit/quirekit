@@ -8,7 +8,7 @@ import type { ResolvedClassicEditorCommandStripGroup } from "./types";
  * Keeps ordinary tabs and only target-matching contextual tabs that own actions.
  *
  * @param tabs - Capability-filtered task declarations.
- * @param groups - Direct-action groups surviving producer migration.
+ * @param groups - Groups that hold direct actions.
  * @param targetKind - Structured current target from the UI semantic snapshot.
  * @returns Visible task tabs in contribution order.
  */

@@ -20,13 +20,11 @@ describe("SVG path paint effects", () => {
     expect(markup).toContain('fill="url(#shape-gradient)"');
   });
 
-  it("masks the gap of a double line and shadows the whole group", () => {
-    const node = describeSvgPathPaint({ ...base, strokeStyle: "#7f6000", lineWidth: 6, strokeCompound: [6, 2],
+  it("draws both lines of a double line and shadows the whole group", () => {
+    const node = describeSvgPathPaint({ ...base, strokeStyle: "#7f6000", lineWidth: 6, strokeCompound: [{ offset: -2, width: 2 }, { offset: 2, width: 2 }],
       shadow: { color: "rgba(0, 0, 0, 0.4)", blur: 4, offsetX: 2, offsetY: 2 } });
     const markup = serializeSvgNode(node);
-    expect(markup).toContain('stroke="white" stroke-width="6"');
-    expect(markup).toContain('stroke="black" stroke-width="2"');
-    expect(markup).toContain('mask="url(#shape-mask)"');
+    expect(markup.match(/stroke="#7f6000" stroke-width="2"/gu)).toHaveLength(2);
     expect(markup).toContain('<feDropShadow dx="2" dy="2" stdDeviation="2" flood-color="rgba(0, 0, 0, 0.4)" />');
     expect(node.attrs.filter).toBe("url(#shape-shadow)");
   });

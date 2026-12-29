@@ -48,7 +48,7 @@ import { alignWordNumberingMarkerFragments, resolveQuireTextblockMarkerBodyGeome
 import type { WordNumberingMarkerFragmentPlan } from "./textblock/numbering/types";
 import { createWordNumberingMarkerFragment } from "./textblock/numbering/marker/fragment";
 import { createWordNumberingMarkerProducts } from "./textblock/numbering/marker/products";
-import { resolveQuireFirstLineMetrics } from "@quirekit/layout/inline";
+import { measureQuireNaturalLineExtents, resolveQuireFirstLineMetrics } from "@quirekit/layout/inline";
 import type {
   QuireParagraphAlignment,
   QuireParagraphFormatting,
@@ -65,7 +65,6 @@ import {
   resolveQuireLineGridParticipation
 } from "./textblock/document-grid";
 import {
-  resolveQuireNaturalRunGlyphMetrics,
   resolveQuireParagraphMarkMetricSample
 } from "./textblock/natural-line-metrics";
 
@@ -502,35 +501,23 @@ function resolveEstimatedTextblockMetrics(
   readonly spacingAfter: number;
 } {
   const gridParticipation = resolveQuireLineGridParticipation(paragraph, options.lineGrid);
-  const naturalMetrics = !paragraph.naturalLineMetrics && gridParticipation === null
+  const natural = !paragraph.naturalLineMetrics && gridParticipation === null
     ? null
-    : resolveQuireNaturalRunGlyphMetrics(
-      [],
-      options.font,
-      options.textMeasurer,
-      resolveQuireParagraphMarkMetricSample(paragraph.markTypography?.fontFamily),
-      paragraph.fontLineExtents
-    );
-  const lineMetrics = paragraphModel.lineMetrics(
-    paragraph,
-    naturalMetrics?.lineHeight ?? options.lineHeight,
-    naturalMetrics?.baselineOffset ?? options.textBaselineOffset
-  );
-  const resolvedLineMetrics = gridParticipation === null
-    ? lineMetrics
-    : resolveQuireLineGridMetrics({
-        naturalMetrics: {
-          font: options.font,
-          lineHeight: options.lineHeight,
-          baselineOffset: options.textBaselineOffset,
-          lineHeightMode: "minimum"
-        },
-        runs: [],
-        textMeasurer: options.textMeasurer,
-        ...(naturalMetrics === null ? {} : { naturalGlyphMetrics: naturalMetrics }),
-        fontLineExtents: paragraph.fontLineExtents,
-        participation: gridParticipation, lineSpacing: paragraph.lineSpacing
-      });
+    : measureQuireNaturalLineExtents({
+      runs: [],
+      fallbackFont: options.font,
+      fallbackText: resolveQuireParagraphMarkMetricSample(paragraph.markTypography?.fontFamily),
+      textMeasurer: options.textMeasurer,
+      fontLineExtents: paragraph.fontLineExtents,
+      onGrid: gridParticipation !== null
+    });
+  const resolvedLineMetrics = gridParticipation === null || natural === null
+    ? paragraphModel.lineMetrics(
+        paragraph,
+        natural === null ? options.lineHeight : natural.ascent + natural.descent,
+        natural?.ascent ?? options.textBaselineOffset
+      )
+    : resolveQuireLineGridMetrics(options.font, natural, gridParticipation, paragraph.lineSpacing);
   const blockSpacing = paragraphModel.blockSpacing(paragraph, options.lineGrid?.linePitch);
 
   return {

@@ -1,13 +1,10 @@
-import {
-  createWordParagraphDxaMeasurement,
-  type WordParagraphIndentation
-} from "@quirekit/classic-paragraph-model";
+import { numberingPresets } from "@quirekit/numbering";
 import type {
   WordAbstractNumbering,
   WordListKind,
-  WordNumberingLevel,
   WordNumberingRegistry
 } from "../types";
+import { createWordNumberingPresetLevels } from "./preset-levels";
 
 /** Stable built-in abstract definition id for decimal lists. */
 export const defaultWordOrderedAbstractNumId = "quirekit-decimal";
@@ -17,11 +14,6 @@ export const defaultWordBulletAbstractNumId = "quirekit-bullet";
 
 /** Stable built-in abstract definition id for task lists. */
 export const defaultWordTaskAbstractNumId = "quirekit-task";
-
-const levelCount = 9;
-const levelIndentStepTwips = 360;
-const hangingIndentTwips = 360;
-const bulletCycle = ["•", "◦", "▪"] as const;
 
 /**
  * Creates the default registry definitions without sharing mutable records.
@@ -53,66 +45,16 @@ export function getDefaultWordAbstractNumId(kind: WordListKind): string {
 }
 
 /**
- * Creates all nine levels for one built-in list family.
+ * Creates one built-in definition from the default preset of its list family.
  *
  * @param kind - Ordered, bullet, or task family.
  * @returns Immutable-shape abstract definition.
  */
 function createAbstractDefinition(kind: WordListKind): WordAbstractNumbering {
-  const levels: Record<string, WordNumberingLevel> = {};
-  for (let level = 0; level < levelCount; level += 1) {
-    levels[String(level)] = createLevel(kind, level);
-  }
+  const preset = numberingPresets.find(({ id }) => id === `word.${kind}.default`)!;
   return {
     id: getDefaultWordAbstractNumId(kind),
     kind,
-    levels
-  };
-}
-
-/**
- * Creates one level using Word-like hanging paragraph geometry.
- *
- * @param kind - Ordered, bullet, or task family.
- * @param level - Zero-based level index.
- * @returns Complete level definition.
- */
-function createLevel(kind: WordListKind, level: number): WordNumberingLevel {
-  return {
-    level,
-    format: kind === "ordered" ? "decimal" : "bullet",
-    text: createLevelText(kind, level),
-    start: 1,
-    suffix: "tab",
-    justification: "start",
-    paragraphIndentation: createLevelIndentation(level)
-  };
-}
-
-/**
- * Creates the marker template for one built-in level.
- *
- * @param kind - Ordered, bullet, or task family.
- * @param level - Zero-based level index.
- * @returns OOXML-like template or literal glyph.
- */
-function createLevelText(kind: WordListKind, level: number): string {
-  if (kind === "task") return "☐";
-  if (kind === "bullet") return bulletCycle[level % bulletCycle.length] ?? "•";
-  return Array.from({ length: level + 1 }, (_value, index) => `%${index + 1}`)
-    .join(".") + ".";
-}
-
-/**
- * Creates the inherited start and hanging indentation for one list level.
- *
- * @param level - Zero-based level index.
- * @returns Paragraph indentation measured in OOXML twips.
- */
-function createLevelIndentation(level: number): WordParagraphIndentation {
-  return {
-    start: createWordParagraphDxaMeasurement((level + 1) * levelIndentStepTwips),
-    end: null,
-    firstLine: createWordParagraphDxaMeasurement(-hangingIndentTwips)
+    levels: createWordNumberingPresetLevels(preset)
   };
 }

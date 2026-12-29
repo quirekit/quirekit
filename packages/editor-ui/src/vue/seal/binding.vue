@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { QuireButton, QuireTag } from "@quirekit/ui/vue";
+import { describeEditorSealBinding } from "./binding-summary";
 import "./styles.css";
 
 defineProps<{
+  /** Language of the built-in labels. Defaults to Chinese. */ locale?: string | undefined;
   /** Whether a usable certificate is bound to this appearance. */ bound: boolean;
   /** Whether that certificate belongs to a test provider. */ test?: boolean | undefined;
   /** Certificate holder as reported by its provider. */ holder?: string | undefined;
@@ -20,10 +22,10 @@ const emit = defineEmits<{
 
 <template>
   <div class="qk-editor-seal-binding qk-layout-field-tight qk-layout-break">
-    <QuireTag size="sm">{{ bound ? (test ? "可签署 · 测试证书" : "可签署") : "未绑定证书" }}</QuireTag>
+    <QuireTag size="sm">{{ describeEditorSealBinding({ bound, test }, locale ?? "zh-CN") }}</QuireTag>
     <span v-if="holder">{{ holder }}</span>
     <span v-if="validTo">{{ validTo }}</span>
-    <QuireButton v-if="canUnbind" variant="text" size="xs" :disabled="disabled || busy" @click="emit('unbind')">解除绑定</QuireButton>
-    <QuireButton v-if="!bound && canBind" variant="soft" size="xs" :disabled="disabled" :busy="busy" @click="emit('bind')">绑定证书</QuireButton>
+    <QuireButton v-if="canUnbind" variant="text" size="xs" :disabled="disabled || busy" @click="emit('unbind')">{{ locale === "en" ? "Unbind certificate" : "解除绑定" }}</QuireButton>
+    <QuireButton v-if="!bound && canBind" variant="soft" size="xs" :disabled="disabled" :busy="busy" @click="emit('bind')">{{ locale === "en" ? "Bind certificate" : "绑定证书" }}</QuireButton>
   </div>
 </template>

@@ -131,6 +131,7 @@ packages:
   - packages/msfe/starter-kit
   - packages/msfe/vue
   - packages/msfe/whiteboard
+  - packages/numbering
   - packages/ocr
   - packages/ocr-tesseract
   - packages/ofd
@@ -152,9 +153,27 @@ packages:
   - packages/pm/view
   - packages/proofing-harper
   - packages/proofing-hunspell
+  - packages/react/ai-chat
+  - packages/react/block-editor
+  - packages/react/block-table
+  - packages/react/classic-editor
+  - packages/react/core
+  - packages/react/data-view-editor
+  - packages/react/editor-ui
+  - packages/react/flow-editor
+  - packages/react/graphic-dialogs
+  - packages/react/inkwash
+  - packages/react/math-ui
+  - packages/react/md-editor
+  - packages/react/md-editor-ai
+  - packages/react/mind-editor
+  - packages/react/storage
+  - packages/react/text-diagram-editor
+  - packages/react/whiteboard-editor
   - packages/render-contract
   - packages/renderer
   - packages/seal
+  - packages/storage/baidu
   - packages/storage/core
   - packages/storage/local
   - packages/storage/relay
@@ -172,6 +191,7 @@ packages:
   - packages/view-html
   - packages/web-fonts
   - packages/whiteboard
+  - packages/whiteboard-core
   - packages/whiteboard-docx
   - packages/whiteboard-editor
   - packages/whiteboard-excalidraw
@@ -211,4 +231,5 @@ packageExtensions:
 patchedDependencies:
   '@ark-ui/vue@5.39.1': patches/@ark-ui__vue@5.39.1.patch
   '@zag-js/menu@1.43.3': patches/@zag-js__menu@1.43.3.patch
+  '@zag-js/react@1.43.3': patches/@zag-js__react@1.43.3.patch
   mermaid@12.1.0: patches/mermaid@12.1.0.patch

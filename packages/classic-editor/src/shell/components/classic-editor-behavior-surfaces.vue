@@ -2,7 +2,6 @@
 import {
   computed,
   nextTick,
-  onBeforeUnmount,
   ref,
   toRef,
   watch
@@ -11,7 +10,7 @@ import type {
   ClassicEditorContextMenuTrigger,
   ClassicEditorRenderContext
 } from "@classic/types";
-import { NodeSelection } from "@quirekit/pm";
+import { bindClassicContextMenu } from "../context/trigger";
 import { QuireMenu, QuireMenuItems } from "@quirekit/ui/vue";
 import SvgIcon from "./svg-icon.vue";
 import { useClassicEditorShellContributions } from "../composables/use/shell-contributions";
@@ -21,10 +20,6 @@ import {
   filterClassicEditorContextMenuRoles,
   type ClassicEditorContextSurfaceItemContribution
 } from "./behavior-surface-options";
-import {
-  placeClassicEditorContextMenuCaret,
-  readClassicEditorContextMenuSelection
-} from "./context-menu-selection";
 import {
   executeClassicEditorContributionAction,
   resolveClassicEditorContributionActionState,
@@ -68,110 +63,17 @@ const contextAnchorProps = computed(() => contextTrigger.value === null
       }
     });
 
-/**
- * Rebinds the capture listener when the private shell root changes.
- *
- * @param current - Current product root.
- * @param previous - Previously observed product root.
- */
-watch(root, (current, previous) => {
-  previous?.removeEventListener("contextmenu", handleContextMenu, true);
-  previous?.removeEventListener("keydown", handleContextMenuKeydown, true);
-  current?.addEventListener("contextmenu", handleContextMenu, true);
-  current?.addEventListener("keydown", handleContextMenuKeydown, true);
+// All hosts resolve the pointer hit and preserve the selected range before
+// asking installed features which actions apply.
+watch(root, (current, _previous, cleanup) => {
+  if (!current) return;
+  cleanup(bindClassicContextMenu(current, () => props.model.context?.editor,
+    (x, y) => props.model.containsPagePoint?.(x, y) ?? false, trigger => {
+      if (!resolveItems(select("context-menu-item"), trigger).length) return false;
+      contextTrigger.value = trigger;
+      return true;
+    }, () => { contextTrigger.value = null; }));
 }, { immediate: true });
-
-onBeforeUnmount(() => {
-  root.value?.removeEventListener("contextmenu", handleContextMenu, true);
-  root.value?.removeEventListener("keydown", handleContextMenuKeydown, true);
-});
-
-/**
- * Opens the extension context menu only when at least one item applies.
- *
- * @param event - Browser context-menu event inside the product root.
- */
-function handleContextMenu(event: MouseEvent): void {
-  const context = props.model.context;
-  if (context === undefined) return;
-  // Paper admission precedes caret placement: nearby-position hits also exist
-  // in workspace gaps and must not move selection or open document actions.
-  if (!shouldAnchorContextMenuToSelection(event.target)
-    && !props.model.containsPagePoint?.(event.clientX, event.clientY)) {
-    contextTrigger.value = null;
-    return;
-  }
-  const hit = context.editor.view.posAtCoords({
-    left: event.clientX,
-    top: event.clientY
-  });
-  placeClassicEditorContextMenuCaret(context.editor, hit ?? null);
-  const documentPosition = hit?.objectPosition ?? hit?.pos ?? (
-    shouldAnchorContextMenuToSelection(event.target)
-      ? context.editor.state.pm.selection.head
-      : null
-  );
-  const trigger: ClassicEditorContextMenuTrigger = {
-    kind: "context-menu",
-    clientX: event.clientX,
-    clientY: event.clientY,
-    documentPosition,
-    selection: readClassicEditorContextMenuSelection(context.editor)
-  };
-  openContextMenu(trigger, event);
-}
-
-/**
- * Opens the same context-menu model from Context Menu or Shift+F10.
- *
- * @param event - Captured product-root keyboard event.
- */
-function handleContextMenuKeydown(event: KeyboardEvent): void {
-  if (
-    event.defaultPrevented
-    || event.isComposing
-    || (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10"))
-  ) return;
-  const context = props.model.context;
-  if (context === undefined) return;
-  const selection = context.editor.state.pm.selection;
-  const documentPosition = selection instanceof NodeSelection ? selection.from : selection.head;
-  const coords = context.editor.view.coordsAtPos(documentPosition);
-  openContextMenu({
-    kind: "context-menu",
-    clientX: coords.left,
-    clientY: coords.bottom,
-    documentPosition,
-    selection: readClassicEditorContextMenuSelection(context.editor)
-  }, event);
-}
-
-/**
- * Commits one normalized context-menu trigger when at least one item applies.
- *
- * @param trigger - Pointer- or keyboard-derived trigger.
- * @param event - Native event that must be suppressed after product ownership.
- */
-function openContextMenu(
-  trigger: ClassicEditorContextMenuTrigger,
-  event: Event
-): void {
-  if (resolveItems(select("context-menu-item"), trigger).length === 0) return;
-  event.preventDefault();
-  event.stopPropagation();
-  contextTrigger.value = trigger;
-}
-
-/**
- * Reports whether a non-document chrome target should use the current selection.
- *
- * @param target - Native event target inside the Classic product root.
- * @returns Whether the capability opted into selection-backed context placement.
- */
-function shouldAnchorContextMenuToSelection(target: EventTarget | null): boolean {
-  return target instanceof Element
-    && target.closest("[data-classic-context-from-selection]") !== null;
-}
 
 /**
  * Resolves applicable and installed items for one normalized trigger.

@@ -2,6 +2,7 @@ import { Buffer } from "node:buffer";
 import { crc32, deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { readOFDScene } from "../../../scene";
+import { displayProfile } from "./test-support/profile";
 import { archiveRasterFixture, rasterItems } from "./test-support/fixture";
 
 const imagePath = "Doc/Res/image.png";
@@ -76,6 +77,40 @@ describe("GB/T 42133 raster archive evidence", () => {
     const palette = [chunk("PLTE", new Uint8Array(count * 3))];
     expect(evidence(png(palette, deflateSync(Uint8Array.of(0, ...valid)), header)).format?.status).toBe("pass");
     expect(evidence(png(palette, deflateSync(Uint8Array.of(0, ...invalid)), header)).format?.status).toBe("unverified");
+  });
+
+  it("validates a complete public iCCP profile against the samples, including shared curves", () => {
+    const profile = (gray: boolean) => chunk("iCCP", Buffer.concat([Buffer.from("Test RGB\0\0"), deflateSync(displayProfile(gray))]));
+    expect(evidence(png([profile(false)])).custom?.status).toBe("pass");
+    const header = Uint8Array.from(ihdr);
+    header[9] = 0;
+    expect(evidence(png([profile(true)], deflateSync(Uint8Array.of(0, 8, 9)), header)).custom?.status).toBe("pass");
+    for (const extras of [[profile(true)], [profile(false), profile(false)], [profile(false), chunk("sRGB", Uint8Array.of(0))]]) {
+      expect(evidence(png(extras)).custom?.status).not.toBe("pass");
+    }
+  });
+
+  it("withholds evidence for hidden profile data, invalid names, zlib trailers and unknown ICC tags", () => {
+    const test = (payload: Uint8Array, name = "Public\0\0") =>
+      expect(evidence(png([chunk("iCCP", Buffer.concat([Buffer.from(name), payload]))])).custom?.status).not.toBe("pass");
+    const stream = deflateSync(displayProfile());
+    for (const bad of ["\0\0", " Public\0\0", "Bad  tag\0\0", "Public\0\u0001", "A".repeat(80) + "\0\0"]) test(stream, bad);
+    test(Buffer.concat([stream.subarray(0, -4), Buffer.of(12), stream.subarray(-4)]));
+    const damaged = Buffer.from(stream);
+    damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
+    test(damaged);
+    for (const adjust of [
+      (p: Buffer) => p.write("quIR", 132),
+      (p: Buffer) => p.write("junk", p.readUInt32BE(136) + 4),
+      (p: Buffer) => p.writeUInt32BE(p.readUInt32BE(136) + 4, 148),
+      (p: Buffer) => p.writeUInt32BE(p.length + 4, 136),
+      (p: Buffer) => p.writeUInt32BE(0xffffffff, 128),
+      (p: Buffer) => p.writeUInt8(3, p.length - 1)
+    ]) {
+      const profile = displayProfile();
+      adjust(profile);
+      test(deflateSync(profile));
+    }
   });
 
   it("fails the custom-data rule for verified private PNG chunks", () => {

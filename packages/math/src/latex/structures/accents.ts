@@ -1,5 +1,5 @@
 import type { MathAccent, MathAccentName, MathSequence } from '../../model/types';
-import { mathAnnotationFirstAccents, mathExtensibleArrows } from '../commands';
+import { mathAnnotatedAccents, mathAnnotationFirstAccents, mathExtensibleArrows } from '../commands';
 import type { MathStructureParser } from '../types';
 
 /**
@@ -24,7 +24,7 @@ export function parseMathAccent(parser: MathStructureParser, command: string, st
   } else {
     content = parser.argument();
     reader.whitespace();
-    const script = name === 'overbrace' ? '^' : name === 'underbrace' ? '_' : undefined;
+    const script = mathAnnotatedAccents[name];
     if (script && reader.source[reader.offset] === script) {
       reader.offset++;
       annotation = parser.argument();

@@ -3,9 +3,7 @@ import { computed } from "vue";
 import { QuireDialogContent, QuireDialogRoot, QuireKbd } from "@quirekit/ui/vue";
 import { mdEditorMessages } from "../messages";
 import type { MdEditorLocale } from "../types";
-import { mdShortcutGroups } from "./table";
-import { displayKeys, macKeys } from "./keys";
-import type { MdShortcut } from "./types";
+import { mdShortcutGroups, mdShortcutKeys } from "./table";
 
 const props = defineProps<{
   /** Whether the reference is shown. */ open: boolean;
@@ -16,11 +14,6 @@ const props = defineProps<{
 const emit = defineEmits<{ /** Requested visibility. */ "update:open": [open: boolean] }>();
 const text = computed(() => mdEditorMessages[props.locale]);
 const groups = computed(() => mdShortcutGroups(props.locale, { comments: props.comments, blockMenu: props.blockMenu }));
-
-/** @param item - Documented binding. @returns Platform keys in reading order, one cap each. */
-function keys(item: MdShortcut): string[] {
-  return displayKeys(macKeys ? item.mac ?? item.key : item.key);
-}
 </script>
 
 <template>
@@ -32,7 +25,7 @@ function keys(item: MdShortcut): string[] {
           <dl class="m-0">
             <div v-for="item in group.items" :key="item.id" class="flex items-center justify-between gap-qk-inline py-1.5">
               <dt class="qk-type-compact min-w-0 truncate">{{ item.label }}</dt>
-              <dd class="m-0 flex shrink-0 items-center gap-1"><QuireKbd v-for="(key, index) in keys(item)" :key="index" :keys="[key]" size="sm" /></dd>
+              <dd class="m-0 flex shrink-0 items-center gap-1"><QuireKbd v-for="(key, index) in mdShortcutKeys(item.id)" :key="index" :keys="[key]" size="sm" /></dd>
             </div>
           </dl>
         </section>

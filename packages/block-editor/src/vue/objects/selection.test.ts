@@ -2,7 +2,7 @@
 import { expect, it, vi } from "vitest";
 import type { Editor } from "@quirekit/core";
 import { createBlockEditor } from "../../runtime/create";
-import { observeBlockObjectSelection, trackBlockObjectSelection } from "./selection";
+import { observeBlockObjectSelection, trackBlockObjectSelection } from "../../rich-content/selection";
 
 it("projects only the old and new card after View commit and cleans permission and teardown state", async () => {
   const instance = createBlockEditor({ content: { type: "doc", content: [

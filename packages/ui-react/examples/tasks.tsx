@@ -30,7 +30,7 @@ function Tasks() {
     <button onClick={people.release}>Finish lookup</button>
     <QuireChatComposer label="Chat" busy={busy} onSubmit={() => setBusy(true)} onStop={() => setBusy(false)} />
     <QuireChatRichInput label="References" resolveCandidates={() => [{ key: "item", label: "Document" }]} />
-    <QuireCommandPaletteDialog {...commandSearch} trigger={<button>查找</button>} footer="按 Esc 取消" />
+    <QuireCommandPaletteDialog {...commandSearch} onSelect={item => log(previous => [...previous, item.key])} trigger={<button>查找</button>} footer="按 Esc 取消" />
   </QuireThemeProvider>;
 }
 

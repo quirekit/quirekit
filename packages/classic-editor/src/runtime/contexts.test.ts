@@ -8,7 +8,7 @@ function mountedOptions(): ClassicEditorMountedContextOptions {
     instance: {} as ClassicEditorMountedContextOptions["instance"],
     editor: {} as NonNullable<ClassicEditorMountedContextOptions["editor"]>,
     root: { ownerDocument: {} } as HTMLElement,
-    features: {}, locale: "en", backend: "canvas",
+    theme: defaultTheme, features: {}, locale: "en", backend: "canvas",
     ui: {} as ClassicEditorMountedContextOptions["ui"]
   };
 }
@@ -32,8 +32,7 @@ it("retains the shell companion toolbar across context refreshes and leaves cust
   expect(createClassicEditorRenderContext(mountedOptions())?.workspaceToolbarHost).toBeUndefined();
 });
 
-it("provides a default for older context factory callers and preserves unmounted absence", () => {
+it("creates no context while unmounted", () => {
   const options = mountedOptions();
-  expect(createClassicEditorRenderContext(options)?.theme).toBe(defaultTheme);
   expect(createClassicEditorRenderContext({ ...options, root: undefined })).toBeUndefined();
 });

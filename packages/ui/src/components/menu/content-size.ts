@@ -1,6 +1,6 @@
 import { menuVariableReferences } from "./variables";
 import type { QuireKitMenuLength } from "./types";
-import { anchoredSurfaceStyle } from "../../shared/geometry";
+import { anchoredSurfaceStyle, pointerSurfaceStyle } from "../../shared/geometry";
 
 /**
  * Resolves one Menu surface's fixed or content-responsive inline constraints.
@@ -32,18 +32,20 @@ export function resolveMenuContentStyle(
  * @param width - Explicit fixed width or `auto`.
  * @param minWidth - Optional lower bound capped by the usable viewport width.
  * @param maxWidth - Optional upper bound capped by the usable viewport width.
+ * @param atPointer - Whether the menu opens at a pointer, as a context menu does.
  * @returns Menu-family content constraints with independent vertical scrolling.
  */
 export function resolveViewportMenuContentStyle(
   width: QuireKitMenuLength | undefined,
   minWidth: QuireKitMenuLength | undefined,
-  maxWidth: QuireKitMenuLength | undefined
+  maxWidth: QuireKitMenuLength | undefined,
+  atPointer = false
 ) {
   return Object.freeze({
     ...resolveMenuContentStyle(width, minWidth, maxWidth),
     ...(minWidth === undefined ? {} : { minWidth: viewportWidth(minWidth) }),
     maxWidth: viewportWidth(maxWidth ?? "100vw"),
-    ...anchoredSurfaceStyle
+    ...(atPointer ? pointerSurfaceStyle : anchoredSurfaceStyle)
   });
 }
 

@@ -1,5 +1,6 @@
 import { createEditor } from "@quirekit/core";
 import { readBlockCatalog } from "@quirekit/extensions";
+import { AllSelection, NodeSelection, Schema, Selection, SelectionRange, type Node as PMNode, type NodeType } from "@quirekit/pm";
 import { describe, expect, it } from "vitest";
 import { ClassicEditorKit } from "../../../extensions";
 import type {
@@ -71,24 +72,50 @@ describe("Classic target-aware status language", () => {
       .toBe("已选择 4 个字符");
   });
 
-  it("fails honestly for a non-text selection without structured target facts", () => {
+  it("names and counts selected cells, pictures and other objects without waiting for semantic facts", () => {
+    const schema = new Schema({ nodes: {
+      doc: { content: "block+" },
+      paragraph: { content: "inline*", group: "block" },
+      text: { group: "inline" },
+      image: { group: "inline", inline: true },
+      anchor: { group: "inline", inline: true, attrs: { drawing: { default: null } } },
+      table: { content: "cell+", group: "block" },
+      cell: { content: "paragraph+", tableRole: "cell" }
+    } });
+    const { anchor, cell, image, paragraph, table } = schema.nodes as Record<string, NodeType>;
+    const doc = schema.node("doc", null, [
+      paragraph!.create(null, [image!.create(), anchor!.create({ drawing: { kind: "picture" } }), anchor!.create({ drawing: { kind: "shape" } })]),
+      table!.create(null, [1, 2, 3].map(() => cell!.create(null, paragraph!.create())))
+    ]);
     const editor = createTextEditor();
-    const context = createContext(editor, "en");
-    const nonTextContext = {
-      ...context,
-      editor: {
-        ...context.editor,
-        state: { pm: { selection: { from: 1, to: 2, empty: false } } }
-      }
-    } as unknown as ClassicEditorRenderContext;
+    /** @param selection - Selection of the test document. @returns Chinese and English status. */
+    const read = (selection: Selection) => (["zh-CN", "en"] as const).map(locale => resolveClassicEditorTargetStatus({
+      ...createContext(editor, locale), editor: { state: { pm: { selection } } }
+    } as unknown as ClassicEditorRenderContext).text);
 
-    expect(resolveClassicEditorTargetStatus(nonTextContext)).toEqual({
-      kind: "unavailable",
-      source: "fallback",
-      text: "Selection details are unavailable"
-    });
+    expect(read(NodeSelection.create(doc, 1))).toEqual(["已选中图片", "Picture selected"]);
+    expect(read(NodeSelection.create(doc, 2))).toEqual(["已选中图片", "Picture selected"]);
+    expect(read(NodeSelection.create(doc, 3))).toEqual(["已选中 1 个对象", "Selected objects: 1"]);
+    expect(read(new CellSelection(doc, [6, 10, 14]))).toEqual(["已选中 3 个单元格", "Selected cells: 3"]);
+    expect(read(new AllSelection(doc))).toEqual([`已选择 ${doc.content.size} 个字符`, `${doc.content.size} selected`]);
+    editor.destroy();
   });
 });
+
+/** Cells selected as whole nodes, as the Word table model does. */
+class CellSelection extends Selection {
+  /** @param doc - Document. @param cells - Positions before the cells. */
+  constructor(doc: PMNode, cells: readonly number[]) {
+    super(doc.resolve(cells[0]!), doc.resolve(cells.at(-1)!), cells.map(cell =>
+      new SelectionRange(doc.resolve(cell), doc.resolve(cell + doc.nodeAt(cell)!.nodeSize))));
+  }
+  /** @returns Whether both are the same selection. */
+  eq(other: Selection): boolean { return other === this; }
+  /** @returns The unchanged selection. */
+  map(): Selection { return this; }
+  /** @returns Nothing; the status bar never serializes the selection. */
+  toJSON(): unknown { return null; }
+}
 
 /** @returns Headless Core editor with a stable paragraph text selection. */
 function createTextEditor() {

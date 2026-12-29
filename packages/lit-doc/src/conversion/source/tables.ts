@@ -29,7 +29,7 @@ export function readStoryTables(source: ConversionStorySource, stories: readonly
       const rows = new Map<number, readonly PropertyOperation[]>()
       const topology = readTables(source.table, source.header, source.storage, source.paragraphs.slice(start, end), source.context.reader,
         source.limits, rows, start, source.allocations.tables, source.context.recoverProperties)
-      source.context.diagnostics.push(...topology.diagnostics.filter(diagnostic => ['implicit-table-depth', 'table-extension-omitted'].includes(diagnostic.code)))
+      source.context.diagnostics.push(...topology.diagnostics.filter(diagnostic => ['implicit-table-depth', 'table-extension-omitted', 'table-frame-as-position', 'table-frame-omitted'].includes(diagnostic.code)))
       // Each table collection is complete before local table references are moved
       // into the aggregate index space. Paragraph indexes already use that space.
       const offset = tables.length

@@ -19,10 +19,11 @@ import {
 } from "./types";
 
 /**
- * Adds one explicit cell by consuming a proven row grid offset.
+ * Adds one cell as Word's "shift cells right" does: the cells from the insertion point move right into the row's
+ * trailing grid offset, which must hold the new cell.
  *
  * @param tableNode - Source native Word table.
- * @param options - Target row and leading/trailing boundary.
+ * @param options - Target row and insertion point.
  * @returns Updated valid table or a typed failure.
  */
 export function addWordTableCell(
@@ -40,22 +41,9 @@ export function addWordTableCell(
   if (!Number.isSafeInteger(gridSpan) || gridSpan <= 0) {
     return wordTableCommandFailure("invalid-selection");
   }
-  const interior = options.route !== undefined;
-  const cellIndex = options.cellIndex;
-  if (interior) {
-    if (
-      options.side !== undefined
-      || !Number.isSafeInteger(cellIndex)
-      || (cellIndex as number) <= 0
-      || (cellIndex as number) >= row.childCount
-    ) return wordTableCommandFailure("invalid-selection");
-  } else if (
-    cellIndex !== undefined
-    || (options.side !== "before" && options.side !== "after")
-  ) return wordTableCommandFailure("invalid-selection");
-  const offsetName = interior
-    ? options.route === "shift-leading" ? "gridBefore" : "gridAfter"
-    : options.side === "before" ? "gridBefore" : "gridAfter";
+  const cellIndex = readInsertionIndex(row, options);
+  if (cellIndex === undefined) return wordTableCommandFailure("invalid-selection");
+  const offsetName = "gridAfter";
   const offset = Number(row.attrs[offsetName] ?? 0);
   if (!Number.isSafeInteger(offset) || offset < gridSpan) {
     return wordTableCommandFailure("invalid-selection");
@@ -67,15 +55,7 @@ export function addWordTableCell(
     colspan: gridSpan,
     gridSpan
   }, emptyCell.content, emptyCell.marks);
-  const cells = interior
-    ? [
-        ...row.children.slice(0, cellIndex as number),
-        cell,
-        ...row.children.slice(cellIndex as number)
-      ]
-    : options.side === "before"
-      ? [cell, ...row.children]
-      : [...row.children, cell];
+  const cells = [...row.children.slice(0, cellIndex), cell, ...row.children.slice(cellIndex)];
   const nextRow = cloneRowWithAttrs(
     row,
     { [offsetName]: offset - gridSpan },
@@ -95,7 +75,8 @@ export function addWordTableCell(
 }
 
 /**
- * Deletes one unmerged cell and exposes its logical span as a proven row offset.
+ * Deletes one unmerged cell as Word's "shift cells left" does: the cells after it move left and its span becomes the
+ * row's trailing grid offset.
  *
  * @param tableNode - Source native Word table.
  * @param options - Target row and direct cell index.
@@ -117,19 +98,7 @@ export function deleteWordTableCell(
     || row.childCount <= 1
     || gridSpan === 0
   ) return wordTableCommandFailure("invalid-selection");
-  const leading = options.cellIndex === 0;
-  const trailing = options.cellIndex === row.childCount - 1;
-  const interior = !leading && !trailing;
-  if (
-    interior
-      ? options.route === undefined
-      : options.route !== undefined
-  ) {
-    return wordTableCommandFailure("invalid-selection");
-  }
-  const offsetName = interior
-    ? options.route === "shift-leading" ? "gridBefore" : "gridAfter"
-    : leading ? "gridBefore" : "gridAfter";
+  const offsetName = "gridAfter";
   const offset = Number(row.attrs[offsetName] ?? 0);
   const cells = row.children.filter((_candidate, index) => (
     index !== options.cellIndex
@@ -150,6 +119,25 @@ export function deleteWordTableCell(
     wordTableCommandSuccess(table),
     prepared.value.repair
   );
+}
+
+/**
+ * @param row - Target row.
+ * @param options - Insertion point: a boundary side or a direct cell index.
+ * @returns The direct index the new cell takes, or undefined when the options name none.
+ */
+function readInsertionIndex(row: PMNode, options: AddWordTableCellOptions): number | undefined {
+  if (options.cellIndex !== undefined) {
+    return options.side === undefined
+      && Number.isSafeInteger(options.cellIndex)
+      && options.cellIndex >= 0
+      && options.cellIndex <= row.childCount
+      ? options.cellIndex
+      : undefined;
+  }
+  if (options.side === "before") return 0;
+  if (options.side === "after") return row.childCount;
+  return undefined;
 }
 
 /**

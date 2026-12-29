@@ -4,6 +4,7 @@ import type { QuireLayoutNode } from "../../layout";
 import type { QuireLayoutSnapshot } from "../../editor-layout";
 import {
   findQuireTextCaretStopAtPosition,
+  resolveQuireTextFragmentCaretRect,
   type QuireTextFragment
 } from "@quirekit/layout/text";
 
@@ -48,11 +49,13 @@ export function collectDecorationTextFragments(
  *
  * @param fragment - Text fragment intersected by a decoration.
  * @param range - Concrete intersection range.
+ * @param textHeight - Whether the rectangle spans the run's own caret box, sized by its font, instead of the line box.
  * @returns Paint rectangle or null when the intersection is empty.
  */
 export function resolveInlineDecorationRect(
   fragment: QuireTextFragment,
-  range: QuireDocumentRange
+  range: QuireDocumentRange,
+  textHeight = false
 ): QuireRect | null {
   if (range.from >= range.to) {
     return null;
@@ -63,12 +66,8 @@ export function resolveInlineDecorationRect(
   const left = fragment.rect.x + Math.min(start.localX, end.localX);
   const right = fragment.rect.x + Math.max(start.localX, end.localX);
 
-  return {
-    x: left,
-    y: fragment.rect.y,
-    width: Math.max(1, right - left),
-    height: fragment.lineHeight
-  };
+  const { y, height } = textHeight ? resolveQuireTextFragmentCaretRect(fragment) : { y: fragment.rect.y, height: fragment.lineHeight };
+  return { x: left, y, width: Math.max(1, right - left), height };
 }
 
 /**

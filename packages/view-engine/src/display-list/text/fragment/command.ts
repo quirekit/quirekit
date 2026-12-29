@@ -58,9 +58,8 @@ export function createTextFragmentCommand(
     ...(options.fragment.trailingSpacing === undefined || range.to !== options.fragment.range.to
       ? {} : { trailingSpacing: options.fragment.trailingSpacing }),
     ...(options.fragment.horizontalScale === undefined ? {} : { horizontalScale: options.fragment.horizontalScale }),
-    ...(options.fragment.letterSpacing === undefined
-      ? {}
-      : { letterSpacing: options.fragment.letterSpacing }),
+    ...(options.fragment.letterSpacing === undefined ? {} : { letterSpacing: options.fragment.letterSpacing }),
+    ...(options.fragment.kerning === undefined ? {} : { kerning: options.fragment.kerning }),
     fillStyle: options.fillStyle,
     ...(options.fragment.direction === undefined
       ? {}

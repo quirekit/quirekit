@@ -104,5 +104,5 @@ function createCacheKey(
   font: string,
   context?: QuireTextShapeContext
 ): string {
-  return `${font}\u0000${context?.language ?? ""}\u0000${context?.direction ?? ""}\u0000${context?.disableOptionalLigatures === true ? "no-optional-ligatures" : "default-ligatures"}\u0000${text}`;
+  return `${font}\u0000${context?.language ?? ""}\u0000${context?.direction ?? ""}\u0000${context?.disableOptionalLigatures === true ? "no-optional-ligatures" : "default-ligatures"}\u0000${context?.disableKerning === true ? "unkerned" : ""}\u0000${text}`;
 }

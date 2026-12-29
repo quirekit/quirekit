@@ -76,7 +76,8 @@ it('honors compact explicit dimensions without dropping the keyboard preview tri
   const app = createApp({ render: () => h(Image, { src: '/small.svg', alt: '缩略图', width: 24, height: 24, preview: true, previewHint: false }) }); app.mount(host);
   try {
     const root = host.querySelector<HTMLElement>('.qk-image')!;
-    expect(root.style.width).toBe('24px'); expect(parseFloat(root.style.minWidth)).toBe(0); expect(parseFloat(root.style.minHeight)).toBe(0);
+    expect(root.style.width).toBe('24px');
+    expect(root.matches('[data-sized-width][data-sized-height]')).toBe(true);
     complete(host.querySelector('img')!); await nextTick();
     expect(host.querySelector('button')?.getAttribute('aria-label')).toBe('预览：缩略图');
     expect(host.querySelector('.qk-image__hint')).toBeNull();

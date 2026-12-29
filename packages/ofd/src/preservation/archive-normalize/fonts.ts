@@ -1,3 +1,5 @@
+import { digestOFDBytes } from "../../resources/digest";
+import { catalogHansRegularDigest } from "../../text/font-subset/cff/embedding";
 import { standaloneOFDFontFace } from "../../text/font-subset/collection";
 import { detectSfntType, validateSfntTableDirectory } from "../../text/font-subset/sfnt";
 import { applySourceEdits } from "../xml/edits";
@@ -10,7 +12,7 @@ import { append } from "./static-content/xml";
  * matches must not turn a normal drawing into bold or italic when a host enumerates a whole family.
  * @param data - Standalone TrueType or OpenType resource.
  * @param expected - Declared OFD FontName.
- * @returns True only when the physical name table identifies the requested face.
+ * @returns Whether the physical name or a verified catalog identity matches the declaration.
  */
 function matchesName(data: Uint8Array, expected: string): boolean {
   const tables = validateSfntTableDirectory(data), names = tables.get("name"), os = tables.get("OS/2");
@@ -20,6 +22,7 @@ function matchesName(data: Uint8Array, expected: string): boolean {
   const count = view.getUint16(2), start = view.getUint16(4);
   if (start < 6 + count * 12 || start > names.length) return false;
   const decoder = new TextDecoder("utf-16be", { fatal: true });
+  let hansRegular = false;
   for (let i = 6; i < 6 + count * 12; i += 12) {
     const platform = view.getUint16(i), encoding = view.getUint16(i + 2), id = view.getUint16(i + 6);
     if (platform !== 0 && !(platform === 3 && [0, 1, 10].includes(encoding))) continue;
@@ -28,8 +31,9 @@ function matchesName(data: Uint8Array, expected: string): boolean {
     if (to > names.length || from === to) continue;
     const actual = decoder.decode(names.subarray(from, to));
     if (actual.trim().toLowerCase() === expected.trim().toLowerCase()) return true;
+    if (id === 6 && actual === "NotoSansHans-Regular") hansRegular = true;
   }
-  return false;
+  return expected === "Noto Sans Hans" && upright && hansRegular && digestOFDBytes(data) === catalogHansRegularDigest;
 }
 
 /**

@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, watch, type ShallowRef } from "vue";
 import type { FlowchartPlaybackState, FlowchartPlaybackTrace } from "@quirekit/flowchart";
 import type { FlowchartEditor } from "@quirekit/flowchart-x6";
 import type { FlowEditorProps } from "../types";
+import { projectFlowPlaybackTrace } from "../../ui/playback/panel";
 import { useFlowMessages } from "../messages";
 
 /** @param editor - Current graph lifetime. @param props - Controlled host sequence/mode. @param report - Existing error port. @param publish - Small semantic event. @returns Run-scoped UI projections, without per-frame or per-live-event trace copies. */
@@ -15,11 +16,8 @@ export function useFlowPlaybackSession(editor: ShallowRef<FlowchartEditor | unde
     let lastRun = -1;
     const off = instance.playback.subscribe(value => {
       state.value = value;
-      if (value.active) {
-        open.value = true;
-        if (lastRun !== value.runId) trace.value = value.mode === "preset" ? instance.playback.getTrace() : { title: value.title, presentation: value.presentation, steps: [] };
-        else if (value.mode === "live" && trace.value.presentation !== value.presentation) trace.value = { ...trace.value, presentation: value.presentation };
-      }
+      if (value.active) open.value = true;
+      trace.value = projectFlowPlaybackTrace(trace.value, lastRun, value, instance);
       lastRun = value.runId; publish(value);
     });
     cleanup(off);

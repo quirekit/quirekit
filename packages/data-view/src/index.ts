@@ -17,3 +17,4 @@ export type * from "./projection/types";
 export { dataViewPreview } from "./projection/preview";
 export { formatDataValue } from "./model/format";
 export { dataViewPreviewSvg } from "./projection/svg";
+export { blankDataRecord, parseCellInput } from "./model/values";

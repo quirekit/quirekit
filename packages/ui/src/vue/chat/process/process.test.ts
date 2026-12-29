@@ -28,3 +28,13 @@ it('composes public process units, retains their identity and keeps necessary ac
     expect(host.querySelector('[data-confirm]')).not.toBeNull();
   } finally { app.unmount(); host.remove(); }
 });
+
+it('wraps plain tool text and keeps the lines of code', () => {
+  const host = document.createElement('div'); document.body.append(host);
+  const app = createApp({ render: () => h(Tool, { defaultOpen: true, part: { id: 't', kind: 'tool', title: '读取', state: 'succeeded', input: '{}', inputLanguage: 'json', output: '普通文字' } }) });
+  app.mount(host);
+  try {
+    const wraps = [...host.querySelectorAll('pre')].map(pre => pre.classList.contains('qk-code-block__viewport--wrap'));
+    expect(wraps).toEqual([false, true]);
+  } finally { app.unmount(); host.remove(); }
+});

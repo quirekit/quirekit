@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, watch } from "vue";
 import type { QuireKitMenuEntry } from "@quirekit/ui";
 import { QuireButton, QuireEmptyState, QuireIcon, QuireIconButton, QuireMenu, QuirePresetGallery } from "@quirekit/ui/vue";
 import type { SealLibraryItem } from "@quirekit/seal";
+import { editorSealGallery } from "../../controls/seal/gallery";
 import { editorSealLibraryDragType } from "./drag";
 import type { EditorSealLibraryAction } from "./types";
 import "./styles.css";
@@ -25,13 +26,7 @@ const emit = defineEmits<{
 defineSlots<{
   /** Optional controls that apply to the entire library, such as a certificate source. */ controls?(): unknown;
 }>();
-const zh = computed(() => props.locale === "zh-CN");
-const byId = computed(() => new Map(props.items.map(item => [item.id, item])));
-const gallery = computed(() => props.items.map(item => {
-  const kind = item.kind === "seal" ? (zh.value ? "印章" : "Seal") : (zh.value ? "签名" : "Signature");
-  const extra = props.describe?.(item);
-  return { value: item.id, label: item.name, description: extra ? `${kind} · ${extra}` : kind };
-}));
+const gallery = computed(() => editorSealGallery(props.locale, props.items, props.describe));
 let urls = new Map<string, { readonly png: Uint8Array; readonly url: string }>();
 
 /** Object URLs of the item images, kept while the items stay. */
@@ -48,18 +43,13 @@ onBeforeUnmount(() => { for (const entry of urls.values()) URL.revokeObjectURL(e
 
 /** @param id - Library identity. @returns Edit, host actions and delete, in menu order. */
 function menu(id: string): QuireKitMenuEntry[] {
-  const item = byId.value.get(id);
-  const extra = item ? props.itemActions?.(item) ?? [] : [];
-  return [
-    { value: "edit", label: zh.value ? "编辑" : "Edit", icon: "edit" },
-    ...extra.map(action => ({ value: "host:" + action.value, label: action.label, disabled: action.disabled })),
-    { value: "remove", label: zh.value ? "删除" : "Delete", icon: "trash", tone: "danger" as const }
-  ];
+  const item = gallery.value.byId.get(id);
+  return gallery.value.menu(item ? props.itemActions?.(item) : []);
 }
 
 /** @param id - Library identity. @param value - Chosen menu row. */
 function choose(id: string, value: string): void {
-  const item = byId.value.get(id);
+  const item = gallery.value.byId.get(id);
   if (!item) return;
   if (value === "edit") emit("edit", item);
   else if (value === "remove") emit("remove", item);
@@ -68,7 +58,7 @@ function choose(id: string, value: string): void {
 
 /** @param id - Clicked or activated card. */
 function pick(id: string): void {
-  const item = byId.value.get(id);
+  const item = gallery.value.byId.get(id);
   if (item) emit("pick", item);
 }
 
@@ -82,21 +72,21 @@ function drag(event: DragEvent, id: string): void {
 <template>
   <section class="qk-editor-seal-library qk-layout-stack">
     <div class="qk-editor-seal-library__actions qk-layout-field">
-      <QuireButton variant="outline" size="sm" @click="emit('create', 'signature')">{{ zh ? "创建签名" : "Create signature" }}</QuireButton>
-      <QuireButton variant="outline" size="sm" @click="emit('create', 'seal')">{{ zh ? "制作印章" : "Make seal" }}</QuireButton>
+      <QuireButton variant="outline" size="sm" @click="emit('create', 'signature')">{{ gallery.signature }}</QuireButton>
+      <QuireButton variant="outline" size="sm" @click="emit('create', 'seal')">{{ gallery.seal }}</QuireButton>
     </div>
     <slot name="controls" />
-    <QuirePresetGallery :label="zh ? '我的签名与印章' : 'My signatures and seals'" :items="gallery" :model-value="selected ?? null"
+    <QuirePresetGallery :label="gallery.label" :items="gallery.cards" :model-value="selected ?? null"
       min-item-width="112px" :max-columns="2" item-draggable @select="pick" @item-dragstart="drag">
       <template #preview="{ item }"><img class="qk-editor-seal-library__image" :src="previews.get(item.value)?.url" alt="" draggable="false" /></template>
       <template #actions="{ item }">
         <QuireMenu :items="menu(item.value)" @select="choose(item.value, $event)">
           <template #trigger>
-            <QuireIconButton :label="zh ? `${item.label}的操作` : `Actions for ${item.label}`" size="xs" variant="ghost"><QuireIcon name="moreHorizontal" /></QuireIconButton>
+            <QuireIconButton :label="gallery.title(item.label)" size="xs" variant="ghost"><QuireIcon name="moreHorizontal" /></QuireIconButton>
           </template>
         </QuireMenu>
       </template>
-      <template #empty><QuireEmptyState :title="zh ? '还没有签名或印章，先创建一个。' : 'No signatures or seals yet.'" size="sm" /></template>
+      <template #empty><QuireEmptyState :title="gallery.empty" size="sm" /></template>
     </QuirePresetGallery>
   </section>
 </template>

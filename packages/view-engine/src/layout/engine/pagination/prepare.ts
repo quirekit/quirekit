@@ -69,7 +69,6 @@ export function prepareQuireLayoutDocumentPagination(
       pageGeometry: options.pageGeometry,
       collectSourceFragments: options.collectSourceFragments,
       noteSeparatorHeight: options.noteSeparatorHeight,
-      noteContinuationSeparatorHeight: options.noteContinuationSeparatorHeight,
       ...(options.widows === undefined ? {} : { widows: options.widows }),
       ...(options.orphans === undefined ? {} : { orphans: options.orphans }),
       ...(projectionClipRects === undefined

@@ -5,6 +5,8 @@ import { sectionProperties } from './properties'
 
 /** @param opcode - Full source opcode. @param value - Sixteen-bit operand. @returns Independent operation vector. */
 function word(opcode: number, value: number) { return { opcode, operand: Uint8Array.of(value & 255, value >>> 8 & 255) } }
+/** @param opcode - Full source opcode. @param value - One-byte operand. @returns Independent operation vector. */
+function byte(opcode: number, value: number) { return { opcode, operand: Uint8Array.of(value) } }
 /** @returns Fresh independent report and output budget. */
 function context() { return createProjectionContext({}, { codeUnits: 0, paragraphs: 0, characterRuns: 0, tables: 0, styles: 0, fonts: 0, sections: 0 }) }
 /** @param element - Typed section property. @returns Exact attribute map. */
@@ -21,6 +23,19 @@ describe('independent section page tuples', () => {
       ['cols', { num: '1', equalWidth: '1', sep: '0', space: '425' }], ['vAlign', { val: 'top' }], ['docGrid', { type: 'lines', linePitch: '312' }],
     ])
     expect(owner.report.lossy).toBe(false)
+  })
+  it.each([
+    { name: 'a restarted first number', operations: [byte(0x3011, 1), word(0x501c, 256)], expected: { start: '256' } },
+    { name: 'the default first number of a restart', operations: [byte(0x3011, 1)], expected: { start: '1' } },
+    { name: 'a format without a restart', operations: [byte(0x300e, 2), byte(0x3011, 0), word(0x501c, 5)], expected: { fmt: 'lowerRoman' } },
+    { name: 'no page-number settings', operations: [], expected: undefined }
+  ])('writes $name', ({ operations, expected }) => {
+    const owner = context()
+    const result = sectionProperties([...margins, ...operations], owner, 'section:0').children.filter(child => typeof child !== 'string')
+    const numbers = result.find(child => child.localName === 'pgNumType')
+    expect(numbers && attrs(numbers)).toEqual(expected)
+    if (numbers) expect(result.indexOf(numbers)).toBe(result.findIndex(child => child.localName === 'cols') - 1)
+    expect(owner.report.diagnostics).toEqual([])
   })
   it('retains signed fixed margins and does not rotate explicit sizes a second time', () => {
     const result = sectionProperties([...margins, word(0x9023, 0x10000 - 1440), word(0xb01f, 16838), word(0xb020, 11906), word(0x301d, 2)], context(), 'section:0')

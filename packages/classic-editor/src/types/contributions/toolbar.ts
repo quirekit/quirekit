@@ -1,10 +1,9 @@
-import type { Component, MaybeRefOrGetter } from "vue";
+import type { ClassicEditorComponent, ClassicEditorInput } from "../base";
 import type {
   QuireKitToolbarEntry,
   QuireKitToolbarExecuteEvent,
   QuireKitToolbarOpenChangeEvent
 } from "@quirekit/ui";
-import type { QuireKitToolbarRenderers } from "@quirekit/ui/vue";
 import type { ClassicEditorRenderContext } from "../context";
 
 /** Stable reactive input supplied to one feature's Toolbar configuration. */
@@ -20,13 +19,13 @@ export interface ClassicEditorToolbarContributionState {
 /** Feature-owned entries and bodies rendered through the public Toolbar. */
 export interface ClassicEditorToolbarContribution {
   /** Individual public controls; reactive getters preserve live selection state. */
-  readonly items: MaybeRefOrGetter<readonly QuireKitToolbarEntry[]>;
+  readonly items: ClassicEditorInput<readonly QuireKitToolbarEntry[]>;
   /** Public custom controls and popup bodies referenced by the individual entries. */
-  readonly renderers?: QuireKitToolbarRenderers;
+  readonly renderers?: Readonly<Record<string, ClassicEditorComponent>>;
   /** Feature-owned reactive state passed unchanged to its registered renderers. */
   readonly context?: unknown;
   /** Feature-owned Dialog or other retained task surface receiving the configuration's context prop. */
-  readonly surface?: Component;
+  readonly surface?: ClassicEditorComponent;
   /**
    * Executes an accepted intent using the latest feature context.
    * @param event - Original feature entry, local value and local ancestry.

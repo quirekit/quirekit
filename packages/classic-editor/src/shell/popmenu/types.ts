@@ -19,11 +19,11 @@ export interface ClassicEditorPopmenuListeners {
    * Reconciles bubbling semantic contribution listeners.
    *
    * @param root - Current product root.
-   * @param contributions - Visible popmenu contributions.
+   * @param contributions - Visible popmenu contributions, told apart by the event that opens each.
    */
   updateRoot(
     root: HTMLElement | undefined,
-    contributions: readonly ClassicEditorPopmenuContribution[]
+    contributions: readonly Pick<ClassicEditorPopmenuContribution, "eventType">[]
   ): void;
   /**
    * Reconciles owner-root/ancestor scroll and window-blur invalidation of client points.

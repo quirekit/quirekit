@@ -1,5 +1,5 @@
 import { projectWordParagraphTabs } from "./tabs";
-import { projectWordParagraphFrame } from "./frame";
+import { isWordFrameReset, projectWordParagraphFrame } from "./frame";
 import { wordExactLineBaselineRatio } from "../model/spacing";
 import type { WordParagraphBorder, WordParagraphFormatting, WordParagraphMarkFormatting } from "../types";
 import type {
@@ -7,7 +7,7 @@ import type {
   WordParagraphModelFormatting,
   WordParagraphModelMarkTypography
 } from "./types";
-import { resolveWordFontLineExtents } from "./font-line-extents";
+import { resolveWordFontLineExtents, resolveWordSolidFontLineExtents } from "./font-line-extents";
 import { createWordParagraphLayoutSignature, measurementSignature } from "./signatures";
 
 export { createWordParagraphLayoutSignature } from "./signatures";
@@ -16,7 +16,8 @@ const cssPixelsPerPoint = 96 / 72;
 
 const supportedParagraphBorderStyles = new Set([
   "single", "thick", "double", "triple", "dotted", "dashSmallGap", "dashed", "dotDash", "dotDotDash",
-  "thinThickSmallGap", "thickThinSmallGap", "thinThickThinSmallGap"
+  "thinThickSmallGap", "thickThinSmallGap", "thinThickThinSmallGap",
+  "thinThickMediumGap", "thickThinMediumGap", "thinThickThinMediumGap", "thinThickLargeGap", "thickThinLargeGap", "thinThickThinLargeGap"
 ]);
 
 /**
@@ -31,7 +32,8 @@ const supportedParagraphBorderStyles = new Set([
  * @param defaultTabInterval - Effective document interval for literal-tab paragraphs, in twips.
  * @param lineFit - Document line-edge policies for Word paragraphs.
  * @param styleKey - Effective paragraph style identity compared by contextual spacing (§17.3.1.9).
- * @param place - Effective numbering instance and whether the paragraph sits in a table cell, for automatic spacing.
+ * @param place - Effective numbering instance and whether the paragraph sits in a table cell, for automatic spacing, and
+ * whether the document leaves the fonts' line gap out of its lines.
  * @returns Layout projection carrying the formatting as its token.
  */
 export function projectWordParagraphLayoutFormatting(
@@ -40,7 +42,7 @@ export function projectWordParagraphLayoutFormatting(
   defaultTabInterval?: number,
   lineFit?: WordParagraphModelFormatting["lineFit"],
   styleKey?: string,
-  place?: { readonly numId?: string | undefined; readonly insideTableCell?: boolean | undefined }
+  place?: { readonly numId?: string | undefined; readonly insideTableCell?: boolean | undefined; readonly solidLines?: boolean | undefined }
 ): WordParagraphModelFormatting {
   const contextual = formatting.spacing.contextual === true;
   const key = styleKey ?? formatting.styleId ?? "";
@@ -52,20 +54,22 @@ export function projectWordParagraphLayoutFormatting(
     || formatting.textAlignment === "bottom" ? formatting.textAlignment : undefined;
   const line = formatting.spacing.line;
   const tabs = projectWordParagraphTabs(formatting, defaultTabInterval);
-  const frame = formatting.frame == null ? undefined : projectWordParagraphFrame(formatting.frame);
+  const frame = formatting.frame == null || isWordFrameReset(formatting.frame) ? undefined : projectWordParagraphFrame(formatting.frame);
   // A frame sized to its content takes the frame's alignment, which places its one line in the flow.
   const frameAlignment = frame !== undefined && frame.horizontal.width === undefined && frame.horizontal.offset === undefined
     ? frame.horizontal.align === "before" ? "start" : frame.horizontal.align : undefined;
   return {
     token: formatting,
     signature: createWordParagraphLayoutSignature(formatting) + (tabs?.defaultInterval === undefined ? '' : `|default-tab:${tabs.defaultInterval}`)
-      + (lineFit ? `|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}` : '')
-      + (contextual ? '|contextual' : '') + (automatic === undefined ? '' : `|auto-end:${automatic.afterAtEnd}`) + (frame === undefined ? '' : `|frame:${frame.key}`)
+      + (lineFit ? `|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}:${lineFit.compressAdjacentPunctuation !== false}:${lineFit.balanceSpaces === true}` : '')
+      + (contextual ? '|contextual' : '') + (place?.solidLines === true ? '|solid' : '') + (automatic === undefined ? '' : `|auto-end:${automatic.afterAtEnd}`) + (frame === undefined ? '' : `|frame:${frame.key}`)
       + (textAlignment === undefined ? '' : `|text-alignment:${textAlignment}`),
     // overflowPunct is on unless a style or the paragraph sets it off (ECMA-376 §17.3.1.21).
-    // Word compresses adjacent full-width marks whatever characterSpacingControl says.
+    // Word compresses adjacent full-width marks whatever characterSpacingControl says, and gives up
+    // side bearings at a line end only in paragraphs whose lines fill the measure.
     ...(lineFit ? { lineFit: { ...lineFit, hangPunctuation: formatting.eastAsianLayout.overflowPunctuation !== false,
-      compressAdjacentPunctuation: true,
+      compressPunctuation: lineFit.compressPunctuation === true && (formatting.alignment === "justify" || formatting.alignment === "distribute"),
+      compressAdjacentPunctuation: lineFit.compressAdjacentPunctuation !== false,
       ...(textAlignment === undefined ? {} : { textAlignment }) } }
       : textAlignment === undefined ? {} : { lineFit: { textAlignment } }),
     indentation: frame === undefined ? formatting.indentation : { base: formatting.indentation, frame },
@@ -84,7 +88,7 @@ export function projectWordParagraphLayoutFormatting(
       ...(line.rule === "exact" ? { exactBaselineRatio: wordExactLineBaselineRatio } : {})
     },
     naturalLineMetrics: useNaturalMetrics || line !== null,
-    fontLineExtents: resolveWordFontLineExtents,
+    fontLineExtents: place?.solidLines === true ? resolveWordSolidFontLineExtents : resolveWordFontLineExtents,
     pagination: projectPagination(formatting.pagination),
     spacingContext: { key, contextual, ...(place?.numId === undefined ? {} : { listKey: `${key}|${place.numId}` }),
       ...(automatic === undefined ? {} : { automatic }) },

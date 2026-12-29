@@ -43,6 +43,16 @@ export function openCompoundFile(bytes: Uint8Array, limits: DocReadLimits, mode:
       const stream = rootStreams.get(directoryNameKey(name))
       return stream ? reader.read(stream) : undefined
     },
+    /** @param path - Storage names from the root. @returns Class and direct stream copies, or absence. */
+    readStorage(path) {
+      let storage = root
+      for (const name of path) {
+        const child = members.find(member => member.type === 1 && member.parent === storage.id && directoryNameKey(member.name) === directoryNameKey(name))
+        if (!child) return undefined
+        storage = child
+      }
+      return { classId: storage.classId ?? new Uint8Array(16), streams: streams.filter(stream => stream.parent === storage.id).map(stream => ({ name: stream.name, bytes: reader.read(stream) })) }
+    },
     /** @returns Explicit losses discovered after required stream ownership has been committed. */
     auditUnrequestedStreams() { return reader.audit() },
     /** @returns Current source deviations, including requested stream acquisition. */

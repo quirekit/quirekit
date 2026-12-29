@@ -108,20 +108,15 @@ export function sameSourceTextCode(left: OFDTextCode, right: OFDTextCode): boole
 }
 
 /**
- * Compares an optional displacement queue, treating an absent queue as all zeroes.
+ * Compares values and presence. An explicit zero can disable natural advances on both axes.
  * @param left - First queue.
  * @param right - Second queue.
- * @returns Whether both describe identical displacements.
+ * @returns Whether the saved run has the same displacement evidence.
  */
 export function sameOffsets(
   left: readonly number[] | undefined,
   right: readonly number[] | undefined
 ): boolean {
-  if (left === undefined) {
-    return right === undefined || right.every(value => value === 0);
-  }
-  if (right === undefined) {
-    return left.every(value => value === 0);
-  }
+  if (left === undefined || right === undefined) return left === right;
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }

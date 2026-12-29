@@ -1,3 +1,4 @@
+import { cubicPoint } from "@quirekit/drawing-geometry/bezier";
 import type { MindMapRelation } from "@quirekit/mind-map";
 import { routeAnnotationRelation, type AnnotationPoint } from "./placement";
 import type { AnnotationBounds } from "./types";
@@ -31,11 +32,4 @@ export function annotationRelationCurve(item: Pick<MindMapRelation, "fromSide" |
     : { x: end.x + (route.control.x - end.x) * 2 / 3, y: end.y + (route.control.y - end.y) * 2 / 3 };
   const caption_ = item.controls ? cubicPoint(start, startControl, endControl, end, 0.5) : route.caption;
   return { start, startControl, endControl, end, caption: caption_, fromSide: route.fromSide, ...(route.toSide ? { toSide: route.toSide } : {}) };
-}
-
-/** @param a - Start. @param b - Start handle. @param c - End handle. @param d - End. @param t - Parameter. @returns Point on the cubic curve. */
-export function cubicPoint(a: AnnotationPoint, b: AnnotationPoint, c: AnnotationPoint, d: AnnotationPoint, t: number): AnnotationPoint {
-  const u = 1 - t;
-  return { x: u ** 3 * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t ** 3 * d.x,
-    y: u ** 3 * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t ** 3 * d.y };
 }

@@ -5,7 +5,11 @@ import type {
   QuireTableLength,
   QuireTableSourceColumn
 } from "./types";
-import { rebalanceQuireTableAutoFitWidths } from "./grid/auto-fit";
+import {
+  collectQuireTableAutoFitColumns,
+  resolveQuireTableAutoFitWidths,
+  type QuireTableAutoFitExtent
+} from "./grid/columns";
 
 /** Options used to resolve physical table grid tracks. */
 export interface QuireTableGridTrackResolutionOptions {
@@ -21,6 +25,8 @@ export interface QuireTableGridTrackResolutionOptions {
   readonly layoutMode?: QuireTableLayoutMode | null | undefined;
   /** Intrinsic outer-width constraints in semantic cell source order. */
   readonly cellConstraints?: readonly QuireTableGridCellConstraint[] | undefined;
+  /** Width the table declares and has room for; absent holds the table at the available width. */
+  readonly autoFit?: QuireTableAutoFitExtent | undefined;
   /** Whether declared tracks wider than the available width shrink to fit it. */
   readonly fitToWidth?: boolean | undefined;
 }
@@ -81,11 +87,12 @@ export function resolveQuireTableGridTracks(
   const hasConcreteSourceWidth = resolvedWidths.some((width) => width !== null);
   // An all-unresolved fresh grid is an equal authored preset, not permission
   // for max-content measurement to rewrite its proportions on every edit.
-  const trackWidths = options.layoutMode === "auto-fit" && hasConcreteSourceWidth
-    ? rebalanceQuireTableAutoFitWidths(
-        baseWidths,
-        options.cellConstraints ?? []
-      )
+  const constraints = options.cellConstraints ?? [];
+  const trackWidths = options.layoutMode === "auto-fit" && hasConcreteSourceWidth && constraints.length > 0
+    ? resolveQuireTableAutoFitWidths(
+        collectQuireTableAutoFitColumns(constraints, resolvedWidths),
+        resolveQuireTableAutoFitExtent(options, trackWidth)
+      ).map(width => Math.max(1, width))
     : baseWidths;
   let x = options.x + cellSpacing;
 
@@ -101,6 +108,26 @@ export function resolveQuireTableGridTracks(
     x += width + cellSpacing;
     return track;
   });
+}
+
+/**
+ * Takes the cell spacing off the widths an auto-fit table is held to.
+ *
+ * @param options - Grid resolution options.
+ * @param trackWidth - Available width without cell spacing.
+ * @returns Widths the tracks alone may take.
+ */
+function resolveQuireTableAutoFitExtent(
+  options: QuireTableGridTrackResolutionOptions,
+  trackWidth: number
+): QuireTableAutoFitExtent {
+  if (options.autoFit === undefined) return { declaredWidth: trackWidth, room: trackWidth };
+  const gaps = options.availableWidth - trackWidth;
+  const { declaredWidth, room } = options.autoFit;
+  return {
+    declaredWidth: declaredWidth === null ? null : Math.max(1, declaredWidth - gaps),
+    room: Math.max(1, room - gaps)
+  };
 }
 
 /**

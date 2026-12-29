@@ -1,3 +1,4 @@
+import { mapTransactionPositionsFromHere } from "@quirekit/core";
 import type { Mark, Node as PMNode, Transaction } from "@quirekit/pm";
 import type { ProofingIssue, ProofingRange } from "../types";
 
@@ -33,8 +34,9 @@ export function replaceProofingText(tr: Transaction, issue: ProofingIssue, repla
   const removed = toDocumentRanges(pieces, prefix, current.length - suffix);
   const inserted = replacement.slice(prefix, replacement.length - suffix);
   const anchor = locateOffset(pieces, prefix);
+  const map = mapTransactionPositionsFromHere(tr);
   if (inserted.length > 0) tr.insert(anchor.pos, tr.doc.type.schema.text(inserted, anchor.marks));
-  const mapped = removed.map((range) => ({ from: tr.mapping.map(range.from, 1), to: tr.mapping.map(range.to, -1) }));
+  const mapped = removed.map((range) => ({ from: map(range.from, 1), to: map(range.to, -1) }));
   for (const range of mapped.reverse()) tr.delete(range.from, range.to);
   return true;
 }

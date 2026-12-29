@@ -1,3 +1,5 @@
+import { classicPropertiesMenu } from "../../../shell/product/files";
+import { classicGroups, classicTabs } from "./structure";
 import { getBuiltinClassicEditorText } from "@classic/localization";
 import type {
   ClassicEditorActionDefinition,
@@ -79,42 +81,13 @@ readonly ClassicEditorContribution[] = Object.freeze([
     presentation: "icon-label", interaction: "toggle" },
   { ...createClassicEditorRibbonAction("ribbon.invisible-characters", "view-panels", toggleInvisibleCharactersAction),
     presentation: "icon-label", interaction: "toggle" },
-  { kind: "ribbon-tab", id: "home", label: copy("home"), order: 100 },
-  { kind: "ribbon-tab", id: "insert", label: copy("insert"), order: 200 },
-  { kind: "ribbon-tab", id: "view", label: copy("view"), order: 300 },
-  {
-    kind: "ribbon-group",
-    id: "home-history",
-    tabId: "home",
-    label: copy("history"),
-    mobile: "history",
-    order: 110
-  },
-  {
-    kind: "ribbon-group",
-    id: "insert-content",
-    tabId: "insert",
-    label: copy("insert"),
-    // Pictures, tables and links come before page structure on a phone.
-    mobileOrder: 190,
-    order: 210
-  },
-  {
-    kind: "ribbon-group",
-    id: "insert-graphics",
-    tabId: "insert",
-    label: copy("graphics"),
-    icon: "pencilRuler",
-    presentation: "menu",
-    order: 225
-  },
-  {
-    kind: "ribbon-group",
-    id: "view-panels",
-    tabId: "view",
-    label: copy("panels"),
-    order: 310
-  },
+  { kind: "menu-item", id: "menu.document-properties", mobile: false, label: copy(classicPropertiesMenu.label),
+    icon: classicPropertiesMenu.icon, order: classicPropertiesMenu.order, action: openDocumentPropertiesAction },
+  ...classicTabs,
+  classicGroups.history,
+  classicGroups.content,
+  classicGroups.graphics,
+  classicGroups.panels,
   { interaction: "disclosure", presentation: "icon-label", ...createClassicEditorRibbonAction(
     "ribbon.outline",
     "view-panels",

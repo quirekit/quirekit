@@ -1,4 +1,5 @@
 import type { QuireRect } from "@quirekit/renderer";
+import { hasQuirePendingNotes } from "../container";
 import type { QuirePageGeometry } from "../geometry";
 import {
   balanceQuireColumnPage,
@@ -35,7 +36,7 @@ export function paginateQuireBalancedColumnPage(
     return null;
   }
   const fullHeight = options.geometry.columnRects[0]!.height;
-  const balancing = fitted.kind === "done" && template.balanceLastPageColumns === true;
+  const balancing = fitted.kind === "done" && !hasQuirePendingNotes(fitted.endInfo) && template.balanceLastPageColumns === true;
   const balanced = !balancing
     ? { result: fitted, height: fullHeight }
     : hasQuireColumnNotes(fitted)

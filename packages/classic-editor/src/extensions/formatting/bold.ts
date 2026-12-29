@@ -1,25 +1,13 @@
 import { Bold } from "@quirekit/starter-kit";
 import { readEffectiveDirectEmphasisState } from "@quirekit/extension-text-style";
-import { getBuiltinClassicEditorText } from "../../localization";
-import type { ClassicEditorActionDefinition } from "../../types";
+import { createTextAction } from "./action";
 import {
   createClassicEditorRibbonAction,
   createClassicEditorSelectionPopupAction
 } from "../surfaces";
 
 /** One direct action projected by all Bold product surfaces. */
-export const boldAction: ClassicEditorActionDefinition = {
-  id: "format.bold",
-  label: getBuiltinClassicEditorText("bold"),
-  icon: "bold",
-  group: "formatting",
-  order: 121,
-  run: ({ editor }) => editor.commands.toggleBold(),
-  canExecute: ({ editor }) => editor.isEditable && editor.can().toggleBold(),
-  isActive: ({ editor }) => (
-    readEffectiveDirectEmphasisState(editor.state, "bold") === true
-  )
-};
+export const boldAction = createTextAction("bold", ({ editor }) => readEffectiveDirectEmphasisState(editor.state, "bold") === true);
 
 /** Classic-aware Bold Mark with its existing action and ribbon placement. */
 export const ClassicEditorBold = Bold.extend({

@@ -133,7 +133,7 @@ test("scroll events publish each position but update thumb geometry once per fra
   expect(scroll).toHaveBeenCalledWith({ top: 1000, behavior: "smooth" });
   await render(<QuireScrollArea ref={ref} axis="both" onScroll={report} />);
   expect(host.querySelectorAll("[data-part=scrollbar]")).toHaveLength(2);
-  expect(viewport.firstElementChild?.getAttribute("style")).toContain("fit-content");
+  expect(viewport.firstElementChild?.hasAttribute("data-horizontal")).toBe(true);
   await render(null);
   expect(handle.getViewportElement()).toBeNull();
   expect(disconnect).toHaveBeenCalled();

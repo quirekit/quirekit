@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { addBlankSlide, addSlideSmartArt, createPresentation, editSmartArt, emu, getShapeSmartArt, getSlides, getSlideShapes, getSlideXmlString, loadPresentation, savePresentation } from '@quirekit/office-kit-pptx';
-import { renderSlideToSvg } from '../../preview/src/index.ts';
+import { fitLabel } from '../../preview/src/diagram-label.ts';
+import { defaultMeasurer, renderSlideToSvg } from '../../preview/src/index.ts';
 
 it('renders saved drawings for unknown layouts in both text modes without adding slide targets', async () => {
   const deck = createPresentation();
@@ -92,4 +93,29 @@ it('projects the zero-height custom path PowerPoint writes for a horizontal proc
   expect(svg.match(/data-pptx-diagram-id=/gu)).toHaveLength(3);
   expect(svg).toContain('<line ');
   expect(strFromU8(unzipSync(await savePresentation(copy))[key]!)).toBe(strFromU8(zip[key]!));
+});
+
+it('wraps long reconstructed labels within each original animation target', async () => {
+  const deck = createPresentation();
+  const long = '财务与业务分析团队 👩‍💻 Research & development';
+  addSlideSmartArt(addBlankSlide(deck), {x:emu(0),y:emu(0),w:emu(4500000),h:emu(2000000),
+    layout:'process',nodes:[{text:long},{text:'下一步'}]});
+  const zip = unzipSync(await savePresentation(deck));
+  const key = 'ppt/diagrams/data1.xml';
+  zip[key] = strToU8(strFromU8(zip[key]!).replace(/<dgm:extLst>.*?<\/dgm:extLst>/su,'').replaceAll('quire-process','chevron1'));
+  const opened = await loadPresentation(zipSync(zip));
+  const svg = renderSlideToSvg(opened,getSlides(opened)[0]!,{textLayout:'svg'});
+  expect(svg).toContain('<tspan');
+  expect(svg).toContain('👩‍💻');
+  expect(svg).toContain('&amp;');
+  expect(svg).toContain('下一步');
+  expect(svg.match(/data-pptx-diagram-id=/gu)).toHaveLength(2);
+  expect(svg).not.toMatch(/NaN|Infinity/u);
+});
+
+it('keeps closing punctuation with the preceding word and honors hard breaks', () => {
+  const {lines} = fitLabel('Invoke the Set property. Again, we need a null.\n第二段，检查结果。',132,140,defaultMeasurer);
+  expect(lines.some(line=>line.startsWith('第二段'))).toBe(true);
+  expect(lines.every(line=>!/^[.,，。]/u.test(line))).toBe(true);
+  expect(lines.join('').replaceAll(' ','')).toBe('InvoketheSetproperty.Again,weneedanull.第二段，检查结果。');
 });

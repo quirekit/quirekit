@@ -1,5 +1,29 @@
 # @quirekit/view
 
+## 0.5.0
+
+### Patch Changes
+
+- Option+Backspace (Ctrl+Backspace on Windows) deletes the word before the caret and Cmd+Backspace deletes to the start of the line, with the matching forward deletions; with tracking on they record a tracked deletion.
+
+  Option+退格（Windows 上为 Ctrl+退格）删除光标前的词，Cmd+退格删除到行首，向后删除同理；开启修订时记为修订删除。
+
+- Keep typing in the header or footer you are looking at. Inserting a page number into a footer shared with the previous section, or turning "link to previous" off, now moves the caret and the editing session to the section's own footer in the same step, and one undo brings both back. A separated footer shows its own page number instead of repeating "1", and undo works from the keyboard while a header or footer is being edited. Editing ends when the page in view no longer shows the footer being edited.
+
+  在页眉页脚里打字，始终写进眼前这一处。在与上一节共用的页脚里插入页码，或关掉“链接到前一节”后，光标和编辑状态在同一步里换到本节自己的页脚，撤销一次一起复原。分开后的页脚显示本页的页码，不再一直是“1”；编辑页眉页脚时可以用键盘撤销。眼前的页面不再显示正在编辑的页脚时，会退出页脚编辑。
+
+- The header and footer bar closes with a cross only. Its tooltip and accessible name still say "Close header (Esc)" or "Close footer (Esc)". `QuireHeaderFooterChromeMessages.close` is removed; use `closeLabel`.
+
+  页眉页脚浮条只用叉号关闭，悬停提示和读屏名称仍是“关闭页眉（Esc）”“关闭页脚（Esc）”。`QuireHeaderFooterChromeMessages.close` 已移除，请使用 `closeLabel`。
+
+- A Format shape panel sets a shape's or text box's fill, outline and shadow. Each is one line that shows the current value and opens its settings: gradient stops, type, angle or starting point, a preset for each theme color of the document, patterns, outline width, dash, compound type and transparency, and the shadow's color, blur, distance and angle. All eleven standard dashes are kept when a document is saved, and drawn with the standard lengths.
+
+  新增“形状格式”面板，可以设置形状和文本框的填充、轮廓和阴影。每项一行，显示当前值，点开后设置：渐变的色标、类型、角度或起点，每个文档主题色一个预设，图案，轮廓的粗细、线型、复合类型和透明度，阴影的颜色、模糊、距离和角度。标准的 11 种线型保存后不再变成别的线型，虚线长度按标准绘制。
+
+- Dragging an inline picture now moves it into the text where it is dropped, instead of recording a drag offset that left it in place.
+
+  拖动嵌入型图片现在会把它移到松手处的文字中，不再原地不动却写进拖动偏移。
+
 ## 0.4.0
 
 ### Patch Changes

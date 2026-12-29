@@ -1,0 +1,118 @@
+.storage-locations {
+  container-type: inline-size;
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 2px 4px 0;
+}
+
+.storage-locations__heading {
+  margin: 0 0 var(--qk-space-inline);
+  color: var(--qk-color-text-secondary);
+  font-size: var(--qk-type-compact-font-size);
+  font-weight: 500;
+  line-height: var(--qk-type-compact-line-height);
+}
+
+.storage-locations__options {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 94px), 1fr));
+}
+
+.storage-location {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 74px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  font-weight: 450;
+  color: var(--qk-color-text-primary);
+  text-align: center;
+}
+
+.storage-location__logo, .storage-location__fallback {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  object-fit: contain;
+}
+.storage-location__fallback { display: grid; place-items: center; color: var(--qk-color-text-accent); }
+.storage-location__name { min-width: 0; overflow-wrap: anywhere; }
+.storage-location__unavailable {
+  display: block;
+  font-size: var(--qk-type-helper-font-size);
+  font-weight: 400;
+  line-height: var(--qk-type-helper-line-height);
+}
+
+.storage-locations [data-locations="device"] .storage-location {
+  flex-direction: row;
+  justify-content: flex-start;
+  min-height: 60px;
+  gap: 12px;
+  padding: 10px 16px;
+  text-align: start;
+  background: var(--qk-color-surface-subtle);
+}
+
+.storage-location:disabled { color: var(--qk-color-text-muted); }
+.storage-location:disabled .storage-location__logo { filter: grayscale(1); opacity: .55; }
+@media (hover: hover) {
+  .storage-locations .storage-location:enabled:hover { background: var(--qk-color-surface-hover); }
+}
+.storage-locations .storage-location:enabled:active { background: var(--qk-color-surface-pressed); }
+
+/* Keep the disclosure's padded label on the same leading edge as the section headings. */
+.storage-locations__more { margin-inline: -7px; }
+.storage-locations__trigger { display: flex; align-items: center; min-height: 34px; }
+.storage-locations__more .storage-locations__options {
+  margin-inline: 7px;
+  padding-block-start: var(--qk-space-inline);
+  border-block-start: 1px solid var(--qk-color-border-subtle);
+}
+.storage-locations__more .storage-location {
+  font-size: var(--qk-type-compact-font-size);
+  line-height: var(--qk-type-compact-line-height);
+}
+.storage-locations__more .storage-location__logo { width: 28px; height: 28px; }
+.storage-location__title-logo { width: 22px; height: 22px; object-fit: contain; }
+.storage-location__logo, .storage-location__title-logo, .storage-place__logo { border-radius: 21%; }
+
+.storage-place:has(.storage-place__logo) {
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--qk-space-inline);
+}
+.storage-place__logo { width: 20px; height: 20px; object-fit: contain; }
+/* A renamed place has a second line for its provider. Keep single-line names vertically centered. */
+.storage-place__logo:nth-last-child(3) { grid-row: span 2; }
+.storage-saved { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.storage-saved .storage-place { min-height: 40px; align-items: center; }
+.storage-saved .storage-place:has(.storage-place__logo) { grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; }
+.storage-saved .storage-place__logo { width: 28px; height: 28px; }
+.storage-saved .storage-place__mark { color: var(--qk-color-text-tertiary); }
+
+/* Reflow before four drive columns stop fitting. Server names need the full row on phones. */
+@container (max-width: 411px) {
+  .storage-locations__options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .storage-location, .storage-locations [data-locations="device"] .storage-location {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    min-height: 48px;
+    text-align: start;
+    font-size: var(--qk-type-compact-font-size);
+  }
+  .storage-location__logo { width: 26px; height: 26px; }
+  .storage-locations__more .storage-locations__options { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .storage-locations__more .storage-location { min-height: 44px; gap: 10px; }
+  .storage-locations__more .storage-location__logo { width: 24px; height: 24px; }
+}
+@media (max-width: 480px) {
+  .storage-locations { margin: 0; gap: 16px; }
+}

@@ -1,13 +1,11 @@
+import type { DecodeScope } from "../tokens/types";
 import type { OmmlNode } from "../types";
-
-/** Decoding switches threaded through nested slots. */
-export interface DecodeScope {
-  /** Whether `&` in text is an equation-array alignment point. */
-  readonly alignment: boolean;
-}
+import type { OmmlToken } from "../tokens/types";
 
 /** Slot decoders supplied by the entry module so structure modules stay acyclic. */
 export interface DecodeContext {
+  /** Flattens the content of one slot. */
+  readonly tokens: (node: OmmlNode | undefined, scope?: DecodeScope) => readonly OmmlToken[];
   /** Decodes the content of one slot. */
   readonly slot: (node: OmmlNode | undefined, scope?: DecodeScope) => string;
   /** Decodes one slot as a braced group. */

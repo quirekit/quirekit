@@ -329,6 +329,7 @@ function applySvgTextAttributes(
   if (mode === "stroke" || mode === "fill-stroke") {
     element.setAttribute("stroke", resolveSvgTextPaint(command, command.strokeStyle ?? command.fillStyle));
     element.setAttribute("stroke-width", formatSvgNumber(command.lineWidth ?? 1));
+    if (command.lineDash !== undefined) element.setAttribute("stroke-dasharray", formatSvgDashArray(command.lineDash));
     // A differently colored stroke draws over the fill, as Canvas paints it.
     if ((command.strokeStyle ?? command.fillStyle) === command.fillStyle) element.setAttribute("paint-order", "stroke fill");
   }

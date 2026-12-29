@@ -8,11 +8,13 @@ import { getFormattingPluginState, setFormattingPluginState, type QuireFormattin
  *
  * @param context - Current command context and shared transaction.
  * @param providers - Installed provider registry.
+ * @param documentOnly - Ignore a target where only the format of the next typed text would change.
  * @returns Whether document or stored formatting state changed.
  */
 export function pasteFormatting(
   context: CommandProps,
-  providers: readonly QuireFormattingProvider[]
+  providers: readonly QuireFormattingProvider[],
+  documentOnly = false
 ): boolean {
   if (!context.editor.isEditable) return false;
   const current = getFormattingPluginState(context.state);
@@ -31,6 +33,10 @@ export function pasteFormatting(
     }
   }
   if (!changed) return false;
+  if (documentOnly && !context.tr.docChanged) {
+    context.tr.setMeta("preventDispatch", true);
+    return false;
+  }
   const next: QuireFormattingPluginState = current.mode === "once"
     ? { ...current, mode: "off", lastPressAt: null }
     : current;

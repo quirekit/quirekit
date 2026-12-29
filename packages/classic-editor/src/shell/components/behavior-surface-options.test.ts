@@ -1,3 +1,4 @@
+import { projectClassicContextMenu } from "../context/menu";
 import { describe, expect, it } from "vitest";
 import type { ClassicEditorContextMenuItemContribution } from "@classic/types";
 import { filterClassicEditorContextMenuRoles } from "./behavior-surface-options";
@@ -35,4 +36,17 @@ describe("context-menu roles", () => {
     ];
     expect(filterClassicEditorContextMenuRoles(items).map(entry => entry.id)).toEqual(["copy", "table.merge"]);
   });
+});
+
+it("displays disabled reasons once and confines submenus to their own section", () => {
+  const rows = projectClassicContextMenu([
+    item("cut", "fallback", { title: "cut", section: "clipboard" }),
+    item("copy", "fallback", { title: "Select text", section: "clipboard" }),
+    item("table.clear", "target", { section: "table", submenu: "Clear" }),
+    item("font.clear", "addition", { section: "text", submenu: "Clear" })
+  ], value => String(value), () => ({ disabled: true }));
+  expect(rows[0]).not.toHaveProperty("reason");
+  expect(rows[1]).toMatchObject({ disabled: true, reason: "Select text" });
+  expect(rows.filter(row => row.kind === "submenu").map(row => row.children?.map(child => child.value)))
+    .toEqual([["table.clear"], ["font.clear"]]);
 });

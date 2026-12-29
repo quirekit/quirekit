@@ -1,18 +1,8 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue';
-import { mathUiMessages } from './messages';
+import { resolveMathUiText } from './messages';
 import type { MathUiLocale, MathUiText } from './types';
 
 const mathUiTextKey: InjectionKey<ComputedRef<MathUiText>> = Symbol('quirekit-math-ui-text');
-
-/**
- * Resolves interface copy for one language.
- * @param locale - Requested language; Chinese when absent.
- * @returns Localized copy.
- */
-export function resolveMathUiText(locale: MathUiLocale | undefined): MathUiText {
-  const active = locale ?? 'zh-CN';
-  return { locale: active, messages: mathUiMessages[active], name: item => active === 'en' && item.english ? item.english : item.label };
-}
 
 /**
  * Makes the panel language available to every descendant, including floating choosers.

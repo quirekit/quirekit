@@ -1,5 +1,17 @@
 # @quirekit/license
 
+## 0.5.0
+
+### Patch Changes
+
+- License professional whiteboard features separately. Trusted OEM vendors with offline issuance enabled can receive permanent certificates. Offline sub-licenses still require address binding.
+
+  白板专业功能可单独授权。允许离线签发的可信 OEM 厂商可使用永久证书，离线子码仍须绑定地址。
+
+- Both UI adapters can now use the same product license status for the Developer Edition notice. A workspace follows changes to the application's key and stops listening on unmount.
+
+  两个框架的工作区现在共用产品授权状态来显示开发版提示。工作区随应用授权变化自动更新，卸载时解除监听。
+
 ## 0.4.0
 
 ### Patch Changes

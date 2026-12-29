@@ -1,3 +1,4 @@
+import type { WhiteboardBookmark } from "../board/pages/types";
 import type { WhiteboardScene } from "@quirekit/whiteboard";
 
 /** Versioned local checkpoint, separate from the canonical document and its preview. */
@@ -6,6 +7,7 @@ export interface WhiteboardDraftRecord {
   /** Unique write identity used by atomic compare-and-swap. */ readonly token: string;
   /** Wall-clock checkpoint time in milliseconds. */ readonly updatedAt: number;
   /** SHA-256 of the captured canonical baseline. */ readonly base: string;
+  /** Optional editing position, never part of the file. */ readonly view?: WhiteboardBookmark;
   /** Native source with embedded image assets. */ readonly scene: WhiteboardScene;
 }
 /** Host-replaceable persistence; comparisons and mutations must share one transaction. */
@@ -33,7 +35,7 @@ export interface WhiteboardDraftBinding {
 /** Small UI state, emitted only at storage boundaries. */
 export interface WhiteboardDraftState {
   /** Loading blocks editing until an existing checkpoint has been inspected. */ readonly status: "loading" | "ready" | "recovery" | "conflict" | "unavailable";
-  /** Validated checkpoint requiring an explicit recovery/discard decision. */ readonly candidate?: WhiteboardDraftRecord;
+  /** Inspected checkpoint, retained until the first edit when opened as a local working copy. */ readonly candidate?: WhiteboardDraftRecord;
   /** Most recent successful backup time. */ readonly savedAt?: number;
   /** New source invalidations are not yet covered by a committed checkpoint. */ readonly pending?: boolean;
   /** Original storage/conflict failure, translated only at the UI boundary. */ readonly error?: unknown;
@@ -43,6 +45,7 @@ export interface DraftSessionOptions {
   /** Scoped storage key. */ readonly key: string;
   /** Hash of the immutable initial document. */ readonly base: string;
   /** Atomic storage port. */ readonly store: WhiteboardDraftStore;
+  /** @returns Editing position paired with the captured scene. */ readonly captureView?: () => WhiteboardBookmark | undefined;
   /** @returns Detached passive scene, or null while input is unstable. */ readonly capture: () => WhiteboardScene | null;
   /** @param state - Infrequent persistence/recovery state. */ readonly changed: (state: WhiteboardDraftState) => void;
 }
@@ -52,6 +55,7 @@ export interface DraftSession {
   /** Most recent presentation state. */ readonly state: WhiteboardDraftState;
   /** O(1) invalidation; schedules bounded idle/max-wait checkpoints. */ change(): void;
   /** @returns Completion of pending passive source writes. */ checkpoint(): Promise<void>;
+  /** @returns The matching local copy for a private edit, without writing to storage. */ resume(): WhiteboardScene | undefined;
   /** @param apply - Explicit user-approved scene import. @returns Recovery completion, without committing to the host. */ restore(apply: (scene: WhiteboardScene) => void | Promise<void>): Promise<void>;
   /** @returns Whether the inspected recovery candidate was discarded. */ discard(): Promise<boolean>;
   /** @returns Whether the session's checkpoint was cleared after an explicit save/discard. */ finish(): Promise<boolean>;
@@ -61,4 +65,24 @@ export interface DraftSession {
 export interface DraftIdentity {
   /** Collision-free composite storage key. */ readonly key: string;
   /** Baseline hash that excludes generated PNG data. */ readonly base: string;
+}
+
+/** State delivered to a rendering adapter only when storage or an explicit recovery operation changes. */
+export interface WhiteboardRecoveryState {
+  /** Current storage result, absent when recovery is disabled. */ readonly state: WhiteboardDraftState | undefined;
+  /** A restore or discard request is executing. */ readonly working: boolean;
+  /** Editing or publishing could overwrite an uninspected draft. */ readonly blocked: boolean;
+  /** Last explicit action failure. */ readonly error: unknown;
+}
+
+/** The drawing view and its host retain their own lifetimes. */
+export interface WhiteboardRecoveryHost {
+  /** @returns Current live board for a passive capture or explicit restore. */
+  readonly runtime: () => Pick<import("../board/types").WhiteboardEditor,"captureDraft" | "captureView" | "restoreView" | "importScene" | "setReadOnly"> | undefined;
+  /** @returns External permission independent of any pending draft. */
+  readonly readOnly: () => boolean;
+  /** Notify the host once after an explicit restore, without committing document data. */
+  readonly changed: () => void;
+  /** @param snapshot - New recovery UI state. */
+  readonly notify: (snapshot: WhiteboardRecoveryState) => void;
 }

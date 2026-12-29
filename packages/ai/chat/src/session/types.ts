@@ -43,6 +43,13 @@ export interface ChatState {
     /** Handler is released on answer, cancellation or expiry. */
     answer?: AiChatController["answerQuestion"] | undefined;
   } | undefined;
+  /** Compaction the person asked for, separate from a turn so its queue and draft stay available. */
+  compacting?: {
+    /** Cancels the summary request. */
+    controller: AbortController;
+    /** Waits until the conversation can be used or replaced. */
+    settled: Promise<unknown>;
+  } | undefined;
   /** FIFO of accepted turns, including private target handles. */
   readonly queue: Map<string, QueuedChatTurn>;
   /** Prevents dispatch while the conversation is being replaced. */

@@ -92,6 +92,16 @@ describe("SVG display-list serializer", () => {
       .toContain('opacity="0.55"');
   });
 
+  it("turns kerning and ligatures off for unkerned SVG text", () => {
+    /** @param kerning - Kerning state. @returns Serialized text. */
+    const svg = (kerning?: boolean) => serializeSvgDisplayListToSvg({ displayList: { bounds: { x: 0, y: 0, width: 80, height: 30 }, commands: [{
+      id: "kern", kind: "text", rect: { x: 4, y: 4, width: 40, height: 20 }, text: "AV", origin: { x: 4, y: 20 }, font: "16px serif", fillStyle: "#000", kerning
+    }] } });
+    expect(svg(false)).toContain("font-kerning: none; font-variant-ligatures: none");
+    expect(svg(true)).toContain("font-kerning: normal");
+    expect(svg()).not.toContain("font-kerning");
+  });
+
   it("serializes signed character spacing for native SVG text", () => {
     const displayList: QuireDisplayList = {
       bounds: { x: 0, y: 0, width: 80, height: 30 },

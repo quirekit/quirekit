@@ -1,5 +1,49 @@
 # @quirekit/classic-styles-model
 
+## 0.5.0
+
+### Patch Changes
+
+- Creating a style and editing a character style no longer fail while tracking changes. An edited character style is recorded as a change to its definition, read from and written to its run properties change record; a new style takes effect at once.
+
+  开着修订时新建样式和修改字符样式不再被拒绝：字符样式的修改记成样式定义修订，并随其文字属性修订记录读写；新建样式直接生效。
+
+- Applying or removing a character style, and using a linked style on a whole paragraph that clears its character half, now work while tracking changes and are recorded as formatting changes that can be accepted, rejected, undone and saved to DOCX.
+
+  开着修订时可以应用、取消字符样式，也可以把链接样式用于含字符部分的整段；这些改动记成格式修订，能接受、拒绝、撤销，存成 DOCX 再打开仍在。
+
+- Pressing Enter at the end of a styled paragraph now starts the next paragraph in that style's next style, as Word does, so a new paragraph after a heading from a Chinese Word document is body text and bolds on the first try.
+
+  在带样式的段落末尾回车，新段落现在按该样式的“后续段落样式”设置，与 Word 一致；中文 Word 文档的标题后回车得到正文，第一次加粗就生效。
+
+- Undoing the first paragraph or table style added in a shared Classic document now preserves styles added concurrently by other authors. New documents start with the built-in paragraph styles and an empty table styles registry. Upgrade clients and the room server together after pending edits have synced.
+
+  在 Classic 协作文档中撤销首次新增的段落或表格样式时，会保留其他作者同时新增的样式。新文档使用内置段落样式和空的表格样式表。待编辑操作全部同步后，请同时升级客户端和协作服务端。
+
+- Extensions register what tracked changes need to know of their data: a property socket names the key its former value is kept under, `kept` lists keys that hold what a file wrote, and `paragraphMarkFormat` says where paragraphs keep the formatting of their mark. Paragraphs, numbering and the DOCX layer register theirs, and core exports `QUIRE_BLOCK_ID_ATTRIBUTE`.
+
+  扩展自己登记修订需要知道的数据：属性插座写明旧值存在哪个键下，`kept` 列出存文件原样内容的键，`paragraphMarkFormat` 说明段落标记的格式存在哪里。段落、编号和 DOCX 读写层各自登记，core 导出 `QUIRE_BLOCK_ID_ATTRIBUTE`。
+
+- Text whose style sets its shading to automatic is shown without a background instead of being covered in the text color.
+
+  样式把文字底纹设为“自动”时，文字不再被一块与字色相同的底色盖住，按没有底纹显示。
+
+- Paragraph styles in DOCX files keep their East Asian typography switches, such as spacing between Chinese and Latin text and line-break rules, so paragraphs using the style lay out by them.
+
+  DOCX 段落样式里的东亚排版开关（中英文间距、中文数字间距、断行规则、标点悬挂等）现在会生效，使用该样式的段落按这些设置排版。
+
+- Letters are kerned only where the document turns kerning on, adjacent full-width punctuation is squeezed only in kerned text, a line gives up at most 0.59 of a character to keep its last mark, and spaces beside Chinese text are half a character wide when the document balances full-width and half-width characters. Line breaks in imported Word documents move accordingly.
+
+  只有文档开启了字距调整的文字才调整西文字距、挤压相邻全角标点；一行最多让出 0.59 个字宽来收进行末标点；文档开启“平衡全角半角字符宽度”时，中文旁的空格为半个汉字宽。导入的 Word 文档换行位置随之变化。
+
+- Lines in Word documents are as tall as in Word, and text sits at Word's height in them: Western line heights are no longer rounded to whole pixels, the extra space of multiple line spacing goes below the text and that of a minimum above it, only the lines of a paragraph that hold larger text take more grid lines, and documents that leave out the fonts' line gap are laid out without it.
+
+  Word 文档的行高和文字在行里的高低与 Word 一致：西文行高不再取整到像素；倍数行距多出的空间放在字下，最小值行距多出的空间放在字上；有行网格时，一段里只有含大字的那几行多占格；文档设置“行高不含行间空隙”时按该设置排版。
+
+- Follow Word in three places where styles are used. The style box lists every visible quick style of the document, including custom ones. A style can no longer be renamed to the name of another. Enter at the end of a heading starts the paragraph in the heading's next style instead of always in body text. `defaultWordStyleSelectorHeadingLevels` is removed.
+
+  样式的三处做法改为与 Word 一致。样式框列出文档里全部可见的快速样式，包括自定义样式；样式不能再改成与别的样式同名；在标题末尾按回车，新段落用该标题的后续段落样式，不再一律变成正文。`defaultWordStyleSelectorHeadingLevels` 已移除。
+
 ## 0.4.0
 
 ### Patch Changes

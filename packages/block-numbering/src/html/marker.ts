@@ -1,7 +1,8 @@
 import type { Editor } from "@quirekit/core";
 import type { ResolvedWordNumberingMarker } from "@quirekit/classic-numbering-model";
 import { resolveWordParagraphIndentation } from "@quirekit/classic-paragraph-model";
-import { openBlockListMarkerMenu, onBlockEditorLocaleChange, readBlockEditorLocale, translateBlockText } from "@quirekit/block-editor";
+import { openBlockListMarkerMenu, onBlockEditorLocaleChange, readBlockEditorLocale, translateBlockText } from "@quirekit/block-editor/controls";
+import type { BlockTaskRenderer } from "@quirekit/block-editor/controls";
 import { appendStaticTaskCheckbox, mountTaskCheckbox, destroyTaskCheckbox } from "./task";
 
 const releases = new WeakMap<Node, () => void>();
@@ -41,10 +42,10 @@ function bulletShape(document: Document, marker: ResolvedWordNumberingMarker): H
  * @param marker - Shared numbering resolver output.
  * @param getPos - Live widget position after transaction mapping.
  * @param readonly - Immutable permission projection matching this widget's key.
- * @param staticHTML - Serialize without mounting interactive components.
+ * @param renderTask - Omitted for static HTML serialization.
  * @returns Noneditable marker with no additional caret position.
  */
-export function createMarker(document: Document, editor: Editor, marker: ResolvedWordNumberingMarker, getPos: () => number | undefined, readonly = false, staticHTML = false): HTMLElement {
+export function createMarker(document: Document, editor: Editor, marker: ResolvedWordNumberingMarker, getPos: () => number | undefined, readonly = false, renderTask?: BlockTaskRenderer): HTMLElement {
   const interactive = !readonly && marker.kind !== "task";
   const element = document.createElement(interactive ? "button" : "span");
   const indent = markerIndent(marker), style = marker.markerStyle;
@@ -54,8 +55,8 @@ export function createMarker(document: Document, editor: Editor, marker: Resolve
   element.style.cssText = `display:inline-block;box-sizing:border-box;min-width:${Math.max(0, -indent.first)}px;margin-inline-start:${indent.first}px;padding:0;padding-inline-end:${marker.suffix === "nothing" ? 0 : 4}px;white-space:pre;text-indent:0;user-select:none;vertical-align:baseline;font:inherit;color:inherit;background:none;border:0;text-align:${marker.justification === "center" ? "center" : marker.justification === "end" ? "end" : "start"}`;
   if (marker.kind === "task") {
     element.textContent = "";
-    if (staticHTML) appendStaticTaskCheckbox(element, marker.checked === true);
-    else mountTaskCheckbox(element, editor, marker.checked === true, getPos, readonly);
+    if (!renderTask) appendStaticTaskCheckbox(element, marker.checked === true);
+    else mountTaskCheckbox(element, editor, marker.checked === true, getPos, readonly, renderTask);
     return element;
   }
   if (style?.fontSizePt) element.style.fontSize = `${style.fontSizePt}pt`;

@@ -1,6 +1,22 @@
 import { projectQuireKitMenu } from "../../menu/projection";
 import type { QuireKitMenuEntry } from "../../menu/types";
-import type { QuireKitToolbarEntry } from "../types";
+import type { QuireKitToolbarEntry, QuireKitToolbarSheetDismissal } from "../types";
+
+/**
+ * Split menus need room to scroll. A composed split gallery owns its size and
+ * stays next to its trigger. External disclosures still belong to their host.
+ *
+ * @param item - Configured toolbar control.
+ * @param bottom - Whether the enclosing toolbar prefers bottom sheets.
+ * @param hasContent - Whether the host supplies a fallback popup renderer.
+ * @returns Whether this control should mount the toolbar's bottom sheet.
+ */
+export function toolbarUsesSheet(item: QuireKitToolbarEntry, bottom: boolean, hasContent: boolean): boolean {
+  if (!bottom) return false;
+  return item.kind === "menu" || item.kind === "selector"
+    || (item.kind === "split" && item.items !== undefined)
+    || (item.kind === "disclosure" && (!!item.contentRenderer || hasContent));
+}
 
 /**
  * Projects menu rows onto Toolbar entries for a touch sheet, so the sheet reuses
@@ -62,4 +78,26 @@ export function toolbarSheetClosesOn(entries: readonly QuireKitMenuEntry[], valu
     })) return toolbarSheetClosesOn(children, value);
   }
   return true;
+}
+
+/**
+ * Names the button that leaves a bottom sheet. Only rows that stay open after they
+ * apply leave changes behind, so a sheet of plain commands can still be cancelled.
+ *
+ * @param item - Entry presented as a sheet.
+ * @returns Declared meaning, or the one its rows imply.
+ */
+export function toolbarSheetDismissal(item: QuireKitToolbarEntry): QuireKitToolbarSheetDismissal {
+  if (item.dismissal) return item.dismissal;
+  return item.items && !staysOpen(item.items) ? "cancel" : "done";
+}
+
+/** @param entries - One menu level. @returns Whether some row applies without closing the sheet. */
+function staysOpen(entries: readonly QuireKitMenuEntry[]): boolean {
+  return entries.some(({ kind, checked, closeOnSelect, children = [] }) => {
+    if (kind === "separator") return false;
+    if (kind === "radio-group") return children.some(child => child.closeOnSelect === false);
+    if (kind === "group" || kind === "submenu") return staysOpen(children);
+    return !(closeOnSelect ?? checked === undefined);
+  });
 }

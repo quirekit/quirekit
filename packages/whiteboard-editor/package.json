@@ -1,7 +1,7 @@
 {
   "name": "@quirekit/whiteboard-editor",
-  "version": "0.4.0",
-  "description": "Vue whiteboard workspace and dialog built on the QuireKit whiteboard model and Excalidraw.",
+  "version": "0.5.0",
+  "description": "Vue whiteboard workspace and dialog built on the QuireKit whiteboard model and its native drawing engine.",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -25,6 +25,7 @@
   "files": [
     "LICENSE.md",
     "THIRD_PARTY_NOTICES.md",
+    "licenses",
     "dist",
     "src"
   ],
@@ -32,6 +33,14 @@
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.mts",
+      "import": "./dist/plugin.mjs"
+    },
+    "./controls": {
+      "types": "./dist/controls.d.mts",
+      "import": "./dist/controls.mjs"
     },
     "./vue": {
       "types": "./dist/vue.d.mts",
@@ -44,14 +53,31 @@
     "build": "tsdown --config tsdown.config.ts",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run src",
+    "build:standalone": "tsdown --config test-support/standalone/server/build.ts && vite build --config test-support/vite.config.ts",
+    "start:standalone": "node dist-standalone/server.cjs",
+    "test:standalone": "pnpm build:standalone && node test-support/standalone/check.mjs",
+    "preview:standalone": "vite preview --config test-support/vite.config.ts",
     "dev": "vite --config test-support/vite.config.ts",
     "test:browser": "playwright test --config test-support/playwright.config.ts"
   },
   "dependencies": {
+    "@quirekit/drawing-geometry": "workspace:*",
+    "@quirekit/whiteboard-core": "workspace:*",
     "@quirekit/whiteboard": "workspace:*",
-    "@quirekit/whiteboard-excalidraw": "workspace:*",
+    "@quirekit/ime": "workspace:*",
+    "@quirekit/editor-ui": "workspace:*",
     "@quirekit/ui": "workspace:*",
-    "uuid": "14.0.3"
+    "clipper2-ts": "3.0.1",
+    "fflate": "0.8.3",
+    "perfect-freehand": "1.2.3",
+    "roughjs": "4.6.6",
+    "uuid": "14.0.3",
+    "@quirekit/ai-assistant": "workspace:*",
+    "@quirekit/ai-chat": "workspace:*",
+    "@quirekit/core": "workspace:*",
+    "@quirekit/extension-whiteboard": "workspace:*",
+    "@quirekit/starter-kit": "workspace:*",
+    "@quirekit/mind-map": "workspace:*"
   },
   "devDependencies": {
     "@tsdown/css": "catalog:",
@@ -67,13 +93,20 @@
     "@unocss/vite": "catalog:",
     "@quirekit/unocss-preset": "workspace:*",
     "vite": "^8.1.0",
-    "happy-dom": "20.10.6"
+    "happy-dom": "20.10.6",
+    "@quirekit/ai-runtime": "workspace:*",
+    "@types/ws": "8.18.1",
+    "ws": "8.21.3"
   },
   "peerDependencies": {
-    "vue": "^3.5.0"
+    "vue": "^3.5.0",
+    "@quirekit/ai-runtime": "workspace:*"
   },
   "peerDependenciesMeta": {
     "vue": {
+      "optional": true
+    },
+    "@quirekit/ai-runtime": {
       "optional": true
     }
   }

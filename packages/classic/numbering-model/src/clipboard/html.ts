@@ -1,3 +1,4 @@
+import { closeQuireIsolatingEnds } from "@quirekit/clipboard";
 import type { QuireClipboardResourcePasteContribution, QuireClipboardResourcePasteContext } from "@quirekit/core";
 import { DOMParser as PMDOMParser, Slice, type TagParseRule } from "@quirekit/pm";
 import { resolveWordNumberingRegistry } from "../model";
@@ -31,7 +32,7 @@ export function prepareWordHtmlListPaste(
       }
     };
   }));
-  const parsed = parser.parseSlice(document.body, { preserveWhitespace: true });
+  const parsed = closeQuireIsolatingEnds(parser.parseSlice(document.body, { preserveWhitespace: true }));
   if (!parsed.size) return null;
   // Closed list boundaries retain paragraph numbering when pasted into an
   // empty receiving paragraph instead of merging away its first item's attrs.

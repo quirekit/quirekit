@@ -353,5 +353,20 @@ export const zhCN = {
   "invalidLink": "请输入有效的 https、http 或 mailto 链接。",
   "unsupportedField": "此字段暂不支持，未能保留。",
   "fallback": "此内容使用兼容形式转换。",
-  "diagnosticsTruncated": "转换差异过多，仅列出前 1000 条。"
+  "diagnosticsTruncated": "转换差异过多，仅列出前 1000 条。",
+  "closeFindReplace": "关闭查找替换",
+  "findReplace": "查找替换",
+  "searchScope": "同时查找",
+  "scopeLabels": "标签",
+  "scopeNote": "备注",
+  "scopeLink": "链接",
+  "scopeRelation": "关联线文字",
+  "scopeGroup": "概要与外框标题",
+  "inBranch": "仅在选中分支",
+  "matchElsewhere": "{field}中还有 {count} 处",
+  "matchTopic": "主题",
+  "skipInvalidLink": "{count} 处链接替换后不是有效地址，已跳过",
+  "skipInvalidText": "{count} 处替换后超出长度或含控制字符，已跳过",
+  "skipInvalidLabel": "{count} 处标签替换后为空、多行或超过 64 字，已跳过",
+  "skipDuplicateLabel": "{count} 处标签替换后与同一主题的标签重复，已跳过"
 } as const;

@@ -20,8 +20,15 @@ function stream() {
   app.mount(root);
   controller.setDraft("检查第二段");
   const done = controller.submit();
+  /** Opens the summary line of the latest steps, as a reader who wants to follow the thoughts does. */
+  const follow = async () => {
+    await nextTick();
+    const line = [...root.querySelectorAll<HTMLElement>("[data-ai-process]")].at(-1)!.closest("button")!;
+    if (line.getAttribute("aria-expanded") !== "true") line.click();
+    await nextTick();
+  };
   return {
-    request, controller, done,
+    request, controller, done, follow,
     /** @returns Reasoning disclosures in arrival order. */
     buttons: () => Array.from(root.querySelectorAll<HTMLButtonElement>('[data-kind="reasoning"] button[aria-expanded]')),
     /** Release the captured request even if an assertion failed. */
@@ -33,7 +40,7 @@ it("opens the newest reasoning block, respects manual collapse and closes at its
   const view = stream();
   try {
     view.request.onReasoningDelta("核对第二段");
-    await nextTick();
+    await view.follow();
     const first = view.buttons()[0]!;
     await vi.waitFor(() => expect(first.getAttribute("aria-expanded")).toBe("true"));
     first.focus(); first.click(); await nextTick();
@@ -64,7 +71,7 @@ it("closes before a tool runs, follows the next block and leaves it available af
   const view = stream();
   try {
     view.request.onReasoningDelta("检查修改范围。");
-    await nextTick();
+    await view.follow();
     await vi.waitFor(() => expect(view.buttons()[0]?.getAttribute("aria-expanded")).toBe("true"));
     view.request.onTrace({ id: "edit", runId: view.request.id, kind: "tool-call", status: "running",
       toolName: "document_edit", label: "Edit", startedAt: new Date().toISOString() });

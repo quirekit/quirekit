@@ -23,3 +23,36 @@ export function resolveClassicMobileVisualFrame(
     height: Math.max(0, Math.min(host.bottom, visualTop + visual.height) - top)
   };
 }
+
+/** Shared container breakpoint for the whole document shell, including its command surface. */
+export const classicMobileWidth = 768;
+
+/**
+ * @param root - Document shell in client space.
+ * @param host - Stable parent unaffected by the keyboard's height adjustment.
+ * @returns Whether to show a single title row and the editing bar.
+ */
+export function applyClassicVisualFrame(root: HTMLElement, host: HTMLElement): boolean {
+  const win = root.ownerDocument.defaultView!;
+  const rect = host.getBoundingClientRect();
+  const compact = rect.width > 0 && rect.width <= classicMobileWidth;
+  root.dataset.layout = compact ? "compact" : "desktop";
+  const visual = win.visualViewport;
+  if (compact && visual && visual.scale === 1) {
+    const visible = resolveClassicMobileVisualFrame(rect, {
+      pageTop: visual.pageTop,
+      height: visual.height,
+      documentTop: root.ownerDocument.documentElement.getBoundingClientRect().top
+    });
+    root.style.setProperty("--qk-classic-visual-height", `${visible.height}px`);
+    root.style.setProperty("--qk-classic-visual-top", `${visible.offset}px`);
+    // The root already follows the visual viewport; selection scrolling that
+    // moved the window would only push it under the keyboard.
+    root.dataset.qkScrollBoundary = "";
+  } else {
+    root.style.removeProperty("--qk-classic-visual-height");
+    root.style.removeProperty("--qk-classic-visual-top");
+    delete root.dataset.qkScrollBoundary;
+  }
+  return compact;
+}

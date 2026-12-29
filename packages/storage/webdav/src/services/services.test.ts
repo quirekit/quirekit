@@ -2,7 +2,7 @@ import { createMemorySecretStore, createStorage } from "@quirekit/storage";
 import type { StorageConnection, StoragePlugin } from "@quirekit/storage";
 import { Window } from "happy-dom";
 import { describe, expect, it } from "vitest";
-import { koofrStorage, nextcloudStorage, nutstoreStorage, openListStorage, webdavService } from "./index.js";
+import { koofrStorage, nextcloudStorage, nutstoreStorage, openListStorage, pan123Storage, webdavService } from "./index.js";
 import { createWebdavServer } from "../testing/server.js";
 import type { WebdavServer } from "../testing/server.js";
 
@@ -16,7 +16,7 @@ const parseXml = (text: string): Document => new (new Window().DOMParser)().pars
 async function contacted(plugin: StoragePlugin, values: Record<string, unknown> = {}): Promise<string> {
   const addresses: string[] = [];
   await plugin.connect({
-    values: { username: "me", ...values }, secret: async () => "secret", interactive: false, verify: false,
+    values: { username: "me", ...values }, secret: async () => "secret", storeSecret: async () => {}, interactive: false, verify: false,
     fetch: async input => {
       addresses.push(String(input));
       return new Response(null, { status: 401 });
@@ -44,6 +44,7 @@ describe("webdav services", () => {
   it("knows the addresses of cloud drives", async () => {
     expect(await contacted(nutstoreStorage())).toBe("https://dav.jianguoyun.com/dav/");
     expect(await contacted(koofrStorage())).toBe("https://app.koofr.net/dav/Koofr/");
+    expect(await contacted(pan123Storage())).toBe("https://webdav.123pan.cn/webdav/");
   });
 
   it.each([
@@ -70,7 +71,7 @@ describe("webdav services", () => {
   });
 
   it("rejects an unusable address", async () => {
-    const request = { values: { server: "http://" }, secret: async () => "x", fetch, interactive: false, verify: false };
+    const request = { values: { server: "http://" }, secret: async () => "x", storeSecret: async () => {}, fetch, interactive: false, verify: false };
     await expect(openListStorage().connect(request)).rejects.toMatchObject({ code: "invalid-config" });
   });
 

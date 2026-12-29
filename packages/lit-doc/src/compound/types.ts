@@ -57,6 +57,53 @@ export interface DirectoryMember {
   start: number
   /** Meaningful bytes; zero for storage objects. */
   size: number
+  /** Class of the object kept in a storage; absent from members built without directory bytes. */
+  classId?: Uint8Array
+}
+
+/** One named stream with its bytes. */
+export interface CompoundStreamContent {
+  /** Stream name. */
+  name: string
+  /** Complete bytes. */
+  bytes: Uint8Array
+}
+
+/** A storage written with its own members. */
+export interface CompoundStorageNode {
+  /** Storage name. */
+  name: string
+  /** Streams and nested storages directly inside it. */
+  members: CompoundNode[]
+}
+
+/** One member of a written compound file. */
+export type CompoundNode = CompoundStreamContent | CompoundStorageNode
+
+/** One directory slot laid out for writing. */
+export interface CompoundWriteEntry {
+  /** Member name. */
+  name: string
+  /** Directory object type: storage 1, stream 2 or root 5. */
+  type: 1 | 2 | 5
+  /** Stream bytes; absent for storages and the root. */
+  bytes?: Uint8Array
+  /** Slot of the smaller sibling, or the no-stream marker. */
+  left: number
+  /** Slot of the larger sibling, or the no-stream marker. */
+  right: number
+  /** Slot at the root of the member tree, or the no-stream marker. */
+  child: number
+  /** Whether the red-black tree colors this node red. */
+  red: boolean
+}
+
+/** Direct streams of one storage. */
+export interface CompoundStorageContent {
+  /** Class of the object kept in the storage. */
+  classId: Uint8Array
+  /** Streams in directory order, without nested storages. */
+  streams: CompoundStreamContent[]
 }
 
 /** A verified container exposing only root stream lookup. */
@@ -71,6 +118,12 @@ export interface CompoundFile {
    * @returns Stream bytes, or undefined when absent.
    */
   readRootStream(name: string): Uint8Array | undefined
+  /**
+   * Copies the direct streams of a storage.
+   * @param path - Storage names from the root, using CFB case-insensitive comparison; empty for the root itself.
+   * @returns Storage content, or undefined when absent.
+   */
+  readStorage(path: readonly string[]): CompoundStorageContent | undefined
   /** @param name - Root stream name. @returns Declared size without allocating its contents, or absence. */
   rootStreamSize(name: string): number | undefined
   /** @returns Located losses from unneeded streams after required streams have been acquired. */

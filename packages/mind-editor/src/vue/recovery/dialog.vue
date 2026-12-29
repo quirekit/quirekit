@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { downloadMindRecovery } from "../../recovery/workspace";
 import { ref } from "vue";
 import { QuireButton, QuireDialogContent, QuireDialogRoot } from "@quirekit/ui/vue";
 import type { MindMapRecoveryState } from "../../recovery/types";
@@ -12,13 +13,8 @@ async function decide(restore: boolean): Promise<void> {
   try { if (restore) await props.restore(); else await props.discard(); }
   catch (error) { emit("error", error); } finally { busy.value = false; }
 }
-/** Downloads a complete source-and-fields backup without applying a stale record. */
-function download(): void {
-  if (!props.state.candidate) return;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(props.state.candidate, null, 2)], { type: "application/json" }));
-  const anchor = document.createElement("a"); anchor.href = url; anchor.download = "mind-map.mind-draft.json";
-  anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 0);
-}
+/** Download the visible candidate without applying the underlying source. */
+function download(): void { if (props.state.candidate) downloadMindRecovery(props.state.candidate, document); }
 </script>
 <template>
   <QuireDialogRoot :open="state.status === 'recovery' || state.status === 'conflict'" :close-on-escape="false" :close-on-interact-outside="false" :final-focus-el="finalFocusEl">

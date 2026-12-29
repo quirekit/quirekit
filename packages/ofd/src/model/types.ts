@@ -23,7 +23,44 @@ export interface OFDColor {
   readonly value: readonly [red: number, green: number, blue: number];
   /** Optional alpha channel from 0 through 255. */
   readonly alpha?: number;
+  /** Gradient painted instead; `value` stays the color of readers without gradients. */
+  readonly gradient?: OFDGradient;
 }
+
+/** One color of a gradient. */
+export interface OFDGradientStop {
+  /** Position from 0 through 1. */
+  readonly position: number;
+  /** Color there, without a gradient of its own. */
+  readonly color: Omit<OFDColor, "gradient">;
+}
+
+/** Gradient along a line, continued by its end colors. */
+export interface OFDAxialGradient {
+  /** Gradient discriminator. */
+  readonly type: "axial";
+  /** Point with position 0, measured from the corner of the object's boundary whatever its CTM. */
+  readonly start: OFDTextOrigin;
+  /** Point with position 1. */
+  readonly end: OFDTextOrigin;
+  /** At least two colors in ascending order. */
+  readonly stops: readonly OFDGradientStop[];
+}
+
+/** Gradient spreading in circles, continued by its last color. */
+export interface OFDRadialGradient {
+  /** Gradient discriminator. */
+  readonly type: "radial";
+  /** Point with position 0, measured from the corner of the object's boundary whatever its CTM. */
+  readonly center: OFDTextOrigin;
+  /** Radius with position 1 in millimetres. */
+  readonly radius: number;
+  /** At least two colors in ascending order. */
+  readonly stops: readonly OFDGradientStop[];
+}
+
+/** Gradient of a fill or stroke. */
+export type OFDGradient = OFDAxialGradient | OFDRadialGradient;
 
 /** Text content and placement for one `TextCode` element. */
 export interface OFDTextCode {
@@ -150,6 +187,8 @@ export interface OFDClip {
   readonly boundary: OFDBox;
   /** Clip outline relative to `boundary`. */
   readonly commands: readonly OFDPathCommand[];
+  /** Optional rule deciding what lies inside; nonzero winding by default. */
+  readonly fillRule?: "NonZero" | "Even-Odd";
 }
 
 /** Options for drawing authored text on a page or layer. */
@@ -160,6 +199,8 @@ export interface OFDDrawTextOptions {
   readonly font: OFDFont;
   /** Font size in millimetres. */
   readonly size: number;
+  /** Positive horizontal glyph scale (HScale). Explicit text positions remain in physical millimetres. */
+  readonly horizontalScale?: number;
   /**
    * Explicit text placement; concatenated text must equal the authored text.
    * When omitted, the writer derives one horizontal code from embedded font
@@ -186,6 +227,10 @@ export interface OFDDrawTextOptions {
   readonly fillColor?: OFDColor;
   /** Optional stroke color. */
   readonly strokeColor?: OFDColor;
+  /** Optional outline width in millimetres. */
+  readonly lineWidth?: number;
+  /** Optional alternating dash and gap lengths of the outline. */
+  readonly dashPattern?: readonly number[];
   /** Optional object alpha from 0 through 255. */
   readonly alpha?: number;
   /** Optional affine transform. */

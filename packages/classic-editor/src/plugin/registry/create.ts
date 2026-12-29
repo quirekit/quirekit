@@ -13,14 +13,7 @@ import {
   collectClassicEditorShortcutDeclarations,
   collectClassicEditorShortcuts
 } from "./collect";
-import {
-  filterClassicEditorPluginsByAudience,
-  resolveClassicEditorSurfaceMode
-} from "./audience";
-import {
-  validateClassicEditorContributionReferences,
-  validateClassicEditorPluginIds
-} from "./validation";
+import { resolveClassicSessionPlugins, validateClassicEditorContributionReferences } from "./validation";
 
 /** Registry construction input shared by product creation and runtime updates. */
 export interface ClassicEditorRegistryOptions {
@@ -50,8 +43,7 @@ export interface ClassicEditorRegistryOptions {
 export function createClassicEditorRegistry(
   options: ClassicEditorRegistryOptions
 ): ClassicEditorRegistrySnapshot {
-  const surfaceMode = resolveClassicEditorSurfaceMode(options.surfaceMode);
-  const allPlugins = validateClassicEditorPluginIds(options.plugins);
+  const { surfaceMode, allPlugins, plugins } = resolveClassicSessionPlugins(options.plugins, options.surfaceMode);
   const allServices = collectClassicEditorServices(allPlugins);
   const shortcutDeclarations = collectClassicEditorShortcutDeclarations(allPlugins);
   const declarations = collectClassicEditorContributionDeclarations(
@@ -66,7 +58,6 @@ export function createClassicEditorRegistry(
     );
   }
 
-  const plugins = filterClassicEditorPluginsByAudience(allPlugins, surfaceMode);
   const services = collectClassicEditorServices(plugins);
   const contributions = collectClassicEditorContributions(
     declarations,

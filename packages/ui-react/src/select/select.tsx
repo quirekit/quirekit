@@ -2,6 +2,7 @@ import { Select, createListCollection } from "@ark-ui/react/select";
 import { selectDefaults, chordText, keyLabel, selectSurface } from "@quirekit/ui/shared";
 import { useContext, useId, useMemo, type CSSProperties } from "react";
 import { Orientation } from "../toolbar/navigation";
+import { cx } from "../shared/classes";
 import { withRef } from "../shared/react";
 import { ModalOwner, Overlay, useQuireKitMessages } from "../providers/context";
 import { QuireIcon } from "../providers/icon";
@@ -32,7 +33,7 @@ export const QuireSelect = /* @__PURE__ */ withRef(function QuireSelect({ items,
     ? { defaultValue: defaultValue === undefined ? [] : [defaultValue] }
     : { value: value === null ? [] : [value] };
   return <Select.Root {...root} {...(id && { id })} {...selection} {...(dir === "rtl" || dir === "ltr" ? { dir } : {})}
-    collection={collection} style={{ width, position: "relative", ...style }} lazyMount unmountOnExit closeOnSelect
+    collection={collection} className={cx("qk-layout-relative", root.className)} style={{ width, ...style }} lazyMount unmountOnExit closeOnSelect
     positioning={{ placement, gutter: 4, sameWidth: contentWidth === undefined, ...(strategy && { strategy }) }}
     onValueChange={details => onValueChange?.(details.value[0])} onOpenChange={details => onOpenChange?.(details.open)}>
     <Select.Control className="qk-select__control">

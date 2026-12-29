@@ -1,11 +1,12 @@
 import type { CommandSpec, QuireCanvasTextEffect } from "@quirekit/core";
 import { createTextStyleValueCommand } from "../text-scale/command";
-import type { TextEffect, TextEffectFill, TextEffectOutline, TextEffectShadow, TextEffectStop } from "./types";
+import type { TextEffect, TextEffectChange, TextEffectDash, TextEffectFill, TextEffectFocus, TextEffectOutline, TextEffectShadow, TextEffectStop } from "./types";
 
 /** CSS pixels per point. */
 const pixelsPerPoint = 4 / 3;
 const hexColor = /^#[\da-f]{6}$/iu;
 const gradientPaths = new Set(["linear", "circle", "rect", "shape"]);
+const dashes: ReadonlySet<unknown> = new Set(["solid", "dot", "sysDot", "dash", "sysDash", "lgDash", "dashDot", "sysDashDot", "lgDashDot", "lgDashDotDot", "sysDashDotDot"]);
 
 /**
  * @param value - Candidate attribute value.
@@ -31,11 +32,13 @@ export function resolveTextEffectCanvasStyle(effect: TextEffect): QuireCanvasTex
   const { fill, outline, shadow } = effect;
   return {
     ...(fill === undefined ? {} : { fill: fill.type === "gradient"
-      ? { kind: "gradient", shape: fill.path === "linear" ? "linear" : "radial", angle: fill.angle,
+      ? { kind: "gradient", shape: fill.path, angle: fill.angle,
+        ...(fill.scaled ? { scaled: true } : {}), ...(fill.focus === undefined ? {} : { focus: fill.focus }),
         stops: fill.stops.map(stop => ({ position: stop.position, color: cssColor(stop.color, stop.opacity) })) }
-      : { kind: fill.type } }),
+      : fill.type === "solid" ? { kind: "solid", color: cssColor(fill.color, fill.opacity) } : { kind: "none" } }),
     ...(outline === undefined ? {} : { outline: outline.color === null || outline.width <= 0 ? null
-      : { color: cssColor(outline.color, outline.opacity), width: outline.width * pixelsPerPoint } }),
+      : { color: cssColor(outline.color, outline.opacity), width: outline.width * pixelsPerPoint,
+        ...(outline.dash === undefined || outline.dash === "solid" ? {} : { dash: outline.dash }) } }),
     ...(shadow === undefined ? {} : { shadow: { color: cssColor(shadow.color, shadow.opacity), blur: shadow.blur * pixelsPerPoint,
       distance: shadow.distance * pixelsPerPoint, direction: shadow.direction } })
   };
@@ -71,6 +74,27 @@ export function createTextEffectCommand(unset = false): CommandSpec {
     (attributes, value: TextEffect | null) => { attributes.textEffect = value; }, unset);
 }
 
+/**
+ * Creates the command changing single parts of the text effect, so that runs with different effects keep their other parts.
+ * @returns Atomic command preserving every unrelated run property.
+ */
+export function changeTextEffectCommand(): CommandSpec {
+  return createTextStyleValueCommand(isTextEffectChange, (attributes, change: TextEffectChange | null) => {
+    const { fill, outline, shadow } = { ...readTextEffect(attributes.textEffect), ...change };
+    const plain = change?.fill?.type === "solid" && change.fill.opacity === 1 ? change.fill.color : undefined;
+    if (plain !== undefined) attributes.color = plain;
+    attributes.textEffect = readTextEffect({ ...(fill && plain === undefined ? { fill } : {}), ...(outline ? { outline } : {}), ...(shadow ? { shadow } : {}) }) ?? null;
+  }, false);
+}
+
+/** @param value - Candidate change. @returns Whether every named part is valid or removed. */
+function isTextEffectChange(value: unknown): boolean {
+  if (!isRecord(value) || Object.keys(value).length === 0) return false;
+  const parts = Object.fromEntries(Object.entries(value).filter(([, part]) => part !== null));
+  return Object.keys(value).every(part => part === "fill" || part === "outline" || part === "shadow")
+    && (Object.keys(parts).length === 0 || readTextEffect(parts) !== undefined);
+}
+
 /** @param value - Candidate fill. @returns Fill, or null when invalid. */
 function readFill(value: unknown): TextEffectFill | null {
   if (!isRecord(value)) return null;
@@ -78,9 +102,15 @@ function readFill(value: unknown): TextEffectFill | null {
   if (value.type === "solid") return isColor(value.color) && isUnit(value.opacity) ? { type: "solid", color: value.color, opacity: value.opacity } : null;
   if (value.type !== "gradient" || !gradientPaths.has(value.path as string) || !isFiniteNumber(value.angle) || typeof value.scaled !== "boolean"
     || !Array.isArray(value.stops) || value.stops.length === 0) return null;
-  const stops = value.stops.map(readStop);
-  return stops.every(stop => stop !== null)
-    ? { type: "gradient", path: value.path as "linear", angle: value.angle, scaled: value.scaled, stops: stops as TextEffectStop[] } : null;
+  const stops = value.stops.map(readStop), focus = value.focus === undefined ? undefined : readFocus(value.focus);
+  return stops.every(stop => stop !== null) && focus !== null
+    ? { type: "gradient", path: value.path as "linear", angle: value.angle, scaled: value.scaled, ...(focus ? { focus } : {}), stops: stops as TextEffectStop[] } : null;
+}
+
+/** @param value - Candidate focus. @returns Focus, or null when invalid. */
+function readFocus(value: unknown): TextEffectFocus | null {
+  return isRecord(value) && isFiniteNumber(value.left) && isFiniteNumber(value.top) && isFiniteNumber(value.right) && isFiniteNumber(value.bottom)
+    ? { left: value.left, top: value.top, right: value.right, bottom: value.bottom } : null;
 }
 
 /** @param value - Candidate stop. @returns Stop, or null when invalid. */
@@ -92,7 +122,9 @@ function readStop(value: unknown): TextEffectStop | null {
 /** @param value - Candidate outline. @returns Outline, or null when invalid. */
 function readOutline(value: unknown): TextEffectOutline | null {
   return isRecord(value) && isFiniteNumber(value.width) && value.width >= 0 && (value.color === null || isColor(value.color)) && isUnit(value.opacity)
-    ? { width: value.width, color: value.color as string | null, opacity: value.opacity } : null;
+    && (value.dash === undefined || dashes.has(value.dash))
+    ? { width: value.width, color: value.color as string | null, opacity: value.opacity,
+      ...(value.dash === undefined ? {} : { dash: value.dash as TextEffectDash }) } : null;
 }
 
 /** @param value - Candidate shadow. @returns Shadow, or null when invalid. */

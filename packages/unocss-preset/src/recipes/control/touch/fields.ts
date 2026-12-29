@@ -45,9 +45,15 @@ export const touchFieldCss = `
   }
   /* Rounded corners must not leave gaps in the rectangular target around an arrow. */
   :is(.qk-combobox__trigger,.qk-select__trigger,.qk-input-number__stepper-button):not(.qk-toolbar *) { position: relative; }
+  /* WebKit can apply the pseudo-element inside a toolbar even when the trigger is excluded.
+     Let the trigger itself opt in so an unpositioned arrow never covers adjacent actions. */
+  :is(.qk-select__trigger,.qk-segmented--horizontal > .qk-segmented__item,
+      .qk-combobox__trigger):not(.qk-toolbar *) {
+    --qk-field-touch-content: "";
+  }
   :is(.qk-select__trigger,.qk-segmented--horizontal > .qk-segmented__item,
       .qk-combobox__trigger):not(.qk-toolbar *)::after {
-    content: "";
+    content: var(--qk-field-touch-content, none);
     position: absolute;
     inset-inline: calc(-1 * var(--qk-border-width-default));
     top: 50%;

@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { QuireIcon, QuireMenuSubmenu } from "@quirekit/ui/vue";
 import type { SourceBlockControls } from "@quirekit/msfe-core";
-import { readHighlightHeader } from "../../../highlight/attributes";
+import { mdBlockHighlight } from "../../../workspace/blocks/palette";
 import type { MdEditorLocale } from "../../types";
 import { blockLabels } from "../labels";
 import Palettes from "./palettes.vue";
@@ -12,10 +12,7 @@ const props = defineProps<{
   /** Render the palettes directly, for the mobile bottom panel. */ inline?: boolean;
 }>();
 const emit = defineEmits<{ /** Successful color change. */ close: [] }>();
-const current = computed(() => {
-  const { editor, block } = props.controls;
-  return block.name === "CustomContainer" ? readHighlightHeader(editor.state.sliceDoc(block.from, editor.state.doc.lineAt(block.from).to)) : null;
-});
+const current = computed(() => mdBlockHighlight(props.controls));
 </script>
 <template>
   <template v-if="current">

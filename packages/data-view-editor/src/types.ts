@@ -24,6 +24,8 @@ export interface DataViewDialogOptions {
   readonly request: DataViewEditRequest;
   /** DOM owner, including embedded documents. */
   readonly ownerDocument: Document;
+  /** Language of the host interface, independent of record values. */
+  readonly locale?: string;
   /** Host appearance. */
   readonly theme?: QuireKitTheme;
   /** Explicit loader for external sources. */

@@ -1,11 +1,7 @@
 import type { MindEditorDrafts } from "../../runtime/drafts/types";
 import type { MindMapEditor, MindMapEditorState, MindMapTopicKindOption } from "@quirekit/mind-map-simple";
 
-/** One explicit insertion request; object identity distinguishes repeated requests. */
-export interface MindEditorDetailRequest {
-  /** Property that should receive focus or open its file chooser. */
-  readonly field: "image" | "link" | "note" | "labels" | "kind" | "ref" | "props";
-}
+import type { MindEditorDetailRequest } from "../../ui/details/types";
 
 /** On-demand topic content editor. */
 export interface MindEditorDetailsProps {

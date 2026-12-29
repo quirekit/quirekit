@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDataViewMessages } from "./messages";
 import { v4 as uuidv4 } from "uuid";
 import { computed, ref, shallowRef, watch } from "vue";
 import { QuireButton, QuireIcon } from "@quirekit/ui/vue";
@@ -16,6 +17,7 @@ import ViewSelect from "./controls/view-select.vue";
 import { useRecordDetails } from "./record/state";
 import { useFieldTask } from "./fields/state";
 import "./workspace.css";
+const t = useDataViewMessages();
 
 const props = defineProps<DataViewInlineProps>();
 const activeId = ref(props.value.defaultViewId), error = ref(""), busy = ref(false);
@@ -41,7 +43,7 @@ async function save(next: DataViewEmbed): Promise<boolean> {
   busy.value = true; error.value = "";
   try {
     const result = await props.commit({base, value: next});
-    if (!result.accepted) error.value = result.message ?? "未能保存，请重新编辑。";
+    if (!result.accepted) error.value = result.message ?? t.value.saveError;
     return result.accepted;
   } catch (failure) { report(failure); return false; }
   finally { busy.value = false; }
@@ -91,13 +93,13 @@ function history(event: KeyboardEvent): void {
 }
 </script>
 <template>
-  <section ref="root" class="dv-workspace dv-inline" data-qk-not-prose aria-label="多维表格" tabindex="-1" @keydown="history">
+  <section ref="root" class="dv-workspace dv-inline" data-qk-not-prose :aria-label="t.dataView" tabindex="-1" @keydown="history">
     <header class="dv-toolbar">
       <ViewSelect :model-value="view.id" :views="value.views" :busy="busy" @change="activate" />
       <span class="dv-spacer" />
       <Search v-if="data" v-model="search" />
       <Query v-if="data" :data="data" :view="view" :read-only="Boolean(readOnly || busy)" @change="configure" @field="editField" />
-      <QuireButton v-if="data && !readOnly" class="dv-add-record" variant="soft" color="primary" :disabled="busy" @click="add()"><template #leading><QuireIcon name="plus" /></template>新增记录</QuireButton>
+      <QuireButton v-if="data && !readOnly" class="dv-add-record" variant="soft" color="primary" :disabled="busy" @click="add()"><template #leading><QuireIcon name="plus" /></template>{{ t.addRecord }}</QuireButton>
     </header>
     <p v-if="error && !fieldsOpen" class="dv-error" role="alert">{{ error }}</p>
     <template v-if="data">
@@ -106,10 +108,10 @@ function history(event: KeyboardEvent): void {
         <Table v-if="view.type === 'table'" :data="data" :view="view" :search="search" :read-only="Boolean(readOnly)" :busy="busy" :mutate="apply" @apply="apply" @error="report" @field="editField" @change="configure" @add="add()" @detail="openRecord" />
         <Board v-else :data="data" :view="view" :search="search" :read-only="Boolean(readOnly)" :busy="busy" @apply="apply" @error="report" @add="add" @change="configure" @detail="openRecord" />
       </div>
-      <footer v-if="view.type === 'board'" class="dv-inline-summary"><span>{{ search ? '全部 ' : '' }}{{ data.records.length }} 条记录 · {{ data.fields.length }} 个字段</span><span v-if="readOnly">只读</span></footer>
+      <footer v-if="view.type === 'board'" class="dv-inline-summary"><span>{{ search ? t.all + ' ' : '' }}{{ t.summary(data.records.length, data.fields.length) }}</span><span v-if="readOnly">{{ t.readOnly }}</span></footer>
       <Details :data="data" :record-id="recordId" :read-only="Boolean(readOnly)" :busy="busy" :error="error" :return-focus="returnFocus" @close="recordId = null" @apply="apply" @error="report" @history="history" />
     </template>
-    <p v-else class="dv-empty">外部数据引用已保留，需要宿主配置数据源后加载。</p>
+    <p v-else class="dv-empty">{{ t.providerMissing }}</p>
     <Fields v-if="fieldTask" :key="fieldTask.key" :data="fieldTask.data" :field="fieldTask.field" :open="fieldsOpen" :busy="busy" :error="error" :anchor-el="fieldAnchor" :final-focus-el="fieldFocus" @apply="applyFields" @close="dismissField" @released="releaseField" />
   </section>
 </template>

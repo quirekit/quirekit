@@ -57,16 +57,21 @@ it('respects a direct modern override of the inherited old reference and old lev
   expect(report.diagnostics.some(item => item.code === 'numbering-graph-unprojected')).toBe(false)
 })
 
-it('keeps actual old paragraph numbering outside the admitted modern graph', () => {
+it('cancels only the old numbering of the paragraph that uses it', () => {
   const { plan, report } = createDocxSourcePlan(fixture(0x7ff, true), { lossPolicy: 'best-effort' })
-  expect(plan.parts.some(part => part.name === '/word/numbering.xml')).toBe(false)
-  expect(report.diagnostics.some(item => item.code === 'numbering-graph-unprojected')).toBe(true)
+  expect(plan.parts.some(part => part.name === '/word/numbering.xml')).toBe(true)
+  expect(report.diagnostics).toContainEqual(expect.objectContaining({ code: 'numbering-record-repaired', kind: 'loss' }))
+  expect(report.diagnostics.some(item => item.code === 'numbering-graph-unprojected')).toBe(false)
 })
 
-it.each([2, 0x7fe, 0x800, 0xffff])('retains whole-graph refusal for the unrelated style reference %i', reference => {
+it.each([2, 0x7fe, 0x800])('cancels only the style whose list reference %i is missing', reference => {
   const { plan, report } = createDocxSourcePlan(fixture(reference), { lossPolicy: 'best-effort' })
-  expect(plan.parts.some(part => part.name === '/word/numbering.xml')).toBe(false)
-  expect(report.diagnostics.some(item => item.code === 'numbering-graph-unprojected')).toBe(true)
+  const styles = plan.parts.find(part => part.name === '/word/styles.xml')!.root!
+  const numbers = nodes(styles, 'style').filter(style => nodes(style, 'numPr').length)
+    .map(style => [value(style, 'styleId'), value(nodes(style, 'numId')[0]!, 'val')])
+  expect(numbers).toEqual([['Normal', '1'], ['LegacyStyle15', '0']])
+  expect(plan.parts.some(part => part.name === '/word/numbering.xml')).toBe(true)
+  expect(report.diagnostics).toContainEqual(expect.objectContaining({ code: 'numbering-record-repaired', kind: 'loss' }))
 })
 
 it('retains strict loss admission and public strict source validation', () => {

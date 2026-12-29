@@ -3,10 +3,10 @@ import { useFlowMessages } from "../messages";
 import { computed, watch } from "vue";
 import { QuireIcon, QuireMenu, QuireMenuItems, QuireMenuSubmenu, QuireMenuRadioGroup, QuireMenuRadioItem, QuireMenuSeparator, QuireToolbarDisclosure, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
 import { localizeFlowEntries } from "../../locale/projection";
-import { flowStyleGroups } from "../../ui/formatting/options";
+import { flowLineMenu } from "../../ui/formatting/options";
 import { flowEdgeEditItems } from "../../ui/toolbar/edge-edit";
 import type { FlowStyleGroup, FlowStyleOption } from "../../ui/formatting/types";
-import type { FlowFormattingContext } from "./types";
+import type { FlowFormattingContext } from "../../ui/formatting/types";
 import StylePreview from "./style-preview.vue";
 import "./styles.css";
 
@@ -16,14 +16,9 @@ const props = defineProps<{
   scope: QuireKitToolbarRendererScope;
 }>();
 const context = computed(() => props.scope.context as FlowFormattingContext);
-// Path, line style, width and the common arrow stay at the top; endpoint details, relation presets and crossings go under "更多设置".
-const PRIMARY = ["path", "dash", "width", "arrows"];
-const allGroups = computed(() => {
-  const style = context.value.state.selectedStyle;
-  return [...flowStyleGroups("line", style), ...flowStyleGroups("arrows", style)];
-});
-const groups = computed(() => PRIMARY.flatMap(value => allGroups.value.filter(group => group.value === value)));
-const advancedGroups = computed(() => allGroups.value.filter(group => !PRIMARY.includes(group.value)));
+const menu = computed(() => flowLineMenu(context.value.state.selectedStyle));
+const groups = computed(() => menu.value.primary);
+const advancedGroups = computed(() => menu.value.advanced);
 const edgeItems = computed(() => localizeFlowEntries(flowEdgeEditItems(), locale.value));
 /** @param group - Current selection projection. @returns A truthful preview or undefined for mixed/custom settings. */
 function currentOption(group: FlowStyleGroup): FlowStyleOption | undefined { return group.options.find(option => option.value === group.selected); }

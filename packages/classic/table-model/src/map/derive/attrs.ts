@@ -1,4 +1,4 @@
-import type { Node as PMNode } from "@quirekit/pm";
+import type { Mark, Node as PMNode } from "@quirekit/pm";
 import { createWordTableMapDiagnostic } from "../diagnostics";
 import type { WordTableMapDiagnostic } from "../types";
 
@@ -9,14 +9,8 @@ import type { WordTableMapDiagnostic } from "../types";
  * @returns Declared grid width, or zero when absent.
  */
 export function getDeclaredGridWidth(tableNode: PMNode): number {
-  const grid = tableNode.attrs.grid;
-  const legacyColumns = tableNode.attrs.legacyColumns ?? tableNode.attrs.columns;
-
-  if (Array.isArray(grid)) {
-    return grid.length;
-  }
-
-  return Array.isArray(legacyColumns) ? legacyColumns.length : 0;
+  const grid: unknown = tableNode.attrs.grid;
+  return Array.isArray(grid) ? grid.length : 0;
 }
 
 /**
@@ -80,8 +74,19 @@ export function readVerticalMerge(value: unknown): "restart" | "continue" | null
  * Reports whether a cell has meaningful textual content.
  *
  * @param cellNode - Source cell node.
- * @returns True when text content is non-empty after trimming.
+ * @returns True when it has text other than blanks and text pending deletion.
  */
 export function hasMeaningfulContent(cellNode: PMNode): boolean {
-  return cellNode.textContent.trim().length > 0;
+  let found = false;
+  cellNode.descendants((node) => {
+    // Text pending deletion has left the cell, such as what a pending merge moved out of a cell it covers.
+    if (node.isText && node.text!.trim().length > 0 && !node.marks.some(isPendingDeletion)) found = true;
+    return !found;
+  });
+  return found;
+}
+
+/** @param mark - A mark of text. @returns Whether it records the text's pending deletion. */
+function isPendingDeletion(mark: Mark): boolean {
+  return mark.type.name === "wordRevision" && (mark.attrs as { readonly kind?: unknown }).kind === "content-deletion";
 }

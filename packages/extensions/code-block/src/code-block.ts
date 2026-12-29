@@ -90,34 +90,6 @@ export const CodeBlock = Node.create<CodeBlockOptions>({
     };
   },
 
-  /** @returns Shared insertion policy and fail-closed property/topology lanes. */
-  addWordRevisions() {
-    return [{
-      id: "extension.code-block.revision",
-      nodePolicies: [{
-        nodeType: this.name,
-        insertion: "node" as const,
-        docx: "unsupported" as const
-      }],
-      nodeCapabilities: [
-        {
-          nodeType: this.name,
-          lane: "property" as const,
-          classification: "explicit-reject" as const,
-          evidenceId: "extension.code-block.revision.language-rejected",
-          docx: "unsupported" as const
-        },
-        {
-          nodeType: this.name,
-          lane: "topology" as const,
-          classification: "explicit-reject" as const,
-          evidenceId: "extension.code-block.revision.transform-rejected",
-          docx: "unsupported" as const
-        }
-      ]
-    }];
-  },
-
   parseHTML() {
     return [
       {

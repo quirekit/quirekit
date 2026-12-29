@@ -8,8 +8,27 @@ import type {
 import type { OFDActionArea } from "../action/types";
 import type { OFDSourceDestination } from "../preservation/navigation/types";
 
-/** An ordered native click action interpreted in its owning document. */
+/** A lazy media reference. The reader never dereferences external locations. */
+export interface OFDSceneMedia {
+  /** Owning document part, since resource IDs are document-local. */
+  readonly documentPath: string;
+  /** Canonical multimedia ID. */
+  readonly resourceId: string;
+  /** Actual member name, resolved against the resource file's BaseLoc. */
+  readonly path: string;
+  /** Optional producer format hint, not a trusted MIME type. */
+  readonly format?: string;
+}
+
+/** Playback instructions in GB/T 33190 tables 57–59. */
+export type OFDSceneMediaAction = OFDSceneMedia & (
+  | { readonly type: "sound"; readonly volume: number; readonly repeat: boolean; readonly synchronous: boolean }
+  | { readonly type: "movie"; readonly operator: "Play" | "Stop" | "Pause" | "Resume" }
+);
+
+/** A native action interpreted in its owning document; only clicks use activation regions. */
 export type OFDSceneClickAction = (
+  | OFDSceneMediaAction
   | { readonly type: "goto"; readonly destination: OFDSourceDestination }
   | { readonly type: "uri"; readonly uri: string; readonly base?: string }
   | { readonly type: "goto-attachment"; readonly documentPath: string; readonly attachmentId: string; readonly newWindow: boolean }
@@ -64,6 +83,41 @@ export interface OFDScenePaint {
   readonly fillShading?: OFDSceneShading;
   /** Axial or radial gradient stroke; `stroke` is then `none`. */
   readonly strokeShading?: OFDSceneShading;
+  /** Triangulated fill in boundary space, independent of the shape CTM. */
+  readonly fillMesh?: OFDSceneMesh;
+  /** Triangulated outline in the same space as the fill. */
+  readonly strokeMesh?: OFDSceneMesh;
+}
+
+/** Display red, green, blue and straight alpha channels in 0..255. */
+export type OFDMeshColor = readonly [number, number, number, number];
+
+/** One vertex, in millimetres relative to the object's boundary origin. */
+export interface OFDMeshPoint {
+  /** Horizontal coordinate. */
+  readonly x: number;
+  /** Vertical coordinate. */
+  readonly y: number;
+  /** Resolved basic colour, including the colour declaration's alpha. */
+  readonly color: OFDMeshColor;
+  /** Free-form edge flag if written, independent of the resolved triangles. */
+  readonly edgeFlag?: number;
+}
+
+/** Resolved Gouraud or lattice mesh. Original OFD declarations remain untouched. */
+export interface OFDSceneMesh {
+  /** Original element name, including the two spellings in table 26 and appendix A. */
+  readonly sourceName: "GouraudShd" | "LaGouraudShd" | "LaGourandShd";
+  /** Control points in document order. */
+  readonly points: readonly OFDMeshPoint[];
+  /** Ordered triples of zero-based indices into points. */
+  readonly triangles: readonly (readonly [number, number, number])[];
+  /** Number of control points per row of a lattice. */
+  readonly verticesPerRow?: number;
+  /** Whether to paint the area outside the triangles. */
+  readonly extend: boolean;
+  /** Explicit background colour, effective only with extension enabled. */
+  readonly backColor?: OFDMeshColor;
 }
 
 /** One colour of a gradient at a position along its axis. */
@@ -189,6 +243,8 @@ export interface OFDSceneGraphicBase {
   readonly template?: {
     /** Document-scoped template identity. */
     readonly id: string;
+    /** Native drawing within that template, without an editable physical-page key. */
+    readonly objectId?: string;
     /** Producer-declared template name. */
     readonly name?: string;
   };
@@ -212,6 +268,8 @@ export interface OFDSceneStampOrigin {
   readonly signaturePath: string;
   /** `StampAnnot` ID within that description. */
   readonly id: string;
+  /** The embedded OFD reader reported a problem with this appearance, independently of its parent page. */
+  readonly appearanceHasDiagnostics?: boolean;
 }
 
 /** Vector path in a fixed-layout scene. */
@@ -344,6 +402,10 @@ export interface OFDSceneDiagnostic {
 
 /** A resolved physical page in source order. */
 export interface OFDScenePage {
+  /** Ordered DO targets, published once on the owning document's first physical page. */
+  readonly documentActions?: readonly OFDSceneClickAction[];
+  /** Ordered PO targets when this physical page becomes active. */
+  readonly pageActions?: readonly OFDSceneClickAction[];
   /** Original page entry path. */
   readonly path: string;
   /** Physical viewBox, in millimetres. */

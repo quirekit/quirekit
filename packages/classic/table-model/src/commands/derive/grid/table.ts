@@ -6,16 +6,19 @@ import { getMoveRangeInsertionIndex } from "../shared/move-range";
  * @param grid - Existing table grid attr.
  * @param width - Current table width.
  * @param insertColumn - Grid column to insert.
+ * @param likeColumn - Column whose width the new one takes; without it the new column has none.
  * @returns Updated table grid.
  */
 export function insertGridColumn(
   grid: unknown,
   width: number,
-  insertColumn: number
+  insertColumn: number,
+  likeColumn?: number
 ): readonly unknown[] {
   const columns = createGridColumns(grid, width);
+  const like = likeColumn === undefined ? undefined : columns[likeColumn] as { readonly width?: unknown } | undefined;
 
-  columns.splice(insertColumn, 0, { width: null });
+  columns.splice(insertColumn, 0, { width: like?.width ?? null });
 
   return columns;
 }

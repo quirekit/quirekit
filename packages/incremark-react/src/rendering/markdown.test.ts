@@ -4,7 +4,11 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { renderToString, renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
-import { QuireMarkdown, MarkdownStream, parseMarkdown, renderMarkdown } from "../index";
+import { renderMarkdown as renderCore } from "@quirekit/incremark-core";
+import { quireRichProseComponents } from "@quirekit/ui-react";
+import { reactAdapter } from "./adapter";
+import { Preview } from "./preview";
+import { QuireMarkdown, MarkdownStream, parseMarkdown, renderMarkdown, expandedCodeComponents } from "../index";
 import type { QuireMarkdownProps, MarkdownComponents, MarkdownComponentProps } from "../index";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -31,7 +35,8 @@ it("matches independent complete parsing at every UTF-16 stream prefix", async (
   for (let offset = 1; offset <= content.length; offset++) {
     const prefix = content.slice(0, offset);
     await reader.update({ content: prefix, components, locale: "en", status: "receiving" });
-    const oracle = renderToStaticMarkup(h("div", null, renderMarkdown(parseMarkdown(prefix), "en", "oracle", undefined, { components })));
+    const oracle = renderToStaticMarkup(h("div", null, renderCore(reactAdapter, parseMarkdown(prefix), "en", "oracle", undefined,
+      { components: { ...quireRichProseComponents, ...components } })));
     expect(canonical(reader.dom.firstElementChild!.innerHTML), `prefix ${offset}`).toBe(canonical(oracle.slice(5, -6)));
   }
   expect(reader.dom.querySelector('a[href="/first"]')).not.toBeNull();
@@ -39,6 +44,13 @@ it("matches independent complete parsing at every UTF-16 stream prefix", async (
   const anchors = [...reader.dom.querySelectorAll("sup a")];
   expect(anchors).toHaveLength(2); expect(new Set(anchors.map(node => node.id)).size).toBe(2);
   for (const anchor of anchors) expect(reader.dom.querySelector(`[id="${anchor.getAttribute("href")!.slice(1)}"]`)).not.toBeNull();
+});
+
+it("keeps the synchronous renderer's native defaults while retaining interactive source blocks", () => {
+  const output = renderMarkdown(parseMarkdown("Hello **world**\n\n```ts\nlet ready\n```"), "en");
+  const html = renderToStaticMarkup(h("div", null, output));
+  expect(html).toContain("<p>Hello <strong>world</strong></p>");
+  expect(html).toContain("qk-code-block__toggle");
 });
 
 it("updates only the growing paragraph while preserving child local React state", async () => {
@@ -89,10 +101,67 @@ it("uses the shared HTML and CSS policy with escaped incomplete islands", async 
   expect(reader.dom.textContent).toContain("<span>");
 });
 
+it("keeps metadata collapsed when the document reader opens source blocks", async () => {
+  const reader = await mount({ content: "---\ntitle: Report\n---\n\n```ts\nconst ready = true\n```", components: expandedCodeComponents });
+  const buttons = reader.dom.querySelectorAll(".qk-prose-source button[aria-expanded]");
+  expect(Array.from(buttons, button => button.getAttribute("aria-expanded"))).toEqual(["false", "true"]);
+});
+
+it.each([true, false])("preserves custom code children and the local disclosure during streaming (initially open: %s)", async open => {
+  const components = {
+    ...(open && expandedCodeComponents),
+    code: ({ children, node }: MarkdownComponentProps) => h("code", { "data-node": node.type }, children),
+  };
+  const input = { content: "# Title\n\n```ts\nlet x", locale: "en" as const, identity: "one", components };
+  const reader = await mount(input);
+  const button = reader.dom.querySelector<HTMLButtonElement>(".qk-code-block__toggle")!;
+  const body = reader.dom.querySelector("pre")!;
+  expect(button.getAttribute("aria-controls")).toBe(body.id);
+  expect(body.hidden).toBe(!open);
+  expect(body.querySelector("code")?.getAttribute("data-node")).toBe("FencedCode");
+  expect(reader.dom.querySelector("h1.qk-prose-node")?.textContent).toBe("Title");
+  await act(() => button.click());
+  expect(body.hidden).toBe(open);
+  const complete = { ...input, content: input.content + " = 1\n```" };
+  await reader.update(complete);
+  expect(reader.dom.querySelector("pre")).toBe(body);
+  expect(body.hidden).toBe(open);
+  expect(body.textContent).toBe("let x = 1");
+  await reader.update({ ...complete, identity: "two" });
+  expect(reader.dom.querySelector("pre")!.hidden).toBe(!open);
+});
+
+it("keeps sanitized preformatted descendants and honors explicit native overrides", async () => {
+  const content = '<pre><code class="language-js"><b>const</b> a &lt; b</code></pre>';
+  const reader = await mount({ html: true, content, components: expandedCodeComponents });
+  expect(reader.dom.querySelector("pre code b")?.textContent).toBe("const");
+  expect(reader.dom.querySelector("pre")?.textContent).toBe("const a < b");
+  expect(reader.dom.querySelector("[node],[language],[code]")).toBeNull();
+  await reader.update({ html: true, content, components: { pre: "pre", code: "samp" } });
+  expect(reader.dom.querySelector("pre samp b")?.textContent).toBe("const");
+  expect(reader.dom.querySelector(".qk-code-block")).toBeNull();
+});
+
 it("preserves ordinary code until a fenced preview has actually closed", async () => {
   const reader = await mount({ content: "```mermaid\ngraph LR\nA-->B" });
   expect(reader.dom.querySelector("pre")?.textContent).toBe("graph LR\nA-->B");
   expect(reader.dom.querySelector(".quire-markdown-preview")).toBeNull();
+});
+
+it("keeps the mounted preview for source updates and releases it on a family change", async () => {
+  const dom = document.createElement("div"), root = createRoot(dom); roots.add(root);
+  const inputs = { kind: "inlineMath" as const, text: "a", source: "$a$" };
+  await act(() => root.render(h(Preview, { inputs })));
+  const first = dom.querySelector(".msfe-preview-inlineMath");
+  expect(first).not.toBeNull();
+  await act(() => root.render(h(Preview, { inputs: { ...inputs, text: "b", source: "$b$" } })));
+  expect(dom.querySelector(".msfe-preview-inlineMath")).toBe(first);
+  await act(() => root.render(h(Preview, { inputs: { ...inputs, kind: "displayMath" } })));
+  expect(dom.querySelector(".msfe-preview-inlineMath")).toBeNull();
+  expect(dom.querySelectorAll(".msfe-preview-displayMath")).toHaveLength(1);
+  const host = dom.firstElementChild!;
+  await act(() => root.render(null));
+  expect(host.querySelector(".msfe-preview")).toBeNull();
 });
 
 it("rechecks external node dependencies and HTML callbacks even with the same state", async () => {
@@ -130,4 +199,15 @@ it("falls back to the exact host source for conflicting inputs and recovers", as
   const onError = vi.fn(), reader = await mount({ content: "exact source", state: parseMarkdown("other"), onError });
   expect(reader.dom.textContent).toBe("exact source"); expect(onError.mock.calls[0]?.[0].phase).toBe("parse");
   await reader.update({ content: "# recovered", onError }); expect(reader.dom.querySelector("h1")?.textContent).toBe("recovered");
+});
+
+it("renders readable code, tasks and tables with the shared prose controls", async () => {
+  const reader = await mount({ content: ["- [x] Complete", "", "```js", "alert(1)", "```", "", "| Column |", "| --- |", "| Value |"].join("\n"), locale:"en" });
+  expect(reader.dom.querySelector(".qk-prose--compact")).not.toBeNull();
+  expect(reader.dom.querySelector(".qk-prose-task-marker[data-qk-not-prose]")).not.toBeNull();
+  const button = reader.dom.querySelector<HTMLButtonElement>('.qk-prose-source button[aria-expanded="false"]');
+  expect(button).not.toBeNull();
+  await act(async () => button?.click());
+  expect(reader.dom.querySelector(".qk-prose-source")?.textContent).toContain("alert(1)");
+  expect(reader.dom.querySelector("table")?.textContent).toContain("Value");
 });

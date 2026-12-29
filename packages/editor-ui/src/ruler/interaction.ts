@@ -33,7 +33,7 @@ export function createEditorRulerInteraction(view: EditorRulerView, options: Edi
     const geometry = options.readGeometry(), paragraph = options.readParagraph();
     if (event.button !== 0 || geometry === undefined || paragraph === undefined) return;
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    drag = { kind: "paragraph", pointerId: event.pointerId, handle, direction: paragraph.direction, characterPitch: options.readCharacterPitch(), preview: paragraph.indentation };
+    drag = { kind: "paragraph", pointerId: event.pointerId, handle, direction: paragraph.direction, characterPitch: options.readCharacterPitch(handle), preview: paragraph.indentation };
     begin(event);
   }
   /** Shows drag feedback and the vertical guide. @param event - Press. */

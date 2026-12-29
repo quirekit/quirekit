@@ -14,6 +14,9 @@
   "sourceDigest": "SHA-256 of `git ls-tree -r <commit> -- <upstreamFiles>`: mode, blob hash and path of each upstream source file taken.",
   "licenseSha256": "04c19e133e48dab0970673da2ae83eed4ebbd7b511a5ff380fc184b8d8368ba0",
   "localChanges": [
+    "Resolve embedded chart relationships and apply detached SpreadsheetML edits to referenced cells only. Keep styles, other sheets and unrelated formulas, rejecting unsafe edits before either part changes.",
+    "Expose parent-group start offsets for effects without local conditions and read bounded imported linear motion without widening editable geometry.",
+    "Update native chart series, plot membership and embedded workbook ranges together, including radar, scatter and bubble data.",
     "Expose the supported geometry and outline preset names to authoring clients.",
     "Read and write native custom dash pairs, replacing the preset and custom dash choices together when applying or inheriting outline styles.",
     "Use @quirekit/office-kit-pptx as the default creator, last modifier and application in new presentations.",

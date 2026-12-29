@@ -1,23 +1,15 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, shallowRef } from "vue";
+import { watch, shallowRef } from "vue";
 import type { Editor } from "@quirekit/core";
-import { startEditorBlockMarquee, type EditorBlockMarqueePreview } from "@quirekit/editor-ui";
+import type { EditorBlockMarqueePreview } from "@quirekit/editor-ui";
 import { EditorUIAnchoredOverlay } from "@quirekit/editor-ui/vue";
+import { bindBlockMarquee } from "../../ui/blocks/marquee";
 
 const props = defineProps<{ editor: Editor; viewport: HTMLElement }>();
 const preview = shallowRef<EditorBlockMarqueePreview | null>(null);
-let cancel: (() => void) | null = null;
-/** @param event - Scrollport capture; shared admission excludes document text and controls. */
-function press(event: PointerEvent): void {
-  const next = startEditorBlockMarquee(props.editor, props.viewport, event, value => {
-    preview.value = value;
-    // Finished gestures must release the captured document and pointer event.
-    if (value === null) cancel = null;
-  });
-  if (next) cancel = next;
-}
-onMounted(() => props.viewport.addEventListener("pointerdown", press, true));
-onBeforeUnmount(() => { cancel?.(); props.viewport.removeEventListener("pointerdown", press, true); });
+watch([() => props.editor, () => props.viewport], ([editor, viewport], _, cleanup) => {
+  cleanup(bindBlockMarquee(editor, viewport, value => { preview.value = value; }));
+}, { immediate: true });
 </script>
 
 <template>

@@ -38,7 +38,7 @@ describe('common DOC table grid and merge ownership', () => {
   it('rejects shifted vertical continuation and an orphan horizontal continuation', () => {
     expect(() => compile(tableDefinition([0, 2000], [{ flags: 3 << 5, width: 0 }]),
       tableDefinition([0, 1000], [{ flags: 1 << 5, width: 0 }]))).toThrow(expect.objectContaining({ code: 'invalid-table-data' }))
-    expect(() => compile(tableDefinition([0, 1000], [{ flags: 1, width: 0 }]))).toThrow(expect.objectContaining({ code: 'invalid-table-data' }))
+    expect(() => compile(tableDefinition([0, 1000], [{ flags: 2, width: 0 }]))).toThrow(expect.objectContaining({ code: 'invalid-table-data' }))
   })
 
   it('recognizes a contiguous header prefix and keeps an ignored later flag observable in the source tuple', () => {

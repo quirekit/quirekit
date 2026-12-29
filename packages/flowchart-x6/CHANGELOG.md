@@ -1,5 +1,17 @@
 # @quirekit/flowchart-x6
 
+## 0.5.0
+
+### Patch Changes
+
+- Keep the shape library's expanded groups when searching, show diagram search and the minimap together without covering results, and let keyboard users activate the selected result even when using an input method. Palette drags now accept both native and framework pointer events without a separate listener per shape.
+
+  流程图搜索后保留图形库原有的分组展开状态，查找面板和缩略图可同时显示且不会遮住结果。键盘可单独定位选定结果，输入法确认候选词时也不会触发定位。图形拖放可直接接收原生事件和框架事件，无需逐个按钮另绑监听器。
+
+- Connectors now meet circles, ellipses, delay, display and database shapes on their outline; before, some of them ended inside the shape. Dragging a connector onto another shape and releasing it anywhere inside now connects to that shape instead of adding a new shape on top of it.
+
+  连线现在会停在圆、椭圆、延迟、显示和数据库图形的轮廓上，此前部分连线会伸进图形内部。把连线拖到另一个图形上，在图形内任意位置松手都会连到它，不再在上面叠出一个新图形。
+
 ## 0.4.0
 
 ## 0.3.3

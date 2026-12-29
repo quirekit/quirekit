@@ -89,9 +89,9 @@ test("reserving empty gallery columns leaves the actual options untouched", asyn
   const items = choices.slice(0, 2);
   await render(<QuirePresetGallery label="Charts" items={items} maxColumns={3} />);
   const gallery = host.querySelector<HTMLElement>(".qk-preset-gallery")!;
-  expect(gallery.style.getPropertyValue("--qk-preset-gallery-repeat")).toBe("");
+  expect(gallery.hasAttribute("data-reserve-columns")).toBe(false);
   await render(<QuirePresetGallery label="Charts" items={items} maxColumns={3} reserveColumns />);
-  expect(gallery.style.getPropertyValue("--qk-preset-gallery-repeat")).toBe("auto-fill");
+  expect(gallery.hasAttribute("data-reserve-columns")).toBe(true);
   expect(host.querySelectorAll('[role="option"]')).toHaveLength(2);
 });
 

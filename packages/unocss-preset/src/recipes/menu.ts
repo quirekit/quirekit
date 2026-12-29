@@ -6,6 +6,7 @@ export const menuRecipeCatalog = Object.freeze([
   "qk-command-list",
   "qk-command-list__item",
   "qk-command-list__description",
+  "qk-command-list__value",
   "qk-menu__context-trigger",
   "qk-menu--context",
   "qk-menu--viewport",
@@ -35,9 +36,10 @@ export const menuRecipeCatalog = Object.freeze([
 export const menuShortcuts = [
   ["qk-command-list", "w-full [&.qk-menu]:border-0 [&.qk-menu]:[box-shadow:none]", { layer: "qk-recipes" }],
   ["qk-command-list__description", "min-w-0 max-w-[60%] truncate text-qk-text-muted text-qk-helper leading-qk-helper data-[disabled]:text-qk-text-disabled", { layer: "qk-recipes" }],
+  ["qk-command-list__value", "gap-qk-inline-tight", { layer: "qk-recipes" }],
   // External focus has one active row shared by pointer and keyboard; a parked
   // pointer must not paint a second row after keyboard navigation moves on.
-  ["qk-command-list__item", "w-full appearance-none border-0 bg-transparent text-start [font:inherit] [&:not([data-virtual-focus]):hover]:bg-qk-menu-highlighted-background focus-visible:bg-qk-menu-highlighted-background data-[separator-before=true]:border-t data-[separator-before=true]:border-solid data-[separator-before=true]:border-qk-border-subtle data-[separator-before=true]:mt-1", { layer: "qk-recipes" }],
+  ["qk-command-list__item", "w-full appearance-none border-0 bg-transparent text-start [font:inherit] [&:not([data-virtual-focus]):hover]:bg-qk-menu-highlighted-background focus-visible:bg-qk-menu-highlighted-background data-[separator-before=true]:border-t data-[separator-before=true]:border-solid data-[separator-before=true]:border-qk-border-subtle data-[separator-before=true]:mt-1 [&>.qk-menu\\_\\_indicator>.qk-menu\\_\\_disclosure]:rotate-180", { layer: "qk-recipes" }],
   ["qk-menu__context-trigger", "min-w-0 [outline:none] focus-visible:bg-qk-surface-hover", { layer: "qk-recipes" }],
   ["qk-menu--context", "overflow-y-auto motion-reduce:transition-none", { layer: "qk-recipes" }],
   ["qk-menu--viewport", "overflow-y-auto motion-reduce:transition-none", { layer: "qk-recipes" }],

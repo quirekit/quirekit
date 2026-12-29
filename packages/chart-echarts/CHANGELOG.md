@@ -1,5 +1,13 @@
 # @quirekit/chart-echarts
 
+## 0.5.0
+
+### Patch Changes
+
+- Box plots show the median line, and mean and outlier marks sit on the box of their own series.
+
+  箱形图能看到中位线；有多个系列时，平均值和离群点画在自己的箱体上。
+
 ## 0.4.0
 
 ### Patch Changes

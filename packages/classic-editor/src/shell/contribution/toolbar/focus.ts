@@ -1,6 +1,5 @@
-import type { ClassicEditorRenderContext } from "../../../types";
 import { classicEditorOverlayOwnerAttribute } from "../../overlays/document-state";
-import type { ClassicToolbarEditState } from "./types";
+import type { ClassicToolbarEditState, ClassicToolbarFocusContext } from "./types";
 
 /** Longest popup close transition after which a trigger may still receive restored focus. */
 const settleWindowMs = 1000;
@@ -15,7 +14,7 @@ const settleWindowMs = 1000;
  *
  * @param context - Instance whose toolbar ran the command.
  */
-export function returnClassicToolbarFocus(context: ClassicEditorRenderContext): void {
+export function returnClassicToolbarFocus(context: ClassicToolbarFocusContext): void {
   const { editor } = context;
   // Headless hosts mount the toolbar without an editor view.
   if (editor?.view === undefined) return;
@@ -63,7 +62,7 @@ export function returnClassicToolbarFocus(context: ClassicEditorRenderContext): 
  * @param context - Instance owning the popup.
  * @returns Document, selection and pending marks at this moment, or undefined without an editor.
  */
-export function captureClassicToolbarEditState(context: ClassicEditorRenderContext): ClassicToolbarEditState | undefined {
+export function captureClassicToolbarEditState(context: ClassicToolbarFocusContext): ClassicToolbarEditState | undefined {
   const pm = context.editor?.state.pm;
   if (pm === undefined) return undefined;
   const { doc, selection, storedMarks } = pm;
@@ -76,7 +75,7 @@ export function captureClassicToolbarEditState(context: ClassicEditorRenderConte
  * @param context - Instance owning the popup.
  * @param opened - Edit state captured when the popup opened.
  */
-export function returnClassicToolbarFocusAfterEdit(context: ClassicEditorRenderContext, opened: ClassicToolbarEditState | undefined): void {
+export function returnClassicToolbarFocusAfterEdit(context: ClassicToolbarFocusContext, opened: ClassicToolbarEditState | undefined): void {
   const pm = context.editor?.state.pm;
   if (pm === undefined || opened === undefined) return;
   const { doc, selection, storedMarks } = pm;

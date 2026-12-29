@@ -94,6 +94,19 @@ export function validateAction(
     }
     return;
   }
+  if (action.type === "sound" || action.type === "movie") {
+    if (!snapshot.media.includes(action.media) || action.media.documentIdentity !== snapshot.documentIdentity) {
+      issues.push({ code: "foreign-resource", message: `${owner} action references a foreign media resource.` });
+      return;
+    }
+    const invalid = action.type === "sound"
+      ? action.media.type !== "Audio" || (action.volume !== undefined && (!Number.isInteger(action.volume) || action.volume < 0 || action.volume > 100))
+        || (action.repeat !== undefined && typeof action.repeat !== "boolean")
+        || (action.synchronous !== undefined && typeof action.synchronous !== "boolean")
+      : action.media.type !== "Video" || (action.operator !== undefined && !["Play", "Pause", "Resume", "Stop"].includes(action.operator));
+    if (invalid) issues.push({ code: "invalid-action", message: `${owner} action has an invalid ${action.type} resource or playback option.` });
+    return;
+  }
   if (action.type !== "goto-attachment") {
     issues.push({
       code: "invalid-action",

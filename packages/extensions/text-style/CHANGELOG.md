@@ -1,5 +1,29 @@
 # @quirekit/extension-text-style
 
+## 0.5.0
+
+### Patch Changes
+
+- Grow Font and Shrink Font now step from the size text is shown at: text without a direct size starts from the size its paragraph style gives it rather than from 12 pt, so 11 pt body text grows to 12 pt and shrinks to 10 pt. Editors that give FontSize no `resolveInheritedFontSize` keep stepping from 12 pt.
+
+  增大字号、减小字号现在从文字实际显示的字号算下一档：没有直接设字号的文字从段落样式给的字号起算，不再按 12 磅，所以 11 磅正文增大到 12 磅、减小到 10 磅。没有给 FontSize 设 `resolveInheritedFontSize` 的编辑器仍从 12 磅起算。
+
+- Text marked with the automatic color in a DOCX now shows in the automatic color even when its paragraph style has a color of its own, and saves back as automatic.
+
+  DOCX 里设为“自动”颜色的文字，即使所在段落样式另有颜色，也按自动颜色显示，保存时仍写回“自动”。
+
+- Text with a solid Word text fill is now drawn in the color and opacity of that fill, as in Word. Choosing a font color removes the solid fill from the selected text so that the new color shows.
+
+  带纯色“文本填充”的 Word 文字现在按填充的颜色和不透明度绘制，与 Word 一致。改字体颜色时会去掉所选文字的纯色填充，新颜色能直接看到。
+
+- WordArt fill, outline and shadow are set in the Text panel. Each is one line that shows the current value and opens its settings: gradient stops, type, angle or starting point, a preset for each theme color of the document, outline width, dash and transparency, and the shadow's color, blur, distance and angle. Rectangular and path gradients are drawn as such instead of as radial ones.
+
+  艺术字的填充、轮廓和阴影在“文本”面板设置。每项一行，显示当前值，点开后设置：渐变的色标、类型、角度或起点，每个文档主题色一个预设，轮廓的粗细、线型和透明度，阴影的颜色、模糊、距离和角度。矩形和路径渐变按各自的样子绘制，不再画成径向渐变。
+
+- Letters are kerned only where the document turns kerning on, adjacent full-width punctuation is squeezed only in kerned text, a line gives up at most 0.59 of a character to keep its last mark, and spaces beside Chinese text are half a character wide when the document balances full-width and half-width characters. Line breaks in imported Word documents move accordingly.
+
+  只有文档开启了字距调整的文字才调整西文字距、挤压相邻全角标点；一行最多让出 0.59 个字宽来收进行末标点；文档开启“平衡全角半角字符宽度”时，中文旁的空格为半个汉字宽。导入的 Word 文档换行位置随之变化。
+
 ## 0.4.0
 
 ### Patch Changes

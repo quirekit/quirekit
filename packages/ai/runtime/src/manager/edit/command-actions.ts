@@ -39,10 +39,10 @@ function toAction(name: string, descriptor: QuireCommandDescriptor): QuireAiActi
     }),
     schema: descriptor.params ?? noParams,
     // The edit has already placed the selection on the target; the command acts where the selection is.
-    apply: ({ tr, commands, pos, range, author, prepared, text }, params) => {
+    apply: ({ tr, commands, pos, range, author, prepared, text, read }, params) => {
       const command = (commands as unknown as Readonly<Record<string, ((options?: unknown) => boolean) | undefined>>)[name];
       if (command === undefined) return false;
-      const context = { doc: tr.doc, pos, range, text: text ?? null, author, prepared };
+      const context = { doc: tr.doc, pos, range, text: text ?? null, author, prepared, read: read ?? null };
       let options: unknown;
       if (descriptor.adapt !== undefined) {
         options = descriptor.adapt(params, context);

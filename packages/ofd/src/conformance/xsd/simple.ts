@@ -1,3 +1,4 @@
+import { isValidSchemaDate } from "../../model/date";
 import type { XsdBuiltin, XsdSimpleType } from "./types";
 
 const ncNameStart = String.raw`\p{L}_`;
@@ -6,7 +7,6 @@ const ncName = new RegExp(`^[${ncNameStart}][${ncNameRest}]*$`, "u");
 const doublePattern = /^(?:[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|-?INF|NaN)$/u;
 const timezone = String.raw`(?:Z|[+-](?:0\d|1[0-3]):[0-5]\d|[+-]14:00)?`;
 const datePart = String.raw`-?\d{4,}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])`;
-const datePattern = new RegExp(`^${datePart}${timezone}$`, "u");
 
 const dateTimePattern = new RegExp(
   `^${datePart}T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?|24:00:00(?:\\.0+)?)${timezone}$`,
@@ -60,7 +60,7 @@ function checkBuiltin(builtin: XsdBuiltin, value: string): string | undefined {
     case "IDREF":
       return ncName.test(value) ? undefined : `"${value}" 不是 NCName，不能作为 xs:${builtin}`;
     case "date":
-      return datePattern.test(value) ? undefined : `"${value}" 不是 xs:date（应为 YYYY-MM-DD）`;
+      return isValidSchemaDate(value) ? undefined : `"${value}" 不是 xs:date（应为 YYYY-MM-DD）`;
     case "dateTime":
       return dateTimePattern.test(value)
         ? undefined

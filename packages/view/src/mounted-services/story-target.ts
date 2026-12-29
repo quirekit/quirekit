@@ -94,16 +94,14 @@ export function pickNearestMountedStoryInstance(
  * Resolves explicit text navigation within one retained Story occurrence.
  * @param snapshot - Interaction geometry snapshot.
  * @param position - Document position inside the story.
+ * @param instance - Occurrence to use; defaults to the one nearest the viewport.
  * @returns Scoped text target and its occurrence, or null without matching ownership.
  */
 export function resolveMountedStoryTextTarget(
   snapshot: QuireLayoutSnapshot,
-  position: number
+  position: number,
+  instance = pickNearestMountedStoryInstance(listMountedStoryInstances(snapshot, position), snapshot.viewportRect)
 ): MountedStoryTextTarget | null {
-  const instance = pickNearestMountedStoryInstance(
-    listMountedStoryInstances(snapshot, position),
-    snapshot.viewportRect
-  );
   if (instance === undefined) return null;
   const authority = createQuireInteractionGeometryAuthority({ snapshot });
   const caret = authority.coordsAtPos(position, 1, { viewRegion: instance.region });

@@ -1,5 +1,4 @@
 import { storedMessages } from "../attachments/library";
-import type { AiChatContextUsage } from "../conversations/types";
 import type { AiChatWorkspaceOptions } from "../types";
 import { createChatId, publish, updateChatMessage } from "./state";
 import type { ChatState } from "./types";
@@ -26,18 +25,6 @@ export async function steerRunningTurn(state: ChatState, options: AiChatWorkspac
 }
 
 /**
- * Marks a successful compaction without carrying the old window size into the next turn.
- * @param state - Controller internals.
- * @param context - Post-compaction estimate when available.
- */
-export function markCompacted(state: ChatState, context?: AiChatContextUsage): void {
-  const answer = [...state.snapshot.messages].reverse().find(message => message.role === "assistant");
-  if (answer !== undefined) updateChatMessage(state, answer.id, { parts: [...answer.parts ?? [], { id: createChatId("compaction"), kind: "compaction" }] });
-  publish(state, { context });
-  state.onTurnSettled?.();
-}
-
-/**
  * Copies the displayed conversation up to an answer as a new conversation id, with the model's session copied to the
  * same point. The caller stores and opens it.
  * @param state - Controller internals.
@@ -57,7 +44,9 @@ export async function branchFromAnswer(state: ChatState, options: AiChatWorkspac
   }
   const kept = messages.slice(0, index + 1);
   const ids = new Set(kept.map(message => message.id));
-  const reviews = state.snapshot.reviews.filter(review => ids.has(review.messageId));
+  const reviews = state.snapshot.reviews.filter(review => ids.has(review.messageId))
+    // The copied session ends before later answers, so it has not heard what they were told.
+    .map(({ told, ...review }) => told && ids.has(told.messageId) ? { ...review, told } : review);
   const previews = new Set(reviews.map(review => review.preview.id));
   return {
     sessionId: copied,

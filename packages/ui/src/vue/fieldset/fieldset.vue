@@ -115,7 +115,7 @@ const slotProps = computed<QuireKitFieldsetSlotProps>(() => ({
       </Fieldset.ErrorText>
 
       <div
-        :style="{ rowGap: resolveSpaceGap(gap), alignItems: 'start' }"
+        :style="{ rowGap: resolveSpaceGap(gap) }"
         :class="[
           'qk-fieldset__content',
           `qk-fieldset__content--${orientation}`

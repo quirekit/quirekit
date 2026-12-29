@@ -1,5 +1,9 @@
+import type { BlockViewEntry } from "../ui/views/types";
 import type { Node as PMNode } from "@quirekit/pm";
 import type { QuireViewMutationRecord } from "@quirekit/core";
+
+/** A retained code node and the header subscription attached by its framework. */
+export type BlockCodeEntry = BlockViewEntry<BlockCodeSurface>;
 
 /** Controlled code header data; document text stays in the retained content DOM. */
 export interface BlockCodeState extends BlockCodeDisplay {

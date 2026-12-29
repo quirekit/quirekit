@@ -18,8 +18,6 @@ export interface QuireHeaderFooterChromeMessages {
   readonly decreaseDistance: string;
   /** Accessible name of the increment step. */
   readonly increaseDistance: string;
-  /** Short visible close text. */
-  readonly close: string;
   /** Accessible close name naming the region. */
   readonly closeLabel: string;
   /** Close explanation including the keyboard shortcut. */

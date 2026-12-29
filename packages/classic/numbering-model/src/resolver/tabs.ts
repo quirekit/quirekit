@@ -1,5 +1,6 @@
 import { resolveWordParagraphFormatting, wordParagraphMeasurementToTwips, type WordParagraphTabStop } from "@quirekit/classic-paragraph-model";
 import { resolveWordNamedParagraphStyle, type WordParagraphStyleRegistry } from "@quirekit/classic-styles-model";
+import { resolveMarkerTab } from "@quirekit/numbering";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import type { WordNumberingLevel } from "../types";
 import { resolveEffectiveWordListIndentation } from "./indentation";
@@ -57,13 +58,10 @@ export function resolveWordNumberingTab(
   characterPitchTwips: number,
   defaultIntervalTwips = 720
 ): ResolvedWordNumberingTab {
-  const positions = new Map<number, WordParagraphTabStop["alignment"]>();
-  for (const tab of tabs) positions.set(wordParagraphMeasurementToTwips(tab.position, characterPitchTwips), tab.alignment);
-  const explicit = [...positions].filter(([position, alignment]) => position >= endTwips - 0.01
-    && alignment !== "clear" && alignment !== "bar").sort(([a], [b]) => a - b)[0];
-  if (explicit) return { positionTwips: explicit[0], source: "stop" };
-  const interval = Number.isFinite(defaultIntervalTwips) && defaultIntervalTwips > 0 ? defaultIntervalTwips : 720;
-  let next = (Math.floor(endTwips / interval) + 1) * interval;
-  while (positions.get(next) === "clear") next += interval;
-  return { positionTwips: next, source: "default-grid" };
+  const tab = resolveMarkerTab(
+    endTwips,
+    tabs.map(({ position, alignment }) => ({ position: wordParagraphMeasurementToTwips(position, characterPitchTwips), alignment })),
+    Number.isFinite(defaultIntervalTwips) && defaultIntervalTwips > 0 ? defaultIntervalTwips : 720
+  );
+  return { positionTwips: tab.position, source: tab.source };
 }

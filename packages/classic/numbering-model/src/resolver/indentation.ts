@@ -6,6 +6,7 @@ import {
   resolveWordNamedParagraphStyle,
   type WordParagraphStyleRegistry
 } from "@quirekit/classic-styles-model";
+import { mergeIndentation } from "@quirekit/numbering";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 
 /**
@@ -32,44 +33,15 @@ export function resolveEffectiveWordListIndentation(
   const directFormatting = resolveWordParagraphFormatting(
     paragraph.attrs.wordParagraph
   );
-  const direct = directFormatting.indentation;
   const resolved = resolveWordNamedParagraphStyle(
     styleRegistry,
     directFormatting.styleId
   );
-  const style = resolved.paragraph.indentation;
-  const styleOverLevel = sourceStyleId === null
-    ? { start: null, end: null, firstLine: null }
-    : readStyleChainIndentation(styleRegistry, resolved.inheritanceChain, sourceStyleId);
-  return {
-    start: direct.start ?? styleOverLevel.start ?? levelIndentation.start ?? style.start,
-    end: direct.end ?? styleOverLevel.end ?? levelIndentation.end ?? style.end,
-    firstLine: direct.firstLine ?? styleOverLevel.firstLine ?? levelIndentation.firstLine ?? style.firstLine
-  };
-}
-
-/**
- * Merges indentation declared from the numbering source style down to the leaf.
- *
- * @param styleRegistry - Valid document named paragraph style registry.
- * @param chain - Base-to-leaf style identifiers.
- * @param sourceStyleId - Style that declared the inherited numbering.
- * @returns Field-wise indentation where null means "not declared in this segment".
- */
-function readStyleChainIndentation(
-  styleRegistry: WordParagraphStyleRegistry,
-  chain: readonly string[],
-  sourceStyleId: string
-): WordParagraphIndentation {
-  let start: WordParagraphIndentation["start"] = null;
-  let end: WordParagraphIndentation["end"] = null;
-  let firstLine: WordParagraphIndentation["firstLine"] = null;
-  for (const styleId of chain.slice(Math.max(0, chain.indexOf(sourceStyleId)))) {
-    const indentation = styleRegistry.styles[styleId]?.paragraph.indentation;
-    if (indentation === undefined) continue;
-    start = indentation.start ?? start;
-    end = indentation.end ?? end;
-    firstLine = indentation.firstLine ?? firstLine;
-  }
-  return { start, end, firstLine };
+  // Indentation the styles set from the numbering's own style down to the paragraph's, closest first.
+  const chain = resolved.inheritanceChain;
+  const overLevel = sourceStyleId === null
+    ? []
+    : chain.slice(Math.max(0, chain.indexOf(sourceStyleId))).reverse()
+      .flatMap(styleId => styleRegistry.styles[styleId]?.paragraph.indentation ?? []);
+  return mergeIndentation([directFormatting.indentation, ...overLevel, levelIndentation, resolved.paragraph.indentation]);
 }

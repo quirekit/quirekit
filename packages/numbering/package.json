@@ -1,0 +1,47 @@
+{
+  "name": "@quirekit/numbering",
+  "version": "0.5.0",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/numbering"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/numbering#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "description": "Editor-independent numbered, bulleted and task lists: number formats, counting, markers, marker layout and built-in presets.",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSE.md",
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown src/index.ts --format esm,cjs --dts --clean --out-dir dist",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "devDependencies": {
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

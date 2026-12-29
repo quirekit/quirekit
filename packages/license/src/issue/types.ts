@@ -1,4 +1,4 @@
-import type { QuireKitLicenseTerm, QuireKitPlan, QuireKitProduct } from "../types";
+import type { QuireKitLicenseTerm, QuireKitOemTerm, QuireKitPlan, QuireKitProduct } from "../types";
 
 /** Holder and product scope chosen when issuing a standard license key. */
 interface QuireKitLicenseKeyScope {
@@ -14,17 +14,15 @@ interface QuireKitLicenseKeyScope {
 export type QuireKitLicenseKeyInput = QuireKitLicenseKeyScope & QuireKitLicenseTerm;
 
 /** Fields chosen when issuing an OEM certificate. */
-export interface QuireKitOemCertificateInput {
+export type QuireKitOemCertificateInput = QuireKitOemTerm & {
   /** Vendor name. */ readonly vendor: string;
   /** Vendor identifier its sub-licenses carry. */ readonly vendorId: string;
   /** Vendor product the certificate is limited to. */ readonly application: string;
   /** Covered product lines. */ readonly products: readonly (QuireKitProduct | "*")[];
-  /** Last covered release date, `YYYY-MM-DD`. */ readonly updatesUntil: string;
   /** Vendor Ed25519 public keys, raw and base64url. */ readonly publicKeys: readonly string[];
   /** Console countersign public key, raw and base64url. */ readonly countersignKey?: string | undefined;
-  /** Whether the vendor may sign address-bound sub-licenses offline. */ readonly offline?: boolean | undefined;
   /** Issuance identifier; generated when absent. */ readonly id?: string | undefined;
-}
+};
 
 /** Fields a vendor chooses when issuing a sub-license. */
 export interface QuireKitSubLicenseInput {

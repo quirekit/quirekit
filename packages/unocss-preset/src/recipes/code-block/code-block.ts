@@ -31,6 +31,8 @@ export const codeBlockStaticCss = `
 .qk-code-block[data-variant="plain"] { border-color: transparent; background: transparent; }
 .qk-code-block[data-variant="plain"] .qk-code-block__viewport { background: transparent; }
 .qk-code-block[data-density="compact"] .qk-code-block__viewport { padding: calc(2 * var(--qk-space-inline-tight)) var(--qk-space-surface-compact); font-size: var(--qk-type-compact-font-size); }
+/* Wrapped text cannot be scrolled out from under the floating copy button. */
+.qk-code-block__frame > .qk-code-block__floating + .qk-code-block__viewport--wrap { padding-inline-end: calc(var(--qk-control-regular) + 2 * var(--qk-space-inline-tight)); }
 .qk-code-block[data-density="compact"] .qk-code-block__header { padding-inline-start: var(--qk-space-surface-compact); }
 .qk-code-block[data-variant="soft"] .qk-code-block__floating { background: color-mix(in oklab, var(--qk-color-text-primary) 2.5%, var(--qk-color-surface-page)); }
 .qk-code-block__line { display: flex; min-height: 1lh; min-width: max-content; }

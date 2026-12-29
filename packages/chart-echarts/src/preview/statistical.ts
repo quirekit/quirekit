@@ -33,17 +33,26 @@ export function compileHeatmapPreview(preview: ChartPreview, plot: Extract<Chart
 /** @param preview - Shared frame and colors. @param plot - Grouped boxes and real sample markers. @returns Static box options. */
 export function compileBoxPreview(preview: ChartPreview, plot: Extract<ChartPreviewPlot, { kind: "boxplot" }>): EChartsCoreOption {
   const axes = statisticalAxes(preview, plot.categories);
-  const boxWidth = Math.min(32, (preview.extent.width - axes.grid.left - axes.grid.right) / plot.categories.length * 0.7 / plot.series.length);
+  const count = plot.series.length;
+  const band = (preview.extent.width - axes.grid.left - axes.grid.right) / plot.categories.length;
+  const boxWidth = Math.min(32, band * 0.7 / count);
+  // ECharts spreads the boxes of a category over 80% of its band whatever their width,
+  // with gaps of 30% of a box share; the marks drawn as scatter points follow the same steps.
+  const spread = band * 0.8 - 2, gap = spread / count * 0.3;
+  const step = gap + (spread - gap * (count - 1)) / count;
   return {
     ...axes,
     series: plot.series.flatMap((series, index) => {
       const color = preview.style.palette[index % preview.style.palette.length];
-      const symbolOffset = [(index - (plot.series.length - 1) / 2) * boxWidth, 0];
+      const symbolOffset = [(index - (count - 1) / 2) * step, 0];
+      const medians = series.boxes.flatMap((box, category) => box ? [[category, box.extent[2]]] : []);
       const means = series.boxes.flatMap((box, category) => box?.mean === undefined ? [] : [[category, box.mean]]);
       const outliers = series.boxes.flatMap((box, category) => box?.outliers.map(value => [category, value]) ?? []);
       return [
         { name: series.name, type: "boxplot", silent: true, data: series.boxes.map(box => box?.extent ?? "-"),
           boxWidth: [boxWidth, boxWidth], itemStyle: { color, borderColor: color } },
+        // The box and its lines share one color, so the median needs a line of its own.
+        { type: "scatter", silent: true, data: medians, symbol: "rect", symbolSize: [boxWidth - 1, 1.5], symbolOffset, itemStyle: { color: "#ffffff" } },
         ...(means.length === 0 ? [] : [{ type: "scatter", silent: true, data: means, symbol: "diamond", symbolSize: 6,
           symbolOffset, itemStyle: { color: "#ffffff", borderColor: color, borderWidth: 1 } }]),
         ...(outliers.length === 0 ? [] : [{ type: "scatter", silent: true, data: outliers, symbolSize: 4,

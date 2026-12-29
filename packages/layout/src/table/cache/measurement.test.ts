@@ -17,7 +17,7 @@ const environment = {
 };
 
 describe("QuireTableMeasurementCache", () => {
-  it("keeps a table revision until one of its products is written, projected or removed", () => {
+  it("keeps a table revision until one of its products is written or removed", () => {
     const cache = new QuireTableMeasurementCache();
     cache.prepare(environment);
     const request = {
@@ -34,13 +34,19 @@ describe("QuireTableMeasurementCache", () => {
     expect(measured).not.toBe(initial);
     expect(cache.readRevision("table")).toBe(measured);
     cache.readCell({ ...request, key: { ...request.key, sourceRange: { from: 3, to: 9 } } });
-    const projected = cache.readRevision("table");
-    expect(projected).not.toBe(measured);
+    expect(cache.readRevision("table")).toBe(measured);
     cache.deleteTable("table");
-    expect(cache.readRevision("table")).not.toBe(projected);
+    expect(cache.readRevision("table")).not.toBe(measured);
     const removed = cache.readRevision("table");
     cache.prepare({ ...environment, font: "12px serif" });
     expect(cache.readRevision("table")).not.toBe(removed);
+    const cleared = cache.readRevision("table");
+    cache.prepare({ frameSizes: "box" });
+    const resized = cache.readRevision("table");
+    expect(resized).not.toBe(cleared);
+    // The next snapshot starts before frames are measured and keeps their last sizes.
+    cache.prepare({ ...environment, font: "12px serif" });
+    expect(cache.readRevision("table")).toBe(resized);
   });
 
   it("reuses exact cell measurements and delegates shifted projection", () => {

@@ -1,25 +1,13 @@
 import { shallowReactive } from "vue";
 import type { QuireEditor } from "@quirekit/core";
-import type { ClassicSearchMode, ClassicSearchSessionState } from "./types";
+import type { ClassicSearchMode } from "./types";
 
-/** Longest selection copied into the query when the panel opens. */
-const maximumPrefillLength = 120;
+import { createClassicSearchDraft, openClassicSearchDraft } from "./draft";
 
 /** Root-local bridge between search triggers and the floating search panel. */
 export class ClassicSearchSession {
   /** Panel-visible state shared by every trigger and the mounted panel. */
-  readonly state = shallowReactive<ClassicSearchSessionState>({
-    open: false,
-    mode: "find",
-    findText: "",
-    replaceText: "",
-    caseSensitive: false,
-    wholeWord: false,
-    ignoreWidth: false,
-    inSelection: false,
-    scopeRange: null,
-    focusRequest: 0
-  });
+  readonly state = shallowReactive(createClassicSearchDraft());
 
   private hosts = 0;
   private returnFocus: HTMLElement | null = null;
@@ -50,19 +38,11 @@ export class ClassicSearchSession {
    */
   open(editor: QuireEditor, mode: ClassicSearchMode, ownerDocument: Document): boolean {
     if (this.hosts === 0) return false;
-    this.state.mode = mode === "replace" && !editor.isEditable ? "find" : mode;
-    const selected = readPrefill(editor);
-    if (selected !== null) this.state.findText = selected;
     if (!this.state.open) {
-      // Like Word, a selection too long to be the query becomes the optional search range.
-      const { from, to } = editor.state.pm.selection;
-      this.state.scopeRange = selected === null && to > from ? { from, to } : null;
-      this.state.inSelection = false;
       const activeElement = ownerDocument.activeElement;
       this.returnFocus = activeElement instanceof HTMLElement ? activeElement : null;
-      this.state.open = true;
     }
-    this.state.focusRequest += 1;
+    Object.assign(this.state, openClassicSearchDraft(editor, this.state, mode));
     return true;
   }
 
@@ -74,19 +54,6 @@ export class ClassicSearchSession {
     this.returnFocus = null;
     if (target?.isConnected) target.focus({ preventScroll: true });
   }
-}
-
-/**
- * Reads a short single-block selection used as the initial query.
- *
- * @param editor - Editor instance.
- * @returns Selected text, or null when the selection is empty, multi-block, or long.
- */
-function readPrefill(editor: QuireEditor): string | null {
-  const { from, to, $from, $to } = editor.state.pm.selection;
-  if (from === to || $from.parent !== $to.parent || to - from > maximumPrefillLength) return null;
-  const text = editor.state.pm.doc.textBetween(from, to, "", "");
-  return text.trim().length === 0 ? null : text;
 }
 
 const sessions = new WeakMap<QuireEditor, ClassicSearchSession>();

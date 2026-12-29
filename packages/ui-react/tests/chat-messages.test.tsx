@@ -123,6 +123,14 @@ test("process details remain mounted and tool failures keep recovery actions out
   expect(action).toHaveBeenCalledExactlyOnceWith({ actionId: "retry", messageId: "m", partId: "t" });
 });
 
+test("tools wrap plain text and keep the lines of code", async () => {
+  await render(<QuireChatTool defaultOpen part={{
+    kind: "tool", id: "t", title: "Read", state: "succeeded", input: "{}", inputLanguage: "json", output: "Plain text"
+  }} />);
+  const wraps = [...host.querySelectorAll("pre")].map(pre => pre.classList.contains("qk-code-block__viewport--wrap"));
+  expect(wraps).toEqual([false, true]);
+});
+
 test("part disclosure persists across a stream and resets on new part identity", async () => {
   const part = { kind: "reasoning" as const, text: "Body", id: "1" };
   await render(<QuireChatMessagePart part={{ ...part, state: "streaming" }} />);

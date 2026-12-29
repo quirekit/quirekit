@@ -45,7 +45,7 @@ test("tabs skip disabled defaults, keep panel targets stable and preserve visite
   const draft = host.querySelector("input")!;
   draft.value = "Edited";
   const panel = host.querySelectorAll<HTMLElement>("[role=tabpanel]")[2]!;
-  expect(panel.style.padding).toBe("0px");
+  expect(panel.dataset.padding).toBe("none");
   await act(() => tabs[2]!.click());
   expect(change).toHaveBeenCalledExactlyOnceWith("three");
   expect(panel.id).toBe(tabs[2]!.getAttribute("aria-controls"));
@@ -277,4 +277,18 @@ test("pagination announces custom units for previous and next", async () => {
   await render(<QuirePagination count={3} pageSize={1} previousLabel="Previous sheet" nextLabel="Next sheet" />);
   expect(host.querySelector('[aria-label="Previous sheet"]')?.hasAttribute("disabled")).toBe(true);
   expect(host.querySelector('[aria-label="Next sheet"]')).not.toBeNull();
+});
+
+test("reveals an external task switch without scrolling the page or another tab list", async () => {
+  host.style.overflowX="auto";
+  const tasks = [{value:"master",label:"Slide Master",panelId:"ribbon"},{value:"view",label:"View",panelId:"ribbon"}];
+  await render(<QuireTabs label="Tasks" items={tasks} value="master" renderPanels={false}/>);
+  Object.defineProperties(host,{clientWidth:{value:200},scrollWidth:{value:340}});
+  host.getBoundingClientRect = () => new DOMRect(10,25,200,40);
+  host.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!.getBoundingClientRect = () => new DOMRect(200,25,60,40);
+  host.scrollTop=11;
+  await render(<QuireTabs label="Tasks" items={tasks} value="view" renderPanels={false}/>);
+  await new Promise(resolve => setTimeout(resolve,0));
+  expect(host.scrollLeft).toBe(50);
+  expect(host.scrollTop).toBe(11);
 });

@@ -1238,6 +1238,10 @@ export const quireKitEditorIconGroups = [
         "upstream": "custom"
       },
       {
+        "name": "shapeFill",
+        "upstream": "custom"
+      },
+      {
         "name": "outlineColor",
         "upstream": "custom"
       },
@@ -1276,6 +1280,26 @@ export const quireKitEditorIconGroups = [
       {
         "name": "fontUnavailable",
         "upstream": "circle-alert"
+      },
+      {
+        "name": "dropCap",
+        "upstream": "custom"
+      },
+      {
+        "name": "phoneticGuide",
+        "upstream": "custom"
+      },
+      {
+        "name": "enclosedCharacter",
+        "upstream": "custom"
+      },
+      {
+        "name": "autoCorrect",
+        "upstream": "custom"
+      },
+      {
+        "name": "pasteText",
+        "upstream": "custom"
       }
     ]
   },
@@ -1404,6 +1428,10 @@ export const quireKitEditorIconGroups = [
         "upstream": "sliders-horizontal"
       },
       {
+        "name": "paragraphShading",
+        "upstream": "custom"
+      },
+      {
         "name": "textDirectionLtr",
         "upstream": "custom"
       },
@@ -1465,6 +1493,30 @@ export const quireKitEditorIconGroups = [
       {
         "name": "checkbox",
         "upstream": "square-check-big"
+      },
+      {
+        "name": "textFrame",
+        "upstream": "custom"
+      },
+      {
+        "name": "textBlock",
+        "upstream": "custom"
+      },
+      {
+        "name": "contentControl",
+        "upstream": "custom"
+      },
+      {
+        "name": "dropDownField",
+        "upstream": "custom"
+      },
+      {
+        "name": "comboBoxField",
+        "upstream": "custom"
+      },
+      {
+        "name": "repeat",
+        "upstream": "repeat"
       },
       {
         "name": "captions",
@@ -1580,6 +1632,26 @@ export const quireKitEditorIconGroups = [
       },
       {
         "name": "sectionBreak",
+        "upstream": "custom"
+      },
+      {
+        "name": "sectionNextPage",
+        "upstream": "custom"
+      },
+      {
+        "name": "sectionContinuous",
+        "upstream": "custom"
+      },
+      {
+        "name": "sectionEvenPage",
+        "upstream": "custom"
+      },
+      {
+        "name": "sectionOddPage",
+        "upstream": "custom"
+      },
+      {
+        "name": "watermark",
         "upstream": "custom"
       },
       {
@@ -1737,6 +1809,22 @@ export const quireKitEditorIconGroups = [
         "upstream": "custom"
       },
       {
+        "name": "tableColumnWidth",
+        "upstream": "custom"
+      },
+      {
+        "name": "tableFitContents",
+        "upstream": "custom"
+      },
+      {
+        "name": "tableFitWindow",
+        "upstream": "custom"
+      },
+      {
+        "name": "tableClearFormatting",
+        "upstream": "custom"
+      },
+      {
         "name": "tableStyle",
         "upstream": "custom"
       },
@@ -1746,6 +1834,10 @@ export const quireKitEditorIconGroups = [
       },
       {
         "name": "tableDelete",
+        "upstream": "custom"
+      },
+      {
+        "name": "cellShading",
         "upstream": "custom"
       }
     ]
@@ -1841,6 +1933,30 @@ export const quireKitEditorIconGroups = [
       {
         "name": "crop",
         "upstream": "crop"
+      },
+      {
+        "name": "resize",
+        "upstream": "scaling"
+      },
+      {
+        "name": "pageMargins",
+        "upstream": "custom"
+      },
+      {
+        "name": "documentGrid",
+        "upstream": "custom"
+      },
+      {
+        "name": "pageNumber",
+        "upstream": "custom"
+      },
+      {
+        "name": "pageBorder",
+        "upstream": "custom"
+      },
+      {
+        "name": "pageBackground",
+        "upstream": "custom"
       },
       {
         "name": "rotateCcw",

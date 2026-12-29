@@ -34,8 +34,6 @@ export interface QuireLayoutDocumentPaginationOptions {
   readonly notes?: readonly QuireLayoutPaginationNote[] | undefined;
   /** Band height above a fragment's first note. */
   readonly noteSeparatorHeight?: number | undefined;
-  /** Band height above notes continued from the previous fragment. */
-  readonly noteContinuationSeparatorHeight?: number | undefined;
 }
 
 /** Measured note attached to the line holding its reference. */

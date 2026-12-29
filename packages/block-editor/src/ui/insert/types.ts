@@ -30,3 +30,25 @@ export interface BlockSlashTarget {
   /** Committed trigger plus query. */
   readonly text: string;
 }
+
+/** Projected slash query without moving the active document's DOM focus. */
+export interface BlockSlashState {
+  /** Source and query at the accepted edit. */
+  target: BlockSlashTarget;
+  /** Editor input receiving keyboard navigation events. */
+  owner: HTMLElement;
+  /** Last accepted caret in client pixels. */
+  anchor: { x: number; y: number };
+}
+
+/** The open trigger owns exactly one resource snapshot, shared across subsequent query edits. */
+export type BlockSuggestionState = BlockSlashState | {
+  /** Committed attachment query. */
+  target: import("../../attachments/types").BlockAttachmentQuery;
+  /** Files present when this trigger opened. */
+  files: readonly import("../../rich-content/types").BlockResource[];
+  /** Editor input retaining keyboard focus. */
+  owner: HTMLElement;
+  /** Client-space caret position. */
+  anchor: BlockSlashState["anchor"];
+};

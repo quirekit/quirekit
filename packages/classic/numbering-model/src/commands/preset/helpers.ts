@@ -2,7 +2,9 @@ import type { CommandProps } from "@quirekit/core";
 import type { SelectedWordParagraph } from "@quirekit/classic-paragraph-model";
 import {
   createDefaultWordNumberingRegistry,
-  getDefaultWordAbstractNumId
+  getDefaultWordAbstractNumId,
+  resolveWordNumberingListId,
+  resolveWordNumberingRegistry
 } from "../../model";
 import type {
   WordAbstractNumbering,
@@ -13,11 +15,11 @@ import type { WordNumberingPresetContribution } from "../../presets/types";
 import { collectAllWordParagraphs } from "../targets";
 
 /**
- * Applies task-state presence to every paragraph in one concrete sequence.
+ * Applies task-state presence to every paragraph of one list.
  *
  * @param context - Active command transaction.
  * @param paragraphTypes - Registered paragraph-like node names.
- * @param numId - Concrete sequence whose definition changed.
+ * @param numId - An instance of the list whose definition changed.
  * @param task - Whether the new definition is a task family.
  */
 export function updateSequenceTaskMetadata(
@@ -26,8 +28,10 @@ export function updateSequenceTaskMetadata(
   numId: string,
   task: boolean
 ): void {
+  const registry = resolveWordNumberingRegistry(context.tr.doc.attrs.wordNumberingRegistry);
+  const list = resolveWordNumberingListId(registry, numId);
   for (const target of collectAllWordParagraphs(context.tr.doc, paragraphTypes)) {
-    if (target.numbering?.numId !== numId) continue;
+    if (target.numbering === null || resolveWordNumberingListId(registry, target.numbering.numId) !== list) continue;
     writeParagraphNumbering(context, target, {
       ...target.numbering,
       task: task ? target.numbering.task ?? { checked: false } : null
@@ -36,11 +40,11 @@ export function updateSequenceTaskMetadata(
 }
 
 /**
- * Reports whether task-state presence already matches one complete sequence.
+ * Reports whether task-state presence already matches one complete list.
  *
  * @param context - Active command context.
  * @param paragraphTypes - Registered paragraph-like node names.
- * @param numId - Concrete sequence id.
+ * @param numId - An instance of the list.
  * @param task - Desired task-state presence.
  * @returns Whether every sequence paragraph already matches.
  */
@@ -50,8 +54,10 @@ export function sequenceTaskMetadataMatches(
   numId: string,
   task: boolean
 ): boolean {
+  const registry = resolveWordNumberingRegistry(context.tr.doc.attrs.wordNumberingRegistry);
+  const list = resolveWordNumberingListId(registry, numId);
   return collectAllWordParagraphs(context.tr.doc, paragraphTypes)
-    .filter(({ numbering }) => numbering?.numId === numId)
+    .filter(({ numbering }) => numbering !== null && resolveWordNumberingListId(registry, numbering.numId) === list)
     .every(({ numbering }) => (numbering?.task !== null) === task);
 }
 
@@ -74,16 +80,19 @@ export function writeParagraphNumbering(
 }
 
 /**
- * Resolves one shared concrete id only when every target is already numbered.
+ * Resolves one shared list only when every target is already numbered.
  *
+ * @param registry - Current canonical registry.
  * @param references - Selection references in document order.
- * @returns Shared id or undefined for plain/mixed sequences.
+ * @returns First instance of the shared list, or undefined for a plain or mixed selection.
  */
 export function resolveSharedNumId(
+  registry: WordNumberingRegistry,
   references: readonly (WordParagraphNumbering | null)[]
 ): string | undefined {
   const first = references[0]?.numId;
-  return first !== undefined && references.every((reference) => reference?.numId === first)
+  return first !== undefined && references.every((reference) => reference != null
+    && resolveWordNumberingListId(registry, reference.numId) === resolveWordNumberingListId(registry, first))
     ? first
     : undefined;
 }

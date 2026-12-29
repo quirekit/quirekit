@@ -10,10 +10,11 @@ import type {
 import type { QuireLineBreakerPolicy } from "./line-breaker";
 import { markQuireTextFragmentsSortedByLineTop } from "../text";
 import type { QuireInlineLayoutOptions, QuireInlineTextRun } from "./types";
+import { containsNonCjkComplexShapingText, keepRequiredShaping, resolveWideSpacing } from "./run-spacing";
 import { buildVisualRunFragment } from "./visual-run-fragment";
 import { parseQuireFontPixelSize, resolveQuireFontPixelSize } from "../shaping/font-size";
 import { quireIdeographicCenterRaise } from "../writing-mode/paint";
-import { measureInlineNaturalLineMetrics } from "./line/metrics";
+import { measureQuireNaturalLineExtents } from "./line/metrics";
 import { extendInlineRunMetricsForLineExtentShift } from "./line/extent-shift";
 import { resolveQuireLineTextAlignment } from "./text-alignment";
 import { resolveQuireInlineRunPosition } from "./run-slice";
@@ -23,7 +24,6 @@ import { applyQuireSyntheticBoldAdvance } from "./synthetic-bold";
 const longNativeMetricTextThreshold = 2048;
 const complexShapingPattern = /[\u0300-\u036f\u0590-\u08ff\u0900-\u0dff\u0e00-\u0e7f\u0f00-\u109f\u1100-\u11ff\u1780-\u17ff\u200d\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\ufe00-\ufefc]/u;
 const cjkShapingPattern = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff]/u;
-const nonCjkComplexShapingPattern = /[\u0300-\u036f\u0590-\u08ff\u0900-\u0dff\u0e00-\u0e7f\u0f00-\u109f\u1100-\u11ff\u1780-\u17ff\u200d\ufe00-\ufefc]/u;
 const latinLigaturePattern = /f(?:f|i|l)/g;
 const latinLigatureTestPattern = /f(?:f|i|l)/;
 const inlineVerticalMetricsSampleText = "Hg";
@@ -68,7 +68,7 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
   // influencing BiDi, break opportunities, shaping, metrics, and pagination.
   const collapsedRuns = options.runs.filter((run) => run.hiddenText === "collapsed");
   const visibleRuns = fitInlineWidthGroups(options.runs.filter((run) => run.hiddenText !== "collapsed")
-    .map((run) => applyQuireSyntheticBoldAdvance(run, options.textMeasurer)), options.textMeasurer);
+    .map((run) => applyQuireSyntheticBoldAdvance(keepRequiredShaping(run), options.textMeasurer)), options.textMeasurer);
   const sourceRuns = (
     options.forceNativeMetricLayout === true ||
     options.textMeasurer.shapeRun === undefined
@@ -128,7 +128,9 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
           ...(run.inlineFit === undefined ? {} : { inlineFit: run.inlineFit }),
           ...(run.letterSpacing === undefined
             ? {}
-            : { letterSpacing: run.letterSpacing })
+            : { letterSpacing: run.letterSpacing }),
+          ...resolveWideSpacing(run, options.lineFit),
+          ...(run.kerning === undefined ? {} : { kerning: run.kerning })
         };
       }
 
@@ -136,7 +138,8 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
         run,
         options.lineSpacing === undefined
           ? measureInlineRunVerticalMetrics(run, measureText)
-          : measureInlineNaturalLineMetrics(run, measureText, options.fontLineExtents)
+          : { width: 0, ...measureQuireNaturalLineExtents({ runs: [run], fallbackFont: run.font, textMeasurer: { measureText },
+              fontLineExtents: options.fontLineExtents, onGrid: options.lineSpacing.gridPitch !== undefined }) }
       ));
       return {
         text: run.text,
@@ -145,7 +148,6 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
         ...(run.direction === undefined ? {} : { direction: run.direction }),
         ...(metrics.ascent === undefined ? {} : { ascent: metrics.ascent }),
         ...(metrics.descent === undefined ? {} : { descent: metrics.descent }),
-        ...(options.lineSpacing === undefined ? {} : { lineHeight: metrics.lineHeight }),
         ...(run.baselineShift === undefined
           ? {}
           : { baselineShift: run.baselineShift }),
@@ -153,7 +155,9 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
         ...(run.inlineFit === undefined ? {} : { inlineFit: run.inlineFit }),
         ...(run.letterSpacing === undefined
           ? {}
-          : { letterSpacing: run.letterSpacing })
+          : { letterSpacing: run.letterSpacing }),
+        ...resolveWideSpacing(run, options.lineFit),
+        ...(run.kerning === undefined ? {} : { kerning: run.kerning })
       };
     })
   );
@@ -166,9 +170,6 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
     ...(options.lineHeightMode === undefined
       ? {}
       : { lineHeightMode: options.lineHeightMode }),
-    ...(options.lineHeightStep === undefined
-      ? {}
-      : { lineHeightStep: options.lineHeightStep }),
     baselineOffset: options.textBaselineOffset,
     ...(options.lineMetricContributions === undefined
       ? {}
@@ -207,9 +208,10 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
                 : { language: sourceRun.language }),
               direction: context.direction,
               ...((sourceRun?.letterSpacing === undefined || sourceRun.letterSpacing === 0)
-                && sourceRun?.characterGrid?.mode !== "spacing"
+                && sourceRun?.characterGrid?.mode !== "spacing" && sourceRun?.kerning !== false
                 ? {}
-                : { disableOptionalLigatures: true })
+                : { disableOptionalLigatures: true }),
+              ...(sourceRun?.kerning === false ? { disableKerning: true } : {})
             });
             return {
               clusters: shaped.clusters.map((cluster) => ({
@@ -818,17 +820,6 @@ function shouldShapeInlineSourceRun(
  */
 function containsComplexShapingText(text: string): boolean {
   return complexShapingPattern.test(text);
-}
-
-/**
- * Checks for complex shaping text outside the CJK ranges that are safe to
- * isolate from Latin neighbors.
- *
- * @param text - Text run to inspect.
- * @returns Whether the run should stay contiguous for conservative shaping.
- */
-function containsNonCjkComplexShapingText(text: string): boolean {
-  return nonCjkComplexShapingPattern.test(text);
 }
 
 /**

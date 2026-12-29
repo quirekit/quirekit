@@ -1,5 +1,49 @@
 # @quirekit/lit-doc
 
+## 0.5.0
+
+### Patch Changes
+
+- Classic can now open password-protected DOCX files in both the Vue and React editors. A password dialog appears when opening; a wrong password can be retried, and cancelling, also while the password is being checked, keeps the current document. Saving or exporting keeps the original password, and File › Open password… sets a password on any document, replaces it, or removes it after a confirmation. Office 2007 Standard AES encryption now opens as well and is saved back with modern Agile encryption. Unsupported encryption, damaged encrypted files and oversized files each get their own message. The password and the decrypted content stay in this device's memory and are cleared when another document is opened or the editor closes. The React open-password dialog keeps its Cancel button available while checking.
+
+  Classic 的 Vue 与 React 编辑器都能打开设置了打开密码的 DOCX。打开时弹出密码框，输错可以重新输入，取消（包括核对密码期间）会保留当前文档。保存或导出时沿用原密码；文件菜单“打开密码…”可以给任意文档设置、修改密码，确认后也可以删除密码。Office 2007 的 Standard AES 加密现在也能打开，保存时改用新版 Agile 加密。不支持的加密方式、损坏的加密文件和超出上限的文件分别给出不同提示。密码和解密后的内容只在本机内存中，打开其他文档或关闭编辑器时清除。React 版打开密码框在核对密码期间也可以点“取消”。
+
+- Word 97-2003 files keep the settings that balance space widths, leave lines ending in a manual break unstretched and wrap spaces at line ends, so lines break as in Word.
+
+  打开 Word 97-2003 文件时保留平衡空格宽度、手动换行的行不拉开字距、行尾空格换行这几项设置，断行与 Word 一致。
+
+- Legacy .doc files keep the text frames of their paragraphs: page numbers at the outside edge of the page, envelope addresses, drop caps and side notes are converted with their position, size and wrapping. Tables placed by a frame no longer have its horizontal and vertical distances swapped.
+
+  旧版 .doc 保留段落的图文框：放在页面外侧的页码、信封地址、首字下沉和侧栏文字，转换后带着位置、大小和环绕方式。由图文框定位的表格，左右间距和上下间距不再弄反。
+
+- Legacy `.doc` import now recovers damaged files piece by piece. One broken numbering record, style, font, section, bookmark or formatting page no longer drops all numbering or reduces the whole document to plain text. First-page headers laid out as framed tables keep their table and logo, and page number formats, starting page numbers and automatic paragraph spacing are imported.
+
+  导入旧版 `.doc` 时改为逐处恢复：一条编号、一个样式、字体、分节、书签或一张格式页损坏，不再让全文编号丢失或整份退回纯文字。用框架排版的首页页眉会保留表格和徽标；页码格式、起始页码和自动段落间距也能导入。
+
+- Callouts, speech balloons, rounded rectangles and bent connectors in Word 97-2003 files keep their leader lines, tips, corners and bends.
+
+  Word 97-2003 文件里的标注、气泡、圆角矩形和折线连接符保留引线方向、尖角、圆角和拐点。
+
+- Tables in Word 97-2003 files sit where Word puts them instead of one cell margin further left.
+
+  Word 97-2003 文件里的表格不再比 Word 靠左一个单元格边距。
+
+- Keep horizontally merged cells when opening Word 97–2003 tables. The merge flags were read the wrong way round, so such tables lost their column widths and merged cells.
+
+  打开 Word 97–2003 表格时保留横向合并的单元格。此前合并标志读反，这类表格会丢失列宽和合并。
+
+- Convert Equation Editor 3.0 and MathType objects into editable equations. Double-click an equation from an earlier Word version to convert it, or every such equation in the document; a single undo restores the original object. Objects stay unchanged until then, and an equation that cannot be converted completely stays as it is and names the unsupported part. Equations in DOC files keep their data on conversion to DOCX, and dots above letters in their previews no longer appear as `&`.
+
+  公式编辑器 3.0 和 MathType 的公式对象可以转换为可编辑公式。双击旧版 Word 的公式即可转换这一个，或一次转换文档中的全部旧公式；一次撤销就能恢复原对象。转换前对象保持不变；不能完整转换的公式保持原样，并说明不支持的部分。DOC 文件转为 DOCX 时保留公式数据，预览图中字母上方的点不再显示成 `&`。
+
+- Open password-protected DOCX files that use other AES key sizes and SHA hashes, such as the AES-128 and SHA-1 that Word 2010 writes by default. Saving them again writes AES-256 with SHA-512.
+
+  打开用其他 AES 密钥长度和 SHA 散列加密的 DOCX，例如 Word 2010 默认的 AES-128 与 SHA-1；再次保存时改用 AES-256 与 SHA-512。
+
+- Text that one reviewer inserted and another deleted now opens struck through with its formatting, instead of turning the whole paragraph into plain text. Rejecting the deletion brings back the pending insertion, and saving writes both changes. Legacy DOC files keep both changes too. List numbers leave out referenced bullet levels, and levels without a number of their own keep their text, as in Word.
+
+  一位审阅者插入、另一位又删除的文字，现在打开后带删除线并保留格式，不再让整段变成纯文字；拒绝删除后回到待处理的插入，保存时两种修订都写出。旧版 DOC 文件同样保留两种修订。列表编号引用项目符号级别时该处留空，自身没有数字的级别照常显示级别文字，与 Word 一致。
+
 ## 0.4.0
 
 ## 0.3.3

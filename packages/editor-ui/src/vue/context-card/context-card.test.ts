@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { createApp, h, nextTick, ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import { provideEditorUIOverlayHost } from "../overlay/context";
@@ -51,11 +52,15 @@ async function mountCard(documentLayer = true, delayed = false) {
 }
 
 it("reprojects a card when the document overlay arrives after mounting", async () => {
+  const style = document.createElement("style");
+  style.textContent = readFileSync("src/vue/context-card/context-card.css", "utf8");
+  document.head.append(style);
+  cleanups.push(() => style.remove());
   const mounted = await mountCard(true, true);
   mounted.host.value = mounted.layer;
   await nextTick(); await nextTick(); await mounted.flush();
   expect(mounted.card()?.parentElement).toBe(mounted.layer);
-  expect(mounted.card()?.style.position).toBe("absolute");
+  expect(getComputedStyle(mounted.card()!).position).toBe("absolute");
   expect(mounted.card()?.style.left).toBe("160px");
   expect(mounted.card()?.style.top).toBe("446px");
 });
@@ -88,7 +93,7 @@ it("keeps standalone root ownership and refreshes its client anchor on scroll", 
   const mounted = await mountCard(false);
   expect(mounted.card()?.parentElement).toBe(mounted.root);
   expect(mounted.card()?.style.top).toBe("326px");
-  mounted.anchor.mockReturnValue([{ x: 240, y: 220, width: 80, height: 20 }]);
+  mounted.anchor.mockReturnValue([new DOMRect(240, 220, 80, 20)]);
   mounted.viewport.dispatchEvent(new Event("scroll")); await mounted.flush();
   expect(mounted.card()?.style.top).toBe("246px");
   expect(mounted.card()?.style.left).toBe("240px");

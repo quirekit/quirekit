@@ -3,7 +3,7 @@ import {
   decodeBase64url, isDomainList, isProductList, parseSignedToken, quireKitOemCertificatePrefix, quireKitSubLicensePrefix,
   type ParsedSignedToken
 } from "../codec";
-import { isIsoDate } from "../term";
+import { isIsoDate, readOemTerm } from "../term";
 
 /** A parsed sub-license with the optional console countersignature over the same signed bytes. */
 export interface ParsedSubLicense extends ParsedSignedToken<QuireKitSubLicensePayload> {
@@ -43,9 +43,8 @@ function isCertificate(value: unknown): value is QuireKitOemCertificatePayload {
   const record = value as Record<string, unknown>;
   return ["id", "vendor", "vendorId", "application"].every((field) => typeof record[field] === "string")
     && Array.isArray(record.publicKeys) && record.publicKeys.length > 0 && record.publicKeys.every((key) => typeof key === "string")
-    && isProductList(record.products) && isIsoDate(record.issuedAt) && isIsoDate(record.updatesUntil)
-    && (record.countersignKey === undefined || typeof record.countersignKey === "string")
-    && (record.offline === undefined || typeof record.offline === "boolean");
+    && isProductList(record.products) && isIsoDate(record.issuedAt) && readOemTerm(record) !== undefined
+    && (record.countersignKey === undefined || typeof record.countersignKey === "string");
 }
 
 /**

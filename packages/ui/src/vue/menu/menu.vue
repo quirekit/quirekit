@@ -3,7 +3,7 @@ import { hierarchyPanelGap } from "../../theme/spacing";
 import { useQuireOverlayHost } from "../overlay-provider";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { Menu } from "@ark-ui/vue/menu";
-import { computed, onMounted, ref, useAttrs, type ComponentPublicInstance, type StyleValue } from "vue";
+import { computed, onMounted, ref, useAttrs, watch, type ComponentPublicInstance, type StyleValue } from "vue";
 import type {
   MenuHighlightChangeDetails,
   MenuSelectionDetails
@@ -11,6 +11,7 @@ import type {
 import type { QuireKitMenuLength, QuireKitMenuAnchorPoint, QuireKitMenuEntry, QuireKitMenuInitialFocus } from "../../components/menu";
 import QuireMenuItems from "./items/items.vue";
 import { resolveViewportMenuContentStyle } from "../../components/menu/content-size";
+import { createMenuFocusReturn } from "../../components/menu/focus-return";
 import { useMenuLayerClass } from "./surface/use-layer";
 import { useMenuInitialFocus } from "./initial-focus";
 import { provideSubmenuSiblings } from "./surface/siblings";
@@ -117,6 +118,12 @@ const content = ref<ComponentPublicInstance | HTMLElement>();
 useNestedMenuScroll(() => content.value, () => open.value ?? defaultOpen);
 useMenuInitialFocus(() => content.value, () => open.value ?? defaultOpen, () => initialFocus);
 const slots = defineSlots<Slots>();
+// A menu opened at the pointer has no trigger to return focus to, so it returns focus to the element it opened over.
+const focusReturn = createMenuFocusReturn();
+watch(() => (open.value ?? defaultOpen) && anchorPoint !== undefined, (pointer, before) => {
+  if (pointer) focusReturn.open(typeof document === "undefined" ? undefined : document);
+  else if (before) focusReturn.close();
+}, { flush: "sync", immediate: true });
 const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => portalled, () => open.value ?? defaultOpen);
 const surfaceKey = computed(() => anchorPoint === undefined
   ? "trigger"
@@ -159,7 +166,8 @@ const rootProps = computed(() => ({
 const contentStyle = computed(() => resolveViewportMenuContentStyle(
   width,
   minWidth,
-  maxWidth
+  maxWidth,
+  anchorPoint !== undefined
 ));
 
 /**

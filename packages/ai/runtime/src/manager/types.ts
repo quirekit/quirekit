@@ -1,4 +1,4 @@
-import type { QuireAiLayoutPort, QuireAiPicturePort } from "@quirekit/ai-contract";
+import type { QuireAiBlockItem, QuireAiLayoutPort, QuireAiPicturePort } from "@quirekit/ai-contract";
 import type { QuireAiSkillLibrary } from "../skills";
 import type { QuireAiTransformOptions } from "./transform/types";
 import type { QuireEditor } from "@quirekit/core";
@@ -11,10 +11,32 @@ import type { QuireDocumentSdk, QuireDocumentSdkOptions } from "../document-sdk"
 import type { QuireAiToolHost } from "../tool-host";
 import type { QuireDocumentTool } from "../document-tools";
 
+/** Active selection inside a registered document block. */
+export interface QuireAiItemSelectionSource {
+  /** @returns Location of the owning block and native selection at the current instant. */
+  read(): {pos:number; ids:readonly string[]};
+  /** @param ids - Membership frozen at send time, including bound parts. @param signal - Read lifetime. @returns Only these objects in their original stacking order. */
+  picture?(ids:readonly string[], signal:AbortSignal):Promise<Uint8Array>;
+  /** @param listener - Membership changed. @returns Detach. */
+  subscribe(listener:()=>void):()=>void;
+  /** @param kind - Non-text type. @returns Localized name for the composer. */
+  name?(kind:string):string | undefined;
+}
+
+/** Internal objects captured with the request. */
+export interface QuireAiSelectedItems {
+  /** Owning atom in document coordinates. */ readonly pos:number;
+  /** Exact host membership, including parts represented by their owner in the logical view. */
+  readonly ids:readonly string[];
+  /** Detached membership with immutable public facts. */ readonly entries:readonly QuireAiBlockItem[];
+}
+
 /** Context retained from capture until this SDK releases the corresponding request. */
 export interface CapturedRequestContext {
   /** Document view and selection at the time of capture. */
   readonly description: string;
+  /** Native objects instead of the outer atom's text range, when supplied. */
+  readonly items?:QuireAiSelectedItems | undefined;
   /** Cancels pending input previews when their request ends. */
   readonly lifetime: AbortController;
   /** Reuses a cancellation signal across chunks from the same caller. */
@@ -55,6 +77,8 @@ export interface QuireAiDocumentSdkOptions extends Omit<QuireDocumentSdkOptions,
   readonly skills?: QuireAiSkillLibrary | undefined;
   /** Pictures actions may insert, such as built-in illustrations. */
   readonly pictures?: QuireAiPicturePort | undefined;
+  /** Optional native object IDs for an editor operating inside a block. */
+  readonly itemSelection?:QuireAiItemSelectionSource | undefined;
   /** Pagination of the mounted layout, shown in the document view as page breaks. */
   readonly layout?: QuireAiLayoutPort | undefined;
 }

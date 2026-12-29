@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import { useDataViewMessages } from "../messages";
 import { computed, nextTick, ref, shallowRef, watch, type PropType } from "vue";
 import { QuireButton, QuireInput, QuireSelect, QuireCheckbox, QuireInputNumber, QuireDateInput, QuireTextarea } from "@quirekit/ui/vue";
 import type { QuireKitControlSize } from "@quirekit/ui";
 import type { DataField, DataValue } from "@quirekit/data-view";
-import { displayDataValue, parseCellInput } from "../../editing/values";
+import { dataViewDisplayValue } from "../../controls/presentation";
+import { parseCellInput } from "../../editing/values";
 import Value from "./value.vue";
-import type { CellDirection, CellMove } from "./types";
+import type { CellDirection, CellMove } from "../../controls/table/types";
+const t = useDataViewMessages();
 // Disable Boolean prop casting: an empty text cell must remain an empty string.
 const props = defineProps({field: {type: Object as PropType<DataField>, required: true}, value: {type: null as unknown as PropType<DataValue>, required: true}, primary: {type: Boolean, required: true}, readOnly: {type: Boolean, required: true}, disabled: Boolean, grid: Boolean, multiline: Boolean, size: {type: String as PropType<QuireKitControlSize>, default: "sm"}, align: {type: String as PropType<"start" | "end">, default: "start"}});
 const emit = defineEmits<{change: [value: DataValue]; error: [message: string]; move: [intent: CellMove, event: KeyboardEvent]}>();
 const editing = ref(false), inputRoot = shallowRef<HTMLElement | null>(null), text = ref("");
-const choices = computed(() => [{value: "$null", label: "未设置"}, ...(props.field.type === "singleSelect" ? props.field.options.map(option => ({value: `option:${option.id}`, label: option.label})) : [{value: "true", label: "是"}, {value: "false", label: "否"}])]);
+const choices = computed(() => [{value: "$null", label: t.value.unset}, ...(props.field.type === "singleSelect" ? props.field.options.map(option => ({value: `option:${option.id}`, label: option.label})) : [{value: "true", label: t.value.yes}, {value: "false", label: t.value.no}])]);
 const selected = computed(() => props.value === null ? "$null" : props.field.type === "boolean" ? String(props.value) : `option:${props.value}`);
 const multiple = ref<readonly string[]>([]);
 const isMultiline = computed(() => props.multiline && props.field.type === "text" && !props.primary);
@@ -102,13 +105,13 @@ function actionKey(event: KeyboardEvent): void {
   <div ref="root" class="dv-cell dv-control-geometry" :data-size="size" :data-align="align">
   <span v-if="readOnly" class="dv-cell-text"><Value :field="field" :value="value" /></span>
   <div v-else-if="editing" ref="inputRoot" class="dv-cell-editor">
-    <div v-if="field.type === 'multiSelect'" class="dv-multi" @keydown.esc.prevent.stop="editing = false; restoreFocus()"><QuireCheckbox v-for="option in field.options" :key="option.id" :label="option.label" :disabled="disabled" :checked="multiple.includes(option.id)" @update:checked="toggle(option.id, $event === true)" /><QuireButton variant="soft" :size="size" @click="finishMultiple">完成</QuireButton></div>
+    <div v-if="field.type === 'multiSelect'" class="dv-multi" @keydown.esc.prevent.stop="editing = false; restoreFocus()"><QuireCheckbox v-for="option in field.options" :key="option.id" :label="option.label" :disabled="disabled" :checked="multiple.includes(option.id)" @update:checked="toggle(option.id, $event === true)" /><QuireButton variant="soft" :size="size" @click="finishMultiple">{{ t.done }}</QuireButton></div>
     <QuireSelect v-else-if="field.type === 'singleSelect' || field.type === 'boolean'" :size="size" :disabled="disabled" :label="field.name" :items="choices" :model-value="selected" :open="true" width="100%" @value-change="select" @update:open="selectOpen" />
     <QuireInputNumber v-else-if="field.type === 'number'" v-model="text" :size="size" :disabled="disabled" :label="field.name" width="100%" @focus-change="!$event.focused && commit()" @keydown="key" />
     <QuireDateInput v-else-if="field.type === 'date'" :size="size" :disabled="disabled" :model-value="typeof value === 'string' ? value : null" :label="field.name" clearable @update:model-value="finish($event)" @keydown.esc.stop="editing = false; restoreFocus()" />
     <QuireTextarea v-else-if="isMultiline" v-model="text" :size="size" :disabled="disabled" :aria-label="field.name" :rows="4" auto-resize :max-rows="12" width="100%" @blur="commit" @keydown="key" />
     <QuireInput v-else v-model="text" :size="size" :disabled="disabled" :aria-label="field.name" :placeholder="field.type === 'datetime' ? '2026-10-18T09:00:00+08:00' : undefined" width="100%" @blur="commit" @keydown="key" />
   </div>
-  <QuireButton v-else variant="ghost" :size="size" class="dv-cell-action" :disabled="disabled" :aria-label="`编辑${field.name}：${displayDataValue(field, value)}`" @click="begin" @keydown="actionKey"><span class="dv-cell-content"><Value :field="field" :value="value" /></span></QuireButton>
+  <QuireButton v-else variant="ghost" :size="size" class="dv-cell-action" :disabled="disabled" :aria-label="t.edit + field.name + t.colon + dataViewDisplayValue(field, value, t.en)" @click="begin" @keydown="actionKey"><span class="dv-cell-content"><Value :field="field" :value="value" /></span></QuireButton>
   </div>
 </template>

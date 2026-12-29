@@ -16,12 +16,14 @@ const sourceRefusals = new Set(['invalid-table-data', 'unsupported-table', 'inva
  * @param index - Source table slot.
  * @param blocks - Existing body owner for cell content and nested tables.
  * @param context - XML, loss policy and output budgets.
+ * @param column - Width of the single text column holding the table, when known.
  * @returns One complete table, retaining all explicit source cells.
  */
-export function projectSourceTable(source: ConversionSource, index: number, blocks: ProjectTableCellBlocks, context: ProjectionContext): DocxXmlElementPlan {
+export function projectSourceTable(source: ConversionSource, index: number, blocks: ProjectTableCellBlocks, context: ProjectionContext,
+  column?: number): DocxXmlElementPlan {
   const table = source.tables[index]!, e = context.element
   let geometry: CompiledTableGeometry | null
-  try { geometry = compileTableGeometry(table, source) } catch (error) {
+  try { geometry = { ...compileTableGeometry(table, source), column: table.identity.position ? undefined : column } } catch (error) {
     // Core membership has already succeeded. Only known optional source-format
     // refusals can recover; budgets and programming failures always escape.
     if (!(error instanceof DocReadError) || !sourceRefusals.has(error.code) || context.report.lossPolicy !== 'best-effort') throw error
@@ -30,9 +32,9 @@ export function projectSourceTable(source: ConversionSource, index: number, bloc
       message: `Optional table geometry and merge properties are omitted (${error.code}: ${error.message}); verified source rows and cells are retained.` })
   }
   const base = geometry && tableDefaults(geometry.rows)
-  const baseSignature = base && tablePropertySignature(base)
+  const baseSignature = base && tablePropertySignature(base, geometry!)
   const children = [e('tblPr', {}, [...tablePositionProperties(table, context), e('bidiVisual', { val: table.identity.bidi ? '1' : '0' }),
-    ...(base ? tableProperties(base, geometry!.origin, context) : [])]),
+    ...(base ? tableProperties(base, geometry!, context) : [])]),
   e('tblGrid', {}, geometry?.grid.map(value => e('gridCol', { w: value })) ?? [])]
 
   // XML and retention diagnostics begin only after the complete common grid
@@ -45,8 +47,8 @@ export function projectSourceTable(source: ConversionSource, index: number, bloc
       message: 'Current table properties are retained; prior property checkpoints and their revision author/date are not yet projected into review history.' })
     const compiled = geometry?.rows[rowIndex]
     const content: DocxXmlElementPlan[] = []
-    if (compiled && tablePropertySignature(compiled.source.table) !== baseSignature) {
-      content.push(e('tblPrEx', {}, tableProperties(compiled.source.table, geometry!.origin, context)))
+    if (compiled && tablePropertySignature(compiled.source.table, geometry!) !== baseSignature) {
+      content.push(e('tblPrEx', {}, tableProperties(compiled.source.table, geometry!, context)))
       context.diagnose({ code: 'table-row-exceptions-host-limit', kind: 'host-limit', source: 'table', start: row.start, end: row.end,
         message: 'Row-specific table preferences are retained in OOXML exceptions; complete LitAST/Classic interpretation of these exceptions requires separate field coverage.' })
     }

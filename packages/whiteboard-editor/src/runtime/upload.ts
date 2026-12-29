@@ -1,13 +1,6 @@
-import { readWhiteboardDocument, type WhiteboardDocument } from "@quirekit/whiteboard";
-import type { WhiteboardPreviewUpload } from "../types";
-
-/** @param dataUrl - Validated PNG data URL. @returns The decoded image. */
-function pngBlob(dataUrl: string): Blob {
-  const binary = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-  return new Blob([bytes], { type: "image/png" });
-}
+import { storeEditorGraphPreview } from "@quirekit/editor-ui/controls";
+import { readWhiteboardDocument, prepareWhiteboardSave, WhiteboardError, type WhiteboardDocument, type WhiteboardEditRequest } from "@quirekit/whiteboard";
+import type { WhiteboardPreviewUpload, WhiteboardPreviewSession } from "../types";
 
 /**
  * Moves an inline preview to host storage before the synchronous commit. A failed upload keeps the
@@ -18,14 +11,26 @@ function pngBlob(dataUrl: string): Blob {
  * @returns The revision with a linked preview, or the original when nothing was uploaded.
  */
 export async function storeWhiteboardPreview(embed: WhiteboardDocument, upload: WhiteboardPreviewUpload | undefined, signal: AbortSignal): Promise<WhiteboardDocument> {
-  const preview = embed.preview;
-  if (!upload || !preview?.dataUrl) return embed;
-  let url: string;
-  try {
-    url = await upload(pngBlob(preview.dataUrl), { signal, name: embed.title });
-  } catch (error) {
-    if (signal.aborted) throw error;
-    return embed;
-  }
-  return readWhiteboardDocument({ ...embed, version: 2, preview: { url, width: preview.width, height: preview.height } });
+  return storeEditorGraphPreview(embed,upload,signal,readWhiteboardDocument);
+}
+
+/**
+ * @param editor - The active board and its checkpoint owner.
+ * @param request - Original revision and host commit boundary.
+ * @param upload - Optional host preview storage.
+ * @param signal - Dialog lifetime, including a host-initiated unmount.
+ * @returns Acceptance after checkpoint release. Rejections keep the editable scene intact.
+ */
+export async function commitWhiteboardEdit(editor: WhiteboardPreviewSession, request: WhiteboardEditRequest,
+  upload: WhiteboardPreviewUpload | undefined, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  const snapshot = await editor.snapshot();
+  signal.throwIfAborted();
+  const revision = prepareWhiteboardSave(request.document,snapshot.scene,snapshot.preview);
+  const next = await storeWhiteboardPreview(revision,upload,signal);
+  signal.throwIfAborted();
+  const result = await request.commit(next);
+  signal.throwIfAborted();
+  if (result !== "saved") throw new WhiteboardError(result,result);
+  await editor.clearDraft();
 }

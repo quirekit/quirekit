@@ -60,6 +60,9 @@ describe("AutoCorrect matching", () => {
     expect(findSentenceCapitalization("iPhone ", exceptions)).toBeNull();
     expect(findSentenceCapitalization("a.", exceptions)).toBeNull();
     expect(findSentenceCapitalization("3.5 ", exceptions)).toBeNull();
+    expect(findSentenceCapitalization("https:", exceptions)).toBeNull();
+    expect(findSentenceCapitalization("mailto:", exceptions)).toBeNull();
+    expect(findSentenceCapitalization("note:", exceptions)).toEqual({ length: 5, replacement: "Note:" });
   });
 });
 
@@ -79,6 +82,9 @@ describe("AutoCorrect while typing", () => {
     const editor = createAutoCorrectEditor();
     type(editor, "hello world. this is");
     expect(editor.state.doc.textContent).toBe("Hello world. This is");
+    editor.commands.setContent({ type: "doc", content: [{ type: "paragraph" }] });
+    type(editor, "https://a.com ");
+    expect(editor.state.doc.textContent).toBe("https://a.com ");
     editor.destroy();
   });
 

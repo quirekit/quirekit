@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import BoardShare from "./standalone/client/share.vue";
+import BoardInvitation from "./standalone/client/invitation.vue";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { createTheme, quireIconRegistry, type QuireKitMenuEntry } from "@quirekit/ui";
 import { QuireButton, QuireIcon, QuireIconButton, QuireIconProvider, QuireThemeProvider, QuireLocaleProvider, QuireMenu, QuireTooltipContent, QuireTooltipRoot, QuireTooltipTrigger } from "@quirekit/ui/vue";
 import { createWhiteboardDocument, parseWhiteboard, prepareWhiteboardSave, serializeWhiteboard, type WhiteboardDocument } from "@quirekit/whiteboard";
+import { drawing, integrations, socketTransport } from "./optional";
 import { WhiteboardEditor, type WhiteboardEditorHandle } from "../src/vue";
 import { whiteboardErrorMessage } from "../src/locale/resolve";
-import type { WhiteboardEditor as Runtime } from "@quirekit/whiteboard-excalidraw";
+import type { WhiteboardEditor as Runtime } from "../src/board/types";
 const localeKey = "quirekit-whiteboard-demo:locale";
 /** @returns Persisted UI preference independently of any drawing source. */
 function initialLocale(): string { try { return localStorage.getItem(localeKey) === "en" ? "en" : "zh-CN"; } catch { return "zh-CN"; } }
@@ -19,7 +22,12 @@ const drafts = { namespace: "whiteboard-demo", documentId: key };
 const draftPending = ref(false);
 /** @returns Saved source or a fresh independent board. */
 function initial(): WhiteboardDocument { try { const text = localStorage.getItem(key); if (text) return parseWhiteboard(text); } catch { /* A storage failure leaves the drawing usable. */ } return createWhiteboardDocument("standalone-whiteboard", "灵感白板"); }
-const document = shallowRef(initial()), editor = ref<WhiteboardEditorHandle>(), dark = ref(false), saving = ref(false), status = ref("draft");
+const invited = !!socketTransport && location.hash.startsWith("#board=");
+const extensions = [...drawing, ...Object.values(integrations).flatMap(m => m.standaloneNotes ? [m.standaloneNotes(key)] : [])];
+const live = shallowRef<Runtime>();
+const document = invited ? createWhiteboardDocument("guest") : initial();
+let baseline = document;
+const editor = ref<WhiteboardEditorHandle>(), dark = ref(false), saving = ref(false), status = ref("draft");
 const theme = computed(() => createTheme({ scheme: dark.value ? "dark" : "light" }));
 const openSwitch = ref<string>();
 const switches = computed(() => {
@@ -37,6 +45,15 @@ const switches = computed(() => {
       children: [{ value: "zh-CN", label: "中文" }, { value: "en", label: "English" }] }] satisfies readonly QuireKitMenuEntry[],
   }];
 });
+const saveLabel = computed(() => en.value ? "Save locally" : "保存到本机");
+const saveFeedback = computed(() => status.value === "saved" ? (en.value ? "Saved locally" : "已保存到本机") :
+  status.value === "failed" ? failureText.value : saveLabel.value);
+const settings = computed(() => en.value ? "Settings" : "设置");
+/** @param value - Selection from the compact combined settings menu. */
+function selectSetting(value: string): void {
+  if (value === "light" || value === "dark") selectTheme(value);
+  else selectLocale(value);
+}
 /** @param id - Product setting whose menu changed. @param value - Visibility managed by the public menu. */
 function setSwitchOpen(id: string, value: boolean | undefined): void {
   if (value) openSwitch.value = id;
@@ -55,19 +72,28 @@ function selectLocale(value: string): void {
 /** Saves editable source and its exact preview through the same boundary as embedded editors. */
 async function save(): Promise<void> {
   if (!editor.value || saving.value) return; saving.value = true;
-  try { const result = await editor.value.snapshot(); const next = prepareWhiteboardSave(document.value, result.scene, result.preview); localStorage.setItem(key, serializeWhiteboard(next)); await editor.value.clearDraft(); document.value = next; status.value = "saved"; }
+  try {
+    const result = await editor.value.snapshot();
+    const next = prepareWhiteboardSave(baseline, result.scene, result.preview);
+    localStorage.setItem(key, serializeWhiteboard(next));
+    baseline = next;
+    await editor.value.clearDraft(next);
+    status.value = "saved";
+  }
   catch (error) { failure.value = error; status.value = "failed"; } finally { saving.value = false; }
 }
 /** @param runtime - Public adapter used by acceptance tests. */
-function ready(runtime: Runtime): void { (window as Window & { whiteboardDemo?: Runtime }).whiteboardDemo = runtime; }
+function ready(runtime: Runtime): void { live.value=runtime; (window as Window & { whiteboardDemo?: Runtime }).whiteboardDemo = runtime; }
 onBeforeUnmount(() => { delete (window as Window & { whiteboardDemo?: Runtime }).whiteboardDemo; });
 </script>
 <template>
   <QuireLocaleProvider :locale="locale"><QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
     <main class="preview" :lang="locale">
-      <WhiteboardEditor ref="editor" :document="document" :drafts="drafts" :theme="theme" :read-only="saving" @ready="ready" @change="status = 'dirty'" @draft-pending="draftPending = $event">
+      <BoardInvitation v-if="invited" :extensions="drawing" :en="en"/>
+      <WhiteboardEditor v-else ai :extensions="extensions" ref="editor" :document="document" :drafts="drafts" :theme="theme" :read-only="saving" @ready="ready" @change="status = 'dirty'" @draft-pending="draftPending = $event">
         <template #status>{{ status === "draft" ? (en ? "Local draft" : "本地草稿") : status === "saved" ? (en ? "Saved locally" : "已保存到本机") : status === "dirty" ? (en ? "Unsaved changes" : "有未保存的修改") : failureText }}</template>
         <template #actions>
+          <BoardShare v-if="live?.connectRoom && !draftPending" :runtime="live" :en="en"/>
           <div class="preview__switches">
             <!-- The tooltip shares the menu trigger id so its anchor and focus return stay on one icon button. -->
             <QuireTooltipRoot v-for="control in switches" :key="control.id" :trigger-id="`menu:qk-whiteboard-switch-${control.id}:trigger`" :disabled="openSwitch === control.id" :open-delay="420" placement="bottom">
@@ -81,7 +107,29 @@ onBeforeUnmount(() => { delete (window as Window & { whiteboardDemo?: Runtime })
               <QuireTooltipContent :content="control.title" />
             </QuireTooltipRoot>
           </div>
-          <QuireButton variant="solid" color="primary" :disabled="saving || draftPending" @click="save">{{ en ? "Save locally" : "保存到本机" }}</QuireButton>
+          <div class="preview__settings">
+            <QuireTooltipRoot :disabled="openSwitch === 'settings'" placement="bottom">
+              <QuireMenu :items="switches.flatMap(control => control.items)" :aria-label="settings" :lang="locale"
+                :open="openSwitch === 'settings'" @update:open="setSwitchOpen('settings', $event)" @select="selectSetting">
+                <template #trigger>
+                  <QuireTooltipTrigger as-child>
+                    <QuireIconButton :label="settings" variant="ghost"><QuireIcon name="settings" /></QuireIconButton>
+                  </QuireTooltipTrigger>
+                </template>
+              </QuireMenu>
+              <QuireTooltipContent :content="settings" />
+            </QuireTooltipRoot>
+          </div>
+          <template v-if="!draftPending">
+            <QuireButton class="preview__save" variant="solid" color="primary" :disabled="saving" @click="save">{{ en ? "Save locally" : "保存到本机" }}</QuireButton>
+            <QuireTooltipRoot placement="bottom">
+              <QuireTooltipTrigger as-child>
+                <QuireIconButton class="preview__save-icon" variant="ghost" :label="saveLabel" :data-saved="status === 'saved' || undefined"
+                  :disabled="saving" @click="save"><QuireIcon :name="status === 'saved' ? 'check' : status === 'failed' ? 'circleAlert' : 'save'" /></QuireIconButton>
+              </QuireTooltipTrigger>
+              <QuireTooltipContent :content="saveFeedback" />
+            </QuireTooltipRoot>
+          </template>
         </template>
       </WhiteboardEditor>
     </main>
@@ -91,4 +139,21 @@ onBeforeUnmount(() => { delete (window as Window & { whiteboardDemo?: Runtime })
 html,body,#app { margin:0; height:100%; } .preview { height:100dvh; display:flex; flex-direction:column; background:var(--qk-color-surface-page); color:var(--qk-color-text-primary); font-family:var(--qk-type-body-font-family); }
 .preview>.qk-whiteboard-editor { min-height:0; flex:1; }
 .preview__switches { display:flex; align-items:center; gap:var(--qk-space-inline-tight); }
+.preview .preview__settings, .preview .preview__save-icon { display:none; }
+@container (max-width: 720px) {
+  .preview .preview__save { display:none; }
+  .preview .preview__save-icon { display:inline-flex; }
+  .preview .preview__switches { display:none; }
+  .preview .preview__settings { display:flex; }
+  .preview .qk-whiteboard-editor__actions button { min-width:40px; min-height:40px; }
+}
+@container (max-width: 460px) {
+  .preview .qk-whiteboard-editor[data-compact] .qk-whiteboard-editor__actions {gap:2px;}
+  .preview .qk-whiteboard-editor[data-compact] .qk-whiteboard-editor__header button {margin-inline:0;}
+  .preview .qk-whiteboard-editor[data-compact]:not([data-embedded]) .qk-whiteboard-editor__header {padding-inline:4px;gap:2px;}
+}
+@container (max-width: 384px) {
+  .preview .qk-whiteboard-editor__identity { display:none; }
+  .preview .qk-whiteboard-editor__actions { margin-inline-start:auto; }
+}
 </style>

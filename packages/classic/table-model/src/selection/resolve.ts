@@ -4,9 +4,9 @@ import {
 } from "@quirekit/pm";
 import {
   createWordTableMap,
-  type WordTableGridRect,
   type WordTableSemanticCellRef
 } from "../map";
+import { wordTableColumnSelectionCells } from "./columns";
 import type {
   ResolvedWordTableSelection,
   WordTableSelectionCreateOptions
@@ -25,11 +25,20 @@ export function resolveWordTableSelection(
 ): ResolvedWordTableSelection {
   const tableNode = readWordTableNode(doc, options.tablePos);
   const map = createWordTableMap(tableNode);
-  const rect = resolveExpandedRect(
-    map.rectBetween(options.anchorCellPos, options.headCellPos),
-    map.expandRectToMergedCells
-  );
-  const cells = map.cellsInRect(rect);
+  const bounds = map.rectBetween(options.anchorCellPos, options.headCellPos);
+  if (!bounds) {
+    throw new RangeError("Word table selection requires valid cell positions");
+  }
+
+  // Column rails fix the horizontal interval. A heading shared with another
+  // column leaves a gap in the cell ranges without changing the rail extent.
+  const column = options.mode === "column";
+  const rect = column
+    ? { ...bounds, startRow: 0, rowSpan: map.height }
+    : map.expandRectToMergedCells(bounds);
+  const cells = column
+    ? wordTableColumnSelectionCells(map, rect.startColumn, rect.columnSpan)
+    : map.cellsInRect(rect);
 
   return {
     tablePos: options.tablePos,
@@ -59,24 +68,6 @@ function readWordTableNode(doc: PMNode, tablePos: number): PMNode {
   }
 
   return tableNode;
-}
-
-/**
- * Expands a raw table-map rect to include intersected merged cells.
- *
- * @param rect - Raw rect from the table map.
- * @param expand - Rect expansion callback.
- * @returns Expanded Word table grid rect.
- */
-function resolveExpandedRect(
-  rect: WordTableGridRect | null,
-  expand: (rect: WordTableGridRect) => WordTableGridRect
-): WordTableGridRect {
-  if (!rect) {
-    throw new RangeError("Word table selection requires valid cell positions");
-  }
-
-  return expand(rect);
 }
 
 /**

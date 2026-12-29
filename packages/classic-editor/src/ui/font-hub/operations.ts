@@ -7,7 +7,7 @@ import type {
   ClassicEditorFontLibrary,
   ClassicEditorWebFontFamily
 } from "@classic/types";
-import { createClassicFontHubFamilyKey } from "./family-key";
+import { editorFontKey } from "@quirekit/editor-ui/controls";
 
 /**
  * Creates source-neutral async operations over one font Hub state instance.
@@ -33,7 +33,7 @@ export function createClassicFontHubOperations(options: {
    */
   async function previewFont(family: ClassicEditorWebFontFamily): Promise<void> {
     const library = options.library.value;
-    const key = createClassicFontHubFamilyKey(family);
+    const key = editorFontKey(family);
     if (library === undefined || options.previewingFamilies.value.has(key)) return;
     addPendingFamily(options.previewingFamilies, key);
     options.feedback.value = "";
@@ -60,7 +60,7 @@ export function createClassicFontHubOperations(options: {
     announce = true
   ): Promise<boolean> {
     const library = options.library.value;
-    const key = createClassicFontHubFamilyKey(family);
+    const key = editorFontKey(family);
     if (library === undefined || options.pendingFamilies.value.has(key)) return false;
     addPendingFamily(options.pendingFamilies, key);
     options.feedback.value = "";
@@ -88,7 +88,7 @@ export function createClassicFontHubOperations(options: {
    * @returns Whether removal succeeded; false keeps the confirmation open for retry.
    */
   async function removeFont(family: ClassicEditorWebFontFamily): Promise<boolean> {
-    const key = createClassicFontHubFamilyKey(family);
+    const key = editorFontKey(family);
     const library = options.library.value;
     if (!library || options.pendingFamilies.value.has(key)) return false;
     addPendingFamily(options.pendingFamilies, key);

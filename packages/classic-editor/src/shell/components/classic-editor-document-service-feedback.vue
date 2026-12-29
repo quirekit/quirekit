@@ -3,9 +3,6 @@ import { computed, ref, shallowRef, toRef, watch } from "vue";
 import {
   useClipboardAction,
   QuireButton,
-  QuireDialogContent,
-  QuireDialogRoot,
-  QuireDialogTrigger,
   QuireIcon,
   QuireIconButton
 } from "@quirekit/ui/vue";
@@ -17,6 +14,7 @@ import {
 import { useClassicEditorDocumentServices } from "../composables/use/document-services";
 import { useClassicEditorShellContributions } from "../composables/use/shell-contributions";
 import type { ClassicEditorShellModel } from "../types";
+import { EditorToolDialog } from "@quirekit/editor-ui/vue";
 import TaskFeedbackHost from "./task-feedback/task-feedback-host.vue";
 
 /** Inputs for the in-flow operation feedback. */
@@ -112,8 +110,7 @@ function revealLocation(): void {
 <template>
   <span class="qk-classic-editor__sr-only" role="status" :aria-label="message('documentOperationStatus')"
     aria-live="polite" aria-atomic="true">{{ announcement }}</span>
-  <QuireDialogRoot v-if="feedback !== null" v-model:open="detailsOpen"
-    :restore-focus="location === undefined" @exit-complete="revealLocation">
+  <template v-if="feedback !== null">
     <Teleport :to="statusHost ?? 'body'" :disabled="!atStatusBar">
       <section ref="notice"
         class="qk-classic-editor__operation-notice qk-classic-editor__document-service-feedback"
@@ -134,19 +131,20 @@ function revealLocation(): void {
           <QuireButton v-if="feedback.recovery" size="xs" variant="outline" @click="recover">
             {{ message(feedback.operation === "export" ? "documentRetryExport" : "documentChooseFileAgain") }}
           </QuireButton>
-          <QuireDialogTrigger v-if="hasResult" as-child>
-            <QuireButton size="xs" variant="text">{{ message("documentReviewResult") }}</QuireButton>
-          </QuireDialogTrigger>
+          <QuireButton v-if="hasResult" size="xs" variant="text" aria-haspopup="dialog" @click="detailsOpen = true">
+            {{ message("documentReviewResult") }}
+          </QuireButton>
           <QuireIconButton inline class="qk-panel-close" v-if="dismissible" :label="message('close')" @click="dismissNotice">
             <QuireIcon name="close" :size="16" />
           </QuireIconButton>
         </div>
       </section>
     </Teleport>
-    <QuireDialogContent v-if="hasResult" :title="message('documentOperationResult')"
+    <EditorToolDialog v-if="hasResult" v-model:open="detailsOpen" :title="message('documentOperationResult')"
       v-bind="feedback.summary === undefined ? {} : { description: feedback.summary }"
-      :portal-target="root?.ownerDocument.body ?? 'body'"
-      size="medium" class="qk-classic-editor__document-service-result">
+      :restore-focus="location === undefined" @exit-complete="revealLocation"
+      close-on-interact-outside
+      size="medium" surface-class="qk-classic-editor__document-service-result">
       <ul v-if="feedback.issues.length > 0" class="qk-classic-editor__document-service-impacts">
         <li v-for="issue in feedback.issues" :key="issue.impact">
           <div>
@@ -164,7 +162,7 @@ function revealLocation(): void {
         <QuireButton v-if="feedback.items.length > 0" size="sm" variant="outline"
           aria-live="polite" @click="copyReport">{{ copyLabel }}</QuireButton>
       </template>
-    </QuireDialogContent>
-  </QuireDialogRoot>
+    </EditorToolDialog>
+  </template>
   <TaskFeedbackHost :model="model" />
 </template>

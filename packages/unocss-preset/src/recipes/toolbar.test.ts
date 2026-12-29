@@ -147,4 +147,14 @@ describe("Toolbar recipe", () => {
     expect(focusRule).not.toContain("box-shadow");
     expect(focusRule).not.toContain("outline");
   });
+
+  it("gives every bottom sheet action an equal touch-sized share of one row", async () => {
+    const generator = await createGenerator({ presets: [presetWind3()], theme: quireKitUnoTheme as Theme, shortcuts: toolbarShortcuts });
+    const { css } = await generator.generate("qk-toolbar__sheet-footer qk-toolbar__sheet-actions", { preflights: false });
+    expect(css).toMatch(/\.qk-toolbar__sheet-footer button\{[^}]*min-height:var\(--qk-control-touch-target\)/u);
+    expect(css).toMatch(/\.qk-toolbar__sheet-footer button\{[^}]*flex:1 1 0%/u);
+    // Two classes and a negation outrank the 44px minimum that touch buttons get.
+    expect(css).toMatch(/\.qk-toolbar__sheet-footer \.qk-button:not\(\.qk-icon-button\)\{[^}]*min-width:max-content/u);
+    expect(css).toMatch(/\.qk-toolbar__sheet-actions\{display:contents;?\}/u);
+  });
 });

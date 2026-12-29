@@ -9,7 +9,7 @@ export function bindMindMapRecovery(owner: object, binding: MindMapRecoveryBindi
 }
 /** @param owner - Editor opening a task. @param request - Captured edit/insert intent.
  * @returns Static recovery scope, or undefined when the host has not opted in. */
-export function mindMapRecoveryFor(owner: object, request: MindMapEditRequest): MindEditorRecoveryOptions | undefined {
+export function mindMapRecoveryFor(owner: object, request: Pick<MindMapEditRequest, "intent" | "document">): MindEditorRecoveryOptions | undefined {
   const binding = bindings.get(owner), documentId = binding?.documentId();
   if (!binding || !documentId) return undefined;
   return { namespace: binding.namespace, documentId, targetId: request.document.id,

@@ -42,6 +42,7 @@ export function createStorage(options: CreateStorageOptions): StorageRegistry {
       return guardConnection(await plugin.connect({
         values: record.values,
         secret: name => options.secrets.get(record.id, name),
+        storeSecret: (name, value) => options.secrets.set(record.id, name, value),
         fetch: options.fetchFor?.(record) ?? ((input, init) => fetch(input, init)),
         interactive: request.interactive ?? false,
         verify,

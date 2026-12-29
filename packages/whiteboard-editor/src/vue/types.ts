@@ -1,20 +1,32 @@
-import type { WhiteboardPreviewUpload } from "../types";
+import type { EditorToolbarPlugin } from "@quirekit/editor-ui/workspace";
+import type { WhiteboardPreviewSession, WhiteboardPreviewUpload } from "../types";
 import type { QuireKitTheme } from "@quirekit/ui";
 import type { WhiteboardDocument, WhiteboardEditRequest } from "@quirekit/whiteboard";
-import type { WhiteboardEditor, WhiteboardSnapshot } from "@quirekit/whiteboard-excalidraw";
+import type { WhiteboardEditor } from "../board/types";
 import type { WhiteboardDraftOptions } from "../draft/types";
 /** Reusable workspace inputs. */
 export interface WhiteboardEditorProps {
+  /** Enable the page-scoped assistant and its model settings. */ readonly ai?:boolean | undefined;
+  /** Mount-time tool and command set. */ readonly extensions?: readonly import("@quirekit/whiteboard-core").AnyExtension[] | undefined;
+  /** Optional host file access. Omission keeps all file references inert. */ readonly fileSource?: import("../board/files/types").WhiteboardFileSource | null | undefined;
+  /** Optional exact HTTPS origins for interactive web cards. An empty list keeps every card static. */
+  readonly embedOrigins?: readonly string[] | undefined;
+  /** Optional host transport. Content is shared only after explicit connection. */
+  readonly transport?: import("../board/collaboration/types").WhiteboardTransport | undefined;
+  /** Host commands shared with the native React workspace, including read-only permission. */
+  readonly toolbarPlugins?: readonly EditorToolbarPlugin<WhiteboardEditor>[] | undefined;
   /** New reference explicitly opens a new document. */ readonly document: WhiteboardDocument;
   /** Stable host document identity captured for this workspace; omission disables local recovery. */ readonly drafts?: WhiteboardDraftOptions | undefined;
+  /** Whether to show title, files and action slots. */
+  readonly header?: boolean | undefined;
+  /** Optional display title, leaving the source and export name intact. */
+  readonly title?: string | undefined;
   /** Unified controls and scene chrome. */ readonly theme?: QuireKitTheme | undefined;
   /** Current permission. */ readonly readOnly?: boolean | undefined;
   /** Dialog owns the title when embedded. */ readonly embedded?: boolean | undefined;
 }
 /** Workspace public ref. */
-export interface WhiteboardEditorHandle {
-  /** @returns Source and PNG from a single frozen draft. */ snapshot(): Promise<WhiteboardSnapshot>;
-  /** @returns Whether the owned checkpoint was cleared after a successful host save or explicit discard. */ clearDraft(): Promise<boolean>;
+export interface WhiteboardEditorHandle extends WhiteboardPreviewSession, Pick<WhiteboardEditor, "snapshotPage" | "snapshotSelection"> {
   /** Returns input to the canvas. */ focus(): void;
 }
 /** Component lifecycle notifications. */
@@ -31,6 +43,10 @@ export interface WhiteboardEditorSlots {
 }
 /** Shared modal props. */
 export interface WhiteboardDialogProps {
+  /** Mount-time tool and command set. */ readonly extensions?: readonly import("@quirekit/whiteboard-core").AnyExtension[] | undefined;
+  /** Optional host file access. Omission keeps all file references inert. */ readonly fileSource?: import("../board/files/types").WhiteboardFileSource | null | undefined;
+  /** Optional exact HTTPS origins for interactive web cards. An empty list keeps every card static. */
+  readonly embedOrigins?: readonly string[] | undefined;
   /** Host owns atomic acceptance. */ readonly request: WhiteboardEditRequest;
   /** Captured stable document identity enabling local recovery. */ readonly drafts?: WhiteboardDraftOptions | undefined;
   /** Theme inherited from the editor opening the task. */ readonly theme?: QuireKitTheme | undefined;

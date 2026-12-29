@@ -1,10 +1,6 @@
-import { onBlockEditorLocaleChange, readBlockEditorLocale, translateBlockText } from "@quirekit/block-editor";
+import { onBlockEditorLocaleChange, readBlockEditorLocale, translateBlockText } from "@quirekit/block-editor/controls";
+import type { BlockTaskRenderer } from "@quirekit/block-editor/controls";
 import type { Editor } from "@quirekit/core";
-import { quireIconRegistry } from "@quirekit/ui";
-import { QuireCheckbox, QuireIconProvider } from "@quirekit/ui/vue";
-import { createApp, createVNode, h, shallowRef } from "vue";
-import { v4 as uuidv4 } from "uuid";
-
 const releases = new WeakMap<Node, () => void>();
 
 /**
@@ -13,35 +9,30 @@ const releases = new WeakMap<Node, () => void>();
  * @param editor - Canonical document session.
  * @param checked - Accepted task state.
  * @param getPos - Position after retained widget mapping.
+ * @param render - Framework-native control mount.
  * @param readonly - Current editing permission.
  */
-export function mountTaskCheckbox(element: HTMLElement, editor: Editor, checked: boolean, getPos: () => number | undefined, readonly: boolean): void {
+export function mountTaskCheckbox(element: HTMLElement, editor: Editor, checked: boolean, getPos: () => number | undefined, readonly: boolean, render: BlockTaskRenderer): void {
   element.style.paddingInlineEnd = "0";
   element.style.verticalAlign = "top";
   // The component owns focus and Space; the editor owns only the accepted transaction.
-  const locale = shallowRef(readBlockEditorLocale(editor));
-  const releaseLocale = onBlockEditorLocaleChange(editor, value => { locale.value = value; });
-  const app = createApp({
-    /** @returns Shared control with its standard icon registry and prose geometry. */
-    render() {
-      return createVNode(QuireIconProvider, { registry: quireIconRegistry }, () => createVNode(QuireCheckbox, {
-        class: "qk-prose-task-marker", style: { inlineSize: element.style.minWidth }, checked, readOnly: readonly,
-        label: translateBlockText(locale.value, checked ? "标记为未完成" : "标记为已完成"), "data-qk-not-prose": "",
-        /** @param value - User-requested state; the document remains the only authority. */
-        "onUpdate:checked": (value: boolean | "indeterminate" | undefined) => {
-          const position = getPos();
-          if (!editor.isEditable || readonly || position === undefined || typeof value !== "boolean" || value === checked) return;
-          const focused = element.contains(element.ownerDocument.activeElement);
-          editor.chain().closeHistory().toggleWordTaskAtPosition({ position: position - 1 }).run();
-          editor.commands.closeHistory();
-          if (focused) restoreTaskFocus(editor, element.ownerDocument, position - 1);
-        }
-      }, () => h("span", { class: "sr-only" }, translateBlockText(locale.value, checked ? "标记为未完成" : "标记为已完成"))));
+  element.dataset.qkNotProse = "";
+  /** @returns Current accessible action without changing document state. */
+  const label = () => translateBlockText(readBlockEditorLocale(editor), checked ? "标记为未完成" : "标记为已完成");
+  const widget = render(element, {
+    checked, readOnly: readonly, label: label(),
+    /** @param value - User-requested state; the document remains the only authority. */
+    onCheckedChange(value) {
+      const position = getPos();
+      if (!editor.isEditable || readonly || position === undefined || typeof value !== "boolean" || value === checked) return;
+      const focused = element.contains(element.ownerDocument.activeElement);
+      editor.chain().closeHistory().toggleWordTaskAtPosition({ position: position - 1 }).run();
+      editor.commands.closeHistory();
+      if (focused) restoreTaskFocus(editor, element.ownerDocument, position - 1);
     }
   });
-  app.config.idPrefix = `block-task-${uuidv4()}`;
-  app.mount(element);
-  releases.set(element, () => { releaseLocale(); app.unmount(); });
+  const releaseLocale = onBlockEditorLocaleChange(editor, () => widget.updateLabel(label()));
+  releases.set(element, () => { releaseLocale(); widget.destroy(); });
 }
 
 /**

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createMindMapEmbed, serializeMindMapEmbed } from "@quirekit/mind-map";
-import { renderMindMapPreview } from "./mind-map";
+import { renderMindMapPreview } from "./render";
 
 describe("native mindMap reading", () => {
   it("renders inert saved images and keeps unknown versions as readable source", async () => {

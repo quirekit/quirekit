@@ -6,7 +6,7 @@ import {
   type LitAstNode
 } from "@quirekit/lit-docx-contract";
 import { distributeIndent, resolveTotalIndent } from "./geometry";
-import { horizontalRuleDocxGeometryServiceKey } from "./types";
+import { horizontalRuleDocxGeometryServiceKey, horizontalRuleDocxServiceKey } from "./types";
 import {
   horizontalRuleStyleId,
   mapVariantToOoxmlBorder,
@@ -27,22 +27,26 @@ export const horizontalRuleDocxCodec = docx.codec.node<
   modelType: "horizontalRule",
   import: {
     from: "horizontalRule",
-    convert: ({ node, resolveService }) => [{
-      ...importHorizontalRuleDocxNode(
+    convert: ({ node, path, resolveService }) => {
+      const imported = importHorizontalRuleDocxNode(
         node,
         resolveService(horizontalRuleDocxGeometryServiceKey)
           ?.sectionBodyWidthDxa
-      )
-    }]
+      );
+      const host = resolveService(horizontalRuleDocxServiceKey)?.importAttrs(node, path);
+      return [host === undefined ? imported : { ...imported, attrs: { ...imported.attrs, ...host } }];
+    }
   },
   export: {
-    convert: ({ node, resolveService }) => [{
-      ...exportHorizontalRuleDocxNode(
+    convert: ({ node, resolveService }) => {
+      const exported = exportHorizontalRuleDocxNode(
         node,
         resolveService(horizontalRuleDocxGeometryServiceKey)
           ?.sectionBodyWidthDxa
-      )
-    }]
+      );
+      const host = resolveService(horizontalRuleDocxServiceKey);
+      return [host === undefined ? exported : { ...exported, attrs: host.exportAttrs(node, exported.attrs ?? {}) }];
+    }
   },
   capabilities: {
     fields: [
@@ -51,14 +55,7 @@ export const horizontalRuleDocxCodec = docx.codec.node<
       "thicknessPt",
       "widthPercent",
       "alignment",
-      {
-        field: "wordNodeRevision",
-        export: {
-          disposition: "unsupported",
-          diagnosticCodes: ["word-node-revision-export-unsupported"],
-          note: "Whole-horizontal-rule insertion review remains editor-native until an OOXML projection is admitted."
-        }
-      },
+      "wordNodeRevision",
       {
         field: "litAstNodePreservation",
         import: {

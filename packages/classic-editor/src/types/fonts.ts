@@ -35,7 +35,7 @@ export interface ClassicEditorDocumentFontStatus {
 
 /** One host-disclosed family available from Classic's explicit font library. */
 export interface ClassicEditorWebFontFamily {
-  /** Stable provider-local identity, falling back to the normalized family for legacy records. */
+  /** Stable provider-local identity, falling back to the normalized family. */
   readonly familyId?: string | undefined;
   /** Exact logical family name accepted by the configured catalogs. */
   readonly family: string;
@@ -76,6 +76,17 @@ export type ClassicEditorWebFontSourceSettings = Readonly<Record<string, string>
 
 /** Built-in copy slots consumed by the public controlled font Hub. */
 export type ClassicEditorFontHubMessageKey =
+  | "catalogHelp"
+  | "sourceHelp"
+  | "sourceFormat"
+  | "stylesheet"
+  | "catalogJson"
+  | "sourceName"
+  | "sourceExample"
+  | "stylesheetUrl"
+  | "stylesheetAccess"
+  | "sourceUnavailable"
+  | "browseFonts"
   | "addRecommendedFonts"
   | "available"
   | "fontHubNotice"
@@ -96,6 +107,8 @@ export type ClassicEditorFontHubMessageKey =
   | "fontSettingRequired"
   | "advancedFontSources"
   | "fontDescriptorHelp"
+  | "confirmRemoveSource"
+  | "removeSourceNotice"
   | "addFontSource"
   | "allLanguages"
   | "allFonts"
@@ -491,7 +504,7 @@ export interface ClassicEditorFontLibrary {
   /**
    * Removes one imported family and its cached bytes.
    *
-   * @param family - Exact imported record or legacy family name.
+   * @param family - Exact imported record or family name.
    */
   removeFamily(family: ClassicEditorWebFontFamily | string): Promise<void>;
   /**

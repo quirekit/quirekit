@@ -26,7 +26,13 @@ describe("editor icon catalog", () => {
   it("distinguishes insertion tasks by geometry without missing-name or square placeholders", () => {
     const names = ["tableOfContents", "shapes", "figureCaption", "crossReference", "link",
       "pencilRuler", "whiteboard", "workflow", "textDiagram", "codeXml", "mindMap", "listTree",
-      "pageBreak", "sectionBreak", "footnote", "endnote", "notebookPen", "outlineColor"];
+      "pageBreak", "sectionBreak", "footnote", "endnote", "notebookPen", "outlineColor",
+      "watermark", "layers", "paragraphShading", "fillColor", "shapeFill", "cellShading", "tableSelectCell",
+      "pageBackground", "pageMargins", "documentGrid", "pageNumber", "pageBorder", "ruler", "table",
+      "dropCap", "phoneticGuide", "enclosedCharacter", "autoCorrect", "pasteText", "type", "languages",
+      "textFrame", "textBlock", "contentControl", "dropDownField", "comboBoxField", "repeat", "resize",
+      "sectionNextPage", "sectionContinuous", "sectionEvenPage", "sectionOddPage",
+      "tableRowHeight", "tableColumnWidth", "tableCellMargins", "tableFitContents", "tableFitWindow", "tableClearFormatting"];
     const geometry = names.map(name => {
       expect(quireIconRegistry.has(name), name).toBe(true);
       const data = quireIconRegistry.resolve(name)!;

@@ -1,5 +1,5 @@
 import type { Edge, EventArgs } from "@antv/x6";
-import { canReplaceFlowchartShape, createFlowchartNode, type FlowchartNode, type FlowchartPort } from "@quirekit/flowchart";
+import { canReplaceFlowchartShape, createFlowchartNode, isFlowchartContainer, isSequenceParticipant, type FlowchartNode, type FlowchartPort } from "@quirekit/flowchart";
 import { v4 as uuidv4 } from "uuid";
 import { readNode } from "../../codec/read";
 import { appendNode } from "../content";
@@ -18,8 +18,28 @@ function facingSide(source: FlowchartNode, point: { readonly x: number; readonly
 }
 
 /**
- * Turns a connector dragged out of a shape and released on empty canvas into a connected shape of the source's kind,
- * centered on the drop point. The release arrives before X6 closes its `add-edge` batch, so the connector and the
+ * Finds the shape under a release that X6 left free because no port or center was near. Hits follow the drawn contour,
+ * so the empty corner of a circle stays blank canvas; containers and lifelines are backgrounds here.
+ * @param runtime - Graph whose shapes are hit.
+ * @param event - Release in client coordinates.
+ * @param event.clientX - Horizontal client coordinate.
+ * @param event.clientY - Vertical client coordinate.
+ * @returns Topmost connectable shape, or undefined on blank canvas.
+ */
+function shapeUnder(runtime: FlowRuntime, event: { readonly clientX?: number; readonly clientY?: number }): string | undefined {
+  for (const element of runtime.mount.ownerDocument.elementsFromPoint(event.clientX ?? -1, event.clientY ?? -1)) {
+    if (!runtime.mount.contains(element)) continue;
+    const id = element.closest(".x6-node[data-cell-id]")?.getAttribute("data-cell-id"), cell = id ? runtime.graph.getCellById(id) : null;
+    if (!cell?.isNode()) continue;
+    const { shape } = readNode(cell);
+    if (!isFlowchartContainer(shape) && !isSequenceParticipant(shape)) return cell.id;
+  }
+  return undefined;
+}
+
+/**
+ * Finishes a connector dragged out of a shape and released away from every port: over another shape it attaches to
+ * that shape, and on empty canvas it gains a connected shape of the source's kind centered on the drop point. The release arrives before X6 closes its `add-edge` batch, so the connector and the
  * shape undo as one step. Connectors from containers or special shapes, and endpoints moved later, stay free.
  * @param runtime - Writable graph and locale.
  * @param text - Caption input, opened on the new shape once the connector gesture has finished.
@@ -38,6 +58,8 @@ export function bindBlankConnectionDrop(runtime: FlowRuntime, text: FlowTextInpu
     if (!isFresh || edge.getTargetCell() || runtime.readOnly || runtime.presenting || runtime.exporting || graph.getCellCount() >= 10000) return;
     const sourceCell = edge.getSourceCell();
     if (!sourceCell?.isNode()) return;
+    const under = shapeUnder(runtime, args.e);
+    if (under) { edge.setTarget({ cell: under }); return; }
     const source = readNode(sourceCell);
     if (!canReplaceFlowchartShape(source.shape)) return;
     try {

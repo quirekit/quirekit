@@ -12,11 +12,15 @@ import { serializeArea } from "../page-areas";
 const references = new Set(["ID", "TemplateID", "DrawParam", "Font", "ResourceID", "Substitution",
   "ImageMask", "Thumbnail", "ColorSpace", "Relative", "PageID"]);
 
-/** @param root - Imported markup. @returns Standard elements in breadth-first order. */
-function elements(root: SourceElement): SourceElement[] {
+/** @param root - Imported markup.
+ * @param navigation - Whether page-local jumps have been normalized in their source document.
+ * @returns Standard elements in breadth-first order.
+ */
+function elements(root: SourceElement, navigation: boolean): SourceElement[] {
   const list = [root];
   for (const node of list) {
-    if (node.namespace !== ofdNamespace || ["PageRes", "Actions", "SignRef"].includes(node.localName)
+    const localJump = navigation && node.parent === root && root.localName === "Page";
+    if (node.namespace !== ofdNamespace || ["PageRes", "SignRef"].includes(node.localName) || (node.localName === "Actions" && !localJump)
       || node.attributes.has("SignRef")) throw new Error("附件中有不能独立追加的引用或非标准内容。");
     for (const child of node.children) list.push(child);
   }
@@ -26,12 +30,13 @@ function elements(root: SourceElement): SourceElement[] {
 /**
  * @param plan - Parent ID allocator.
  * @param roots - All page, resource and page tree declarations in the enclosure.
+ * @param navigation - Enables verified page-open jumps during multi-document assembly.
  * @returns A closed ID mapping, never resolving a missing reference against the parent.
  */
-export function appendixIds(plan: StaticPlan, roots: readonly SourceElement[]) {
+export function appendixIds(plan: StaticPlan, roots: readonly SourceElement[], navigation: boolean) {
   const map = new Map<number, string>();
   for (const root of roots) {
-    for (const node of elements(root)) {
+    for (const node of elements(root, navigation)) {
       const attr = node.attributes.get("ID");
       if (!attr) continue;
       const id = Number(attr.value);
@@ -55,17 +60,23 @@ export function appendixIds(plan: StaticPlan, roots: readonly SourceElement[]) {
  * @param path - Original page or resource path.
  * @param xml - Original page or resource markup.
  * @param area - Effective paper inherited from the enclosure, when needed.
+ * @param bookmarks - Names from this isolated document, absent for ordinary attachments.
  * @returns The new absolute member name, without the leading slash.
  */
 export function transferMember(plan: StaticPlan, entries: ReadonlyMap<string, Uint8Array>, id: ReturnType<typeof appendixIds>,
-  path: string, xml: SourceXml, area?: ArchivePageArea): string {
+  path: string, xml: SourceXml, area?: ArchivePageArea, bookmarks?: ReadonlyMap<string, string>): string {
   const { root } = xml, edits: SourceEdit[] = [];
   const destination = newPath(plan, "ArchivePages/Part-" + allocate(plan) + ".xml");
   const resource = root.localName === "Res";
   const base = resource && resolveSourceLocation(path, (root.attributes.get("BaseLoc")?.value ?? ".") + "/file");
   if (resource) editSourceAttribute(root, "BaseLoc", ".", edits);
   if (area) edits.push(pageAreaInsertion(root, serializeArea(area, root, "Area")));
-  for (const node of elements(root)) {
+  for (const node of elements(root, !!bookmarks)) {
+    if (node.localName === "Bookmark") {
+      const name = bookmarks?.get(node.attributes.get("Name")?.value ?? "");
+      if (!name || node.parent?.localName !== "Goto") throw new Error("页面跳转的书签不在当前文档内。");
+      editSourceAttribute(node, "Name", escape(name), edits);
+    }
     for (const [name, attribute] of node.attributes) {
       if (references.has(name)) editSourceAttribute(node, name, id(attribute.value), edits);
     }

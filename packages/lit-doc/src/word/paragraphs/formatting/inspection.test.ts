@@ -51,12 +51,12 @@ describe('paragraph base formatting inspection', () => {
   })
 
   it('diagnoses unsupported ordinary fields and keeps physical basis separate from paragraph direction', () => {
-    const streams = withStyleDefinitions(source([...op(0x2403, 0), ...op(0x2441, 1), ...op(0x245b, 1)]), [
+    const streams = withStyleDefinitions(source([...op(0x2403, 0), ...op(0x2441, 1), ...op(0x245a, 1)]), [
       { index: 0 }, { index: 15, parent: 0 },
     ])
     const result = inspectDoc(compoundFixture(streams), { includeParagraphFormatting: true })
     expect(result.paragraphs?.[0]?.baseFormat).toMatchObject({ alignment: { value: 0, logical: false },
-      bidi: true, unsupportedOpcodes: [0x245b] })
+      bidi: true, unsupportedOpcodes: [0x245a] })
     expect(result.diagnostics.map(value => value.code)).toContain('paragraph-formatting-partial')
   })
 

@@ -144,7 +144,7 @@ Use this component **instead of** the main example's editing area; do not mount 
 ```tsx
 import { useRef } from 'react'
 import { StarterKit } from '@quirekit/msfe-starter-kit'
-import { useMsfeEditor, ReactNodeViewHost } from '@quirekit/msfe-react'
+import { useMsfeEditor, useMsfeState, ReactNodeViewHost } from '@quirekit/msfe-react'
 
 /** @returns A custom mount area and its component-view host. */
 export function CustomEditor() {
@@ -154,10 +154,14 @@ export function CustomEditor() {
     mode: 'live',
     extensions: [StarterKit],
   }))
+  const lineCount = useMsfeState(session?.editor, {
+    select: state => state.doc.lines,
+  })
 
   return (
     <section>
       <button type="button" disabled={!session} onClick={() => session?.editor.undo()}>Undo</button>
+      <output>{lineCount ?? "–"} lines</output>
       <div ref={parent} />
       {session && <ReactNodeViewHost host={session.host} />}
     </section>
@@ -167,13 +171,15 @@ export function CustomEditor() {
 
 `session` is `null` before mounting. The hook owns creation and destruction for each effect lifetime, while `ReactNodeViewHost` renders component views. Do not repeatedly create instances in ref callbacks or manually destroy an instance borrowed from the hook.
 
+Pass the editor alone to `useMsfeState` to read its latest accepted state. The example selects only the line count, so edits that preserve the count do not trigger another render. Keep selectors pure and bounded. Results use `Object.is` by default, and you can supply `equal` for object results. The hook returns `undefined` before mount and after disposal. Switching instances or unmounting removes the old subscription.
+
 ## Related packages
 
 | Package | Responsibility |
 | --- | --- |
 | [@quirekit/msfe-core](../core/README.md) | Markdown, commands, history, document identity, and revisions |
 | [@quirekit/msfe-starter-kit](../starter-kit/README.md) | Default syntax and presentation that can be disabled or replaced |
-| `@quirekit/msfe-react` | `MsfeEditorContent`, `useMsfeEditor`, and React component-view integration |
+| `@quirekit/msfe-react` | `MsfeEditorContent`, `useMsfeEditor`, `useMsfeState`, and React component-view integration |
 | [@quirekit/msfe-vue](../vue/README.md) | Vue integration; not needed in a React application |
 
 ## Current limitations
@@ -181,7 +187,7 @@ export function CustomEditor() {
 - React / React DOM peers require `^19.3.0`; earlier versions are not promised compatible.
 - This is not a controlled input. There is no `value` / `onChange` protocol returning full Markdown on every input, and options do not update automatically.
 - Browser effects create the editor; server rendering does not produce complete static Markdown reading content.
-- Initialization failures such as invalid extension configuration can throw into React. Use your application's error boundary rather than treating `onError` as a catch-all for initialization.
+- If editor creation fails, the hook releases the component host before calling the configured `onError`. The session stays `null`. React handles the error if `onError` is absent, and handles errors thrown by the options factory or `onReady` itself.
 - Your application supplies toolbars, storage, uploads, and resource permissions. Custom component views must not take over CodeMirror's body DOM. See Core / StarterKit for syntax limits.
 
 ## License

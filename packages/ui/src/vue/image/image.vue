@@ -43,8 +43,7 @@ function failed(event: Event): void {
 }
 /** @param value - CSS length or pixel dimension. @returns CSS length. */
 function length(value: number | string | undefined): string | undefined { return typeof value === 'number' ? `${value}px` : value; }
-const style = computed(() => ({ width: length(props.width), height: length(props.height), aspectRatio: props.aspectRatio,
-  minWidth: props.width !== undefined ? 0 : undefined, minHeight: props.height !== undefined ? 0 : undefined }));
+const style = computed(() => ({ width: length(props.width), height: length(props.height), aspectRatio: props.aspectRatio }));
 const previewItem = computed(() => ({ id: props.src, src: props.previewSrc || selectedSource.value || props.src, alt: props.alt, ...(props.title ? { title: props.title } : {}) }));
 const items = computed(() => [previewItem.value]);
 let unregister: (() => void) | undefined;
@@ -62,7 +61,8 @@ function retry(): void { usingFallback.value = false; selectedSource.value = '';
 <template>
   <QuireImagePreview v-bind="previewOptions" :items="items">
     <template #default="{ open }">
-      <span ref="root" v-bind="$attrs" class="qk-image" :style="style" :data-state="status" :data-fallback="usingFallback || undefined" :aria-busy="status === 'loading' || undefined">
+      <span ref="root" v-bind="$attrs" class="qk-image" :style="style"
+        :data-sized-width="width !== undefined || undefined" :data-sized-height="height !== undefined || undefined" :data-state="status" :data-fallback="usingFallback || undefined" :aria-busy="status === 'loading' || undefined">
         <Media :key="`${source}:${attempt}`" :src="source" :alt="alt" :srcset="usingFallback ? undefined : srcset" :sizes="usingFallback ? undefined : sizes" :loading="loading" :decoding="decoding" :fetchpriority="fetchpriority" :crossorigin="crossorigin" :referrerpolicy="referrerpolicy" :width="typeof width === 'number' ? width : undefined" :height="typeof height === 'number' ? height : undefined" class="qk-image__media" :style="{ objectFit: fit, objectPosition: position }" @state="status = $event" @load="loaded" @error="failed" />
         <span v-if="status === 'loading'" class="qk-image__placeholder" role="status"><slot name="placeholder" :src="source" :fallback="usingFallback"><QuireIcon name="image" :size="24" /><span class="sr-only">{{ text.loading }}</span></slot></span>
         <span v-if="status === 'error'" class="qk-image__error" role="status"><slot name="error" :retry="retry" :src="source" :fallback="usingFallback"><QuireIcon name="image" :size="24" /><span>{{ text.failed }}</span><QuireButton variant="outline" @click="retry">{{ text.retry }}</QuireButton></slot></span>

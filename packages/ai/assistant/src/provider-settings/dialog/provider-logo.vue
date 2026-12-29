@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { providerLogo } from "./model/presentation";
 import "./styles.css";
 
 const props = defineProps<{
@@ -11,13 +12,10 @@ const props = defineProps<{
   readonly size?: number | undefined;
 }>();
 
-// Markup goes through an image so plugin-supplied SVG never runs as page content.
-const source = computed(() => props.logo === undefined || props.logo === "" ? undefined
-  : props.logo.trimStart().startsWith("<svg") ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(props.logo)}` : props.logo);
-const initial = computed(() => Array.from(props.label.trim())[0]?.toUpperCase() ?? "?");
+const image = computed(() => providerLogo(props.logo, props.label));
 </script>
 
 <template>
-  <img v-if="source" class="qk-ai-provider-logo" :src="source" alt="" :style="{ width: `${size ?? 20}px`, height: `${size ?? 20}px` }" />
-  <span v-else class="qk-ai-provider-logo qk-ai-provider-logo--initial" aria-hidden="true" :style="{ width: `${size ?? 20}px`, height: `${size ?? 20}px` }">{{ initial }}</span>
+  <img v-if="image.source" class="qk-ai-provider-logo" :src="image.source" alt="" :style="{ width: `${size ?? 20}px`, height: `${size ?? 20}px` }" />
+  <span v-else class="qk-ai-provider-logo qk-ai-provider-logo--initial" aria-hidden="true" :style="{ width: `${size ?? 20}px`, height: `${size ?? 20}px` }">{{ image.initial }}</span>
 </template>

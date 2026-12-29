@@ -68,3 +68,29 @@ it("retains the first lazy panel and destroys content only when requested", asyn
     expect(host.querySelector<HTMLInputElement>('[data-draft="first"]')!.value).toBe("");
   } finally { app.unmount(); host.remove(); }
 });
+
+it("reveals a programmatically selected tab within its own horizontal header", async () => {
+  const { ref } = await import("vue");
+  const selected = ref("view");
+  const host = document.createElement("div");
+  host.style.overflowX = "auto";
+  document.body.append(host);
+  const app = createApp({render:() => h(Tabs, {
+    label:"Tasks",renderPanels:false,modelValue:selected.value,
+    items:[{value:"master",label:"Slide Master",panelId:"ribbon"},{value:"view",label:"View",panelId:"ribbon"}]
+  })});
+  app.mount(host);
+  try {
+    await nextTick();
+    Object.defineProperties(host,{clientWidth:{value:200},scrollWidth:{value:340}});
+    host.getBoundingClientRect = () => new DOMRect(10,25,200,40);
+    host.querySelector<HTMLButtonElement>('[role="tab"]')!.getBoundingClientRect = () => new DOMRect(-80,25,80,40);
+    host.scrollLeft=140;
+    host.scrollTop=7;
+    selected.value="master";
+    await nextTick();
+    await new Promise(resolve => setTimeout(resolve,0));
+    expect(host.scrollLeft).toBe(50);
+    expect(host.scrollTop).toBe(7);
+  } finally { app.unmount(); host.remove(); }
+});

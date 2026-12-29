@@ -2,7 +2,7 @@ import {
   createQuireSelectionHandles, createQuireSelectionGesture, resolveQuireKitLocale,
   type QuireKitSelectionHandleDrag, type QuireKitSelectionHandleGeometry,
   type QuireKitSelectionHandlePoint, type QuireKitSelectionHandlesSelection
-} from "@quirekit/ui";
+} from "@quirekit/ui/shared";
 import type { ClassicEditorRenderContext } from "../../types";
 import type { ClassicEditorShellRegions } from "../types";
 import type { QuireMountedCaretRect } from "@quirekit/core";
@@ -13,7 +13,7 @@ import type { QuireMountedCaretRect } from "@quirekit/core";
  * @param elements - Unscaled shell hosts and the single scrolling workspace.
  * @returns Teardown for gestures, subscriptions and retained overlay nodes.
  */
-export function createClassicMobileSelection(context: ClassicEditorRenderContext, elements: Pick<ClassicEditorShellRegions, "root" | "workspaceViewport" | "documentOverlayHost">): () => void {
+export function createClassicMobileSelection(context: Pick<ClassicEditorRenderContext, "editor" | "ownerDocument" | "locale">, elements: Pick<ClassicEditorShellRegions, "root" | "workspaceViewport" | "documentOverlayHost">): () => void {
   const { editor, ownerDocument } = context;
   const { root, workspaceViewport } = elements;
   const win = ownerDocument.defaultView!;

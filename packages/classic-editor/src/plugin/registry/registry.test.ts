@@ -1,22 +1,22 @@
 import { Extension, Mark, Node } from "@quirekit/core";
 import { describe, expect, it, vi } from "vitest";
 import { defineClassicEditorPlugin } from "../define";
-import { defineComponent } from "vue";
+import { computed, defineComponent } from "vue";
 import { resolveClassicEditorFeatures } from "./features";
 import { createClassicEditorRegistry } from "./create";
 import { collectClassicEditorPluginExtensions } from "./audience";
 
 describe("Classic Editor contribution registry", () => {
   it("filters feature-bound contributions while retaining their real command", () => {
-    const behavior = { execute: () => true };
+    const action = { id: "example.insert", label: "Insert", order: 10, run: () => true };
     const plugin = defineClassicEditorPlugin({
       id: "example.feature",
       contributions: [
         {
-          kind: "toolbar-control",
+          kind: "toolbar-action-control",
           id: "example.control",
           label: "Insert",
-          behavior,
+          action,
           feature: "example",
           order: 10
         }
@@ -34,11 +34,11 @@ describe("Classic Editor contribution registry", () => {
 
     expect(disabled.contributions).toHaveLength(0);
     expect(enabled.contributions.map((item) => item.id)).toEqual(["example.control"]);
-    expect(enabled.contributions[0]).toMatchObject({ behavior });
+    expect(enabled.contributions[0]).toMatchObject({ action });
   });
 
   it("orders contributions deterministically across independent plugins", () => {
-    const behavior = { execute: () => true };
+    const action = { id: "example.run", label: "Run", order: 0, run: () => true };
     const registry = createClassicEditorRegistry({
       plugins: [
         defineClassicEditorPlugin({
@@ -50,7 +50,7 @@ describe("Classic Editor contribution registry", () => {
               menuId: "example",
               menuLabel: "Example",
               label: "Later",
-              behavior,
+              action,
               order: 20
             }
           ]
@@ -64,7 +64,7 @@ describe("Classic Editor contribution registry", () => {
               menuId: "example",
               menuLabel: "Example",
               label: "Earlier",
-              behavior,
+              action,
               order: 10
             }
           ]
@@ -162,10 +162,10 @@ describe("Classic Editor contribution registry", () => {
       name: "example.extension-ui",
       addToolbarItems() {
         return [{
-          kind: "toolbar-control",
+          kind: "toolbar-action-control",
           id: "example.toolbar.inspect",
           label: "Inspect",
-          behavior
+          action: { id: "example.inspect", label: "Inspect", order: 0, run: () => true }
         }];
       },
       addContextMenuItems() {
@@ -317,11 +317,7 @@ describe("Classic Editor contribution registry", () => {
             kind: "ribbon-widget",
             id: "example.extension.widget",
             groupId: "example.extension.group",
-            mount: () => ({
-              element: null,
-              update: () => undefined,
-              destroy: () => undefined
-            })
+            toolbar: () => ({ items: computed(() => []) })
           }];
         },
         addRulers() {
@@ -364,11 +360,7 @@ describe("Classic Editor contribution registry", () => {
             kind: "ribbon-widget",
             id: "example.node.widget",
             groupId: "example.node.group",
-            mount: () => ({
-              element: null,
-              update: () => undefined,
-              destroy: () => undefined
-            })
+            toolbar: () => ({ items: computed(() => []) })
           }];
         },
         addRulers() {
@@ -411,11 +403,7 @@ describe("Classic Editor contribution registry", () => {
             kind: "ribbon-widget",
             id: "example.mark.widget",
             groupId: "example.mark.group",
-            mount: () => ({
-              element: null,
-              update: () => undefined,
-              destroy: () => undefined
-            })
+            toolbar: () => ({ items: computed(() => []) })
           }];
         },
         addRulers() {
@@ -499,11 +487,7 @@ describe("Classic Editor contribution registry", () => {
           kind: "ribbon-widget",
           id: "example.dangling-widget",
           groupId: "example.missing-group",
-          mount: () => ({
-            element: null,
-            update: () => undefined,
-            destroy: () => undefined
-          })
+          toolbar: () => ({ items: computed(() => []) })
         }];
       }
     });
@@ -515,8 +499,8 @@ describe("Classic Editor contribution registry", () => {
   });
 
   it("uses top-level profiles as ordered surface allowlists", () => {
-    const first = { execute: () => true };
-    const second = { execute: () => true };
+    const first = { id: "first.action", label: "First", order: 0, run: () => true };
+    const second = { id: "second.action", label: "Second", order: 0, run: () => true };
     const direct = {
       id: "direct.action",
       label: "Direct",
@@ -527,8 +511,8 @@ describe("Classic Editor contribution registry", () => {
       plugins: [defineClassicEditorPlugin({
         id: "example.toolbar",
         toolbarItems: [
-          { kind: "toolbar-control", id: "first", label: "First", behavior: first },
-          { kind: "toolbar-control", id: "second", label: "Second", behavior: second },
+          { kind: "toolbar-action-control", id: "first", label: "First", action: first },
+          { kind: "toolbar-action-control", id: "second", label: "Second", action: second },
           {
             kind: "toolbar-action-control",
             id: "direct",

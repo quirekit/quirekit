@@ -1,8 +1,9 @@
 import { createEditor } from "@quirekit/core";
-import { BackgroundColor, Highlight, readHighlighterPenState, TextStyle } from "@quirekit/extension-text-style";
+import { BackgroundColor, Color, Highlight, readHighlighterPenState, TextStyle } from "@quirekit/extension-text-style";
 import { Formatting, readFormatPainterState } from "@quirekit/extensions";
 import { StarterKit } from "@quirekit/starter-kit";
 import { describe, expect, it } from "vitest";
+import { createClassicColorSession } from "./session";
 import { resolveClassicColorToolbarTarget } from "./targets";
 
 /**
@@ -84,6 +85,59 @@ describe("Classic highlight color target", () => {
     expect(readMarks(editor)?.map(mark => mark.type)).toEqual(["textStyle"]);
     editor.commands.setHighlight({ color: "none" });
     expect(highlight.read(editor)).toBeNull();
+    editor.destroy();
+  });
+});
+
+it("retains explicit choices across selections without sharing the brush between hosts", () => {
+  const editor = createSelectedEditor();
+  const session = createClassicColorSession(editor, "highlight");
+  expect(session.current).toEqual({ color: "#FFFF00", recent: [], reset: false });
+  expect(session.preview("#ff0000")).toBe(true);
+  expect(session.current.recent).toEqual([]);
+  const state = editor.state;
+  session.finish();
+  expect(editor.state).toBe(state);
+  expect(session.current.recent).toEqual(["#FF0000"]);
+  expect(session.commit("#FFF2A8")).toBe(false);
+  editor.commands.setTextSelection(3);
+  expect(session.repeat()).toBe(true);
+  expect(readHighlighterPenState(editor.state).active).toBe(true);
+  expect(session.repeat()).toBe(true);
+  expect(readHighlighterPenState(editor.state).active).toBe(false);
+  expect(session.current.recent).toEqual(["#FF0000"]);
+  expect(createClassicColorSession(editor, "highlight").current.recent).toEqual([]);
+  editor.destroy();
+  expect(session.repeat()).toBe(false);
+});
+
+it("shades selected text on the first press of the text background button", () => {
+  const editor = createSelectedEditor();
+  const session = createClassicColorSession(editor, "backgroundColor");
+  expect(session.current).toEqual({ color: "#FFF2A8", recent: [], reset: false });
+  expect(session.repeat()).toBe(true);
+  expect(editor.getAttributes("textStyle").backgroundColor).toBe("#FFF2A8");
+  editor.destroy();
+});
+
+describe("Classic precise color edits", () => {
+  it("undoes a whole drag through the precise editor in one step, and each drag separately", () => {
+    const editor = createEditor({
+      extensions: [StarterKit, TextStyle, Color],
+      content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Reviewed" }] }] }
+    });
+    editor.commands.setTextSelection({ from: 1, to: 9 });
+    const session = createClassicColorSession(editor, "color");
+    const color = () => editor.getAttributes("textStyle").color;
+    for (const value of ["#110000", "#220000", "#330000", "#440000"]) expect(session.preview(value)).toBe(true);
+    expect(session.commit("#550000")).toBe(true);
+    for (const value of ["#006600", "#007700"]) expect(session.preview(value)).toBe(true);
+    session.finish();
+    expect(color()).toBe("#007700");
+    expect(editor.commands.undo()).toBe(true);
+    expect(color()).toBe("#550000");
+    expect(editor.commands.undo()).toBe(true);
+    expect(color()).toBeUndefined();
     editor.destroy();
   });
 });

@@ -190,6 +190,10 @@ export interface DrawingShadow {
   readonly direction: number;
 }
 
+/** Preset dash of a drawing line (ECMA-376 Part 1, 20.1.10.49 ST_PresetLineDashVal). */
+export type DrawingStrokeDash = "solid" | "dot" | "dash" | "dash-dot" | "long-dash" | "long-dash-dot" | "long-dash-dot-dot"
+  | "system-dot" | "system-dash" | "system-dash-dot" | "system-dash-dot-dot";
+
 /** Canonical drawing stroke. */
 export interface DrawingStroke {
   /** Whether stroke is disabled or uses one solid color. */
@@ -201,7 +205,7 @@ export interface DrawingStroke {
   /** Stroke opacity from zero through one. */
   readonly opacity: number;
   /** Canonical dash preset. */
-  readonly dash: "solid" | "dash" | "dot" | "dash-dot";
+  readonly dash: DrawingStrokeDash;
   /** Marker at the start of an open path. */
   readonly headEnd?: DrawingLineEnd;
   /** Marker at the end of an open path. */
@@ -242,8 +246,11 @@ export interface DrawingTextInsets {
   readonly left: number;
 }
 
-/** Axes on which a measured story may grow its content frame. */
-export type DrawingTextFrameGrowth = "height" | "width-and-height";
+/**
+ * Axes on which a measured story sizes its content frame. `width` follows the
+ * longest unwrapped line both ways and keeps the authored height.
+ */
+export type DrawingTextFrameGrowth = "height" | "width" | "width-and-height";
 
 /** Persisted text-body layout properties independent of rich story content. */
 export interface DrawingTextBody {

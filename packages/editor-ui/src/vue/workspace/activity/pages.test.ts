@@ -3,7 +3,8 @@ import type { ActivityEvent, ActivityFilter, ActivityPage } from "@quirekit/edit
 import { afterEach, expect, it, vi } from "vitest";
 import { createApp, nextTick, shallowRef, type App } from "vue";
 import { useActivityPages } from "./pages";
-import type { EditorUIActivitySource } from "./types";
+import { editorActivitySource } from "../../../activity/pages";
+import type { EditorUIActivitySource } from "../../../activity/types";
 
 let app: App | undefined;
 afterEach(() => {
@@ -98,4 +99,15 @@ it("preserves the page cursor across polls and stops polling on unmount", async 
   app = undefined;
   await vi.advanceTimersByTimeAsync(1000);
   expect(list).toHaveBeenCalledTimes(3);
+});
+
+it("preserves viewer redaction and never accepts a raw room event in its place", async () => {
+  const subscribe = vi.fn(() => () => {});
+  const list = vi.fn(async () => ({ items: [event(2), {...event(3), documentId:"other"}] }));
+  const source = editorActivitySource({ list, subscribe }, "doc", "reviewer");
+  const panel = mount(source);
+  await vi.waitFor(() => expect(panel.loading.value).toBe(false));
+  expect(list).toHaveBeenCalledWith(expect.objectContaining({ documentId:"doc", viewer:"reviewer" }));
+  expect(subscribe).not.toHaveBeenCalled();
+  expect(panel.events.value).toEqual([event(2)]);
 });

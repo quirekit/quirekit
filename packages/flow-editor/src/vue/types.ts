@@ -1,9 +1,12 @@
+import type { EditorToolbarPlugin } from "@quirekit/editor-ui/workspace";
 import type { FlowLibraryStore } from "../library/types";
 import type { FlowchartDocument, FlowchartSnapshot, FlowchartPlaybackTrace, FlowchartPlaybackState } from "@quirekit/flowchart";
 import type { FlowchartEditor } from "@quirekit/flowchart-x6";
 import type { QuireKitTheme } from "@quirekit/ui";
 /** Public component inputs; replacing document explicitly opens another source. */
 export interface FlowEditorProps {
+  /** Host commands shared with the native React workspace, including read-only permission. */
+  readonly toolbarPlugins?: readonly EditorToolbarPlugin<FlowchartEditor>[] | undefined;
   /** Optional teaching sequence, loaded without automatically advancing it; never persisted in the graph source. */ readonly playback?: FlowchartPlaybackTrace | undefined;
   /** Presentation hides authoring controls and forces a read-only graph; defaults to edit. */ readonly mode?: "edit" | "presentation" | undefined;
   /** Shared library service; omitted uses same-origin local storage. */ readonly libraryStore?: FlowLibraryStore | undefined;

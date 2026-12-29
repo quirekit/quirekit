@@ -36,6 +36,15 @@ export function defaultSourceCell(): SourceCellFormat {
 }
 
 /**
+ * Files written by Word mark the first cell of a merged run 1 and the cells it covers 2; MS-DOC lists the two the other way round.
+ * @param code - Source horzMerge.
+ * @returns Horizontal role.
+ */
+function horizontal(code: number): SourceCellFormat['horizontal'] {
+  return code === 0 ? 'none' : code === 2 ? 'continue' : 'restart'
+}
+
+/**
  * Decodes TCGRF as enumerations rather than historical Boolean accessor names.
  * @param bytes - Optional source TC80; omission explicitly uses its normative default tuple.
  * @returns Independent cell values and their source ownership.
@@ -43,7 +52,7 @@ export function defaultSourceCell(): SourceCellFormat {
 export function readInitialCell(bytes?: Uint8Array): SourceCellFormat {
   const source = new ByteView(bytes ?? new Uint8Array(20), 'invalid-table-data')
   const flags = source.u16(0)
-  const cell: SourceCellFormat = { horizontal: (flags & 3) === 0 ? 'none' : (flags & 3) === 1 ? 'continue' : 'restart',
+  const cell: SourceCellFormat = { horizontal: horizontal(flags & 3),
     vertical: vertical(flags >>> 5 & 3), width: tableWidth(flags >>> 9 & 7, source.u16(2)),
     textDirection: direction(flags >>> 2 & 7), verticalAlign: alignment(flags >>> 7 & 3),
     fitText: !!(flags & 0x1000), noWrap: !!(flags & 0x2000), hideMark: !!(flags & 0x4000),

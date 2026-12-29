@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { createMathMatrixTemplate } from '@quirekit/math';
-import type { MathMatrixEnvironment, MathTemplate } from '@quirekit/math';
+import { formulaMatrix } from '../../gallery';
+import type { MathTemplate } from '@quirekit/math';
 import { QuireButton, QuireSelect } from '@quirekit/ui/vue';
 import type { MatrixPickerProps } from './types';
 import { createFormulaTemplatePreview } from './preview';
+import { formulaDimensions as dimensions } from './catalog';
 import FormulaSvg from '../rendering/svg.vue';
 import { useMathUiText } from '../locale';
 import './styles.css';
@@ -13,10 +14,9 @@ const emit = defineEmits<{ /** Complete matrix setup inserted as one history ste
 const text = useMathUiText();
 const rows = ref('2');
 const columns = ref('2');
-const environment = computed(() => props.value.slice(7) as MathMatrixEnvironment);
-const dimensions = Array.from({ length: 8 }, (_, index) => ({ value: String(index + 1), label: String(index + 1) }));
+const environment = computed(() => props.value);
 watch(environment, () => { if (environment.value === 'cases') columns.value = '2'; });
-const template = computed(() => createMathMatrixTemplate(environment.value, Number(rows.value), environment.value === 'cases' ? 2 : Number(columns.value))!);
+const template = computed(() => formulaMatrix(environment.value, rows.value, columns.value));
 const document = computed(() => createFormulaTemplatePreview(template.value));
 </script>
 <template>

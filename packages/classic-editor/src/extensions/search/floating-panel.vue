@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { EditorUIFloatingPanel } from "@quirekit/editor-ui/vue";
 import { resolveClassicEditorText } from "@classic/localization";
-import { classicSearchText } from "./localization";
+import { documentSearchText as classicSearchText } from "@quirekit/editor-ui/controls";
 import { resetClassicSearchReveal } from "./activation";
 import ClassicSearchPanel from "./panel.vue";
 import type { ClassicSearchSession } from "./session";

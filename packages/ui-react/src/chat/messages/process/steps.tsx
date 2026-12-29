@@ -1,4 +1,4 @@
-import { actionState, localActions } from "@quirekit/ui/shared";
+import { actionState, isChatPlainText, localActions } from "@quirekit/ui/shared";
 import { QuireCodeBlock } from "../../../content/code/block";
 import { useQuireKitMessages } from "../../../providers/context";
 import { QuireIcon } from "../../../providers/icon";
@@ -31,9 +31,10 @@ export function QuireChatTool({ part, messageId, onAction, renderInput, renderOu
         state={actionState(part.state)} partId={part.id} messageId={messageId} onAction={onAction} />}
     </> : null}>
     {renderInput ? renderInput({ part }) : part.input !== undefined && <QuireCodeBlock code={part.input} header={false}
-      ariaLabel={text.tool.input} language={part.inputLanguage ?? "text"} density="compact" dir="ltr" />}
+      ariaLabel={text.tool.input} language={part.inputLanguage ?? "text"} wrap={isChatPlainText(part.inputLanguage)} density="compact" dir="ltr" />}
     {renderOutput ? renderOutput({ part }) : part.output !== undefined && <QuireCodeBlock code={part.output} header={false}
-      ariaLabel={text.tool.output} language={part.outputLanguage ?? "text"} copy={!part.outputTruncated} density="compact" dir="ltr" />}
+      ariaLabel={text.tool.output} language={part.outputLanguage ?? "text"} wrap={isChatPlainText(part.outputLanguage)}
+      copy={!part.outputTruncated} density="compact" dir="ltr" />}
     {part.outputTruncated && <p className="qk-chat-part__hint">{part.outputTruncated}</p>}
     {part.input === undefined && part.output === undefined && !part.error && !renderInput && !renderOutput &&
       <p className="qk-chat-part__hint">{text.tool.empty}</p>}

@@ -1,7 +1,7 @@
 import { EditorView } from "@quirekit/cm-view";
 import { Prec } from "@quirekit/cm-state";
 import { themeVariableReferences as token } from "@quirekit/ui";
-import { mdObjectSelector } from "../vue/objects/resolve";
+import { mdObjectSelector } from "../objects/resolve";
 
 /** A neutral hint that keeps text legible over both light and dark Prose surfaces. */
 /** Document glyph masked with the link colour. */
@@ -161,7 +161,11 @@ export const proseEditorGeometry = Prec.high(EditorView.theme({
   ".qk-code-block > .cm-line:not(.md-code-boundary-preview):not(.md-hidden-line)": { ...token.typography.code, paddingInline: token.spacing.surface },
   ".qk-code-block .msfe-node-view": { display: "block", width: "100%" },
   ".qk-code-block__viewport > .cm-line": { font: "inherit", background: "transparent" },
-  ".msfe-table-cell": { borderColor: token.color.border.subtle },
+  // Markdown tables keep a full grid so rows stay legible; spans collapse the shared edges like border-collapse.
+  ".msfe-table-cell[data-qk-prose]": { border: `${token.borderWidth.default} solid ${token.color.border.subtle}`, padding: `${token.spacing.inline} ${token.spacing.surfaceCompact}`, background: "transparent" },
+  ".msfe-table-cell[data-qk-prose] ~ .msfe-table-cell": { borderInlineStartWidth: "0" },
+  ".msfe-table-row:not(.msfe-table-header) .msfe-table-cell[data-qk-prose]": { borderBlockStartWidth: "0" },
+  ".msfe-table-header .msfe-table-cell[data-qk-prose]": { background: token.color.surface.subtle },
   ".msfe-table-pipe *": { color: "inherit" },
   ".msfe-table-header": { fontWeight: "inherit" },
   "[data-qk-prose=table]:has(> .md-source-table-line)": { padding: token.spacing.surface, background: token.color.surface.subtle, borderRadius: token.radius.group },

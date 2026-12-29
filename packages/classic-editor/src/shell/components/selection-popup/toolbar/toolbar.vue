@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowReactive } from "vue";
 import { QuireToolbar } from "@quirekit/ui/vue";
-import type { QuireKitMenuEntry, QuireKitToolbarEntry, QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent, QuireKitToolbarRow } from "@quirekit/ui";
+import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent, QuireKitToolbarRow } from "@quirekit/ui";
 import type { ClassicEditorAnySelectionPopupItemContribution, ClassicEditorSelectionPopupActionContribution, ClassicEditorSelectionPopupTrigger } from "@classic/types";
 import type { ClassicEditorShellModel } from "../../../types";
 import { resolveClassicEditorText } from "@classic/localization";
@@ -14,7 +14,8 @@ import type { ClassicEditorOverlayController } from "../../../overlays/registry"
 import Producer from "../../../contribution/toolbar/producer.vue";
 import PopupOwner from "../../../contribution/toolbar/ownership/owner.vue";
 import MobileToolbar from "./mobile.vue";
-import "./toolbar.css";
+import { classicSelectionMore, classicSelectionOverflow } from "./overflow";
+import { classicCompactSelection, classicSelectionRows } from "./rows";
 
 const props = defineProps<{
   /** Live context from the existing shell projection. */
@@ -33,13 +34,13 @@ const props = defineProps<{
   portalTarget: HTMLElement;
 }>();
 const emit = defineEmits<{
-  /** Routes existing direct/legacy actions through their focus contract. */
+  /** Routes existing direct and behavior-backed actions through their focus contract. */
   action: [item: ClassicEditorSelectionPopupActionContribution];
   /** Actual content size used for workspace collision handling. */
   size: [size: { width: number; height: number }];
 }>();
 const surface = ref<HTMLElement | null>(null);
-const compact = computed(() => props.model.compact && (props.selectionType ?? "text") === "text");
+const compact = computed(() => !!props.model.compact && (props.selectionType ?? "text") === "text");
 const features = shallowReactive(new Map<string, ClassicToolbarFeature>());
 const moreOwner = ref<ClassicEditorOverlayController>();
 const adapter: ClassicToolbarContext = { get model() { return props.model; }, features, menus: new Map() };
@@ -47,9 +48,6 @@ const widgets = computed(() => compact.value ? [] : props.items.filter(item => "
 const captured = { editor: props.model.context!.editor, from: props.trigger.from, to: props.trigger.to };
 let disposed = false;
 let observer: ResizeObserver | undefined;
-const moreLabel = computed(() => compact.value
-  ? (props.model.locale === "en" ? "More" : "更多")
-  : (props.model.locale === "en" ? "More text actions" : "更多文本操作"));
 
 /** @returns Whether fields still own the original range and editor instance. */
 function isTargetCurrent(): boolean {
@@ -59,7 +57,7 @@ function isTargetCurrent(): boolean {
     && selection.to === captured.to && selection.toJSON().type === (props.selectionType ?? "text");
 }
 
-/** @param item - Direct or legacy feature action. @returns Live public action entry. */
+/** @param item - Direct or behavior-backed feature action. @returns Live public action entry. */
 function actionEntry(item: ClassicEditorSelectionPopupActionContribution): QuireKitToolbarEntry {
   const context = props.model.context!;
   const current = resolveClassicEditorSelectionPopupActionState(item, context, props.trigger);
@@ -73,52 +71,23 @@ function actionEntry(item: ClassicEditorSelectionPopupActionContribution): Quire
 }
 
 const overflow = computed(() => props.items.filter((item): item is ClassicEditorSelectionPopupActionContribution => !("toolbar" in item) && item.placement === "overflow"));
+const overflowEntries = computed(() => classicSelectionOverflow(overflow.value, actionEntry, item =>
+  item.submenu === undefined ? undefined : resolveClassicEditorText(item.submenu, props.model.locale)));
 const more = computed<QuireKitToolbarEntry>(() => ({
-  value: "selection-more", kind: "menu", label: moreLabel.value, trigger: "disclosure", indicator: false,
-  ...(compact.value ? { text: moreLabel.value } : { icon: "moreHorizontal" }),
+  ...classicSelectionMore(overflowEntries.value, compact.value, props.model.locale === "en"),
   expanded: moreOwner.value?.isVisible() ?? false, attributes: moreOwner.value?.ownerAttributes ?? {},
   overlayProps: { width: "auto", portalTarget: props.portalTarget,
     contentAttributes: { lang: props.model.locale, ...moreOwner.value?.ownerAttributes } },
-  items: overflowEntries.value
 }));
-const overflowEntries = computed<QuireKitMenuEntry[]>(() => {
-  const entries: QuireKitMenuEntry[] = [];
-  const submenus = new Map<string, QuireKitMenuEntry[]>();
-  for (const item of overflow.value) {
-    const entry = actionEntry(item);
-    const row: QuireKitMenuEntry = { value: item.id, label: entry.label, icon: entry.icon!, disabled: entry.disabled,
-      ...(entry.kind === "toggle" ? { checked: entry.pressed === true } : {}) };
-    const parent = item.submenu === undefined ? null : resolveClassicEditorText(item.submenu, props.model.locale);
-    if (parent === null) { entries.push(row); continue; }
-    const children = submenus.get(parent);
-    if (children !== undefined) { children.push(row); continue; }
-    submenus.set(parent, [row]);
-    entries.push({ kind: "submenu", value: `submenu:${item.id}`, label: parent, icon: row.icon!, children: submenus.get(parent)! });
-  }
-  // The parent row carries a family's shared icon, so its rows stay text-only.
-  return entries.map(entry => entry.kind === "submenu" && entry.children!.every(child => child.icon === entry.icon)
-    ? { ...entry, children: entry.children!.map(({ icon: _icon, ...child }) => child) } : entry);
-});
-const rows = computed<readonly QuireKitToolbarRow[]>(() => ["primary", "secondary"].map(placement => {
-  const items = props.items.flatMap(item => {
-    if ((item.placement ?? "primary") !== placement) return [];
-    if (!("toolbar" in item)) return [actionEntry(item)];
-    const feature = features.get(item.id);
-    return feature ? projectClassicToolbarFeature(feature.key, feature.items) : [];
-  });
-  if (placement === "secondary" && overflow.value.length) items.push(more.value);
-  return { value: placement, label: placement === "primary" ? (props.model.locale === "en" ? "Text formatting" : "文字格式") : (props.model.locale === "en" ? "Text actions" : "文本操作"), items };
-}).filter(row => row.items.length));
-const mobileItems = computed<readonly QuireKitToolbarEntry[]>(() => {
-  const items = props.items.flatMap(item => {
-    if ("toolbar" in item || item.compact !== "primary") return [];
-    const entry = actionEntry(item);
-    const simple = { ...entry, text: entry.label };
-    delete simple.icon;
-    return [simple];
-  });
-  return overflow.value.length ? [...items, more.value] : items;
-});
+const rows = computed<readonly QuireKitToolbarRow[]>(() => classicSelectionRows(props.items, item => {
+  if (!("toolbar" in item)) return [actionEntry(item)];
+  const feature = features.get(item.id);
+  return feature ? projectClassicToolbarFeature(feature.key, feature.items) : [];
+}, overflow.value.length ? more.value : undefined, props.model.locale === "en"));
+const mobileItems = computed(() => classicCompactSelection(
+  props.items.flatMap(item => !("toolbar" in item) && item.compact === "primary" ? [actionEntry(item)] : []),
+  overflow.value.length ? more.value : undefined
+));
 
 /** @param feature - Retained factory's latest live entries. */
 function register(feature: ClassicToolbarFeature): void { features.set(feature.key, feature); }

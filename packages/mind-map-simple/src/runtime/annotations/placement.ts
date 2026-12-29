@@ -1,3 +1,4 @@
+import { quadraticPoint as curvePoint } from "@quirekit/drawing-geometry/bezier";
 import type { MindMapAnchorSide } from "@quirekit/mind-map";
 import type { AnnotationBounds } from "./types";
 
@@ -168,12 +169,6 @@ export function relationBaseline(y: number, size: { width: number; height: numbe
  */
 function captionBox(x: number, baseline: number, size: { width: number; height: number }): AnnotationBounds {
   return { x: x - size.width / 2, y: baseline - 17, width: size.width, height: size.height };
-}
-
-/** @param a - Start. @param c - Control. @param b - End. @param t - Curve parameter. @returns Point on the quadratic curve. */
-function curvePoint(a: AnnotationPoint, c: AnnotationPoint, b: AnnotationPoint, t: number): AnnotationPoint {
-  const u = 1 - t;
-  return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y };
 }
 
 /** @param rect - Rectangle. @param margin - Added on each side. @returns Grown rectangle. */

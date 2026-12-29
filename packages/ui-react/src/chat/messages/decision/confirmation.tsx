@@ -6,7 +6,7 @@ import { FocusBoundary } from "../shared/focus";
 import type { QuireChatConfirmationProps } from "./types";
 
 /** @param props - Host-owned request and state. @returns Explicit decision actions until the request is settled. */
-export function QuireChatConfirmation({ requestId, title, description, state, error, intent = "permission",
+export function QuireChatConfirmation({ requestId, title, description, state, stateLabel, error, intent = "permission",
   children, onDecide, className, ...rest }: QuireChatConfirmationProps) {
   const labels = useQuireKitMessages("chat").confirmation[intent];
   const actionable = state === "pending" || state === "failed";
@@ -14,7 +14,7 @@ export function QuireChatConfirmation({ requestId, title, description, state, er
     data-intent={intent} data-state={state} aria-label={title} tabIndex={-1}>
     <div className="qk-chat-decision__heading">
       <strong className="qk-chat-decision__title">{intent === "review" && <QuireIcon name="fileCheck" size={16} />}{title}</strong>
-      <span className="qk-chat-decision__state" data-state={state} role="status">{labels[state]}</span>
+      <span className="qk-chat-decision__state" data-state={state} role="status">{stateLabel || labels[state]}</span>
     </div>
     {description && <p className="qk-chat-decision__description">{description}</p>}
     {children}

@@ -4,4 +4,4 @@ export {
  createEditorFontSizeCustomOption as createClassicFontSizeCustomOption,
  resolveEditorFontSizeSelection as resolveClassicFontSizeSelection,
  normalizeEditorFontSizeInput as normalizeClassicFontSizeInput
-} from "@quirekit/editor-ui";
+} from "@quirekit/editor-ui/formatting";

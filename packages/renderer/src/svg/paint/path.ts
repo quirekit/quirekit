@@ -1,4 +1,5 @@
-import type { QuireGradientPaint, QuirePathCommand } from "../../core/display-list";
+import type { QuireFacetedGradientPaint, QuireGradientPaint, QuirePathCommand } from "../../core/display-list";
+import { splitQuireCompoundStroke } from "../../core/portable-paint";
 import { describeSvgFillPattern } from "./fill-pattern";
 import { formatSvgNumber, formatSvgPathData, sanitizeSvgId } from "../format";
 import type { SvgNodeDescription } from "../node";
@@ -9,14 +10,14 @@ import type { SvgNodeDescription } from "../node";
  */
 export function hasSvgPathPaintEffects(command: QuirePathCommand): boolean {
   return command.fillGradient !== undefined || command.fillPattern !== undefined
-    || (command.strokeCompound?.length ?? 0) > 1 || command.shadow !== undefined;
+    || command.strokeCompound !== undefined || command.shadow !== undefined;
 }
 
 /**
  * Describes a path with gradient or pattern fill, compound stroke or shadow as one group.
  *
- * The fill and stroke are separate paths so a compound stroke's mask clears only the
- * line gaps; the shadow filter wraps the whole group so the shape casts one shadow.
+ * The fill and each line of the stroke are separate paths; the shadow filter wraps the whole
+ * group so the shape casts one shadow.
  *
  * @param command - Path command with paint effects.
  * @returns Group element description.
@@ -35,16 +36,9 @@ export function describeSvgPathPaint(command: QuirePathCommand): SvgNodeDescript
     }
     children.push({ tag: "path", attrs: { d, fill, ...(command.fillRule && { "fill-rule": command.fillRule }) } });
   }
-  if (command.strokeStyle !== undefined) {
-    const widths = (command.strokeCompound?.length ?? 0) > 1 ? command.strokeCompound! : [command.lineWidth ?? 1];
-    const strokeAttrs = readStrokeAttributes(command);
-    if (widths.length > 1) {
-      defs.push({ tag: "mask", attrs: { id: `${id}-mask`, maskUnits: "userSpaceOnUse", ...formatRect(command) },
-        children: widths.map((width, index) => ({ tag: "path", attrs: { d, fill: "none", ...strokeAttrs,
-          stroke: index % 2 === 0 ? "white" : "black", "stroke-width": formatSvgNumber(width) } })) });
-    }
-    children.push({ tag: "path", attrs: { d, fill: "none", ...strokeAttrs, stroke: command.strokeStyle,
-      "stroke-width": formatSvgNumber(widths[0]!), ...(widths.length > 1 ? { mask: `url(#${id}-mask)` } : {}) } });
+  for (const line of splitQuireCompoundStroke(command)) if (line.strokeStyle !== undefined) {
+    children.push({ tag: "path", attrs: { d: line === command ? d : formatSvgPathData(line.segments), fill: "none", ...readStrokeAttributes(line),
+      stroke: line.strokeStyle, "stroke-width": formatSvgNumber(line.lineWidth ?? 1) } });
   }
   const shadow = command.shadow;
   if (shadow !== undefined) {
@@ -57,14 +51,37 @@ export function describeSvgPathPaint(command: QuirePathCommand): SvgNodeDescript
     children: [{ tag: "defs", attrs: {}, children: defs }, ...children] };
 }
 
-/** @param id - Gradient element id. @param gradient - Gradient paint. @returns Gradient element description in user space. */
+/** @param id - Paint element id. @param gradient - Gradient paint. @returns Gradient or pattern element description in user space. */
 export function describeGradient(id: string, gradient: QuireGradientPaint): SvgNodeDescription {
+  if (gradient.kind === "faceted") return describeFacetedGradient(id, gradient);
   const stops = gradient.stops.map(stop => ({ tag: "stop", attrs: { offset: formatSvgNumber(Math.min(1, Math.max(0, stop.offset))), "stop-color": stop.color } }));
   return gradient.kind === "linear"
     ? { tag: "linearGradient", attrs: { id, gradientUnits: "userSpaceOnUse", x1: formatSvgNumber(gradient.from.x), y1: formatSvgNumber(gradient.from.y),
       x2: formatSvgNumber(gradient.to.x), y2: formatSvgNumber(gradient.to.y) }, children: stops }
     : { tag: "radialGradient", attrs: { id, gradientUnits: "userSpaceOnUse", cx: formatSvgNumber(gradient.center.x), cy: formatSvgNumber(gradient.center.y),
       r: formatSvgNumber(Math.max(gradient.radius, 0.001)) }, children: stops };
+}
+
+/**
+ * Describes a faceted gradient as a pattern of polygons, each with a linear gradient of its own.
+ * Edges are not antialiased, so that pieces meet without a line between them; the painted shape keeps its smooth edge.
+ *
+ * @param id - Pattern element id.
+ * @param gradient - Faceted gradient.
+ * @returns Pattern element description in user space.
+ */
+function describeFacetedGradient(id: string, gradient: QuireFacetedGradientPaint): SvgNodeDescription {
+  const points = gradient.facets.flatMap(facet => facet.points), xs = points.map(point => point.x), ys = points.map(point => point.y);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { tag: "pattern", attrs: { id, patternUnits: "userSpaceOnUse", x: formatSvgNumber(x), y: formatSvgNumber(y),
+    width: formatSvgNumber(Math.max(...xs) - x), height: formatSvgNumber(Math.max(...ys) - y) },
+  children: [{ tag: "g", attrs: { "shape-rendering": "crispEdges", transform: `translate(${formatSvgNumber(-x)} ${formatSvgNumber(-y)})` },
+    children: gradient.facets.flatMap(({ points: corners, from, to }, index) => {
+      const plain = from.x === to.x && from.y === to.y, paint = `${id}-${index}`;
+      return [...(plain ? [] : [describeGradient(paint, { kind: "linear", from, to, stops: gradient.stops })]),
+        { tag: "polygon", attrs: { points: corners.map(point => `${formatSvgNumber(point.x)},${formatSvgNumber(point.y)}`).join(" "),
+          fill: plain ? gradient.stops[0]?.color ?? "none" : `url(#${paint})` } }];
+    }) }] };
 }
 
 /** @param command - Path command. @returns Stroke attributes other than color and width. */

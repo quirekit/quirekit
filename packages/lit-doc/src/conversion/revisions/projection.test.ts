@@ -76,9 +76,23 @@ it.each([true, false])('reports inactive opposite-side metadata beside an active
   expect(report.diagnostics).toContainEqual(expect.objectContaining({ code: 'inactive-revision-metadata-unprojected', kind: 'loss' }))
 })
 
-it('keeps dual states, resource controls and field-owned text under their existing owner with explicit losses', () => {
+it('nests the deletion inside the insertion for text and marks that carry both, as Word reads them', () => {
+  const both = [...op(0x0801, 1), ...op(0x4804, 1, 0), ...dword(0x6805, insertedAt),
+    ...op(0x0800, 1), ...op(0x4863, 2, 0), ...dword(0x6864, deletedAt)]
+  const { plan, report } = convert('AB\rC\r', [{ start: 1, end: 3, operations: both }])
+  const root = plan.parts[0]!.root!, inserted = nodes(root, 'ins'), deleted = nodes(root, 'del')
+  const text = inserted.find(node => nodes(node, 'del').length)!, review = nodes(text, 'del')[0]!
+  expect([attr(text, 'author'), attr(review, 'author')]).toEqual(['Alice', 'Bob'])
+  expect([attr(text, 'date'), attr(review, 'date')]).toEqual(['2026-11-07T15:32:00', '2025-01-13T02:03:00'])
+  expect(nodes(review, 'delText').flatMap(node => node.children)).toEqual(['B'])
+  const mark = nodes(nodes(root, 'pPr')[0]!, 'rPr')[0]!
+  expect(mark.children.flatMap(node => typeof node === 'string' ? [] : [node.localName])).toEqual(['ins', 'del'])
+  expect(new Set([...inserted, ...deleted].map(node => attr(node, 'id'))).size).toBe(4)
+  expect(report.diagnostics.some(item => /^revision-(content|paragraph-boundary)-unprojected$/u.test(item.code))).toBe(false)
+})
+
+it('keeps resource controls and field-owned text under their existing owner with explicit losses', () => {
   const { plan, report } = convert('A\u0013PAGE\u00141\u0015Z\r', [
-    { start: 0, end: 1, operations: [...op(0x0801, 1), ...op(0x0800, 1)] },
     { start: 1, end: 10, operations: op(0x0800, 1) },
   ])
   const root = plan.parts[0]!.root!

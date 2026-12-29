@@ -20,7 +20,7 @@ ${close}:not(.qk-popover__close-trigger) {
   align-self: flex-start;
   margin-block-start: calc((var(--qk-title-line) - var(--qk-control-icon)) / 2);
 }
-.qk-popover__close-trigger {
+.qk-panel-close.qk-popover__close-trigger {
   margin-block-start: calc((var(--qk-popover-title-font-size) * var(--qk-popover-title-line-height) - var(--qk-control-icon)) / 2);
 }
 .qk-drawer__content--bottom ${close}, .qk-picker__close, .qk-image-preview__close {

@@ -27,7 +27,7 @@ export interface QuireTableCellInsets {
  * @returns Per-side content insets including the space of the table lines.
  */
 export function resolveQuireTableCellInsets(
-  input: QuireTableLayoutInput,
+  input: Pick<QuireTableLayoutInput, "source" | "constraints">,
   cell: QuireTableSourceCell,
   rect: QuireRect
 ): QuireTableCellInsets {

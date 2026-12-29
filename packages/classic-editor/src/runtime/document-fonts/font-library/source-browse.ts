@@ -5,7 +5,7 @@ import type {
 } from "../../../types";
 
 /**
- * Browses paged sources and adapts legacy complete-result search sources.
+ * Browses paged sources and pages the complete result of sources that only search.
  *
  * @param source - Configured source adapter.
  * @param request - Query, settings, page size, and optional cursor.
@@ -21,7 +21,7 @@ export async function browseClassicWebFontSource(
     ...(request.subsets === undefined ? {} : { subsets: request.subsets }),
     settings: request.settings
   });
-  const offset = parseLegacyCursor(request.cursor, matches.length);
+  const offset = parseOffsetCursor(request.cursor, matches.length);
   const end = Math.min(matches.length, offset + request.limit);
   return {
     items: matches.slice(offset, end),
@@ -31,17 +31,17 @@ export async function browseClassicWebFontSource(
 }
 
 /**
- * Parses a bounded numeric cursor produced by the legacy adapter.
+ * Parses the numeric cursor used to page a complete search result.
  *
  * @param cursor - Optional numeric offset cursor.
- * @param total - Complete legacy result count.
+ * @param total - Complete result count.
  * @returns Safe zero-based result offset.
  */
-function parseLegacyCursor(cursor: string | undefined, total: number): number {
+function parseOffsetCursor(cursor: string | undefined, total: number): number {
   if (cursor === undefined) return 0;
   const value = Number(cursor);
   if (!Number.isSafeInteger(value) || value < 0 || value > total) {
-    throw new RangeError("Invalid legacy font source cursor.");
+    throw new RangeError("Invalid font source cursor.");
   }
   return value;
 }

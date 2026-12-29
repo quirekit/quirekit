@@ -1,5 +1,157 @@
 # @quirekit/ui
 
+## 0.5.0
+
+### Patch Changes
+
+- The assistant panel shows less noise and explains more. Compactions leave a marker that opens to the summary, the requests and the plan kept, with sizes before and after. Thinking, reading and editing steps share one line with their total time, while failed steps stay visible. Inserting a section counts as one change instead of also listing every renumbered section. A review that closed without a decision says whether its edits were written and what to do next. The header keeps the title, a new conversation and one menu; files, answer preferences, and context and usage have their own dialogs.
+
+  AI 助手面板更简洁，也把结果说得更清楚。压缩后会留下标记，展开可看摘要、保留的原话和计划，并显示压缩前后大小。思考、读取和修改合并成一行并显示总用时，失败的步骤仍单独显示。新增一节只算一处修改，不再把后面重新编号的节也算进去。未经决定就关闭的审阅会说明修改有没有写入、接下来怎么做。顶栏只留标题、新对话和一个菜单，对话资料、回答偏好、上下文与用量各有自己的对话框。
+
+- Reviews of assistant edits list a section it inserted, together with the empty paragraph that comes with it; before, such a section could be missing from the card. A compaction marker opens to your own words and the plan first, then a summary in your language without internal paragraph ids. Starting a compaction scrolls to its progress. While the assistant waits for your answer it says so, step titles are no longer cut short by a long status, and links to edited places always have a readable label.
+
+  审阅 AI 的修改时，会列出它新增的一节，随节带来的空段落并入同一处；此前这一节可能不出现在卡片里。展开压缩标记，先看到你的原话和计划，再看到用你的语言写的摘要，不再出现内部段落编号。开始压缩时会滚到进度处。AI 等你回答时会明说，步骤标题不再被较长的状态挤短，修改位置的链接都有可读的名称。
+
+- Plain text in the details of a chat tool now wraps, so a line can be read without scrolling sideways. JSON and other code keeps its lines. The copy button no longer covers the end of wrapped code.
+
+  对话中工具详情里的普通文字会自动换行，不用左右滚动就能读完一行；JSON 等代码保持原行。复制按钮不再压住换行内容的行尾。
+
+- React Classic now supports the same document block handles and keyboard menu as Vue. Drag blocks, change heading styles, move or insert content and undo changes. Both menus use the document’s style registry, bilingual insert search and selection rules for captions and comments. Opening a nested picker over the mouse pointer with the keyboard keeps its parent menus open.
+
+  React Classic 支持与 Vue 相同的正文块手柄和快捷键菜单，可拖动块、切换标题样式、移动或插入内容并撤销操作。两端共用文档样式注册表、双语插入搜索，以及题注和批注的选区判断。用键盘打开多级选择器时，即使新面板盖住鼠标位置，父菜单也会保持打开。
+
+- Deleting text now removes the comments it fully contained, as Word does: a comment goes with its replies once every anchor is deleted, one undo brings it back, and cut and paste, partial deletion, tracked deletion until accepted and comments imported without anchors keep it. Deleting a section also removes the headers and footers only it used, so select-all delete no longer leaves hidden header text behind for proofing. The status bar word count leaves out headers, footers and comments. A confirmation dialog opened from a menu item no longer closes as the menu closes, so deleting a comment works again after a cancelled first attempt.
+
+  删除正文时会像 Word 一样移除被完全删掉的批注：一条批注的锚点全部删除后，批注连同回复一起移除，一次撤销即可恢复；剪切后粘贴、只删一部分、修订模式下的删除（接受前）以及导入时就没有锚点的批注都会保留。删除一节时也会移除只有该节使用的页眉页脚，全选删除后不再留下看不见的页眉文字被校对。状态栏字数不再计入页眉、页脚和批注。从菜单项打开的确认框不会再随菜单关闭而一起关掉，取消过一次后再删除批注也能正常弹出确认。
+
+- Tapping a command in Safari now runs it once and keeps the search field focused while the list stays open.
+
+  在 Safari 中轻点命令即可执行一次，列表保持打开时搜索框仍有焦点。
+
+- Comment drafts without quoted text no longer reserve an empty card body in Vue. The composer now has the same spacing in both frameworks.
+
+  Vue 的批注草稿在没有引用内容时不再保留空白卡片正文，两端输入区的间距保持一致。
+
+- The content-control menu lists short names, and its three display choices are one row, "Control display", that shows the current choice. Pick one and the menu closes. "Block rich-text" is now "Rich-text paragraph"; screen readers, dialogs and errors keep the full names. `QuireCommandList` rows accept `accessibleLabel`, `value` and `children`: options open beside the row on a wide layout and replace the list, with a way back, on a phone.
+
+  内容控件菜单改用短名，三项显示设置收成一行“控件显示”，行尾写着当前选项，选中即生效并关闭菜单。“块级富文本”改叫“整段富文本”；读屏、对话框和出错提示仍用全称。`QuireCommandList` 的条目可用 `accessibleLabel`、`value` 和 `children`：下一级选项在宽屏从旁边弹出，在手机上原处换页并可返回。
+
+- Outline menus, popovers and select lists faintly in dark themes so they stand out from dialogs of the same color. Switching the Classic editor to dark now applies the dark shadows as well.
+
+  深色主题的菜单、气泡和选择列表带一圈浅边，叠在同色对话框上时也能看清范围；Classic 编辑器切换到深色时同步使用深色投影。
+
+- Keep Vue and React drawers open when iPhone Mirroring sends an off-screen mouse press before a tap inside the drawer. Tapping the backdrop still closes dismissible drawers. Stabilize the mobile Font Hub layout when editing a tested source address.
+
+  修复 iPhone 镜像在触摸前发送屏幕外鼠标事件，导致点按面板内控件时 Vue 和 React 抽屉意外关闭的问题。允许点击遮罩关闭的抽屉仍可正常关闭。修复移动端字体中心重新编辑已测试的字体源地址时面板高度跳动的问题。
+
+- Vue and React now share Classic ribbon groups, ruler sizing and color actions. The React Word preset uses the same highlighter palette and repeat action as Vue. React editor surfaces and shared UI controls use the distributed layout styles. Load the Editor UI stylesheet after the base UI stylesheet.
+
+  Vue 与 React 共用 Classic 功能区分组、标尺尺寸和颜色操作。React 的 Word 预设采用与 Vue 相同的荧光笔色板和重复应用行为。React 编辑器和公共控件复用随包发布的布局样式。请在基础 UI 样式之后加载 Editor UI 样式。
+
+- Fields now show a light gray on screen: under the pointer, one step darker while the caret or selection is inside, or always. Choose When selected, Always or Never in View → Field shading; the choice is kept per browser, and the shading is never printed, exported, saved, undone or shared with collaborators.
+
+  域现在会在屏幕上显示浅灰底纹：鼠标移到域上时出现，光标或选区在域里时深一档，也可设为始终显示。在“视图 → 域底纹”中可选“选中时显示”“始终显示”或“不显示”，选择按浏览器保存；底纹不会打印、导出、保存，也不进撤销，不发给协作者。
+
+- The format painter stays on after a click that changes no text, instead of being used up by a click on blank space; the next selection still gets the format. Trees no longer fade the text color of the selected row, so scrolling never shows two outline headings highlighted at once.
+
+  点空白处或只移动光标时，格式刷不再被用掉，下一次选中文字仍会刷上格式。树形列表的选中文字不再做颜色渐变，滚动时大纲不会出现两项同时变蓝。
+
+- Changing the active tab from another control now scrolls the tab list horizontally to reveal it without moving the surrounding page.
+
+  从其他控件切换选项卡时，标签列表会横向滚动到当前选项，外层页面的位置保持不变。
+
+- Submenus opened with a pointer now highlight their first available command in React, so pressing Enter works immediately. Vue and React skip disabled entries and commands belonging to a nested menu when choosing the initial highlight.
+
+  在 React 中用鼠标打开子菜单后，首个可用操作会自动高亮，按回车就能执行。Vue 与 React 选择初始高亮项时都会跳过禁用项和下级菜单中的操作。
+
+- Mind map menus open from the bottom on narrow screens. Toolbars in both frameworks now account for fractional button widths when reserving space for more actions.
+
+  思维导图菜单在窄屏下从底部弹出。两端工具栏在预留更多操作的位置时，都计入按钮宽度的小数部分。
+
+- Vue number inputs now expose the confirmed number and its formatted text on Enter and blur, so controls can apply a value without parsing a translated unit.
+
+  Vue 数字输入框在按回车或失焦时提供确认的数值和格式化文本，业务控件无需再从带单位的文本中解析数字。
+
+- Every command in the Classic editor now has an icon of its own, the same one in the toolbar, menus, floating bars and phone panels. Phonetic guide, enclosed characters, drop cap, AutoCorrect, paste as text, cell shading, page background, margins, document grid, page number, page borders, text box and content controls have new drawings; the paint bucket stays with text background, the ruler with the ruler and the translation sign with the interface language. Section breaks, table AutoFit, shape and proofing rows that stood beside rows with icons have one too. Context menu contributions accept `submenuIcon` for the row that opens a submenu.
+
+  Classic 编辑器里每个命令都有自己的图标，工具栏、菜单、浮条和手机面板用同一个。拼音指南、带圈字符、首字下沉、自动更正、只保留文本、单元格底纹、页面背景、页边距、文档网格、页码、页面边框、文本框和内容控件换了新图形；油漆桶只表示文字背景色，直尺只表示标尺，翻译图标只表示界面语言。分节符、表格自动调整、图形和校对菜单里原来空着的几行也补上了图标。右键菜单扩展可用 `submenuIcon` 设定打开子菜单那一行的图标。
+
+- Toolbar toggles can now close the overflow panel with an explicit `overlayProps.closeOnSelect` handoff. Other toggles stay open for further adjustments.
+
+  工具栏开关项可通过 `overlayProps.closeOnSelect` 明确指定操作后收起更多面板。其他开关仍可在面板内连续调整。
+
+- Use the same Word field forms, paste diagnostics, JSON resources, review labels and PDF comparison in Vue and React. React projects can install these editors without Vue. Vue consumers of the UI entry should provide Vue and Ark UI Vue.
+
+  Vue 和 React 共用 Word 域表单、粘贴诊断、JSON 资源处理、审阅标签和 PDF 对比。React 项目可独立安装编辑器。使用 Vue 组件入口时请提供 Vue 和 Ark UI Vue。
+
+- Use the same paragraph controls, tab stops and preview in Classic for both frameworks. React consumers can load the shared editor services without installing Vue, and subscribed controls now clear a disposed document. Vue hosts using the Vue entry points should provide Vue as a peer dependency.
+
+  Classic 两端共用段落控件、制表位和预览。React 应用可以在未安装 Vue 的情况下加载共享编辑服务，销毁文档后订阅控件会清空旧内容。使用 Vue 入口的宿主请提供 Vue 对等依赖。
+
+- Shortcuts read the same everywhere: `⌘⇧S` on a Mac, `Ctrl+Shift+S` elsewhere. `QuireKbd`, menus and tooltips share the rule, and `Mod` stands for the platform's command key. In Classic, alignment buttons and ⌘L / ⌘R now name and use the side of the page in right-to-left paragraphs too. Page background swatches have color names, the breaks menu says which group inserts a break and which changes where the current section starts, and "Distribute columns" and "Same as previous" are used throughout.
+
+  快捷键写法统一：Mac 用 `⌘⇧S`，其他系统用 `Ctrl+Shift+S`；`QuireKbd`、菜单和提示共用同一规则，`Mod` 代表平台命令键。Classic 里从右到左的段落，对齐按钮和 ⌘L、⌘R 也按页面左右命名和生效。页面背景色块有了颜色名称，“分页”菜单写清哪组是插入分节符、哪组是修改本节起始位置，“平均分布各列”“与上一节相同”全部统一。
+
+- Menus opened at the pointer, such as context menus, now use all the free height of the window and scroll only when they cannot fit, and pressing Escape returns focus to where it was before the menu opened, so the caret and selection stay put.
+
+  在指针处打开的菜单（如右键菜单）会用满窗口里的空余高度，放不下时才滚动；按 Esc 关闭后焦点回到打开前的位置，光标和选区不变。
+
+- Use the same tab definitions and popup presentation for presentation ribbons and selection tools. Toolbar galleries can now apply their own menu spacing without a competing inline padding rule.
+
+  演示文稿共用功能区页签定义和选区工具栏的弹层展示逻辑。自定义工具面板可直接使用菜单间距，避免行内样式覆盖组件设置。
+
+- Vue and React now share custom slide show editing, slide order and rename validation. React reports duplicate names, preserves text composition and supports double-clicking a checkbox label to add a slide. Vue consumers can bundle the form controls without installing additional developer tools.
+
+  Vue 与 React 共用自定义放映编辑、页序管理和重命名校验。React 会提示名称重复，在输入法选词时保留输入框，并支持双击复选框标签添加幻灯片。Vue 项目打包表单控件时无需另装开发工具。
+
+- A quick touch or scroll no longer opens a context menu after release. Long presses in Vue and React now target the same row as a right click.
+
+  触屏轻点或滚动后不再延迟弹出上下文菜单。Vue 与 React 长按时均对准右键点击会选中的同一行。
+
+- The review tools use one counter such as "Change 2 of 6" to show where you are and to switch between changes and comments. While changes are tracked, the status bar says so on every ribbon tab, and clicking it shows the switch. Radio rows in menus can show a short suffix. Hosts can open a ribbon tab with `revealClassicEditorRibbonTab`.
+
+  审阅工具用一个计数下拉（例如“第 2 / 6 处修订”）显示当前位置，并在修订和批注之间切换。开启修订后，任何页签的状态栏都会显示“正在修订”，点击可找到开关。菜单的单选行可以显示简短附加文字。宿主可以用 `revealClassicEditorRibbonTab` 打开指定页签。
+
+- The Home, Insert, Page and View tabs of the Classic editor show their common tools in one row and keep the rest in a labelled "More" menu, in the same order in Vue and React. Contents, captions, bookmarks and notes share a References menu, page and section breaks share a Breaks menu, paper orientation and size share one panel, and invisible characters, hidden text, bookmarks and field shading share Show marks. Edit note and Return to reference are in the context menu, and Document properties is in the ☰ menu. Font scope, superscript, subscript, text background color and distributed alignment stand in the Home row beside a narrower font box. On a narrower window the less used tools move into "More" first and the others follow from right to left; the ribbon no longer scrolls sideways, and the `shell.ribbonOverflow` option is removed. Watermark, paragraph shading and the note commands have their own icons. Plugin buttons stay beside "More" by default or go straight into it with `collapse: "always"`; `addRibbonLayouts` sets the order of a tab, and its `collapseFirst` lists what leaves the row first. The Toolbar component gains `overflow="menu"` and `collapse: "first"`.
+
+  Classic 编辑器的开始、插入、页面、视图四个页签把常用工具放在一行，其余收进带文字的“更多”菜单，Vue 与 React 次序一致。目录、题注、书签和注释合成“引用”，分页符和分节符合成“分页”，纸张方向和大小在同一个面板，不可见字符、隐藏文字、书签和域底纹合成“显示标记”。“编辑注释”“返回引用”在右键菜单，“文档属性”在 ☰ 菜单。“开始”平铺字体应用到、上标、下标、文字背景色和分散对齐，字体框改窄。窗口变窄时较少用的几项先收进“更多”，其余从右往左收，工具栏不再左右滚动，`shell.ribbonOverflow` 选项已删除。水印、段落底纹和注释命令有了各自的图标。插件按钮默认放在“更多”旁边，也可用 `collapse: "always"` 直接放进去；`addRibbonLayouts` 可设定页签次序，其中 `collapseFirst` 写明哪些先收。Toolbar 组件新增 `overflow="menu"` 和 `collapse: "first"`。
+
+- Vue and React now apply the same editing rules for read-only search, comments, authorization, document fields, page orientation, diagram playback and Markdown insertion. OFD indent controls work in React. Both hosts share guards for PDF text movement, slide history and transitions, worksheet visibility, pivot fields and print settings. Existing imports and plugin entry points remain available.
+
+  Vue 和 React 统一了只读查找、评论、授权、文档域、页面方向、流程图播放和 Markdown 插入规则。修复 React 版 OFD 缩进按钮不生效的问题。两端共用 PDF 文字移动、幻灯片历史与切换、工作表可见性、透视表字段和打印设置的操作条件。保留原有导入路径与插件入口。
+
+- Use the same underline gallery, line spacing choices and mobile split-button behavior in both frameworks. Touch controls preserve their primary action when opening a menu.
+
+  两个框架使用相同的下划线样式预览、行距选项和手机分组按钮规则。触屏展开菜单时仍可使用按钮的主操作。
+
+- Toolbar and menu separators no longer reuse action keys. Repeated tab changes preserve the intended controls, spacing and overflow calculations in both frameworks.
+
+  工具栏和菜单的分隔符使用独立的渲染标识。两个框架反复切换选项卡后都会保留正确的控件、间距与溢出计算。
+
+- Bottom sheets on phones say what leaving does: Done when changes already apply, Cancel when nothing has been written yet. Apply now sits beside Cancel at the bottom of the sheet. Toolbar entries can declare `dismissal`, and custom panels place their own confirming buttons with `QuireToolbarSheetActions`. `externalCancel` on the React document grid panel is removed.
+
+  手机底部面板的按钮说明离开后会怎样：改动点了就生效时显示“完成”，还没有写入时显示“取消”；“应用”与“取消”并排放在面板底部。工具栏条目可用 `dismissal` 声明，自定义面板用 `QuireToolbarSheetActions` 放置确认按钮。React 文档网格面板的 `externalCancel` 已移除。
+
+- Tooltips removed in the same update that mounted them, such as buttons a toolbar folds away while it opens, no longer stay subscribed to the page-wide tooltip store. Each one kept the whole editor it belonged to in memory, so switching between documents used more memory every time.
+
+  提示气泡在挂载的同一次更新里被移除时（例如工具栏打开时收进“更多”的按钮），不再残留对全局提示状态的订阅。以前每残留一个就会把所在的整个编辑器留在内存里，反复切换文档时内存持续增长。
+
+- Neutral and primary soft buttons in the dark theme are one step lighter, so they no longer blend into the background of menus, popovers and panels.
+
+  深色主题下中性和主色的浅底按钮提亮一级，不再与菜单、浮层和面板的底色融在一起。
+
+- The selected white swatch in the color palette now shows its selection ring in the strong border color, so it stays visible on a light panel.
+
+  颜色面板里选中白色色块时，选中外圈改用强边框色，在浅色面板上也看得见。
+
+- Swipe or use the arrows to browse whiteboard properties on one row. Collapse the row to the screen edge to keep drawing. Move a lasso selection from anywhere inside the loop, including gaps between strokes. Adjust the size of either eraser. Scrolling a nearby toolbar no longer cancels a long press on the canvas.
+
+  白板属性栏在窄屏上保持单行，可横滑、点箭头翻页或收至右侧。套索圈选后，拖动圈内空白也能移动选区。对象和像素橡皮擦都能调大小。旁边的工具栏滚动时，画布上的长按仍然有效。
+
+- WordArt fill, outline and shadow are set in the Text panel. Each is one line that shows the current value and opens its settings: gradient stops, type, angle or starting point, a preset for each theme color of the document, outline width, dash and transparency, and the shadow's color, blur, distance and angle. Rectangular and path gradients are drawn as such instead of as radial ones.
+
+  艺术字的填充、轮廓和阴影在“文本”面板设置。每项一行，显示当前值，点开后设置：渐变的色标、类型、角度或起点，每个文档主题色一个预设，轮廓的粗细、线型和透明度，阴影的颜色、模糊、距离和角度。矩形和路径渐变按各自的样子绘制，不再画成径向渐变。
+
 ## 0.4.0
 
 ### Patch Changes

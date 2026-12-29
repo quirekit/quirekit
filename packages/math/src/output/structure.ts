@@ -27,7 +27,7 @@ export function renderMathStructure(expression: MathExpression, slot: MathSlotMa
     case 'operator': {
       const glyph = mathOperatorCommands[expression.name][0];
       const named = /^[a-z]/iu.test(glyph);
-      const base = named ? `<mi mathvariant="normal">${escapeXml(glyph)}</mi>` : `<mo largeop="true" movablelimits="false">${glyph}</mo>`;
+      const base = expression.symbol ? slot('symbol') : named ? `<mi mathvariant="normal">${escapeXml(glyph)}</mi>` : `<mo largeop="true" movablelimits="false">${glyph}</mo>`;
       const limits = scripted(base, expression.lower ? slot('lower') : '', expression.upper ? slot('upper') : '', expression.placement === 'above-below');
       // A named operator is an identifier in MathML; TeX still separates it from its operand.
       const gap = expression.body || named ? '<mspace width="0.1667em"/>' : '';
@@ -38,6 +38,8 @@ export function renderMathStructure(expression: MathExpression, slot: MathSlotMa
       const scripts = scripted(name, expression.subscript ? slot('subscript') : '', expression.superscript ? slot('superscript') : '');
       return `<mrow>${scripts}<mo>&#x2061;</mo>${expression.argument ? `<mspace width="0.1667em"/>${slot('argument')}` : ''}</mrow>`;
     }
+    case 'prescript': return `<mmultiscripts>${slot('base')}<mprescripts/>${slot('subscript')}${slot('superscript')}</mmultiscripts>`;
+    case 'object': return '<menclose notation="box"><mspace width="0.8em" height="0.6em" depth="0.1em"/></menclose>';
     case 'fence': return fenced(slot('content'), expression.open, expression.close);
     case 'accent': return accentMarkup(expression, slot);
     case 'matrix': return matrixMarkup(expression, slot);

@@ -138,10 +138,18 @@ export function normalizeCodeBlockDocxContent(
       return [{ type: "text", text: "\n" }];
     }
     if (child.type !== "text" || child.marks === undefined) return [child];
-    const normalized = { ...child };
-    delete normalized.marks;
-    return [normalized];
+    const { marks, ...normalized } = child;
+    const kept = marks.filter(isRevisionMark);
+    return [kept.length === 0 ? normalized : { ...normalized, marks: kept }];
   });
+}
+
+/** Tracked changes a code block keeps on its text; they are only read when the revision codecs are installed. */
+const revisionMarks = new Set(["wordRevision", "wordFormatRevision"]);
+
+/** @param mark - Imported inline mark. @returns Whether it is a tracked change the code block keeps. */
+function isRevisionMark(mark: QuireMark): boolean {
+  return revisionMarks.has(mark.type);
 }
 
 /**
@@ -153,7 +161,7 @@ export function normalizeCodeBlockDocxContent(
 function hasSchemaIncompatibleCodeBlockFormatting(
   child: QuireJSONContent
 ): boolean {
-  return child.type === "hardBreak" || (child.marks?.length ?? 0) > 0;
+  return child.type === "hardBreak" || (child.marks?.some(mark => !isRevisionMark(mark)) ?? false);
 }
 
 /**

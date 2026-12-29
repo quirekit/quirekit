@@ -99,6 +99,8 @@ export interface ClassicEditorBehaviorSurfaceItemContribution
   readonly title?: ClassicEditorText | undefined;
   /** Optional parent label that projects adjacent items into one native submenu. */
   readonly submenu?: ClassicEditorText | undefined;
+  /** Icon of that parent row; omitted, it takes the icon of its first item. */
+  readonly submenuIcon?: string | undefined;
   /**
    * Whether closing the surface should return native focus to the editor.
    *
@@ -161,6 +163,8 @@ export interface ClassicEditorActionContextMenuItemContribution
   readonly title?: ClassicEditorText | undefined;
   /** Optional parent label that projects adjacent items into one native submenu. */
   readonly submenu?: ClassicEditorText | undefined;
+  /** Icon of that parent row; omitted, it takes the icon of its first item. */
+  readonly submenuIcon?: string | undefined;
   /** Whether closing the surface should return native focus to the editor. */
   readonly restoreEditorFocus?: boolean | undefined;
   /** Whether a successful action should dismiss this surface occurrence. */

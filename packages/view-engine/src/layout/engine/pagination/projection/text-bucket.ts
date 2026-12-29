@@ -6,9 +6,8 @@ import {
 } from "@quirekit/layout/text";
 import {
   doesQuireTextFragmentStartInFlowBand,
-  createQuireProjectionSourceFlowClip,
-  hasQuireMeasuredSourceFlowClip,
-  type QuireSourceFlowClip
+  createQuireOrderedLineClips,
+  type QuireOrderedLineClip
 } from "@quirekit/layout/pagination";
 import { findQuirePageBodyProjectionForTextFragment } from "./page";
 import { translateQuireTextFragment } from "./translate";
@@ -34,14 +33,6 @@ export interface QuireTextFragmentPageBucketOptions {
   ) => void;
 }
 
-/** Source-flow clip paired with the projection that owns it. */
-interface QuireMeasuredProjectionFlowClip {
-  /** Page projection that owns the flow clip. */
-  readonly projection: QuirePageBodyProjection;
-  /** Measured source-flow band for the page. */
-  readonly clip: QuireSourceFlowClip;
-}
-
 /**
  * Buckets text fragments by page projection.
  *
@@ -60,7 +51,7 @@ export function bucketQuireTextFragmentsByPage(
     return;
   }
 
-  const measuredClips = createMeasuredProjectionFlowClips(options.projections);
+  const measuredClips = createQuireOrderedLineClips(options.projections);
   const flowOrder = readTextFragmentFlowOrderMetadata(options.fragments);
 
   if (measuredClips !== undefined && flowOrder.sortedByLineTop) {
@@ -69,40 +60,6 @@ export function bucketQuireTextFragmentsByPage(
   }
 
   bucketTextFragmentsByMeasuredSearch(options);
-}
-
-/**
- * Creates measured source-flow clips when projections are sorted and disjoint.
- *
- * @param projections - Candidate page projections.
- * @returns Measured clips, or undefined when the full measured search is required.
- */
-function createMeasuredProjectionFlowClips(
-  projections: readonly QuirePageBodyProjection[]
-): readonly QuireMeasuredProjectionFlowClip[] | undefined {
-  const clips: QuireMeasuredProjectionFlowClip[] = [];
-  let previousBottom = -Infinity;
-
-  for (let index = 0; index < projections.length; index += 1) {
-    const projection = projections[index]!;
-    if (!hasQuireMeasuredSourceFlowClip(projection)) {
-      return undefined;
-    }
-
-    const clip = createQuireProjectionSourceFlowClip(projection);
-    if (
-      !Number.isFinite(clip.top) ||
-      !Number.isFinite(clip.bottom) ||
-      clip.top < previousBottom
-    ) {
-      return undefined;
-    }
-
-    previousBottom = clip.bottom;
-    clips.push({ projection, clip });
-  }
-
-  return clips;
 }
 
 /**
@@ -145,7 +102,7 @@ function readTextFragmentFlowOrderMetadata(
  */
 function bucketSortedMeasuredTextFragmentsByPage(
   options: QuireTextFragmentPageBucketOptions,
-  measuredClips: readonly QuireMeasuredProjectionFlowClip[]
+  measuredClips: readonly QuireOrderedLineClip<QuirePageBodyProjection>[]
 ): void {
   let fragmentIndex = findFirstTextFragmentAtOrAfterFlowTop(
     options.fragments,

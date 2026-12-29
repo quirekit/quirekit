@@ -1,5 +1,5 @@
 import type { MdDocxDiagnostic } from "../../docx/types";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import type { MdExporter } from "../../export/types";
 
 const chinese: Readonly<Record<string, string>> = {

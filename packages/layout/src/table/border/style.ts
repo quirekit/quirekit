@@ -1,3 +1,4 @@
+import { findQuireBorderLineStyle, normalizeQuireBorderStyleName } from "../../border-line/styles";
 import type { QuireTableBorder } from "../types";
 
 /** Default document border color used when the source declares automatic color. */
@@ -5,34 +6,6 @@ export const defaultQuireTableBorderStyle = "#000000";
 
 /** Default C1 table border width in CSS pixels. */
 export const defaultQuireTableBorderWidth = 1;
-
-const borderStylePriorities = new Map<string, number>([
-  ["single", 1],
-  ["thick", 2],
-  ["double", 3],
-  ["dotted", 4],
-  ["dashed", 5],
-  ["dotdash", 6],
-  ["dotdotdash", 7],
-  ["triple", 8],
-  ["thinthicksmallgap", 9],
-  ["thickthinsmallgap", 10],
-  ["thinthickthingap", 11],
-  ["thinthickmediumgap", 12],
-  ["thickthinmediumgap", 13],
-  ["thinthickthinmediumgap", 14],
-  ["thinthicklargegap", 15],
-  ["thickthinlargegap", 16],
-  ["thinthickthinlargegap", 17],
-  ["wave", 18],
-  ["doublewave", 19],
-  ["dashsmallgap", 20],
-  ["dashdotstroked", 21],
-  ["threedemboss", 22],
-  ["threedengrave", 23],
-  ["outset", 24],
-  ["inset", 25]
-]);
 
 /**
  * Checks whether a normalized table border paints a visible line.
@@ -94,9 +67,7 @@ export function resolveQuireTableBorderColor(
 export function resolveQuireTableBorderStylePriority(
   border: QuireTableBorder
 ): number {
-  const normalized = normalizeQuireTableBorderStyleName(border.style);
-
-  return borderStylePriorities.get(normalized) ?? 1000;
+  return findQuireBorderLineStyle(border.style)?.rank ?? 1000;
 }
 
 /**
@@ -112,7 +83,7 @@ export function resolveQuireTableBorderStylePriority(
 export function resolveQuireTableBorderLineDash(
   border: QuireTableBorder
 ): readonly number[] | undefined {
-  const normalized = normalizeQuireTableBorderStyleName(border.style);
+  const normalized = normalizeQuireBorderStyleName(border.style);
   const width = Math.max(resolveQuireTableBorderWidth(border), 1);
 
   switch (normalized) {
@@ -129,14 +100,4 @@ export function resolveQuireTableBorderLineDash(
     default:
       return undefined;
   }
-}
-
-/**
- * Normalizes a border style name for lookup.
- *
- * @param style - Source style name.
- * @returns Lowercase alphanumeric style key.
- */
-export function normalizeQuireTableBorderStyleName(style: string): string {
-  return style.trim().toLowerCase().replace(/[^a-z0-9]/gu, "");
 }

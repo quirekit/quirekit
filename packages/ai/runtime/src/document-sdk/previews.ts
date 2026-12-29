@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from "uuid";
 import type { QuireAiEditPreview, QuireAiEditPreviewDecision } from "../tool-host";
 import { copyDocumentJson } from "./json";
 import { QuireDocumentSdkError } from "./error";
+import { createDocumentReviewProgress } from "./progress";
 import type { createDocumentReverts } from "./reverts";
 import type { QuireDocumentChange, QuireDocumentEvent, QuireDocumentSdkOptions } from "./types";
 
@@ -16,12 +17,14 @@ import type { QuireDocumentChange, QuireDocumentEvent, QuireDocumentSdkOptions }
 export function createDocumentPreviews(options: QuireDocumentSdkOptions, emit: (event: QuireDocumentEvent) => void,
   reverts: ReturnType<typeof createDocumentReverts>) {
   const pending = new Map<string, (decision: QuireAiEditPreviewDecision | "cancelled") => void>();
+  const progress = createDocumentReviewProgress(options.editor, options.requestReview, emit);
   /**
    * @param source - Document before the edit.
    * @param candidate - Document after the edit.
+   * @param listed - Changes the owner lists itself; null from it, or none given, compares the documents.
    * @returns Readable descriptions and changes; each is left out when the owner supplies no describer or it fails.
    */
-  const describe = (source: Node, candidate: Node): { sourceView?: string; candidateView?: string; changes?: readonly QuireDocumentChange[] } => {
+  const describe = (source: Node, candidate: Node, listed?: () => readonly QuireDocumentChange[] | null): { sourceView?: string; candidateView?: string; changes?: readonly QuireDocumentChange[] } => {
     const result: { sourceView?: string; candidateView?: string; changes?: readonly QuireDocumentChange[] } = {};
     try {
       if (options.describeDocument !== undefined) {
@@ -30,7 +33,9 @@ export function createDocumentPreviews(options: QuireDocumentSdkOptions, emit: (
       }
     } catch { /* The review still works from the serialized documents. */ }
     try {
-      if (options.describeChanges !== undefined) result.changes = options.describeChanges(source, candidate);
+      const changes = listed?.() ?? null;
+      if (changes !== null) result.changes = changes;
+      else if (options.describeChanges !== undefined) result.changes = options.describeChanges(source, candidate);
     } catch { /* As above. */ }
     return result;
   };
@@ -102,22 +107,35 @@ export function createDocumentPreviews(options: QuireDocumentSdkOptions, emit: (
       const preview = copyDocumentJson({ id: uuidv4(), operationId: requestId,
         documentId: options.documentId, capabilityId: "quire.ai.request-review", target: { kind: "request", id: requestId },
         sourceDocumentRevision: "", sourceDocument: source.toJSON(), candidateDocument: candidate.toJSON(),
-        sourceText, candidateText, formatOnly: sourceText === candidateText, ...describe(source, candidate) });
+        sourceText, candidateText, formatOnly: sourceText === candidateText,
+        // Direct writes made in place of tracked changes have no entries: the documents are compared then.
+        ...describe(source, candidate, reverted === null && port.changes !== undefined
+          ? () => port.changes!(requestId, (before, after) => options.describeChanges?.(before, after) ?? []) : undefined) });
       pending.set(preview.id, decision => {
         if (!pending.delete(preview.id)) return;
         let applied = false;
-        if (decision === "rejected" && reverts.has(requestId)) {
-          reverts.revert(requestId);
-          applied = true;
-        }
-        if (decision !== "cancelled" && tracked !== null) applied = port.decide(requestId, decision) || applied;
-        else if (decision === "approved") applied = true;
+        let reverted: { before: Node; after: Node } | undefined;
+        progress.apply(requestId, decision, () => {
+          if (decision === "rejected" && reverts.has(requestId)) {
+            const before = options.editor.state.doc;
+            reverts.revert(requestId);
+            reverted = { before, after: options.editor.state.doc };
+            applied = true;
+          }
+          if (decision !== "cancelled" && tracked !== null) applied = port.decide(requestId, decision) || applied;
+          else if (decision === "approved") applied = true;
+        });
         reverts.forget(requestId);
         emit({ type: "preview-settled", previewId: preview.id, decision: applied ? decision : "cancelled" });
+        if (applied && decision !== "cancelled") progress.decided(requestId, decision, reverted);
       });
       emit({ type: "preview", preview });
+      progress.open(requestId, reverted !== null);
       return true;
     },
+    /** @param requestId - Request of any session. @returns Whether its tracked changes await a decision, when the product can tell. */
+    awaiting(requestId: string): boolean | undefined { return options.requestReview?.pending?.(requestId); },
+    follow: progress.follow,
     /** @param id - Review identity. @param decision - User decision. @returns Whether this review was pending. */
     decide(id: string, decision: QuireAiEditPreviewDecision): boolean {
       if (decision !== "approved" && decision !== "rejected") return false;
@@ -127,6 +145,9 @@ export function createDocumentPreviews(options: QuireDocumentSdkOptions, emit: (
       return true;
     },
     /** Releases every pending review during SDK teardown. */
-    destroy(): void { for (const settle of pending.values()) settle("cancelled"); }
+    destroy(): void {
+      for (const settle of pending.values()) settle("cancelled");
+      progress.destroy();
+    }
   };
 }

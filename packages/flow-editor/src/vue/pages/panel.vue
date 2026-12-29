@@ -9,7 +9,7 @@ import type { FlowPageRequest } from "./types";
 import { useFlowPagePreview } from "./preview";
 import { createFlowPrintDocument } from "../../print/document";
 import { printFlowDocument } from "../../print/frame";
-import { downloadFlowBlob } from "../../ui/download";
+import { downloadFlowBlob, downloadFlowPdf } from "../../ui/download";
 import "./styles.css";
 
 const props = defineProps<{ /** Frozen complete drawing. */ request: FlowPageRequest; /** Live host permission. */ readOnly: boolean; /** Guarded explicit persistence. */ apply: (page: FlowchartPageSettings) => void }>();
@@ -59,9 +59,7 @@ async function pdf(): Promise<void> {
   const source = snapshot.value, page = settings.value; if (!ready.value || !source || !page) return;
   busy.value = true; actionError.value = "";
   try {
-    const { encodeFlowchartPdf } = await import("@quirekit/flowchart-pdf"); lifetime.signal.throwIfAborted();
-    const bytes = await encodeFlowchartPdf(source, page, document, { signal: lifetime.signal, title: t("流程图") });
-    lifetime.signal.throwIfAborted(); downloadFlowBlob(new Blob([bytes], { type: "application/pdf" }), "pdf", locale.value);
+    await downloadFlowPdf(source, page, document, locale.value, lifetime.signal);
   } catch (reason) { if (!lifetime.signal.aborted) actionError.value = reason instanceof Error ? reason.message : String(reason); }
   finally { busy.value = false; }
 }

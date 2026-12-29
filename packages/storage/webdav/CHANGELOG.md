@@ -1,5 +1,13 @@
 # @quirekit/storage-webdav
 
+## 0.5.0
+
+### Patch Changes
+
+- Add `pan123Storage()` for 123pan: users enter their account and an app password from Tools > Third-party mounting, which requires a 123pan membership. Like Nutstore, web pages reach it through the storage relay, and `webdavRelayTargets` now includes it.
+
+  新增 123 云盘插件 `pan123Storage()`：用户填写账号和在“工具中心 → 第三方挂载”中生成的应用密码即可连接，需要 123 云盘会员。和坚果云一样，网页需要经转发服务访问，`webdavRelayTargets` 已包含它。
+
 ## 0.4.0
 
 ### Patch Changes

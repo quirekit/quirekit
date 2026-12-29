@@ -54,6 +54,18 @@ describe("appendLegacyGlyphEffectCommands", () => {
       shadow: { color: "rgba(0, 0, 0, 0.6)", blur: 4, offsetX: expect.closeTo(0), offsetY: 2 } })]);
   });
 
+  it("pieces a rectangular gradient together past the box and dashes the outline", () => {
+    const commands: QuireDisplayCommand[] = [];
+    const stops = [{ position: 0, color: "#ffc000" }, { position: 1, color: "#c00000" }];
+    appendLegacyGlyphEffectCommands(commands, createTextCommand(), { ...createFragment([]), textEffect: {
+      fill: { kind: "gradient", shape: "shape", angle: 0, stops }, outline: { color: "#404040", width: 2, dash: "dash" } } });
+    const [command] = commands, fill = command?.kind === "text" ? command.fillGradient : undefined;
+    expect(command).toMatchObject({ lineDash: [8, 6], lineWidth: 2 });
+    expect(fill?.kind === "faceted" && fill.facets[0]).toMatchObject({ from: { x: 24, y: 14 }, to: { x: 24, y: 4 } });
+    expect(fill?.kind === "faceted" && Math.min(...fill.facets.flatMap(facet => facet.points.map(point => point.y)))).toBe(-6);
+    expect(fill?.stops).toEqual([{ offset: 0, color: "#ffc000" }, { offset: 1, color: "#c00000" }]);
+  });
+
   it("strokes an unfilled outline and keeps unfilled text without outline transparent", () => {
     const outlined: QuireDisplayCommand[] = [], hidden: QuireDisplayCommand[] = [];
     appendLegacyGlyphEffectCommands(outlined, createTextCommand(), { ...createFragment([]),

@@ -1,14 +1,29 @@
+import { tokenize, joinTokens, visibleTokens } from "../tokens/tokenize";
+import type { DecodeScope, OmmlToken } from "../tokens/types";
 import type { OmmlElement, OmmlNode } from "../types";
-import type { DecodeContext, DecodeScope } from "./context";
-import { OmmlDecodeError } from "./error";
-import { child, elementsOf, properties, tagOf } from "./nodes";
+import type { DecodeContext } from "./context";
+import { decodeEquationArray, decodeMatrix, equationRow, joinRows } from "./arrays";
+import { decodeBorderBox, decodeFraction, decodePhantom, decodePrescript, decodeRadical, decodeScripts } from "./basic";
+import { decodeDelimiter } from "./delimiter";
+import { decodeFunction, decodeNary } from "./named";
+import { child, childrenOf, elementsOf, slotsOf, tagOf } from "./nodes";
 import { decodeAccent, decodeBar, decodeGroupCharacter, decodeLimit } from "./over-under";
-import { decodeMatrix, decodeEquationArray } from "./arrays";
-import { decodeDelimiter, decodeFunction, decodeNary } from "./named";
-import { decodeRun } from "./text";
 
 /** Slot decoders handed to structure modules. */
-const ctx: DecodeContext = { slot: decodeSlot, group };
+const ctx: DecodeContext = { tokens: slotTokens, slot: decodeSlot, group };
+
+/** Structure → LaTeX; formula elements are never changed in place. */
+const decoded = new WeakMap<object, string>();
+
+/**
+ * Flattens the content of one slot.
+ * @param node - Slot element such as `m:e`, or `m:oMath`.
+ * @param scope - Decoding switches.
+ * @returns Tokens in document order.
+ */
+export function slotTokens(node: OmmlNode | undefined, scope: DecodeScope = {}): readonly OmmlToken[] {
+  return node === undefined ? [] : tokenize(childrenOf(node), scope, decodeStructure);
+}
 
 /**
  * Decodes the content of one slot.
@@ -16,8 +31,8 @@ const ctx: DecodeContext = { slot: decodeSlot, group };
  * @param scope - Decoding switches.
  * @returns LaTeX source.
  */
-export function decodeSlot(node: OmmlNode | undefined, scope: DecodeScope = { alignment: false }): string {
-  return node === undefined ? "" : elementsOf(node).map(item => decodeElement(item, scope)).join("");
+export function decodeSlot(node: OmmlNode | undefined, scope?: DecodeScope): string {
+  return joinTokens(slotTokens(node, scope));
 }
 
 /**
@@ -26,23 +41,32 @@ export function decodeSlot(node: OmmlNode | undefined, scope: DecodeScope = { al
  * @param scope - Decoding switches.
  * @returns `{…}`.
  */
-export function group(node: OmmlNode | undefined, scope?: DecodeScope): string {
+function group(node: OmmlNode | undefined, scope?: DecodeScope): string {
   return `{${decodeSlot(node, scope)}}`;
 }
 
 /**
- * Decodes one formula element.
- * @param node - Element.
- * @param scope - Decoding switches.
+ * Decodes one structure.
+ * @param node - Structure element.
  * @returns LaTeX source.
  */
-function decodeElement(node: OmmlElement, scope: DecodeScope): string {
+export function decodeStructure(node: OmmlElement): string {
+  let latex = decoded.get(node);
+  if (latex === undefined) decoded.set(node, latex = readStructure(node));
+  return latex;
+}
+
+/**
+ * Decodes one structure by its tag.
+ * @param node - Structure element.
+ * @returns LaTeX source.
+ */
+function readStructure(node: OmmlElement): string {
   const tag = tagOf(node)!;
   switch (tag) {
-    case "m:r": return decodeRun(node, scope.alignment);
-    case "m:f": return decodeFraction(node);
-    case "m:rad": return decodeRadical(node);
-    case "m:sSub": case "m:sSup": case "m:sSubSup": return decodeScripts(node, tag);
+    case "m:f": return decodeFraction(node, ctx);
+    case "m:rad": return decodeRadical(node, ctx);
+    case "m:sPre": return decodePrescript(node, ctx);
     case "m:nary": return decodeNary(node, ctx);
     case "m:d": return decodeDelimiter(node, ctx);
     case "m:func": return decodeFunction(node, ctx);
@@ -52,82 +76,42 @@ function decodeElement(node: OmmlElement, scope: DecodeScope): string {
     case "m:groupChr": return decodeGroupCharacter(node, ctx);
     case "m:m": return decodeMatrix(node, "matrix", ctx);
     case "m:eqArr": return decodeEquationArray(node, ctx);
-    case "m:borderBox":
-      properties(node, "m:borderBoxPr", [], "方框");
-      return `\\boxed${group(child(node, "m:e"))}`;
-    case "m:phant": return decodePhantom(node);
-    case "m:sPre": throw new OmmlDecodeError("不支持左侧上下标");
-    case "m:box": throw new OmmlDecodeError("不支持公式组合框");
-    default: throw new OmmlDecodeError(`公式中含有不支持的“${tag}”`);
+    case "m:borderBox": return decodeBorderBox(node, ctx);
+    case "m:phant": return decodePhantom(node, ctx);
+    default: return decodeScripts(node, ctx);
   }
 }
 
+/** `m:oMathParaPr/m:jc` → column letter of the environment that holds several formulas. */
+const paragraphColumns: Readonly<Record<string, string>> = { center: "c", right: "r" };
+
 /**
- * Decodes a fraction; a bar-less fraction is `\atop`.
- * @param node - `m:f`.
- * @returns LaTeX source.
+ * Lists the formulas of a display paragraph.
+ * @param element - `m:oMath` or `m:oMathPara`.
+ * @returns `m:oMath` elements in order.
  */
-export function decodeFraction(node: OmmlElement): string {
-  const type = properties(node, "m:fPr", ["m:type"], "分数").get("m:type") ?? "bar";
-  const numerator = decodeSlot(child(node, "m:num")), denominator = decodeSlot(child(node, "m:den"));
-  if (type === "bar") return `\\frac{${numerator}}{${denominator}}`;
-  if (type === "noBar") return `{${numerator}\\atop ${denominator}}`;
-  throw new OmmlDecodeError("不支持斜分数与线性分数");
+export function formulasOf(element: OmmlElement): readonly OmmlElement[] {
+  return "m:oMathPara" in element ? slotsOf(element, "m:oMath") : [element];
 }
 
 /**
- * Decodes a radical.
- * @param node - `m:rad`.
- * @returns LaTeX source.
- */
-function decodeRadical(node: OmmlElement): string {
-  const hidden = properties(node, "m:radPr", ["m:degHide"], "根式").get("m:degHide") === "1";
-  if (hidden) return `\\sqrt${group(child(node, "m:e"))}`;
-  // A visible empty degree is the empty optional argument `\sqrt[]{…}`.
-  return `\\sqrt[${decodeSlot(child(node, "m:deg"))}]${group(child(node, "m:e"))}`;
-}
-
-/**
- * Decodes postfix scripts.
- * @param node - Script element.
- * @param tag - Its tag.
- * @returns LaTeX source.
- */
-function decodeScripts(node: OmmlElement, tag: string): string {
-  properties(node, `${tag}Pr`, [], "上下标");
-  // A single character or command needs no braces as a script base.
-  const content = decodeSlot(child(node, "m:e"));
-  const base = /^(?:[A-Za-z0-9]|\\[A-Za-z]+ ?)$/u.test(content) ? content : `{${content}}`;
-  const sub = child(node, "m:sub"), sup = child(node, "m:sup");
-  return `${base}${sub === undefined ? "" : `_${group(sub)}`}${sup === undefined ? "" : `^${group(sup)}`}`;
-}
-
-/**
- * Decodes an invisible phantom.
- * @param node - `m:phant`.
- * @returns LaTeX source.
- */
-function decodePhantom(node: OmmlElement): string {
-  const values = properties(node, "m:phantPr", ["m:show", "m:zeroWid", "m:zeroAsc", "m:zeroDesc"], "占位");
-  const flags = ["m:zeroWid", "m:zeroAsc", "m:zeroDesc"].filter(key => values.get(key) === "1").join(",");
-  if (values.get("m:show") !== "0") throw new OmmlDecodeError("不支持可见的占位");
-  const command = flags === "" ? "phantom" : flags === "m:zeroAsc,m:zeroDesc" ? "hphantom" : flags === "m:zeroWid" ? "vphantom" : undefined;
-  if (command === undefined) throw new OmmlDecodeError("不支持该占位尺寸组合");
-  return `\\${command}${group(child(node, "m:e"))}`;
-}
-
-/**
- * Decodes one formula.
+ * Decodes one formula. Several formulas in one display paragraph become the rows of a one-column array.
  * @param element - `m:oMath` or `m:oMathPara`.
  * @returns LaTeX source.
  */
 export function decodeFormula(element: OmmlElement): string {
-  if ("m:oMathPara" in element) {
-    const formulas = elementsOf(element).filter(item => tagOf(item) === "m:oMath");
-    const others = elementsOf(element).filter(item => !["m:oMath", "m:oMathParaPr"].includes(tagOf(item)!));
-    if (formulas.length !== 1 || others.length > 0) throw new OmmlDecodeError("一个独立公式段落中含有多个公式");
-    return decodeSlot(formulas[0]);
+  const formulas = formulasOf(element);
+  if (formulas.length > 1) {
+    const jc = child(child(element, "m:oMathParaPr"), "m:jc");
+    const column = paragraphColumns[(jc?.[":@"] as Record<string, string> | undefined)?.["@_m:val"] ?? ""] ?? "l";
+    return `\\begin{array}{${column}}${joinRows(formulas.map(item => decodeSlot(item)))}\\end{array}`;
   }
-  return decodeSlot(element);
+  // A numbered equation is a one-row array in Word; LaTeX writes the number behind the formula.
+  const only = visibleTokens(slotTokens(formulas[0]));
+  if (only.length === 1 && only[0]!.node !== undefined && tagOf(only[0]!.node) === "m:eqArr") {
+    const rows = elementsOf(only[0]!.node).filter(item => tagOf(item) === "m:e");
+    const row = rows.length === 1 ? equationRow(rows[0]!, ctx) : undefined;
+    if (row !== undefined && row.number !== undefined && row.alignments === 0) return row.latex;
+  }
+  return decodeSlot(formulas[0]);
 }
-

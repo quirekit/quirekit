@@ -1,222 +1,204 @@
+import { parseMathLatex, renderMathML } from "@quirekit/math";
+import { decodeFormula, decodeSlot } from "../decode/decode";
+import { child, childrenOf, slotsOf, tagOf, valueOf } from "../decode/nodes";
+import { joinTokens } from "../tokens/tokenize";
 import type { OmmlElement, OmmlNode } from "../types";
-import { child, childrenOf, elementsOf, tagOf } from "../decode/nodes";
-import { accentGlyphs, escapeMathML, tokenize, variantAttribute } from "./tokens";
+import { element, withChildren } from "../xml/build";
+import { baseColor, baseSize, isUnderlined, type VisibleFormat } from "./format";
+import { fixedBrackets, prepareNodes, prepareStructure, type FormatContext, type FormatPainter } from "./prepare";
+import { tableSpacing } from "./spacing";
 
-/** Conversion state of one formula. */
-interface Conversion {
-  /** Structures drawn approximately or as placeholders. */
-  readonly approximations: Set<string>;
-}
+/** Font size in points assumed when neither the formula nor the caller gives one. */
+const defaultFontSize = 10.5;
 
-/**
- * Reads one property value of a structure, with toggles read as `1`.
- * @param node - Structure element.
- * @param propertiesTag - Property container tag.
- * @param tag - Property tag.
- * @returns Value, or undefined when absent.
- */
-function property(node: OmmlNode, propertiesTag: string, tag: string): string | undefined {
-  const container = child(node, propertiesTag);
-  const item = container === undefined ? undefined : child(container, tag);
-  if (item === undefined) return undefined;
-  const value = (item[":@"] as Record<string, string> | undefined)?.["@_m:val"];
-  return value === undefined || value === "on" || value === "true" ? "1" : value === "off" || value === "false" ? "0" : value;
-}
+/** Keeps a background as tall as the line the formula stands on. */
+const lineStrut = '<mspace width="0em" height="0.95em" depth="0.22em"></mspace>';
 
-/**
- * Converts the content of one slot to an `mrow`.
- * @param node - Slot element.
- * @param state - Conversion state.
- * @returns MathML.
- */
-function row(node: OmmlNode | undefined, state: Conversion): string {
-  return `<mrow>${node === undefined ? "" : elementsOf(node).map(item => convert(item, state)).join("")}</mrow>`;
-}
-
-/**
- * Converts one math run.
- * @param run - `m:r`.
- * @returns MathML tokens.
- */
-function convertRun(run: OmmlElement): string {
-  const style = child(run, "m:rPr");
-  const read = (tag: string): string | undefined => style === undefined ? undefined
-    : ((child(style, tag)?.[":@"] as Record<string, string> | undefined)?.["@_m:val"] ?? (child(style, tag) === undefined ? undefined : "1"));
-  // Tracked insertions show their text; tracked deletions are hidden, as in Word's final view.
-  const parts = elementsOf(run).flatMap(item => tagOf(item) === "w:ins" ? elementsOf(item) : [item]);
-  const text = parts.filter(item => tagOf(item) === "m:t" || tagOf(item) === "w:t")
-    .flatMap(item => childrenOf(item)).map(item => String((item as { "#text"?: unknown })["#text"] ?? "")).join("");
-  if (text === "") return "";
-  if (read("m:nor") !== undefined) return `<mtext>${escapeMathML(text)}</mtext>`;
-  return tokenize(text, variantAttribute(read("m:scr"), read("m:sty")));
-}
-
-/**
- * Converts one structure, drawing unknown ones as a placeholder.
- * @param node - OMML element.
- * @param state - Conversion state.
- * @returns MathML.
- */
-function convert(node: OmmlElement, state: Conversion): string {
-  const tag = tagOf(node)!;
-  const slot = (name: string): string => row(child(node, name), state);
-  switch (tag) {
-    case "m:r": return convertRun(node);
-    case "m:f": {
-      const type = property(node, "m:fPr", "m:type") ?? "bar";
-      if (type === "lin") return `<mrow>${slot("m:num")}<mo>/</mo>${slot("m:den")}</mrow>`;
-      const attributes = type === "noBar" ? ' linethickness="0"' : type === "skw" ? ' bevelled="true"' : "";
-      return `<mfrac${attributes}>${slot("m:num")}${slot("m:den")}</mfrac>`;
-    }
-    case "m:rad":
-      return property(node, "m:radPr", "m:degHide") === "1" ? `<msqrt>${slot("m:e")}</msqrt>` : `<mroot>${slot("m:e")}${slot("m:deg")}</mroot>`;
-    case "m:sSub": return `<msub>${slot("m:e")}${slot("m:sub")}</msub>`;
-    case "m:sSup": return `<msup>${slot("m:e")}${slot("m:sup")}</msup>`;
-    case "m:sSubSup": return `<msubsup>${slot("m:e")}${slot("m:sub")}${slot("m:sup")}</msubsup>`;
-    case "m:sPre": return `<mmultiscripts>${slot("m:e")}<mprescripts/>${slot("m:sub")}${slot("m:sup")}</mmultiscripts>`;
-    case "m:nary": return convertNary(node, state);
-    case "m:d": return convertDelimiter(node, state);
-    case "m:func": return `<mrow>${slot("m:fName")}<mo>&#x2061;</mo>${slot("m:e")}</mrow>`;
-    case "m:limLow": return `<munder>${slot("m:e")}${slot("m:lim")}</munder>`;
-    case "m:limUpp": return `<mover>${slot("m:e")}${slot("m:lim")}</mover>`;
-    case "m:acc": {
-      const character = property(node, "m:accPr", "m:chr") ?? "̂";
-      return `<mover accent="true">${slot("m:e")}<mo stretchy="true">${escapeMathML(accentGlyphs[character] ?? character)}</mo></mover>`;
-    }
-    case "m:bar":
-      return property(node, "m:barPr", "m:pos") === "top"
-        ? `<mover accent="true">${slot("m:e")}<mo stretchy="true">‾</mo></mover>`
-        : `<munder accentunder="true">${slot("m:e")}<mo stretchy="true">_</mo></munder>`;
-    case "m:groupChr": {
-      const character = escapeMathML(property(node, "m:groupChrPr", "m:chr") ?? "⏟");
-      return (property(node, "m:groupChrPr", "m:pos") ?? "bot") === "top"
-        ? `<mover>${slot("m:e")}<mo stretchy="true">${character}</mo></mover>`
-        : `<munder>${slot("m:e")}<mo stretchy="true">${character}</mo></munder>`;
-    }
-    case "m:m": return convertMatrix(node, state);
-    case "m:eqArr": return convertEquationArray(node, state);
-    case "m:borderBox": return convertBorderBox(node, state);
-    case "m:box": return slot("m:e");
-    case "m:phant": return convertPhantom(node, state);
-    default:
-      state.approximations.add(tag);
-      return "<mtext>□</mtext>";
-  }
-}
-
-/**
- * Converts a large operator with its limits and body.
- * @param node - `m:nary`.
- * @param state - Conversion state.
- * @returns MathML.
- */
-function convertNary(node: OmmlElement, state: Conversion): string {
-  const character = property(node, "m:naryPr", "m:chr") ?? "∫";
-  const integral = ["∫", "∬", "∭", "⨌", "∮", "∯", "∰"].includes(character);
-  const location = property(node, "m:naryPr", "m:limLoc") ?? (integral ? "subSup" : "undOvr");
-  const operator = `<mo largeop="true" movablelimits="false"${property(node, "m:naryPr", "m:grow") === "1" ? ' stretchy="true"' : ""}>${escapeMathML(character)}</mo>`;
-  const lower = property(node, "m:naryPr", "m:subHide") === "1" ? undefined : row(child(node, "m:sub"), state);
-  const upper = property(node, "m:naryPr", "m:supHide") === "1" ? undefined : row(child(node, "m:sup"), state);
-  const [both, onlyLower, onlyUpper] = location === "undOvr" ? ["munderover", "munder", "mover"] : ["msubsup", "msub", "msup"];
-  const scripted = lower !== undefined && upper !== undefined ? `<${both}>${operator}${lower}${upper}</${both}>`
-    : lower !== undefined ? `<${onlyLower}>${operator}${lower}</${onlyLower}>`
-      : upper !== undefined ? `<${onlyUpper}>${operator}${upper}</${onlyUpper}>` : operator;
-  return `<mrow>${scripted}${row(child(node, "m:e"), state)}</mrow>`;
-}
-
-/**
- * Converts a delimiter pair with its separators.
- * @param node - `m:d`.
- * @param state - Conversion state.
- * @returns MathML.
- */
-function convertDelimiter(node: OmmlElement, state: Conversion): string {
-  const stretchy = property(node, "m:dPr", "m:grow") === "0" ? "false" : "true";
-  const fence = (character: string): string => character === "" ? "" : `<mo fence="true" stretchy="${stretchy}">${escapeMathML(character)}</mo>`;
-  const separator = property(node, "m:dPr", "m:sepChr") ?? "|";
-  const slots = elementsOf(node).filter(item => tagOf(item) === "m:e").map(item => row(item, state));
-  return `<mrow>${fence(property(node, "m:dPr", "m:begChr") ?? "(")}${slots.join(`<mo stretchy="${stretchy}">${escapeMathML(separator)}</mo>`)}${fence(property(node, "m:dPr", "m:endChr") ?? ")")}</mrow>`;
-}
-
-/**
- * Converts a matrix, keeping column alignment.
- * @param node - `m:m`.
- * @param state - Conversion state.
- * @returns MathML.
- */
-function convertMatrix(node: OmmlElement, state: Conversion): string {
-  const aligns: string[] = [];
-  for (const group of elementsOf(child(child(node, "m:mPr") ?? {}, "m:mcs") ?? {})) {
-    const count = Number(property(group, "m:mcPr", "m:count") ?? "1");
-    aligns.push(...Array.from({ length: count }, () => property(group, "m:mcPr", "m:mcJc") ?? "center"));
-  }
-  const rows = elementsOf(node).filter(item => tagOf(item) === "m:mr")
-    .map(item => `<mtr>${elementsOf(item).map(cell => `<mtd>${row(cell, state)}</mtd>`).join("")}</mtr>`).join("");
-  return `<mtable${aligns.length === 0 ? "" : ` columnalign="${aligns.join(" ")}"`}>${rows}</mtable>`;
-}
-
-/**
- * Converts an equation array; alignment points are approximated by centered rows.
- * @param node - `m:eqArr`.
- * @param state - Conversion state.
- * @returns MathML.
- */
-function convertEquationArray(node: OmmlElement, state: Conversion): string {
-  const rows = elementsOf(node).filter(item => tagOf(item) === "m:e")
-    .map(item => `<mtr><mtd>${row(item, state).replace(/<mo>&amp;<\/mo>/gu, "")}</mtd></mtr>`).join("");
-  return `<mtable>${rows}</mtable>`;
-}
-
-/**
- * Converts a bordered box with hidden sides and strikes.
- * @param node - `m:borderBox`.
- * @param state - Conversion state.
- * @returns MathML.
- */
-function convertBorderBox(node: OmmlElement, state: Conversion): string {
-  const on = (tag: string): boolean => property(node, "m:borderBoxPr", tag) === "1";
-  const notation = [
-    ...(on("m:hideTop") ? [] : ["top"]), ...(on("m:hideBot") ? [] : ["bottom"]),
-    ...(on("m:hideLeft") ? [] : ["left"]), ...(on("m:hideRight") ? [] : ["right"]),
-    ...(on("m:strikeH") ? ["horizontalstrike"] : []), ...(on("m:strikeV") ? ["verticalstrike"] : []),
-    ...(on("m:strikeBLTR") ? ["updiagonalstrike"] : []), ...(on("m:strikeTLBR") ? ["downdiagonalstrike"] : [])
-  ];
-  const content = row(child(node, "m:e"), state);
-  return notation.length === 0 ? content : `<menclose notation="${notation.join(" ")}">${content}</menclose>`;
-}
-
-/**
- * Converts a phantom; visible phantoms only zero their collapsed dimensions.
- * @param node - `m:phant`.
- * @param state - Conversion state.
- * @returns MathML.
- */
-function convertPhantom(node: OmmlElement, state: Conversion): string {
-  const on = (tag: string): boolean => property(node, "m:phantPr", tag) === "1";
-  const content = row(child(node, "m:e"), state);
-  const shown = property(node, "m:phantPr", "m:show") !== "0";
-  const padded = [on("m:zeroWid") ? ' width="0"' : "", on("m:zeroAsc") ? ' height="0"' : "", on("m:zeroDesc") ? ' depth="0"' : ""].join("");
-  const inner = shown ? content : `<mphantom>${content}</mphantom>`;
-  return padded === "" ? inner : `<mpadded${padded}>${inner}</mpadded>`;
+/** Surroundings of a formula drawn from OMML. */
+export interface OmmlMathMLOptions {
+  /** Font size in points of the text around the formula, for characters without a size and spacing in twips. */
+  readonly fontSize?: number | undefined;
 }
 
 /** Result of converting OMML for display. */
 export interface OmmlMathMLResult {
   /** Complete `<math>` markup. */
   readonly mathml: string;
-  /** OMML structures drawn as placeholders. */
+  /** Elements drawn as neutral boxes. */
   readonly approximations: readonly string[];
 }
 
 /**
- * Converts any Word formula to MathML for display, without requiring an exact LaTeX form.
- * @param element - `m:oMath` or `m:oMathPara`.
- * @returns MathML and the structures that could only be drawn as placeholders.
+ * Escapes text for MathML.
+ * @param value - Raw text.
+ * @returns Escaped text.
  */
-export function ommlToMathML(element: OmmlElement): OmmlMathMLResult {
-  const state: Conversion = { approximations: new Set() };
-  const display = "m:oMathPara" in element;
-  const formulas = display ? elementsOf(element).filter(item => tagOf(item) === "m:oMath") : [element];
-  const body = formulas.map(formula => row(formula, state)).join(display && formulas.length > 1 ? "<mspace linebreak=\"newline\"/>" : "");
-  return { mathml: `<math xmlns="http://www.w3.org/1998/Math/MathML" display="${display ? "block" : "inline"}">${body}</math>`, approximations: [...state.approximations] };
+function escapeMathML(value: string): string {
+  return value.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;").replace(/"/gu, "&quot;");
+}
+
+/** Draws one formula: LaTeX describes the structure, and formatted parts are inserted where they stand. */
+class FormulaDrawing implements FormatPainter {
+  /** Drawn parts by stand-in identity. */
+  private readonly parts = new Map<string, string>();
+  /** Elements without a drawing. */
+  readonly approximations = new Set<string>();
+  /** Line through the content drawn last, continued by neighbouring text and structures deleted by the same reviewer. */
+  private line: { readonly id: number; readonly color: string } | undefined;
+  /** Number of lines so far. */
+  private lineCount = 0;
+
+  /**
+   * Creates the drawing of one formula.
+   * @param context - Formatting around the formula.
+   */
+  constructor(private context: FormatContext) {}
+
+  /**
+   * Renders LaTeX whose stand-ins are already drawn.
+   * @param latex - Decoded source.
+   * @returns MathML, or undefined when the source exceeds the grammar's limits.
+   */
+  private render(latex: string): string | undefined {
+    const parsed = parseMathLatex(latex);
+    if (!parsed.ok) return undefined;
+    return renderMathML(parsed.document, {
+      objects: (id) => {
+        const drawn = this.parts.get(id);
+        if (drawn === undefined) this.approximations.add("object");
+        return drawn;
+      }
+    }).replace(/^<math\b[^>]*>|<\/math>$/gu, "");
+  }
+
+  /**
+   * Registers a drawn part.
+   * @param markup - MathML.
+   * @returns Stand-in identity.
+   */
+  private register(markup: string): string {
+    // Kept content is identified by eight hexadecimal digits, so shorter names never collide with it.
+    const id = `p${this.parts.size}`;
+    this.parts.set(id, markup);
+    return id;
+  }
+
+  /**
+   * Draws the content of a slot or formula.
+   * @param node - Slot element.
+   * @param decode - Writes prepared content as LaTeX.
+   * @returns MathML.
+   */
+  slot(node: OmmlElement, decode: (node: OmmlElement) => string = decodeSlot): string {
+    this.breakLine();
+    const prepared = withChildren(node, prepareNodes(childrenOf(node), {}, this.context, this));
+    return this.render(decode(prepared)) ?? `<mrow>${childrenOf(prepared).map(item => this.single(item)).join("")}</mrow>`;
+  }
+
+  /**
+   * Draws one node of a formula that is too long to read as a whole.
+   * @param node - Prepared node.
+   * @returns MathML; a box when even this node exceeds the limits.
+   */
+  private single(node: OmmlNode): string {
+    const tag = tagOf(node);
+    if (tag === undefined || /Pr$/u.test(tag)) return "";
+    const drawn = this.render(decodeSlot({ "m:e": [node] } as OmmlElement));
+    if (drawn !== undefined) return drawn;
+    if (tag === "m:oMath") return `<mrow>${childrenOf(node).map(item => this.single(item)).join("")}</mrow>`;
+    this.approximations.add(tag);
+    return "<mtext>□</mtext>";
+  }
+
+  /** @inheritdoc */
+  text(tokens: Parameters<FormatPainter["text"]>[0], format: VisibleFormat): string {
+    const { color, background, size, strike, struck } = format;
+    // A lone character such as a prime is not always a complete source.
+    let markup = this.render(joinTokens(tokens)) ?? `<mo>${escapeMathML(tokens.map(token => token.text ?? "").join(""))}</mo>`;
+    if (strike) markup = `<menclose notation="horizontalstrike">${markup}</menclose>`;
+    const scale = (size ?? this.context.size) / this.context.size;
+    const attributes = [
+      ...color === this.context.color ? [] : [`mathcolor="${color ?? "currentColor"}"`],
+      ...background === this.context.background || background === undefined ? [] : [`mathbackground="${background}"`],
+      ...scale === 1 ? [] : [`mathsize="${Number((scale * 100).toFixed(2))}%"`]
+    ];
+    attributes.push(...this.strike(struck));
+    return this.register(attributes.length === 0 ? markup : `<mstyle ${attributes.join(" ")}>${markup}</mstyle>`);
+  }
+
+  /**
+   * Continues or starts the line through deleted content. The layout engine draws it once everything has its place.
+   * @param color - Color of the line, or undefined for content that was not deleted.
+   * @returns Attributes marking the content.
+   */
+  private strike(color: string | undefined): readonly string[] {
+    if (color === undefined) {
+      this.breakLine();
+      return [];
+    }
+    if (this.line?.color !== color) this.line = { id: ++this.lineCount, color };
+    return [`data-math-struck="${this.line!.id} ${color}"`];
+  }
+
+  /** @inheritdoc */
+  breakLine(): void {
+    this.line = undefined;
+  }
+
+  /** @inheritdoc */
+  structure(node: OmmlElement, color: string | undefined, struck: string | undefined): string {
+    const outer = this.context, marks = this.strike(struck), { line } = this;
+    this.context = { ...outer, color };
+    const spacing = tableSpacing(node, outer.size / 2);
+    let drawn = fixedBrackets(node) ? this.brackets(node)
+      : this.render(decodeSlot({ "m:e": [prepareStructure(node, this.context, this)] } as OmmlElement)) ?? "<mtext>□</mtext>";
+    this.context = outer;
+    // The slots inside have lines of their own; what follows continues the one across the structure.
+    this.line = line;
+    if (spacing !== undefined) drawn = drawn.replace("<mtable", `<mtable ${spacing}`);
+    const attributes = [...color === outer.color ? [] : [`mathcolor="${color ?? "currentColor"}"`], ...marks];
+    return this.register(attributes.length === 0 ? drawn : `<mstyle ${attributes.join(" ")}>${drawn}</mstyle>`);
+  }
+
+  /** @inheritdoc */
+  highlight(...[nodes, background, scope, top]: Parameters<FormatPainter["highlight"]>): string {
+    const outer = this.context;
+    this.context = { ...outer, background };
+    const prepared = prepareNodes(nodes, scope, this.context, this);
+    const drawn = this.render(decodeSlot({ "m:e": prepared } as OmmlElement)) ?? `<mrow>${prepared.map(item => this.single(item)).join("")}</mrow>`;
+    this.context = outer;
+    return this.register(`<mstyle mathbackground="${background}">${top ? lineStrut : ""}${drawn}</mstyle>`);
+  }
+
+  /**
+   * Draws brackets that keep their natural size.
+   * @param node - `m:d`.
+   * @returns MathML.
+   */
+  private brackets(node: OmmlElement): string {
+    const properties = child(node, "m:dPr");
+    const mark = (name: string, fallback: string): string => {
+      const character = valueOf(child(properties, name)) ?? fallback;
+      return character === "" ? "" : `<mo stretchy="false">${escapeMathML(character)}</mo>`;
+    };
+    return `<mrow>${mark("m:begChr", "(")}${slotsOf(node, "m:e").map(slot => this.slot(slot)).join(mark("m:sepChr", "|"))}${mark("m:endChr", ")")}</mrow>`;
+  }
+}
+
+/**
+ * Converts any Word formula to MathML for display. Structure is drawn exactly like its LaTeX; colors, shading, lines,
+ * local sizes, table spacing and fixed brackets are added where Word shows them. Deleted revisions are hidden. Theme colors and
+ * character styles need `resolveOmmlFormat` first.
+ * @param formula - `m:oMath` or `m:oMathPara`.
+ * @param options - Surroundings of the formula.
+ * @returns MathML and the elements that could only be drawn as boxes.
+ */
+export function ommlToMathML(formula: OmmlElement, options: OmmlMathMLOptions = {}): OmmlMathMLResult {
+  const display = "m:oMathPara" in formula;
+  const color = baseColor(formula);
+  const drawing = new FormulaDrawing({ color, size: baseSize(formula) ?? (options.fontSize ?? defaultFontSize) * 2, top: true });
+  const content = drawing.slot(display ? formula : element("m:oMathPara", [formula]), decodeFormula);
+  const lined = isUnderlined(formula) ? `<menclose notation="bottom">${content}</menclose>` : content;
+  const body = color === undefined ? lined : `<mstyle mathcolor="${color}">${lined}</mstyle>`;
+  return { mathml: `<math xmlns="http://www.w3.org/1998/Math/MathML" display="${display ? "block" : "inline"}">${body}</math>`, approximations: [...drawing.approximations] };
 }

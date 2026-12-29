@@ -1,3 +1,5 @@
+import type { DrawingTransform } from "../model/types";
+
 /** Point in paint coordinates. */
 export interface DrawingPaintPoint {
   /** Horizontal coordinate. */
@@ -22,10 +24,36 @@ export interface DrawingResolvedGradientStop {
   readonly color: string;
 }
 
+/** Piece of a gradient that is no single straight or round one: a polygon with a straight gradient of its own. */
+export interface DrawingGradientFacet {
+  /** Corners in order. */
+  readonly points: readonly DrawingPaintPoint[];
+  /** Point painted with offset zero; the same as `to` for a piece in the first color. */
+  readonly from: DrawingPaintPoint;
+  /** Point painted with offset one. */
+  readonly to: DrawingPaintPoint;
+}
+
+/** Rotation and reflection of a frame, as far as paint follows them. */
+export type DrawingPaintTransform = Pick<DrawingTransform, "rotation" | "flipHorizontal" | "flipVertical">;
+
+/** Where a gradient is placed. */
+export interface DrawingGradientPlacement {
+  /** Frame in paint coordinates. */
+  readonly rect: DrawingPaintRect;
+  /** Rotation and reflection of the frame; none when absent. */
+  readonly transform?: DrawingPaintTransform | undefined;
+  /** Closed outline relative to the frame's top-left corner, which a gradient of type `shape` follows. */
+  readonly outline?: readonly DrawingPaintPoint[] | undefined;
+  /** How far paint may reach past the frame, as a share of its size. */
+  readonly reach?: number | undefined;
+}
+
 /** Gradient placed in paint coordinates. */
 export type DrawingResolvedGradient =
   | { readonly kind: "linear"; readonly from: DrawingPaintPoint; readonly to: DrawingPaintPoint; readonly stops: readonly DrawingResolvedGradientStop[] }
-  | { readonly kind: "radial"; readonly center: DrawingPaintPoint; readonly radius: number; readonly stops: readonly DrawingResolvedGradientStop[] };
+  | { readonly kind: "radial"; readonly center: DrawingPaintPoint; readonly radius: number; readonly stops: readonly DrawingResolvedGradientStop[] }
+  | { readonly kind: "faceted"; readonly facets: readonly DrawingGradientFacet[]; readonly stops: readonly DrawingResolvedGradientStop[] };
 
 /** Two-color bitmap tile anchored at the paint-coordinate origin. */
 export interface DrawingResolvedPattern {
@@ -51,14 +79,22 @@ export interface DrawingResolvedShadow {
   readonly offsetY: number;
 }
 
+/** One of the lines side by side that make up a stroke. */
+export interface DrawingStrokeLine {
+  /** Distance of its middle from the path; positive to the right of the drawing direction, which is inside a clockwise outline. */
+  readonly offset: number;
+  /** Its width. */
+  readonly width: number;
+}
+
 /** Paint effects beyond solid color for one drawing path. */
 export interface DrawingPaintEffects {
   /** Gradient fill. */
   readonly fillGradient?: DrawingResolvedGradient;
   /** Pattern fill. */
   readonly fillPattern?: DrawingResolvedPattern;
-  /** Nested stroke widths painted and cleared alternately. */
-  readonly strokeCompound?: readonly number[];
+  /** Lines side by side that make up the stroke. */
+  readonly strokeCompound?: readonly DrawingStrokeLine[];
   /** Shape shadow. */
   readonly shadow?: DrawingResolvedShadow;
   /** Distance the shadow can reach beyond the shape's paint. */

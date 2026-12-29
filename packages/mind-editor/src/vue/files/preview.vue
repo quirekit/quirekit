@@ -1,25 +1,16 @@
 <script setup lang="ts">
 import { useMindEditorMessages } from "../messages";
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
-import type { MindEditorTemplatePreviewProps } from "./types";
+import { ref, watch } from "vue";
+import type { MindPreviewSource } from "../../ui/files/types";
+import { bindMindPreview } from "../../ui/files/thumbnail";
 const { t, failure } = useMindEditorMessages();
-const props = defineProps<MindEditorTemplatePreviewProps>();
-const target = ref<HTMLElement>(), visible = ref(false), source = ref(""), error = ref("");
-let observer: IntersectionObserver | undefined;
-onMounted(() => {
-  observer = new IntersectionObserver(([entry]) => { visible.value = entry?.isIntersecting ?? false; });
-  if (target.value) observer.observe(target.value);
-});
-onBeforeUnmount(() => observer?.disconnect());
-watch([() => props.document, () => props.theme, visible], async ([document, theme, shown], previous, cleanup) => {
-  if (previous[0] !== document || previous[1] !== theme) { source.value = ""; error.value = ""; }
-  if (!shown || source.value) return;
-  const controller = new AbortController(); cleanup(() => controller.abort());
-  error.value = "";
-  try {
-    const image = await props.renderer.render(document, theme, controller.signal, props.priority);
-    if (!controller.signal.aborted) source.value = image;
-  } catch (reason) { if (!controller.signal.aborted) error.value = failure(reason); }
+const props = defineProps<MindPreviewSource>();
+const target = ref<HTMLElement>(), source = ref(""), error = ref("");
+watch([target, () => props.document, () => props.theme, () => props.renderer, () => props.priority], ([element],_,cleanup) => {
+  if (element) cleanup(bindMindPreview(element,props,(image,reason) => {
+    source.value = image;
+    error.value = reason === undefined ? "" : failure(reason);
+  }));
 }, { flush: "post" });
 </script>
 

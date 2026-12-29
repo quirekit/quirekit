@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { DOMParser, DOMSerializer } from "@quirekit/pm";
 import { createDataViewDraft, type DataViewEditRequest } from "@quirekit/data-view";
 import { createBlockEditor, type BlockEditorInstance } from "../runtime";
-import { insertBlockDataView } from "./open";
+import { insertBlockObject } from "../ui/insert/objects";
 
 const instances: BlockEditorInstance[] = [];
 /** @param options - Product configuration. @returns An isolated document owner. */
@@ -17,7 +17,7 @@ it("uses the configured workspace and preserves the canonical atom across JSON a
   let request: DataViewEditRequest;
   const open = vi.fn((next: DataViewEditRequest) => { request = next; return { close: next.release }; });
   const { editor } = fixture({ preset: { dataView: { open } } });
-  expect(insertBlockDataView(editor)).toBe(true);
+  expect(insertBlockObject(editor, "dataView")).toBe(true);
   expect(open).toHaveBeenCalledTimes(1);
   const before = editor.getJSON(), draft = createDataViewDraft(request!.value);
   draft.replaceView({ ...request!.value.views[0]!, name: "项目表格" });
@@ -39,11 +39,11 @@ it("uses the configured workspace and preserves the canonical atom across JSON a
 it("respects disabled, hostless and read-only product configurations", () => {
   const open = vi.fn((request: DataViewEditRequest) => ({ close: request.release }));
   const disabled = fixture({ preset: { dataView: false } });
-  expect(insertBlockDataView(disabled.editor)).toBe(false);
+  expect(insertBlockObject(disabled.editor, "dataView")).toBe(false);
   expect(disabled.editor.state.pm.schema.nodes.dataView).toBeUndefined();
-  expect(insertBlockDataView(fixture({ preset: { dataView: { open: null } } }).editor)).toBe(false);
+  expect(insertBlockObject(fixture({ preset: { dataView: { open: null } } }).editor, "dataView")).toBe(false);
   const readonly = fixture({ editable: false, preset: { dataView: { open } } });
-  expect(insertBlockDataView(readonly.editor)).toBe(false);
+  expect(insertBlockObject(readonly.editor, "dataView")).toBe(false);
   expect(open).not.toHaveBeenCalled();
 });
 
@@ -52,10 +52,10 @@ it("cancels without changing source and closes the workspace with its owner", ()
   const close = vi.fn(() => request.release());
   const instance = fixture({ preset: { dataView: { open: next => { request = next; return { close }; } } } });
   const before = instance.editor.getJSON();
-  expect(insertBlockDataView(instance.editor)).toBe(true);
-  expect(insertBlockDataView(instance.editor)).toBe(false);
+  expect(insertBlockObject(instance.editor, "dataView")).toBe(true);
+  expect(insertBlockObject(instance.editor, "dataView")).toBe(false);
   request!.release(); expect(instance.editor.getJSON()).toEqual(before);
   expect(instance.editor.can().undo()).toBe(false);
-  expect(insertBlockDataView(instance.editor)).toBe(true);
+  expect(insertBlockObject(instance.editor, "dataView")).toBe(true);
   instance.destroy(); expect(close).toHaveBeenCalledTimes(1);
 });

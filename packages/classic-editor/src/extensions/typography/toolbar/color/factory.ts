@@ -1,9 +1,10 @@
-import { computed, markRaw, nextTick, onBeforeUnmount, ref } from "vue";
+import { computed, markRaw, nextTick, onBeforeUnmount, ref, shallowRef } from "vue";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { ClassicEditorToolbarContribution, ClassicEditorToolbarContributionState } from "@classic/types";
 import { resolveBuiltinClassicEditorMessage } from "@classic/localization";
 import type { ClassicEditorColorTarget } from "../../types";
 import { resolveClassicColorToolbarTarget } from "./targets";
+import { classicColorDisclosureLabel, createClassicColorSession } from "./session";
 import ColorControl from "./control.vue";
 import ColorMenuBody from "./menu-body.vue";
 
@@ -23,49 +24,36 @@ export function useClassicColorToolbar(state: ClassicEditorToolbarContributionSt
   let focusRequest = 0;
   onBeforeUnmount(() => { mounted = false; });
   const context = computed(() => state.context);
-  const slot = resolveClassicColorToolbarTarget(target);
+  const session = createClassicColorSession(context.value.editor, target);
+  const { slot, palette } = session;
   const label = computed(() => resolveBuiltinClassicEditorMessage(context.value.locale, slot.messageKey));
-  const disclosureLabel = computed(() => context.value.locale === "zh-CN" ? `选择${label.value}` : `Choose ${label.value.toLowerCase()}`);
+  const disclosureLabel = computed(() => classicColorDisclosureLabel(context.value.locale,label.value));
   // Keyed by the locale value, so the label object survives a replaced context.
   const locale = computed(() => context.value.locale);
   const labels = computed(() => ({ resetLabel: locale.value === "zh-CN" ? "无颜色" : "No color" }));
-  // Omit absent rows so the public palette keeps its own default document colors.
-  const palette = { showMore: slot.showMore, ...(slot.colors === undefined ? {} : { colors: slot.colors }) };
   // One object per locale: the picker rerenders with its inputs, not with every editor state.
   const pickerProps = computed(() => ({ ...labels.value, ...palette }));
-  const recentColors = ref<string[]>([]);
+  const choice = shallowRef(session.current);
+  const recentColors = computed(() => choice.value.recent);
   const paletteVisible = ref(false);
-  const documentColor = computed(() => slot.read(context.value.editor));
   // Only brush-capable slots expose toggle semantics on the split action.
   const actionState = computed(() => slot.pen === undefined ? plainAction : slot.pen.isActive(context.value.editor) ? pressedAction : releasedAction);
-  const editableColor = ref(documentColor.value ?? slot.fallbackColor);
-  // Split actions retain the chosen value across selections so it can be applied
-  // to the next text range. Only an explicit color/reset action changes this state.
-  const resetActive = ref(documentColor.value === null && !slot.startsWithFallback);
-  let pendingRecentColor: string | null = null;
+  const editableColor = computed(() => choice.value.color);
+  const resetActive = computed(() => choice.value.reset);
 
-  /**
-   * @param value - Opaque document color selected through the public picker.
-   * @returns Whether the document accepted the color.
+  /** @param operation - One synchronous change to the shared color session.
+   * @returns Whether the current document accepted the change.
    */
-  function previewColor(value: string): boolean {
-    const editor = context.value.editor;
-    if (!mounted || !editor.isEditable || state.isTargetCurrent?.() === false || !/^#[0-9A-F]{6}$/iu.test(value)) return false;
-    const color = value.toUpperCase();
-    // A mixed selection may expose the first mark's color through getAttributes.
-    // Always run the range command so every selected span receives this value.
-    if (!slot.apply(editor, color)) return false;
-    editableColor.value = color;
-    resetActive.value = false;
+  function change(operation: () => boolean): boolean {
+    if (!mounted || state.isTargetCurrent?.() === false || !operation()) return false;
+    choice.value = session.current;
     context.value.instance.refreshProductUi();
-    pendingRecentColor = color;
     return true;
   }
 
-  /** @param value - Final color to retain in the mounted control's recent list. */
-  function rememberColor(value: string): void {
-    recentColors.value = [value, ...recentColors.value.filter(color => color !== value)].slice(0, 8);
-    pendingRecentColor = null;
+  /** @param value - Live RGB value. @returns Whether the document accepted the preview. */
+  function previewColor(value: string): boolean {
+    return change(() => session.preview(value));
   }
 
   /**
@@ -100,44 +88,23 @@ export function useClassicColorToolbar(state: ClassicEditorToolbarContributionSt
    */
   async function commitColor(value: string): Promise<void> {
     const editor = context.value.editor;
-    if (!mounted || !editor.isEditable || state.isTargetCurrent?.() === false || !/^#[0-9A-F]{6}$/iu.test(value)) return;
     // Closing a precise input can emit a final blur commit after Escape. Only
     // a choice begun while open may restore editor input after its own closure.
     const beganWhileOpen = paletteVisible.value;
-    if (previewColor(value)) rememberColor(value.toUpperCase());
-    if (beganWhileOpen) await finishSelection(editor);
+    if (change(() => session.commit(value)) && beganWhileOpen) await finishSelection(editor);
   }
 
   /** @returns Completion after removing only this direct color attribute. */
   async function resetColor(): Promise<void> {
     const editor = context.value.editor;
-    if (!mounted || !editor.isEditable || state.isTargetCurrent?.() === false) return;
-    resetActive.value = true;
-    slot.clear(editor);
-    pendingRecentColor = null;
-    context.value.instance.refreshProductUi();
-    await finishSelection(editor);
+    if (change(() => session.commit(null))) await finishSelection(editor);
   }
 
-  /** @returns Completion after applying the split button's visible color or no-color state. */
+  /** @returns Completion after applying the last color or stopping an active pen. */
   async function applyCurrentColor(): Promise<void> {
     const editor = context.value.editor;
-    if (!mounted || !editor.isEditable || state.isTargetCurrent?.() === false) return;
-    if (slot.pen?.isActive(editor)) {
-      updateOpen(false);
-      slot.pen.stop(editor);
-      context.value.instance.refreshProductUi();
-      await finishSelection(editor);
-      return;
-    }
-    const clear = resetActive.value;
-    const color = editableColor.value;
     updateOpen(false);
-    if (clear) await resetColor();
-    else {
-      if (previewColor(color)) rememberColor(color);
-      await finishSelection(editor);
-    }
+    if (change(session.repeat)) await finishSelection(editor);
   }
 
   /** @param open - Public ColorPicker state, including its precise editor. */
@@ -146,7 +113,7 @@ export function useClassicColorToolbar(state: ClassicEditorToolbarContributionSt
     paletteVisible.value = open;
     // Numeric channels publish live values. Closing retains the final color too,
     // without requiring a second document mutation or stealing Escape focus.
-    if (!open && pendingRecentColor !== null) rememberColor(pendingRecentColor);
+    if (!open) { session.finish(); choice.value = session.current; }
   }
 
   return { label, disclosureLabel, labels, palette, pickerProps, actionState, recentColors, paletteVisible, editableColor, resetActive, previewColor, commitColor, resetColor, applyCurrentColor, updateOpen };
@@ -171,9 +138,8 @@ export function createClassicColorToolbar(state: ClassicEditorToolbarContributio
     }]),
     context: controller,
     renderers: { colorPicker: markRaw(ColorControl), colorPalette: markRaw(ColorMenuBody) },
-    /** @param event - Inline palette intent routed through its owning toolbar host. @returns Completion of one accepted color command. */
+    /** @param event - Color from the palette body; the split button applies its own. @returns Completion of one accepted color command. */
     async execute(event) {
-      if (event.source !== "popup") return;
       if (event.payload === null) await controller.resetColor();
       else if (typeof event.payload === "string") await controller.commitColor(event.payload);
     },

@@ -1,11 +1,7 @@
-import type { QuireTextMeasurer } from "@quirekit/layout/text";
-import { resolveQuireLineGridBox, type QuireFontLineExtentsResolver, type QuireInlineTextRun } from "@quirekit/layout/inline";
+import type { QuireFontLineExtents } from "@quirekit/layout/inline";
+import { resolveTextLineBox } from "@quirekit/renderer/text-line-box";
 import type { QuireLineGrid, QuireParagraphFormatting } from "../../../document-profile/types";
 import type { QuireNodeTextMetrics } from "../font";
-import {
-  resolveQuireNaturalRunGlyphMetrics,
-  type QuireNaturalRunGlyphMetrics
-} from "./natural-line-metrics";
 
 /** Active line-grid participation resolved for one body paragraph. */
 export interface QuireLineGridParticipation {
@@ -15,24 +11,6 @@ export interface QuireLineGridParticipation {
   readonly linePitch: number;
   /** Stable fragment and block-input cache variant. */
   readonly cacheVariant: string;
-}
-
-/** Inputs used to project one admitted paragraph onto a section line grid. */
-export interface ResolveQuireLineGridMetricsOptions {
-  /** Natural paragraph strut before document-grid projection. */
-  readonly naturalMetrics: QuireNodeTextMetrics;
-  /** Mark-resolved inline runs, empty when the paragraph mark owns the line. */
-  readonly runs: readonly QuireInlineTextRun[];
-  /** Text measurer used to obtain font ascent and descent. */
-  readonly textMeasurer: QuireTextMeasurer;
-  /** Optional already measured run metrics shared with paragraph spacing. */
-  readonly naturalGlyphMetrics?: QuireNaturalRunGlyphMetrics | undefined;
-  /** Optional document rule replacing measured face boxes. */
-  readonly fontLineExtents?: QuireFontLineExtentsResolver | undefined;
-  /** Admitted section-grid participation for this paragraph. */
-  readonly participation: QuireLineGridParticipation;
-  /** Paragraph line spacing applied on top of the grid, or null for single spacing. */
-  readonly lineSpacing?: QuireParagraphFormatting["lineSpacing"] | undefined;
 }
 
 /**
@@ -63,31 +41,21 @@ export function resolveQuireLineGridParticipation(
 /**
  * Resolves line metrics on the section line grid with the paragraph's line spacing.
  *
- * The application strut is not used as glyph extent. When a measurer cannot
- * provide ascent/descent, the CSS font size supplies a bounded fallback.
+ * The box of the paragraph's tallest line serves estimates and markers; each
+ * shaped line sizes itself from its own content through the returned policy.
  *
- * @param options - Natural metrics, runs, measurer, admitted grid, and line spacing.
+ * @param font - Base font of the paragraph.
+ * @param natural - Single-line extents across the paragraph's fonts.
+ * @param participation - Admitted section grid.
+ * @param lineSpacing - Paragraph line spacing, or null for single spacing.
  * @returns Grid-aligned line metrics shared by shaping and pagination.
  */
-export function resolveQuireLineGridMetrics(
-  options: ResolveQuireLineGridMetricsOptions
-): QuireNodeTextMetrics {
-  const glyphMetrics = options.naturalGlyphMetrics
-    ?? resolveQuireNaturalRunGlyphMetrics(
-      options.runs,
-      options.naturalMetrics.font,
-      options.textMeasurer,
-      undefined,
-      options.fontLineExtents
-    );
-  const spacing = options.lineSpacing;
-  const box = resolveQuireLineGridBox({
-    pitch: options.participation.linePitch,
-    contentExtent: glyphMetrics.lineHeight,
-    contentBaseline: glyphMetrics.baselineOffset,
-    spacing: spacing?.mode === "multiple" || spacing?.mode === "at-least" ? { mode: spacing.mode, value: spacing.value } : null
-  });
-  return { font: options.naturalMetrics.font, ...box, lineHeightMode: "minimum" };
+export function resolveQuireLineGridMetrics(font: string, natural: QuireFontLineExtents,
+  participation: QuireLineGridParticipation, lineSpacing: QuireParagraphFormatting["lineSpacing"]): QuireNodeTextMetrics {
+  const policy = { mode: lineSpacing?.mode ?? "multiple", value: lineSpacing?.value ?? 1, gridPitch: participation.linePitch };
+  const box = resolveTextLineBox(natural, natural, policy);
+  return { font, lineHeight: box.height, baselineOffset: box.ascent, lineHeightMode: "minimum",
+    lineSpacing: { ...policy, fallbackMetrics: natural } };
 }
 
 /**

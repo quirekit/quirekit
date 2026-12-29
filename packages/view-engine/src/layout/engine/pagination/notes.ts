@@ -107,11 +107,11 @@ function findQuireMeasuredItemAt(list: QuireMeasuredItemList, position: number):
  * @returns Empty for note-free documents, otherwise a stable suffix.
  */
 export function createQuireNotesKey(
-  options: Pick<QuireLayoutDocumentPaginationOptions, "notes" | "noteSeparatorHeight" | "noteContinuationSeparatorHeight">
+  options: Pick<QuireLayoutDocumentPaginationOptions, "notes" | "noteSeparatorHeight">
 ): string {
   if (options.notes === undefined || options.notes.length === 0) {
     return "";
   }
-  return `|notes:${options.noteSeparatorHeight ?? 0}:${options.noteContinuationSeparatorHeight ?? 0}:${options.notes
+  return `|notes:${options.noteSeparatorHeight ?? 0}:${options.notes
     .map((note) => `${note.id},${note.referencePosition},${note.height},${note.noticeHeight ?? 0},${(note.lines ?? []).join("/")}`).join(";")}`;
 }

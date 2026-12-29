@@ -85,3 +85,18 @@ it("resolves pending focus across selections, portalled submenus, deliberate han
     else expect(document.activeElement).not.toBe(target);
   }
 });
+
+it("discards completed touch taps while a deliberate hold still opens at the press target", async () => {
+  const { target } = await mountMenu();
+  /** @param type - Pointer phase. */
+  function send(type: string): void {
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "touch", pointerId: 1, isPrimary: true, button: 0 }));
+  }
+  send("pointerdown");
+  send("pointerup");
+  await new Promise(resolve => setTimeout(resolve, 760));
+  expect(target.getAttribute("aria-expanded")).toBe("false");
+  send("pointerdown");
+  await vi.waitFor(() => expect(target.getAttribute("aria-expanded")).toBe("true"), { timeout: 1200 });
+  send("pointerup");
+});

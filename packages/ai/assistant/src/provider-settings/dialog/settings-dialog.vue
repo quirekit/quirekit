@@ -6,6 +6,7 @@ import { computed, ref } from "vue";
 import type { fetchQuireAiProviderModels } from "../catalog";
 import { quireAiBuiltinProviders } from "../providers";
 import type { QuireAiProviderPlugin, QuireAiProviderSettingsDraft } from "../types";
+import { providerSettingsTitle, providerSettingsNote } from "./model/presentation";
 import ModelsPage from "./models-page.vue";
 import "./styles.css";
 
@@ -46,21 +47,8 @@ const plugins = computed(() => {
   if (!english.value) return available;
   return available.map(plugin => plugin.englishLabel ? { ...plugin, label: plugin.englishLabel } : plugin);
 });
-const title = computed(() => {
-  if (props.managed === "team") return english.value ? "Team AI models" : "团队 AI 模型";
-  if (props.managed === "personal") return english.value ? "Personal AI models" : "个人 AI 模型";
-  return english.value ? "Model settings" : "模型设置";
-});
-const description = computed(() => {
-  if (props.description !== undefined) return props.description;
-  if (props.managed === "team") return english.value
-    ? "Administrators configure models for the team. Keys are stored on the server."
-    : "由管理员统一配置，成员无需设置。密钥保存在服务端。";
-  if (props.managed === "personal") return english.value
-    ? "Configure models for this device. Keys are stored in your system keychain."
-    : "为本机配置模型，密钥保存在系统钥匙串。";
-  return undefined;
-});
+const title = computed(() => providerSettingsTitle(english.value, props.managed));
+const description = computed(() => props.description ?? providerSettingsNote(english.value, props.managed));
 
 /** @param draft - Settings to store; the page shows them once stored. */
 async function save(draft: QuireAiProviderSettingsDraft): Promise<void> {

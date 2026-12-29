@@ -1,3 +1,4 @@
+import { missingFontSettings } from "@quirekit/editor-ui/controls";
 import {
   computed,
   ref,
@@ -11,7 +12,7 @@ import type {
   ClassicEditorWebFontFamily,
   ClassicEditorWebFontSource
 } from "@classic/types";
-import { createClassicFontHubFamilyKey } from "./family-key";
+import { editorFontKey } from "@quirekit/editor-ui/controls";
 import { createClassicFontHubOperations } from "./operations";
 import { useClassicFontCatalog } from "./catalog/controller";
 import { useFontSourceSettings } from "./sources/settings";
@@ -66,7 +67,7 @@ export function useClassicFontHub(
     return library.value?.importedFamilies ?? [];
   });
   const importedKeys = computed(() => new Set(importedFamilies.value.map(
-    createClassicFontHubFamilyKey
+    editorFontKey
   )));
   const importedFamilyIdentities = computed(() => new Set(
     importedFamilies.value.map((family) => normalizeFamily(family.family))
@@ -112,7 +113,6 @@ export function useClassicFontHub(
   const sourceSettings = useFontSourceSettings(library, sources, message, sourceId => {
     revision.value += 1;
     if (sourceId !== selectedSourceId.value) return;
-    catalog.hasSearched.value = false;
     catalog.resetResults();
     void loadDefaultCatalog();
   });
@@ -120,7 +120,7 @@ export function useClassicFontHub(
     revision.value;
     const current = selectedSource.value;
     const persisted = current ? library.value?.getSourceSettings(current.id) ?? {} : {};
-    return current?.settingFields.some(field => field.required && !persisted[field.key]?.trim()) ?? false;
+    return missingFontSettings(current?.settingFields, persisted).length > 0;
   });
 
   /**
@@ -160,7 +160,6 @@ export function useClassicFontHub(
   watch(selectedSourceId, () => {
     catalog.query.value = "";
     catalog.resetResults();
-    catalog.hasSearched.value = false;
     feedback.value = "";
     void loadDefaultCatalog();
   });
@@ -214,7 +213,7 @@ export function useClassicFontHub(
 
   /** Reports whether one exact provider record is imported. */
   function isImported(family: ClassicEditorWebFontFamily): boolean {
-    return importedKeys.value.has(createClassicFontHubFamilyKey(family));
+    return importedKeys.value.has(editorFontKey(family));
   }
 
   /** Reports whether one family is already supplied by the application font pack. */
@@ -255,7 +254,7 @@ export function useClassicFontHub(
 
   /** Reports whether one exact provider record has an active async operation. */
   function isPending(family: ClassicEditorWebFontFamily): boolean {
-    return pendingFamilies.value.has(createClassicFontHubFamilyKey(family));
+    return pendingFamilies.value.has(editorFontKey(family));
   }
 
   /**
@@ -265,7 +264,7 @@ export function useClassicFontHub(
    * @returns Whether preview registration is pending.
    */
   function isPreviewing(family: ClassicEditorWebFontFamily): boolean {
-    return previewingFamilies.value.has(createClassicFontHubFamilyKey(family));
+    return previewingFamilies.value.has(editorFontKey(family));
   }
 
   /**

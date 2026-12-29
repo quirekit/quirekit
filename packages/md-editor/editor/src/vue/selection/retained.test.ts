@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, shallowRef } from "vue";
+import { createApp, h, nextTick, shallowRef, watch } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorState } from "@quirekit/cm-state";
 import { EditorView } from "@quirekit/cm-view";
@@ -18,9 +18,12 @@ function mountHint() {
   const state = shallowRef<EditorState | undefined>(EditorState.create({ doc: "original" }));
   let lifetime = {}, mode = "live";
   const serialize = vi.fn(), select = vi.fn();
-  const owner = { element, get documentScope() { return lifetime; }, get mode() { return mode; }, getMarkdown: serialize, setSelection: select } as unknown as MsfeEditor;
+  const subscribeState: MsfeEditor["subscribeState"] = subscription => watch(() => subscription.select(state.value!), (next, old) => {
+    if (!subscription.equal?.(next, old)) subscription.change(next, old);
+  }, { flush:"sync" });
+  const owner = { element, subscribeState, get state() { return state.value; }, get documentScope() { return lifetime; }, get mode() { return mode; }, getMarkdown: serialize, setSelection: select } as unknown as MsfeEditor;
   const editor = shallowRef<MsfeEditor | undefined>(owner), host = document.createElement("div"); document.body.append(host);
-  const app = createApp({ setup() { useRetainedSelection(editor, state); return () => h("span"); } }); app.mount(host);
+  const app = createApp({ setup() { useRetainedSelection(editor); return () => h("span"); } }); app.mount(host);
   let mounted = true;
   /** Ends the visibility owner once. */
   function unmount(): void { if (mounted) { mounted = false; app.unmount(); } }

@@ -1,0 +1,70 @@
+{
+  "name": "@quirekit/classic-editor-react",
+  "version": "0.5.0",
+  "description": "Canvas and SVG rich-text editing in React.",
+  "license": "MIT",
+  "author": {
+    "name": "Wang Yishuai (王一帅)"
+  },
+  "contributors": [
+    {
+      "name": "上海轻书远行信息科技有限公司"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quirekit/quirekit.git",
+    "directory": "packages/react/classic-editor"
+  },
+  "homepage": "https://github.com/quirekit/quirekit/tree/main/packages/react/classic-editor#readme",
+  "bugs": "https://github.com/quirekit/quirekit/issues",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "dist",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsdown --config tsdown.config.ts && cat src/styles.css ../../classic-editor/src/shell/chrome.css ../../classic-editor/src/shell/document-service-feedback/styles.css ../../classic-editor/src/shell/mobile/styles.css ../../classic-editor/src/shell/components/object-workspace/styles.css ../../classic-editor/src/extensions/formatting/text-panel/panel.css > dist/styles.css",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src --passWithNoTests"
+  },
+  "dependencies": {
+    "uuid": "14.0.3",
+    "@quirekit/classic-editor": "workspace:*",
+    "@quirekit/media": "workspace:*",
+    "@quirekit/extension-link": "workspace:*",
+    "@quirekit/extension-search": "workspace:*",
+    "@quirekit/core-react": "workspace:*",
+    "@quirekit/ui-react": "workspace:*",
+    "@quirekit/view": "workspace:*",
+    "@quirekit/editor-ui-react": "workspace:*"
+  },
+  "devDependencies": {
+    "happy-dom": "20.10.6",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/node": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  }
+}

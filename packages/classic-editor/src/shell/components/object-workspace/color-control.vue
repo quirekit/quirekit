@@ -51,11 +51,7 @@ const triggerLabel = computed(() => {
 const triggerTitle = computed(() => props.item.reason === null
   ? triggerLabel.value
   : resolveClassicEditorText(props.item.reason.message, locale.value));
-const triggerIcon = computed(() => (
-  props.control.value === null && !props.control.mixed
-    ? "tableCellFillNone"
-    : props.item.action.icon ?? "tableCellFill"
-));
+const triggerIcon = computed(() => props.item.action.icon ?? "cellShading");
 
 const draft = ref(props.control.value ?? "#000000");
 const dirty = ref(false);

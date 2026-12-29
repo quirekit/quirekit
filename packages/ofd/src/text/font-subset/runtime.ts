@@ -92,7 +92,10 @@ async function initializeRuntime(): Promise<void> {
 function harfBuzzSubsetWasmUrls(): URL[] {
   const published = new URL("./hb-subset.wasm", import.meta.url);
   const dependency = new URL("../../../node_modules/hb-subset-wasm/dist/hb-subset.wasm", import.meta.url);
-  // The browser app can bundle the source module and emit only the dependency's WASM asset.
-  const bundled = !import.meta.url.endsWith(".mjs") && !import.meta.url.startsWith("file:");
-  return bundled ? [dependency, published] : [published, dependency];
+  // Asset-aware bundlers rewrite the dependency URL. A plain JS chunk can
+  // instead carry both paths verbatim and deploy only the adjacent WASM file.
+  const module = new URL(import.meta.url);
+  const rewritten = !dependency.pathname.endsWith("/node_modules/hb-subset-wasm/dist/hb-subset.wasm");
+  const source = module.protocol !== "file:" && (module.pathname.endsWith(".ts") || rewritten);
+  return source ? [dependency, published] : [published, dependency];
 }

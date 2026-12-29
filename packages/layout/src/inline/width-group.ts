@@ -1,3 +1,4 @@
+import { segmentQuireTextGraphemes } from "../text/segments";
 import type { QuireTextMeasurer } from "../text";
 import type { QuireInlineTextRun } from "./types";
 
@@ -25,7 +26,8 @@ export function fitInlineWidthGroups(
       const run = runs[end]!;
       if (run.inlineFit?.key !== fit.key || run.inlineFit.width !== fit.width || !isFittable(run)) break;
       if (run.horizontalScale !== first.horizontalScale) uniformScale = false;
-      natural += measurer.measureText(run.text, run.font).width;
+      natural += (run.kerning === false ? segmentQuireTextGraphemes(run.text) : [run.text])
+        .reduce((width, text) => width + measurer.measureText(text, run.font).width, 0);
       end++;
     }
 

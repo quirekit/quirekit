@@ -41,7 +41,7 @@ export const fieldsetShortcuts = [
   ["qk-fieldset__body", "clear-both grid min-w-0 gap-qk-surface", { layer: "qk-recipes" }],
   ["qk-fieldset__message", "m-0 text-qk-helper leading-qk-helper text-qk-text-secondary", { layer: "qk-recipes" }],
   ["qk-fieldset__message--error", "text-qk-danger-foreground", { layer: "qk-recipes" }],
-  ["qk-fieldset__content", "grid min-w-0 gap-x-qk-group gap-y-qk-surface-compact", { layer: "qk-recipes" }],
+  ["qk-fieldset__content", "grid [align-items:start] min-w-0 gap-x-qk-group gap-y-qk-surface-compact", { layer: "qk-recipes" }],
   ["qk-fieldset__content--vertical", "grid-cols-1", { layer: "qk-recipes" }],
   ["qk-fieldset__content--horizontal", "grid-cols-1 sm:grid-cols-2", { layer: "qk-recipes" }]
 ] satisfies UserShortcuts;

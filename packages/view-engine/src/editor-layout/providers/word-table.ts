@@ -1,5 +1,6 @@
 import type { QuireTableModelProfile, QuireTableStyleContext } from "../../document-profile/types";
 import {
+  QuireTablePlacementCache,
   resolveQuireTableFloatingFlowFootprint,
   type QuireTableSource
 } from "@quirekit/layout/table";
@@ -16,17 +17,10 @@ import type { QuireTableProductCache } from "../../layout/cache/table";
 import { createQuireWordTableProviderInput } from "../prosemirror/table";
 import { layoutQuireTableProviderContribution } from "../../layout/engine/table/block-layout";
 
-/** Last accepted output of each table node, with the key of everything it was laid out from. */
-const retainedOutputs = new WeakMap<object, { readonly key: readonly unknown[]; readonly output: QuireLayoutProviderOutput }>();
+/** Accepted outputs of each table node at the positions it was last tried at. */
+const retainedOutputs = new QuireTablePlacementCache<QuireLayoutProviderOutput>();
 
-const editableCapabilities = {
-  editable: true,
-  selectable: true,
-  focusable: true,
-  copyable: true,
-  commandable: true,
-  accessible: true
-} as const;
+const editableCapabilities = { editable: true, selectable: true, focusable: true, copyable: true, commandable: true, accessible: true } as const;
 
 /**
  * Creates the built-in grid table provider with optional retained products.
@@ -87,26 +81,20 @@ function layoutWordGridProvider(
   const id = context.source.sourceId.replace(/^document-node:/u, "");
   // Same node, source, constraints and style give the same cache keys; an
   // unchanged table revision means each of them would hit the same entry.
-  /** @returns Everything the table layout reads besides its node. */
-  const readKey = (): readonly unknown[] => [tableProductCache, tableProductCache?.readTableRevision(id), tableModel, fitToWidth,
-    styleContext.signature, styleContext.blockSignature, JSON.stringify([context.providerId, context.source, context.root.id,
-      context.region.regionId, context.constraints])];
-  const retained = tableProductCache === undefined ? undefined : retainedOutputs.get(context.sourceIdentity);
-  const key = readKey();
-  if (retained !== undefined && retained.key.every((value, index) => value === key[index])) {
-    return { ...retained.output, snapshotVersion: context.snapshotVersion, source: context.source };
-  }
-  const table = createQuireWordTableProviderInput({
-    context,
-    id,
-    ...(tableProductCache === undefined ? {} : { tableProductCache }),
-    tableModel,
-    styleContext
-  });
-  const base = layoutQuireTableProviderContribution({
+  /** @returns Everything the table layout reads. */
+  const readKey = () => ({ source: context.sourceIdentity, origin: context.constraints.origin,
+    conditions: [tableProductCache, tableProductCache?.readTableRevision(id), tableModel, fitToWidth, styleContext.signature, styleContext.blockSignature,
+      JSON.stringify([context.providerId, context.source, context.root.id, context.region.regionId, { ...context.constraints, origin: null }])] });
+  const retained = tableProductCache === undefined ? undefined : retainedOutputs.read(readKey());
+  if (retained !== undefined) return { ...retained, snapshotVersion: context.snapshotVersion, source: context.source };
+  const source = createQuireWordTableProviderInput({ context, id, ...(tableProductCache === undefined ? {} : { tableProductCache }), tableModel, styleContext });
+  // Word places a table floating in a cell from where it stands in the cell, whatever its anchors say.
+  const inCell = context.constraints.fitInlineSize === true ? source.source.floating ?? null : null;
+  const table = inCell === null ? source : { ...source, source: { ...source.source, floating: null } };
+  const layoutAt = (dx: number) => layoutQuireTableProviderContribution({
     table,
-    x: context.constraints.origin.x,
-    y: context.constraints.origin.y,
+    x: context.constraints.origin.x + dx,
+    y: context.constraints.origin.y + (inCell === null ? 0 : Math.max(0, inCell.vertical.offset ?? 0)),
     width: context.constraints.inlineSize,
     // Measure child text at the same width the parent cell can actually paint.
     fitToWidth: fitToWidth || context.constraints.fitInlineSize === true,
@@ -114,11 +102,10 @@ function layoutWordGridProvider(
     layoutBlockContainer: context.services.layoutBlockContainer,
     ...(tableProductCache === undefined ? {} : { tableProductCache })
   });
-  const flowRect = createWordTableFlowRect(
-    context,
-    base.rect,
-    table.source.floating
-  );
+  let base = layoutAt(0);
+  const dx = inCell === null ? 0 : cellOffset(inCell, context.constraints.inlineSize - base.rect.width);
+  if (dx !== 0) base = layoutAt(dx);
+  const flowRect = createWordTableFlowRect(context, base.rect, source.source.floating, inCell !== null);
   const tableExportFallbacks = [{
     kind: "native" as const,
     targetFormat: "docx" as const,
@@ -159,38 +146,35 @@ function layoutWordGridProvider(
     fragments,
     continuation: null
   };
-  if (tableProductCache !== undefined) retainedOutputs.set(context.sourceIdentity, { key: readKey(), output });
+  if (tableProductCache !== undefined) retainedOutputs.write(readKey(), output);
   return output;
 }
 
+/** @returns How far a table floating in a cell stands from the cell's start, with `room` left beside it. */
+function cellOffset({ horizontal }: NonNullable<QuireTableSource["floating"]>, room: number): number {
+  const space = Math.max(0, room), align = horizontal.alignment;
+  if (align === "center") return space / 2;
+  if (align === "end" || align === "outside") return space;
+  return align === null ? Math.min(space, Math.max(0, horizontal.offset ?? 0)) : 0;
+}
+
 /**
- * Creates the provider-owned block-flow footprint for one Word table.
- *
- * The table snapshot retains its authored visual rectangle, including legal
- * overflow beyond the text extent. The provider contribution itself stays
- * inside the authoritative flow constraint so generic validation and sibling
- * placement do not confuse visual overflow with consumed inline space.
- *
- * @param context - Framework-owned provider constraints.
- * @param visualRect - Authored table rectangle emitted by table layout.
- * @param floating - Optional floating placement used to derive flow exclusion.
- * @returns Constraint-owned block-flow rectangle with the visual block height.
+ * Creates the provider-owned block-flow footprint for one Word table. It keeps the
+ * constraint's inline extent, so visual overflow is not taken for consumed inline space;
+ * a table floating in a cell takes all of its height below the flow origin.
  */
 function createWordTableFlowRect(
   context: QuireLayoutProviderContext,
   visualRect: QuireLayoutBox["rect"],
-  floating: QuireTableSource["floating"]
+  floating: QuireTableSource["floating"],
+  inCell: boolean
 ): QuireLayoutBox["rect"] {
-  const floatingFootprint = floating == null ? null : resolveQuireTableFloatingFlowFootprint({
-    placement: floating, tableWidth: visualRect.width, tableHeight: visualRect.height, containingInlineSize: context.constraints.inlineSize
+  const { origin, inlineSize } = context.constraints;
+  const footprint = floating == null || inCell ? null : resolveQuireTableFloatingFlowFootprint({
+    placement: floating, tableWidth: visualRect.width, tableHeight: visualRect.height, containingInlineSize: inlineSize
   });
-
-  return {
-    x: context.constraints.origin.x,
-    y: context.constraints.origin.y,
-    width: context.constraints.inlineSize,
-    height: floatingFootprint?.height ?? visualRect.height
-  };
+  const height = inCell ? visualRect.y + visualRect.height - origin.y + Math.max(0, floating!.clearances.bottom) : footprint?.height ?? visualRect.height;
+  return { x: origin.x, y: origin.y, width: inlineSize, height };
 }
 
 /**

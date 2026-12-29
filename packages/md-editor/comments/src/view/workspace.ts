@@ -23,7 +23,7 @@ export function createMdCommentsWorkspace(options: MdCommentsOptions, input: MdC
   const sectioned = options.documentComments === "end";
   const comments = useMdComments({ editor: input.editor, state: input.state, options: () => options, root: input.root, wide: input.wide, narrow: input.narrow, reading: input.reading,
     documentLabel: () => text.value.documentCommentQuote, documentSection: () => sectioned });
-  const author = computed(() => options.user ? commentAuthor(options.user, options) : undefined);
+  const author = computed(() => options.user && comments.controller.value?.writable() ? commentAuthor(options.user, options) : undefined);
   /** @param body - Root message. @param people - Mentioned people. */
   const submit = (body: string, people: readonly QuireKitCommentMention[]): void => comments.submitDraft(body, people);
   /** @param body - Root message. @param people - Mentioned people. */

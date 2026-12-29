@@ -11,7 +11,8 @@ export const MdActivity = Extension.create<MdActivityOptions, { recorder: MdActi
   addStorage() { return { recorder: new MdActivityRecorder(() => this.options) }; },
   /** @returns Disposer retiring the version controller with the editor. */
   onCreate() {
-    this.storage.versions = new MdVersions(this.editor, () => this.options, this.storage.recorder);
+    const versions: MdVersions = new MdVersions(this.editor, () => this.options, this.storage.recorder, () => this.storage.versions === versions);
+    this.storage.versions = versions;
     return () => { delete this.storage.versions; };
   },
   /** @param event - Accepted transaction. */

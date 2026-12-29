@@ -49,10 +49,10 @@ function validateDocumentOpenActions(
   issues: OFDValidationIssue[]
 ): void {
   for (const action of snapshot.documentOpenActions) {
-    if (action.type !== "goto" && action.type !== "goto-bookmark") {
+    if (action.type !== "goto" && action.type !== "goto-bookmark" && action.type !== "sound" && action.type !== "movie") {
       issues.push({
         code: "invalid-action",
-        message: "Document-open actions support only goto and goto-bookmark."
+        message: "Document-open actions support only internal navigation and local media."
       });
       continue;
     }

@@ -1,10 +1,10 @@
 import { Menu, useMenu, useMenuContext } from "@ark-ui/react/menu";
-import { hierarchyPanelGap, registerSubmenuPointer, submenuAnchorRect } from "@quirekit/ui/shared";
-import { useContext, useLayoutEffect, useRef } from "react";
+import { firstEnabledMenuValue, hierarchyPanelGap, registerSubmenuPointer, submenuAnchorRect } from "@quirekit/ui/shared";
+import { useContext, useLayoutEffect, useRef, useState } from "react";
 import { Overlay } from "../providers/context";
 import { cx } from "../shared/classes";
 import { Disclosure } from "./rows";
-import { firstValue, KeepRootOpen, Level, Surface } from "./surface";
+import { KeepRootOpen, Level, Surface } from "./surface";
 import type { QuireMenuSubmenuProps } from "./types";
 
 /** @param props - Nested action surface. @returns Trigger row and next menu level. */
@@ -14,7 +14,7 @@ export function QuireMenuSubmenu({ id, open, onOpenChange, onSelect, leading, in
   const parent = useMenuContext();
   const keepRootOpen = useContext(KeepRootOpen);
   const row = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const { strategy = "fixed" } = useContext(Overlay);
   /** Restore navigation on the parent rather than an embedded input. */
   function focusParent() {
@@ -54,10 +54,15 @@ export function QuireMenuSubmenu({ id, open, onOpenChange, onSelect, leading, in
     for (const close of peers) close();
     const closeSelf = () => menu.api.setOpen(false);
     peers.add(closeSelf);
-    const first = firstValue(panel.current);
-    if (first !== undefined && menu.api.highlightedValue == null) menu.api.setHighlightedValue(first);
     return () => { peers.delete(closeSelf); };
   }, [menu.api.open, peers]);
+  // The lazy portal may commit after the open event. Seed virtual focus once
+  // the current surface exists without replacing an existing keyboard choice.
+  useLayoutEffect(() => {
+    if (!menu.api.open || !panel?.isConnected || menu.api.highlightedValue != null) return;
+    const first = firstEnabledMenuValue(panel);
+    if (first !== undefined) menu.api.setHighlightedValue(first);
+  }, [menu.api.open, panel]);
   return <Menu.RootProvider value={menu} lazyMount unmountOnExit>
     <Menu.TriggerItem ref={row} data-tone={tone} onPointerOutCapture={event => {
       // React synthesizes pointerleave from pointerout before native pointerleave reaches the row.
@@ -67,7 +72,7 @@ export function QuireMenuSubmenu({ id, open, onOpenChange, onSelect, leading, in
       {(leading || inset) && <span className="qk-menu__indicator" aria-hidden="true">{leading}</span>}
       <span className="qk-menu__label">{trigger}</span><Disclosure />
     </Menu.TriggerItem>
-    <Surface {...surface} ref={panel} depth={depth + 1} variant="submenu" open={menu.api.open}
+    <Surface {...surface} ref={setPanel} depth={depth + 1} variant="submenu" open={menu.api.open}
       contentProps={{ ...contentProps, className: cx(contentProps?.className, contentClass), onKeyDown: event => {
         contentProps?.onKeyDown?.(event);
         if (event.key === "ArrowLeft" && event.target === event.currentTarget) focusParent();

@@ -1,13 +1,16 @@
 import { expect, it } from "vitest";
 import { createBlockEditor } from "../runtime/create";
-import { createBlockAiDocument } from "./document";
+import { createBlockAiDocument, createBlockAssistantOptions } from "./model";
 
 it("reads the captured range and applies the approved change once through the editor history", async () => {
   const instance = createBlockEditor({ content: { type: "doc", content: [
     { type: "paragraph", content: [{ type: "text", text: "Annual report" }] }
   ] } });
   const { editor } = instance;
-  const sdk = createBlockAiDocument(editor, () => true);
+  const options = createBlockAssistantOptions(editor);
+  expect(options.maxModelTurns).toBe(24);
+  let review = false;
+  const sdk = options.createDocument({documentKey:"annual-report",authorizeWrite:() => ({allowed:true,review})});
   try {
     editor.commands.setTextSelection({ from: 1, to: 7 });
     const { id: requestId } = sdk.captureRequest();
@@ -17,6 +20,7 @@ it("reads the captured range and applies the approved change once through the ed
     const preview = new Promise<string>(resolve => sdk.subscribe(event => {
       if (event.type === "preview") resolve(event.preview.id);
     }));
+    review = true;
     const change = sdk.invoke({ toolName: "document_edit", operationId: "edit", requestId,
       input: { operations: [{ op: "replace_selection", text: "Quarterly" }] } });
     const id = await preview;

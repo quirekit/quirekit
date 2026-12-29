@@ -6,7 +6,7 @@ const standalone = ".qk-button:is(.qk-button--xs,.qk-button--sm,.qk-button--md,.
     .qk-horizontal-strip__previous,.qk-horizontal-strip__next,.qk-image-preview__previous,.qk-image-preview__next,
     .qk-action-sheet__cancel,.qk-file-upload__trigger,.qk-file-upload__clear,.qk-editable__action,
     .qk-alert__close,.qk-dialog__header *,.qk-drawer__header *,.qk-choice-picker__heading *,.qk-preset-picker__header *,
-    .qk-task-panel__header *,.qk-chat-composer *,.qk-date-input *,.qk-time-input *,.qk-combobox__control *)`;
+    .qk-task-panel__header *,.qk-toolbar__sheet-footer *,.qk-chat-composer *,.qk-date-input *,.qk-time-input *,.qk-combobox__control *)`;
 
 /** Reserve the full tap row in layout. Only the central face paints the fill, border and focus ring. */
 export const touchButtonCss = `

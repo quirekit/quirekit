@@ -1,4 +1,5 @@
 import { TextSelection, type EditorState, type Transaction } from "@quirekit/pm";
+import { setQuireEditStarts } from "@quirekit/core";
 import { resolveSearchScope } from "../match/scan";
 import { getSearchPluginState, searchPluginKey } from "../plugin/state";
 import type {
@@ -103,7 +104,13 @@ export function replaceAllMatches(
     }
   }
   approved.sort((left, right) => right.from - left.from);
-  for (const match of approved) replaceMatchRange(tr, match, text);
+  // Each replacement is a separate edit, which tracked changes record and decide alone.
+  const starts: number[] = [];
+  for (const match of approved) {
+    starts.push(tr.steps.length);
+    replaceMatchRange(tr, match, text);
+  }
+  setQuireEditStarts(tr, starts);
   const result: SearchReplaceAllResult = {
     replaced: approved.length,
     skipped: matches.length - approved.length,

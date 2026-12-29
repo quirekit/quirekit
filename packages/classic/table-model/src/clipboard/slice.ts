@@ -26,6 +26,7 @@ export function createWordTableSelectionSlice(
   const explicitById = new Map(
     map.explicitCells.map((cell) => [cell.id, cell] as const)
   );
+  const selected = new Set(selection.cells.map(cell => cell.id));
   const rows: PMNode[] = [];
 
   for (
@@ -40,6 +41,7 @@ export function createWordTableSelectionSlice(
       startColumn: selection.rect.startColumn,
       endColumn: getRangeEndColumn(selection.rect),
       explicitById,
+      selected,
       map
     });
 
@@ -112,6 +114,7 @@ function collectSelectedRowCells(options: {
   readonly startColumn: number;
   readonly endColumn: number;
   readonly explicitById: ReadonlyMap<string, WordTableExplicitCellRef>;
+  readonly selected: ReadonlySet<string>;
   readonly map: ReturnType<typeof createWordTableMap>;
 }): readonly PMNode[] {
   const cells: PMNode[] = [];
@@ -124,12 +127,16 @@ function collectSelectedRowCells(options: {
   ) {
     const slot = options.map.slotAt(options.rowIndex, column);
 
-    if (
-      slot?.kind !== "cell" ||
-      emitted.has(slot.explicitCellId)
-    ) {
+    if (slot?.kind !== "cell") continue;
+    // A heading outside the column selection contributes empty grid slots.
+    // Never copy its text or let its span widen the destination table.
+    if (!options.selected.has(slot.semanticCellId)) {
+      const blank = options.sourceTable.type.schema.nodes.wordTableCell!.createAndFill();
+      if (!blank) throw new RangeError("Cannot create an empty table cell");
+      cells.push(blank);
       continue;
     }
+    if (emitted.has(slot.explicitCellId)) continue;
 
     const explicit = options.explicitById.get(slot.explicitCellId);
 
@@ -187,8 +194,7 @@ function normalizeCopiedTableAttrs(
 ): Readonly<Record<string, unknown>> {
   return {
     ...attrs,
-    grid: sliceArrayAttr(attrs.grid, selection),
-    legacyColumns: sliceArrayAttr(attrs.legacyColumns, selection)
+    grid: sliceArrayAttr(attrs.grid, selection)
   };
 }
 

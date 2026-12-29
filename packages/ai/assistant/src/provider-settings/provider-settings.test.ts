@@ -106,3 +106,25 @@ it("shows the host's own sentence on where keys are kept", async () => {
   await expect.poll(() => document.body.textContent).toContain("密钥加密保存在服务端");
   expect(document.body.textContent).not.toContain("系统钥匙串");
 });
+
+it("offers extension pairing without collecting an enterprise password", async () => {
+  const settings = createQuireAiProviderSettings({ ownerDocument: document, storage: { local: localStorage }, defaultHostUrl: "", reconnect: vi.fn(),
+    providers: quireAiProviderPresets.filter(preset => preset.id === "open-webui") });
+  cleanup.push(() => settings.destroy());
+  settings.open();
+  await expect.poll(() => button("添加模型提供商")).toBeTruthy();
+  button("添加模型提供商")!.click();
+  await expect.poll(() => button("获取可用模型")).toBeTruthy();
+  expect(document.querySelector('input[type="password"]')).toBeNull();
+  expect(button("保存")).toBeUndefined();
+  fill("服务地址", "http://10.10.12.10");
+  await nextTick();
+  expect(document.body.textContent).toContain("明文");
+  expect(document.body.textContent).not.toContain("手动填写");
+  const modes = document.querySelectorAll<HTMLInputElement>('.qk-ai-provider-form input[type="radio"]');
+  modes[1]!.click();
+  await nextTick();
+  expect(document.querySelector('input[type="password"]')).toBeTruthy();
+  button("获取可用模型")!.click();
+  await expect.poll(() => document.querySelector('[role="alert"]')?.textContent).toContain("HTTPS");
+});

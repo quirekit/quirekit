@@ -1,7 +1,7 @@
 import type { QuireKitMenuEntry } from "@quirekit/ui";
 import { canInsertSourceBlock, SOURCE_CARET, type MsfeEditor } from "@quirekit/msfe-core";
 import { queryFootnotes } from "@quirekit/msfe-markdown-extras";
-import type { MdEditorLocale } from "../../types";
+import type { MdEditorLocale } from "../../../types";
 import { mdEditorMessages } from "../../messages";
 import { insertionItems } from "../../toolbar/insertion";
 import { insertionBlocks } from "../../toolbar/blocks";

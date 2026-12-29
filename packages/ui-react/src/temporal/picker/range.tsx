@@ -65,7 +65,7 @@ export function RangePicker(props: RangeMode) {
     restoreFocus.current = false;
   }, [version]);
 
-  return <div ref={root} className={cx(base, className)} role="group" aria-label={label} style={{ width: "100%", maxWidth: width }}>
+  return <div ref={root} className={cx(base, "qk-layout-wide", className)} role="group" aria-label={label} style={{ maxWidth: width }}>
     <p className={hideLabel ? "sr-only" : base + "__label " + range + "__label"}>
       {label}{required && <span aria-hidden="true"> *</span>}
     </p>

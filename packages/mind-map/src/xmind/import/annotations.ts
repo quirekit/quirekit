@@ -1,6 +1,7 @@
 import type { MindMapAnchorSide, MindMapAnnotation, MindMapRelation, MindMapRelationControl } from "../../annotations/types";
 import type { XmindCanvas, XmindContext } from "../types";
 import { readText } from "../../model/validation";
+import { clipMindMapText } from "../../model/clip";
 import { reportXmind, reportXmindFields, xmindArray, xmindRecord } from "../reading";
 import { readXmindStyle } from "./style";
 
@@ -8,7 +9,7 @@ import { readXmindStyle } from "./style";
 function caption(value: unknown, path: string, context: XmindContext): string {
   const text = value === undefined ? "" : readText(value, path);
   if (text.length > 160) reportXmind(context, "fallback", path, "Annotation caption reduced to the portable length.");
-  return text.slice(0, 160);
+  return clipMindMapText(text, 160);
 }
 
 /** @param sheet - Source sheet. @param canvas - Complete identity mapping. @param context - Difference budget. @param path - Sheet location. @returns Semantic relations and sibling groups. */

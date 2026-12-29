@@ -76,7 +76,7 @@ export function createWordNumberingCommands(
   paragraphTypes: readonly string[]
 ): AnyCommands {
   return {
-    updateWordNumberingDefinition: createUpdateWordNumberingDefinitionCommand(),
+    updateWordNumberingDefinition: createUpdateWordNumberingDefinitionCommand(paragraphTypes),
     mergeWordNumberingRegistry: createMergeWordNumberingRegistryCommand(),
     applyWordNumberingPreset: createApplyWordNumberingPresetCommand(paragraphTypes),
     applyWordNumberingTemplate:

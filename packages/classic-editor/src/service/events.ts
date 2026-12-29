@@ -18,7 +18,10 @@ export const classicEditorDocumentServiceErrorEvent =
 
 /** User-visible effect of a reported compatibility decision. */
 export type ClassicEditorDocumentServiceImpact =
-  | "none" | "appearance" | "feature" | "media" | "content" | "review";
+  | "none" | "appearance" | "feature" | "media" | "content" | "review" | "revision" | "note-text-box" | "imprint";
+
+/** What kind of pending change a file holds in its current state only. */
+export type ClassicEditorSettledRevisionKind = "insertion" | "deletion" | "move" | "format" | "structure";
 
 /** One normalized non-fatal parser or package warning. */
 export interface ClassicEditorDocumentServiceWarning {
@@ -48,6 +51,8 @@ export interface ClassicEditorDocumentServiceDiagnostic {
   readonly position?: number | undefined;
   /** Effect determined by the format service, when known. */
   readonly impact?: ClassicEditorDocumentServiceImpact | undefined;
+  /** Kind of the change behind a `revision` impact. */
+  readonly revisionKind?: ClassicEditorSettledRevisionKind | undefined;
 }
 
 /** Observable start detail emitted from the Classic Editor product root. */

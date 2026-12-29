@@ -17,7 +17,7 @@ import { localHistory } from "../history/local";
 import type { CompiledExtensions } from "../extensions/types";
 import type { SourceRuntime } from "../source-provider/runtime";
 import { createDocumentState } from "../mount/state";
-import { codeLanguageCatalog } from "../source/languages/catalog";
+import { codeLanguageCatalog, sourceCodeLanguages } from "../source/languages/catalog";
 import { createSearchPanel } from "../search/panel";
 import { Presentation } from "../mount/presentation";
 import { sourceNavigation } from "../search/navigation/extension";
@@ -71,10 +71,11 @@ export function mountEditor(options: MsfeEditorOptions, compiled: CompiledExtens
   /** @param revision - Monotonic base version. @param text - Candidate canonical document. @returns Fresh validated state. */
   function createState(revision = 0, text = source.text) {
     return createDocumentState(text, [history.extensions(), runtime.extensions(), compiled.extensions, presentation.extensions(), sourceRevealGesture, layers.extensions,
+      sourceCodeLanguages.of(codeLanguages.metadata),
       sourceNavigation(() => presentation.cancelAnchor(), counters), nodeViewGeometry,
       liveProjection(compiled, counters, nodeViews), EditorView.exceptionSink.of(reportError),
       EditorView.contentAttributes.of({ "aria-label": options.label ?? "Markdown 编辑器", spellcheck: "false" }),
-    ], revision, compiled.syntax, options.icons, codeLanguages, owner => createSearchPanel(owner, options));
+    ], revision, compiled.syntax, options.icons, codeLanguages.parser, owner => createSearchPanel(owner, options));
   }
 
   const initialState = createState();

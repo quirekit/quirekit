@@ -4,6 +4,7 @@ import {
   OFDDrawParam,
   OFDFont,
   OFDImage,
+  OFDMedia,
   type OFDAttachmentOptions,
   type OFDFontFormat,
   type OFDFontOptions,
@@ -13,6 +14,7 @@ import {
   type OFDDrawParamOptions,
   type OFDCompositeGraphicUnitOptions
 } from "../resources";
+import { createDocumentId } from "./identity";
 import { compileOFDDocument } from "../writer";
 import { OFDPage } from "./page/read";
 import { OFDTemplatePage } from "./template-page";
@@ -32,6 +34,7 @@ import {
 } from "./types";
 import { validateOFDDocument } from "../validation";
 import { digestOFDBytes } from "../resources/digest";
+import { encodeCatalogFont } from "../text/font-subset/cff/embedding";
 import { assertOFDPackage } from "../verification";
 
 /** Standalone write-first OFD document builder. */
@@ -41,6 +44,7 @@ export class OFDDocument {
   private readonly templates: OFDTemplatePage[] = [];
   private readonly fonts: OFDFont[] = [];
   private readonly images: OFDImage[] = [];
+  private readonly media: OFDMedia[] = [];
   private readonly colorSpaces: OFDColorSpace[] = [];
   private readonly drawParams: OFDDrawParam[] = [];
   private readonly compositeGraphicUnits: OFDCompositeGraphicUnit[] = [];
@@ -69,7 +73,11 @@ export class OFDDocument {
    *
    * @param options - Metadata and standard profile.
    */
-  private constructor(private readonly options: OFDDocumentOptions) {}
+  private constructor(private readonly options: OFDDocumentOptions) {
+    this.documentId = options.metadata?.documentId ?? createDocumentId();
+  }
+
+  private readonly documentId: string;
 
   /**
    * Adds one physical page.
@@ -114,9 +122,8 @@ export class OFDDocument {
       throw new TypeError("OFD font bytes must be TrueType or OpenType.");
     }
 
-    const resourceKey = bytes
-      ? `${digestOFDBytes(bytes)}:${stableFontOptions(options)}`
-      : `logical:${stableFontOptions(options)}`;
+    const digest = bytes ? digestOFDBytes(bytes) : "logical";
+    const resourceKey = `${digest}:${stableFontOptions(options)}`;
     const existing = this.fontsByKey.get(resourceKey);
 
     if (existing) {
@@ -127,7 +134,7 @@ export class OFDDocument {
       this.identity,
       this.fonts.length,
       Object.freeze({ ...options }),
-      bytes,
+      bytes && encodeCatalogFont(bytes, digest),
       format
     );
     this.fonts.push(font);
@@ -167,6 +174,18 @@ export class OFDDocument {
     this.images.push(image);
     this.imagesByDigest.set(digest, image);
     return image;
+  }
+
+  /**
+   * Register a local media stream once and reuse its handle in Sound or Movie targets.
+   * @param data - Complete container bytes, copied on registration.
+   * @param type - Matching native resource type.
+   * @returns Document-local handle for playback instructions.
+   */
+  embedMedia(data: Uint8Array | ArrayBuffer, type: "Audio" | "Video"): OFDMedia {
+    const resource = new OFDMedia(this.identity, copyBytes(data), type);
+    this.media.push(resource);
+    return resource;
   }
 
   /**
@@ -349,9 +368,10 @@ export class OFDDocument {
     return {
       documentIdentity: this.identity,
       profile: this.options.profile ?? "gb-t-33190-2016",
-      metadata: Object.freeze({ ...(this.options.metadata ?? {}) }),
+      metadata: Object.freeze({ ...this.options.metadata, documentId: this.documentId }),
       fonts: Object.freeze([...this.fonts]),
       images: Object.freeze([...this.images]),
+      media: Object.freeze([...this.media]),
       colorSpaces: Object.freeze([...this.colorSpaces]),
       drawParams: Object.freeze([...this.drawParams]),
       compositeGraphicUnits: Object.freeze(
@@ -401,7 +421,8 @@ function freezeDocumentOpenAction(action: OFDDocumentOpenAction): OFDDocumentOpe
     return Object.freeze({ type: "goto-bookmark", bookmark: action.bookmark });
   }
 
-  throw new TypeError("Document-open actions support only goto and goto-bookmark.");
+  if (action.type === "sound" || action.type === "movie") return Object.freeze({ ...action });
+  throw new TypeError("Document-open actions support only goto, goto-bookmark, sound and movie.");
 }
 
 /**

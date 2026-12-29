@@ -1,12 +1,30 @@
 /** Portable JSON values; runtime objects and callbacks never enter a document. */
 export type WhiteboardJson = null | boolean | number | string | readonly WhiteboardJson[] | { readonly [key: string]: WhiteboardJson };
+/** Page metadata common to the primary scene and additional pages. */
+export interface WhiteboardPageInfo {
+  /** Stable identity within the board. */ readonly id: string;
+  /** User title or empty for an automatic page number. */ readonly title: string;
+}
+/** Each page has its own object and file namespace. */
+export interface WhiteboardPage extends WhiteboardPageInfo {
+  /** One flat page, without another page collection. */ readonly scene: WhiteboardScene;
+}
+/** Optional extension to ordinary single-page scenes. */
+export interface WhiteboardPageCollection {
+  /** Page collection version independent of the exchange format. */ readonly version: 1;
+  /** The first page uses the top-level scene, including its original extension fields. */ readonly first: WhiteboardPageInfo;
+  /** Subsequent pages in reading order. */ readonly rest: readonly WhiteboardPage[];
+}
 /** Versioned native scene, kept independent of the rendering dependency. */
 export interface WhiteboardScene {
+  /** Added only for named or multiple pages. */ readonly quirekitPages?: WhiteboardPageCollection;
   /** Upstream file discriminator. */ readonly type: "excalidraw";
   /** Upstream serialization version. */ readonly version: 2;
   /** Original producer attribution. */ readonly source: string;
   /** Native editable objects, including bindings and text. */ readonly elements: readonly Readonly<Record<string, WhiteboardJson>>[];
-  /** Only persisted upstream preferences, never selection or collaboration state. */ readonly appState: Readonly<Record<string, WhiteboardJson>>;
+  /** Only persisted upstream preferences, never selection or collaboration state. */ readonly appState: Readonly<
+    Record<string, WhiteboardJson>
+  >;
   /** Self-contained raster image files indexed by their upstream identity. */ readonly files: Readonly<Record<string, WhiteboardJson>>;
 }
 /** Inline PNG generated from the exact saved scene. */
@@ -45,3 +63,6 @@ export interface WhiteboardEditRequest {
   readonly commit: (document: WhiteboardDocument) => WhiteboardCommitResult | Promise<WhiteboardCommitResult>;
   /** Releases mapped targets and restores host focus without writing content. */ readonly release: () => void;
 }
+
+/** Browser and headless URL parser fields used by the passive website model. */
+export type WhiteboardWebAddress = Readonly<Record<"protocol" | "origin" | "host" | "pathname" | "href", string>>;

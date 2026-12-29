@@ -3,7 +3,8 @@ import { QuireDocumentSdkError } from "../document-sdk/error";
 import { Type } from "typebox";
 import type { QuireDocumentTool } from "../document-tools";
 import type { QuireAiToolHost } from "../tool-host";
-import type { QuireAiManager } from "./types";
+import { readSelectedItems } from "./view/items/selection";
+import type { QuireAiSelectedItems, QuireAiManager } from "./types";
 import { normalizeQuireAiSearchText } from "./edit/search";
 import { renderQuireAiDocumentView } from "./view/render";
 import type { QuireAiDocumentView } from "./view/types";
@@ -34,12 +35,15 @@ export const QUIRE_AI_DOCUMENT_READ_TOOL_NAME = "document_read" as const;
  *
  * @param manager - AI manager supplying facts and block identities.
  * @param host - Guarded read access.
+ * @param layout - Optional pagination.
+ * @param selected - Objects pinned when the request was captured.
  * @returns Read-only document tool.
  */
 export function createQuireAiReadTool(
   manager: QuireAiManager,
   host: QuireAiToolHost,
-  layout?: QuireAiLayoutPort
+  layout?: QuireAiLayoutPort,
+  selected?:(requestId:string)=>QuireAiSelectedItems|undefined
 ): QuireDocumentTool<typeof readParameters> {
   const tool: QuireDocumentTool<typeof readParameters> = {
     name: QUIRE_AI_DOCUMENT_READ_TOOL_NAME,
@@ -66,6 +70,8 @@ export function createQuireAiReadTool(
     async execute(input, context) {
       if (input.page !== undefined && (input.items || input.selection)) throw new QuireDocumentSdkError("invalid-input", "Use page only for block listings.");
       if (input.selection !== undefined) {
+        const items=context.requestId ? selected?.(context.requestId) : undefined;
+        if(items)return host.read(context.signal,()=>readSelectedItems(items,input.selection!.offset ?? 0));
         return host.read(context.signal, editor => readSelectionPage(context.selection, input.selection!.offset ?? 0,
           (from, to) => editor.state.doc.textBetween(from, to, "\n", "\uFFFC")));
       }

@@ -8,17 +8,21 @@ import { mathSwitchBefore, styledByMathSwitch } from './families';
 /**
  * Projects one admitted expression to Presentation MathML without source rewriting.
  * @param expression - Complete supported expression.
- * @param placeholders - Whether empty arguments are visible in a template preview.
+ * @param options - Template placeholders and kept content.
  * @returns Structural MathML markup.
  */
-function expressionMarkup(expression: MathExpression, placeholders: boolean): string {
+function expressionMarkup(expression: MathExpression, options: MathOutputOptions): string {
   if (expression.kind === 'sequence') {
     const { children } = expression;
-    if (!children.length) return `<mrow>${placeholders ? '<mtext>□</mtext>' : ''}</mrow>`;
-    return `<mrow>${children.map((child, index) => styledByMathSwitch(mathSwitchBefore(children, index), expressionMarkup(child, placeholders))).join('')}</mrow>`;
+    if (!children.length) return `<mrow>${options.placeholders === true ? '<mtext>□</mtext>' : ''}</mrow>`;
+    return `<mrow>${children.map((child, index) => styledByMathSwitch(mathSwitchBefore(children, index), expressionMarkup(child, options))).join('')}</mrow>`;
+  }
+  if (expression.kind === 'object') {
+    const drawn = options.objects?.(expression.id);
+    if (drawn !== undefined) return drawn;
   }
   const roles = mathSlotChildren(expression);
-  return renderMathStructure(expression, role => expressionMarkup(roles.find(item => item.role === role)!.expression, placeholders));
+  return renderMathStructure(expression, role => expressionMarkup(roles.find(item => item.role === role)!.expression, options));
 }
 /**
  * Produces native browser MathML; the caller owns CSS theme and host geometry.
@@ -28,5 +32,5 @@ function expressionMarkup(expression: MathExpression, placeholders: boolean): st
  */
 export function renderMathML(document: MathDocument, options: MathOutputOptions = {}): string {
   const display = options.display === 'block' ? 'block' : 'inline';
-  return `<math xmlns="http://www.w3.org/1998/Math/MathML" display="${display}" aria-label="${escapeXml(document.latex)}">${expressionMarkup(document.root, options.placeholders === true)}</math>`;
+  return `<math xmlns="http://www.w3.org/1998/Math/MathML" display="${display}" aria-label="${escapeXml(document.latex)}">${expressionMarkup(document.root, options)}</math>`;
 }

@@ -1,5 +1,7 @@
 import { readMindMapDetails } from "../../details/validation";
+import { clipMindMapText } from "../../model/clip";
 import { mindMapMarkerGroupOf } from "../../details/markers";
+import { mindMapImagePixels } from "../../details/image";
 import type { MindMapTopicDetails } from "../../details/types";
 import type { XmindCanvas, XmindContext } from "../types";
 import { reportXmind, reportXmindFields, xmindArray, xmindRecord } from "../reading";
@@ -57,7 +59,8 @@ export function readXmindDetails(topic: Record<string, unknown>, path: string, c
   if (topic.labels !== undefined) {
     const source = xmindArray(topic.labels, `${path}.labels`);
     // Blank, repeated and excess labels cannot be held; the rest keep their order.
-    const labels = [...new Set(source.filter((label): label is string => typeof label === "string").map(label => label.replace(/[\r\n\u0000-\u001f\u007f]+/gu, " ").trim().slice(0, 64)).filter(Boolean))].slice(0, 20);
+    // Truncation keeps whole characters, so it never splits an emoji or a surrogate pair.
+    const labels = [...new Set(source.filter((label): label is string => typeof label === "string").map(label => label.replace(/[\r\n\u0000-\u001f\u007f]+/gu, " ").trim()).map(label => clipMindMapText(label, 64).trim()).filter(Boolean))].slice(0, 20);
     if (labels.length !== source.length || labels.some((label, i) => label !== source[i])) reportXmind(context, "fallback", `${path}.labels`, "Blank, repeated, overlong or excess labels are normalized.");
     if (labels.length) admit("labels", labels, `${path}.labels`);
   }
@@ -70,9 +73,17 @@ export function readXmindDetails(topic: Record<string, unknown>, path: string, c
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       const width = typeof image.width === "number" ? image.width : bytes.length >= 24 ? view.getUint32(16) : 0;
       const height = typeof image.height === "number" ? image.height : bytes.length >= 24 ? view.getUint32(20) : 0;
-      const scale = Math.min(1, 512 / width, 512 / height);
-      if (scale < 1 || width !== Math.round(width) || height !== Math.round(height)) reportXmind(context, "fallback", `${path}.image`, "Image display dimensions reduced to the portable range.");
-      admit("image", { dataUrl: xmindImageData(bytes), width: Math.round(width * scale), height: Math.round(height * scale), alt: "" }, `${path}.image`);
+      const scale = Math.min(1, 512 / width, 512 / height), dataUrl = xmindImageData(bytes);
+      const pixels = (() => { try { return mindMapImagePixels(dataUrl); } catch { return Infinity; } })();
+      // Images share the document content budget with notes and properties, so a
+      // canvas keeps 1.5M characters and 16M pixels for them and drops the rest.
+      if (canvas.images.size + dataUrl.length > 1.5e6 || canvas.images.pixels + pixels > 16e6) reportXmind(context, "unsupported-field", `${path}.image`, "The sheet's embedded image budget is exhausted.");
+      else {
+        if (scale < 1 || width !== Math.round(width) || height !== Math.round(height)) reportXmind(context, "fallback", `${path}.image`, "Image display dimensions reduced to the portable range.");
+        const before = result.image;
+        admit("image", { dataUrl, width: Math.round(width * scale), height: Math.round(height * scale), alt: "" }, `${path}.image`);
+        if (result.image !== before) { canvas.images.size += dataUrl.length; canvas.images.pixels += pixels; }
+      }
     }
   }
   return readMindMapDetails(result);

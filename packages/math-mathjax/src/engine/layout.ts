@@ -9,8 +9,11 @@ import type { LiteDocument } from '@mathjax/src/js/adaptors/lite/Document.js';
 import type { MathDocument, MathFormulaLayout } from '@quirekit/math';
 import type { FormulaElement, FormulaWrapper } from './types';
 import { LocalMathFont } from './font';
+import { addWordTableSpacing } from './table';
 import { formulaSlots } from '../geometry/slots';
 import { annotateFormulaText } from './text';
+import { formulaLineRoom } from '../geometry/line';
+import { drawDeletionLines } from '../geometry/revision';
 
 const adaptor = liteAdaptor();
 RegisterHTMLHandler(adaptor);
@@ -31,24 +34,12 @@ class FormulaSvg extends SVG<LiteElement, LiteText, LiteDocument> {
 }
 
 /**
- * Checks whether a fallback text glyph belongs to an `mtext` token.
- * @param node - SVG `text` element.
- * @param svg - Root SVG element.
- * @returns Whether an ancestor group renders `mtext`.
- */
-function insideText(node: LiteElement, svg: LiteElement): boolean {
-  for (let current: LiteElement | null = adaptor.parent(node); current && current !== svg; current = adaptor.parent(current)) {
-    if (adaptor.getAttribute(current, 'data-mml-node') === 'mtext') return true;
-  }
-  return false;
-}
-
-/**
  * Creates a private engine; its caller serializes conversions and owns cache lifetime.
  * @returns Formula conversion using local font modules and fixed SVG output.
  */
 export function createFormulaEngine() {
   const output = new FormulaSvg({ fontCache: 'none', fontData: LocalMathFont, linebreaks: { inline: false } });
+  addWordTableSpacing(output.factory);
   const engine = mathjax.document('', { InputJax: new MathML({ allowHtmlInTokenNodes: false }), OutputJax: output });
   /**
    * Produces one atomic graphic and logical editing snapshot.
@@ -62,15 +53,23 @@ export function createFormulaEngine() {
       const container = await engine.convertPromise(markup, { em: 16, ex: 8, containerWidth: 1_000_000 });
       const svg = adaptor.tags(container, 'svg')[0];
       const root = output.root;
-      // Prose text may fall back to a system font; a mathematical token missing from the math font may not.
-      const missing = svg && adaptor.tags(svg, 'text').some(text => !insideText(text, svg));
-      if (!svg || !root || missing || adaptor.tags(svg, 'g').some(group => adaptor.getAttribute(group, 'data-mml-node') === 'merror')) {
-        throw new Error('Formula cannot be rendered with the supported mathematical font');
+      // Characters missing from the math font, such as full-width brackets, stay as text in a system font.
+      if (!svg || !root || adaptor.tags(svg, 'g').some(group => adaptor.getAttribute(group, 'data-mml-node') === 'merror')) {
+        throw new Error('Formula cannot be rendered');
       }
-      const [, top, width, height] = adaptor.getAttribute(svg, 'viewBox').split(/\s+/u).map(Number);
+      let [left, top, width, height] = adaptor.getAttribute(svg, 'viewBox').split(/\s+/u).map(Number);
       if (![top, width, height].every(Number.isFinite)) throw new Error('Invalid formula layout metrics');
       const slots = editable && typeof document !== "string" ? formulaSlots(root, svg, adaptor, document) : Object.freeze([]);
+      const room = formulaLineRoom(root, svg, adaptor);
       annotateFormulaText(root, adaptor);
+      const lines = drawDeletionLines(root, svg, adaptor);
+      if (lines !== undefined) {
+        // The image shows only its viewBox, and a line can lie outside of the ink of short characters.
+        const bottom = Math.max(top! + height!, lines.bottom);
+        top = Math.min(top!, lines.top);
+        height = bottom - top;
+        adaptor.setAttribute(svg, 'viewBox', [left, top, width, height].join(' '));
+      }
       // MathJax normally supplies this glyph stroke through its container stylesheet.
       // Resolve it here so standalone SVGs preserve the backend's actual visual output.
       for (const path of adaptor.tags(svg, 'path')) if (adaptor.getAttribute(path, 'data-c')) adaptor.setAttribute(path, 'stroke-width', String(output.options.blacker));
@@ -81,7 +80,10 @@ export function createFormulaEngine() {
       else adaptor.setAttribute(svg, 'aria-label', typeof document === "string" ? document : document.latex);
       adaptor.setAttribute(svg, 'data-math-renderer', 'mathjax');
       adaptor.removeAttribute(svg, 'style');
-      return Object.freeze({ svg: adaptor.outerHTML(svg), width: width! / 1000, height: height! / 1000, baseline: -top! / 1000, slots });
+      const baseline = -top! / 1000, line = Object.freeze({
+        ascent: Math.max(baseline, room.ascent), descent: Math.max(height! / 1000 - baseline, room.descent)
+      });
+      return Object.freeze({ svg: adaptor.outerHTML(svg), width: width! / 1000, height: height! / 1000, baseline, line, slots });
     } finally { output.root = undefined; }
   }
   return layout;

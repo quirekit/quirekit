@@ -48,6 +48,10 @@ export function assignOFDDocument(source: OFDDocumentSnapshot): OFDAssignedDocum
       packagePath: `Doc_0/Res/${relativePath}`
     };
   });
+  const media = source.media.map((source, index) => {
+    const relativePath = `Media/${source.type}-${index}.${source.format.toLowerCase()}`;
+    return { source, id: ids.allocate(), relativePath, packagePath: "Doc_0/Res/" + relativePath };
+  });
   const colorSpaces: OFDAssignedColorSpace[] = source.colorSpaces.map(source => ({
     source,
     id: ids.allocate()
@@ -126,6 +130,7 @@ export function assignOFDDocument(source: OFDDocumentSnapshot): OFDAssignedDocum
     source,
     fonts,
     images,
+    media,
     pageImages,
     colorSpaces,
     drawParams,

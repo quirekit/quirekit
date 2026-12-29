@@ -84,6 +84,8 @@ export function symbolMarkup(expression: MathSymbol): string {
  */
 export function fractionMarkup(expression: MathFraction, slot: MathSlotMarkup): string {
   const preset = mathFractionCommands[expression.command];
+  if (preset.slash === 'linear') return `<mrow>${slot('numerator')}<mo stretchy="false">/</mo>${slot('denominator')}</mrow>`;
+  if (preset.slash) return `<mfrac bevelled="true">${slot('numerator')}${slot('denominator')}</mfrac>`;
   const fraction = `<mfrac${preset.rule ? '' : ' linethickness="0"'}>${slot('numerator')}${slot('denominator')}</mfrac>`;
   const enclosed = preset.parentheses ? `<mrow><mo>(</mo>${fraction}<mo>)</mo></mrow>` : fraction;
   return styledByMathSwitch(preset.style, enclosed);
@@ -116,6 +118,7 @@ export function matrixMarkup(expression: MathMatrix, slot: MathSlotMarkup): stri
   const width = Math.max(...expression.rows.map(row => row.length));
   const columns = Array.from({ length: width }, (_, index) => expression.columns?.[index] ?? preset.align[index % preset.align.length]!);
   const attributes = [`columnalign="${columns.join(' ')}"`];
+  if (expression.baseline) attributes.push(`align="baseline ${expression.baseline === 'top' ? 1 : -1}"`);
   if (preset.spacing) attributes.push(`columnspacing="${Array.from({ length: Math.max(1, width - 1) }, (_, index) => preset.spacing!.split(' ')[index % 2]).join(' ')}"`);
   const lines = expression.columnLines;
   if (lines?.slice(1, -1).some(Boolean)) attributes.push(`columnlines="${lines.slice(1, width).map(line => line ? 'solid' : 'none').join(' ')}"`);
@@ -123,7 +126,9 @@ export function matrixMarkup(expression: MathMatrix, slot: MathSlotMarkup): stri
   if (rules.some(rule => rule > 0 && rule < expression.rows.length)) {
     attributes.push(`rowlines="${expression.rows.slice(1).map((_, index) => rules.includes(index + 1) ? 'solid' : 'none').join(' ')}"`);
   }
-  const rows = expression.rows.map((row, r) => `<mtr>${row.map((_, c) => `<mtd>${slot(`cell-${r}-${c}`)}</mtd>`).join('')}</mtr>`).join('');
+  // A relation that starts the left-aligned half keeps its space after an empty item, as in TeX.
+  const lead = (c: number) => preset.spacing && c % 2 ? '<mi></mi>' : '';
+  const rows = expression.rows.map((row, r) => `<mtr>${row.map((_, c) => `<mtd>${lead(c)}${slot(`cell-${r}-${c}`)}</mtd>`).join('')}</mtr>`).join('');
   let table = `<mtable ${attributes.join(' ')}>${rows}</mtable>`;
   // Outer rules are borders of the whole table, not gaps between rows or columns.
   const edges = [rules.includes(0) && 'top', rules.includes(expression.rows.length) && 'bottom', lines?.[0] && 'left', lines?.[width] && 'right'].filter(Boolean);
@@ -150,6 +155,12 @@ export function styledMarkup(expression: MathStyled, slot: MathSlotMarkup): stri
     case 'vphantom': return `<mpadded width="0"><mstyle mathcolor="transparent">${content}</mstyle></mpadded>`;
     case 'pmod': return `<mrow><mspace width="1em"/><mo>(</mo><mi mathvariant="normal">mod</mi><mspace width="0.333em"/>${content}<mo>)</mo></mrow>`;
     case 'mod': return `<mrow><mspace width="1em"/><mi mathvariant="normal">mod</mi><mspace width="0.333em"/>${content}</mrow>`;
+    case 'cancel': return `<menclose notation="updiagonalstrike">${content}</menclose>`;
+    case 'bcancel': return `<menclose notation="downdiagonalstrike">${content}</menclose>`;
+    case 'xcancel': return `<menclose notation="updiagonalstrike downdiagonalstrike">${content}</menclose>`;
+    case 'enclose': return `<menclose notation="${expression.option}">${content}</menclose>`;
+    case 'smash': return `<mpadded${expression.option === 'b' ? '' : ' height="0"'}${expression.option === 't' ? '' : ' depth="0"'}>${content}</mpadded>`;
+    case 'mathrlap': return `<mpadded width="0">${content}</mpadded>`;
     default: return `<mstyle mathvariant="${variant}">${content}</mstyle>`;
   }
 }

@@ -22,6 +22,16 @@ describe("small-caps export expansion", () => {
     ]);
   });
 
+  it("places unkerned pieces by each letter's own advance", () => {
+    const kerned = { measureText: (text: string) => ({ width: text.length * 10 - (text.length - 1) * 2 }) };
+    /** @param kerning - Kerning state. @returns Left edges of the pieces. */
+    const starts = (kerning?: boolean) => expandClassicEditorSmallCaps({ bounds: { x: 0, y: 0, width: 100, height: 20 }, commands: [{ kind: "text", id: "name", text: "AVa",
+      font: "small-caps 20px serif", fillStyle: "#000", rect: { x: 0, y: 0, width: 30, height: 20 }, origin: { x: 0, y: 16 }, kerning }] } as QuireDisplayList, kerned as never)
+      .commands.map(command => command.kind === "text" ? command.rect.x : undefined);
+    expect(starts()).toEqual([0, 18]);
+    expect(starts(false)).toEqual([0, 20]);
+  });
+
   it("keeps lists without small capitals untouched", () => {
     const list: QuireDisplayList = { bounds: { x: 0, y: 0, width: 1, height: 1 }, commands: [] };
     expect(expandClassicEditorSmallCaps(list, measurer as never)).toBe(list);

@@ -8,5 +8,4 @@ export interface MindEditorAnnotationProps {
   /** Small draft invalidation counter. */ readonly draftVersion: number;
   /** Accepted source version. */ readonly version: number;
   /** Small permission and selection state. */ readonly state: MindMapEditorState;
-  /** An explicitly created annotation whose properties should open. */ readonly selectedId?: string | undefined;
 }

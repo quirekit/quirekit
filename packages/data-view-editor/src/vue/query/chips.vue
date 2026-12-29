@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useDataViewMessages } from "../messages";
 import { computed, nextTick, shallowRef, watch } from "vue";
 import { QuireTag } from "@quirekit/ui/vue";
 import type { DataSet, DataView } from "@quirekit/data-view";
-import { filterDescription, filterEntries, withFilterEntries } from "./model";
+import { filterDescription, filterEntries, withFilterEntries } from "../../controls/filters";
+const t = useDataViewMessages();
 /** Visible predicates remain inspectable while their authoring popover is closed. */
 interface Props {
   /** Canonical fields. */ readonly data: DataSet;
@@ -31,4 +33,4 @@ function remove(index: number): void {
   restoreFocus();
 }
 </script>
-<template><div v-if="rules.length" ref="root" class="dv-filter-chips" aria-label="当前筛选条件"><span>筛选</span><QuireTag v-for="(rule, index) in rules" :key="JSON.stringify(rule) + index" color="primary" variant="soft" :closable="!readOnly" :label="filterDescription(rule, data.fields)" @close="remove(index)">{{ filterDescription(rule, data.fields) }}</QuireTag></div></template>
+<template><div v-if="rules.length" ref="root" class="dv-filter-chips" :aria-label="t.currentFilters"><span>{{ t.filter }}</span><QuireTag v-for="(rule, index) in rules" :key="JSON.stringify(rule) + index" color="primary" variant="soft" :closable="!readOnly" :label="filterDescription(rule, data.fields, t.en)" @close="remove(index)">{{ filterDescription(rule, data.fields, t.en) }}</QuireTag></div></template>

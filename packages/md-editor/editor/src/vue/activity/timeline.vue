@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { EditorUIActivityTimeline, type EditorUIActivitySource } from "@quirekit/editor-ui/vue/workspace";
+import { editorActivitySource } from "@quirekit/editor-ui/activity";
+import { EditorUIActivityTimeline } from "@quirekit/editor-ui/vue/workspace";
 import type { ActivityEvent } from "@quirekit/edit-history";
 import { describeActivity } from "./describe";
 import { activityLabels } from "./labels";
@@ -9,14 +10,7 @@ import "./styles.css";
 const props = defineProps<MdActivityTimelineProps>();
 const text = computed(() => activityLabels[props.locale]);
 const notice = ref<{ id: string; status: "approximate" | "deleted" | "unavailable" }>();
-const source = computed<EditorUIActivitySource>(() => {
-  const { store, documentId, viewer } = props;
-  const subscribe = store.subscribe?.bind(store);
-  return {
-    list: query => store.list({ ...query, documentId, ...(viewer ? { viewer } : {}) }),
-    ...(subscribe ? { subscribe: (after, receive) => subscribe(documentId, after, receive) } : {})
-  };
-});
+const source = computed(() => editorActivitySource(props.store, props.documentId, props.viewer));
 watch(source, () => { notice.value = undefined; });
 
 /** @param event - Event to show in the document. */

@@ -2,6 +2,7 @@ import { ByteView } from '../binary/bytes'
 import { requireDoc } from '../errors'
 import type { DocReadLimits } from '../types'
 import { decodeTextSpan } from './encoding'
+import { looksLikeText, piecePlacement, repairTextBoundaries } from './text-map/repair'
 import type { TextPieceRecord, WordHeader, WordTextStorage } from './types'
 
 /**
@@ -37,27 +38,29 @@ export function readTextStorage(wordBytes: Uint8Array, tableBytes: Uint8Array,
   const count = (length - 4) / 12
   requireDoc(count <= limits.maxPieces, 'limit-exceeded', 'Text piece limit exceeded')
   const plc = new ByteView(clx.slice(position + 5, length), 'invalid-text-map')
-  const endpointsValid = plc.u32(0) === 0 && plc.u32(count * 4) === header.textLength
+  const encodedPieces = Array.from({ length: count }, (_, index) => plc.u32((count + 1) * 4 + index * 8 + 2))
+  const stored = Array.from({ length: count + 1 }, (_, index) => plc.u32(index * 4))
+  const boundaries = recover ? repairTextBoundaries(stored, encodedPieces) : stored
+  if (boundaries !== stored) header.diagnostics = [...header.diagnostics, { code: 'text-map-boundary-repaired',
+    message: 'A damaged text position was rebuilt from the byte positions of the text around it.' }]
+  const endpointsValid = boundaries[0] === 0 && boundaries[count] === header.textLength
   requireDoc(recover || endpointsValid,
     'invalid-text-map', 'Text piece endpoints disagree with subdocument counts')
   const pieces: TextPieceRecord[] = []
   const parts: string[] = []
   let damaged = !endpointsValid || available !== range.length
-  let retainedStart = plc.u32(0), retainedEnd = retainedStart
+  let retainedStart = boundaries[0]!, retainedEnd = retainedStart
 
   // Traverse logical CP ranges; physical FC addresses may move backwards after fast saves.
   for (let index = 0; index < count; index++) {
-    const start = plc.u32(index * 4)
-    let end = plc.u32((index + 1) * 4)
+    const start = boundaries[index]!
+    let end = boundaries[index + 1]!
     if (recover && start === end) { damaged = true; continue }
     if (recover && end < start) { damaged = true; break }
     requireDoc(start < end && (recover || end <= header.textLength), 'invalid-text-map', 'Text positions are not strictly increasing')
     const descriptor = (count + 1) * 4 + index * 8
-    const encoded = plc.u32(descriptor + 2)
-    const unicode = (encoded & 0x40000000) === 0
-    const address = encoded & 0x3fffffff
-    requireDoc(unicode || address % 2 === 0, 'invalid-text-map', 'Compressed text has an odd encoded byte position')
-    const byteOffset = unicode ? address : address / 2
+    const { unicode, byteOffset } = piecePlacement(encodedPieces[index]!)
+    requireDoc(Number.isInteger(byteOffset), 'invalid-text-map', 'Compressed text has an odd encoded byte position')
     if (recover && end > header.textLength) { damaged = true; end = header.textLength }
     if (recover && end <= start) break
     requireDoc(end <= limits.maxTextCodeUnits, 'limit-exceeded', 'Text code-unit limit exceeded')
@@ -83,7 +86,7 @@ export function readTextStorage(wordBytes: Uint8Array, tableBytes: Uint8Array,
     parts.push(decodeTextSpan(word.slice(byteOffset, byteLength), unicode))
     pieces.push(piece)
     retainedEnd = end
-    if (end !== plc.u32((index + 1) * 4)) break
+    if (end !== boundaries[index + 1]) break
   }
   if (!damaged) return { text: parts.join(''), pieces, propertyGroups }
 
@@ -93,7 +96,8 @@ export function readTextStorage(wordBytes: Uint8Array, tableBytes: Uint8Array,
   retainedStart = Math.max(retainedStart, main.start)
   retainedEnd = Math.min(retainedEnd, main.end)
   requireDoc(retainedEnd > retainedStart, 'invalid-text-map', 'No independently readable main-story text range remains')
-  const text = parts.join('').slice(retainedStart - plc.u32(0), retainedEnd - plc.u32(0))
+  const text = parts.join('').slice(retainedStart - boundaries[0]!, retainedEnd - boundaries[0]!)
+  requireDoc(looksLikeText(text), 'invalid-text-map', 'The recovered text does not read as text')
   requireDoc(retainedStart === 0 || !header.records[16]!.length && !/[\u0013-\u0015]/u.test(text),
     'invalid-text-map', 'Missing main-story prefix prevents establishing field visibility')
   header.diagnostics = [...header.diagnostics, { code: 'text-map-range-recovered',

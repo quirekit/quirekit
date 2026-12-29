@@ -57,7 +57,7 @@ it('lets vertical content take the viewport width, so long rows truncate instead
   const app = createApp({ render: () => [h(ScrollArea, { label: '纵向' }, () => '正文'), h(ScrollArea, { label: '横向', axis: 'horizontal' }, () => '正文')] });
   app.mount(host);
   const [vertical, horizontal] = [...host.querySelectorAll<HTMLElement>('.qk-scroll-area__content')];
-  expect(vertical!.style.minWidth).toBe('');
-  expect(horizontal!.style.minWidth).toBe('fit-content');
+  expect(vertical!.hasAttribute('data-horizontal')).toBe(false);
+  expect(horizontal!.hasAttribute('data-horizontal')).toBe(true);
   app.unmount(); host.remove();
 });

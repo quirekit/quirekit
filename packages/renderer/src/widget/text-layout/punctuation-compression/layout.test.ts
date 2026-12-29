@@ -53,4 +53,14 @@ describe("adjacent full-width punctuation compression", () => {
     expect(result.lines).toHaveLength(2);
     expect(result.clusters.slice(0, 3).map(cluster => cluster.advance)).toEqual([10, 5, 10]);
   });
+
+  it("follows the first mark's own kerning state", () => {
+    /** @param kerning - State of the first mark's run. @returns Cluster advances. */
+    const pair = (kerning?: boolean) => layoutQuireText({ runs: [{ text: "甲。", font: "10px serif", kerning }, { text: "」乙", font: "10px serif", kerning: false }],
+      maxWidth: 400, lineHeight: 14, baselineOffset: 10, measureText: value => ({ width: [...value].length * 10, height: 10 }),
+      lineFit: { compressAdjacentPunctuation: true } }).clusters.map(cluster => cluster.advance);
+    expect(pair(true)).toEqual([10, 5, 10, 10]);
+    expect(pair()).toEqual([10, 5, 10, 10]);
+    expect(pair(false)).toEqual([10, 10, 10, 10]);
+  });
 });

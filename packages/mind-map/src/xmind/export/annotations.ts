@@ -10,6 +10,7 @@ export function exportXmindAnnotations(annotations: readonly MindMapAnnotation[]
     if (annotation.kind === "relation") {
       // Handles are offsets from topic centres in both models. Attached edges need topic sizes this
       // layout-free export does not have, so XMind places the ends itself.
+      for (const side of ["fromSide", "toSide"] as const) if (annotation[side]) reportXmind(context.report, "unsupported-field", `${path}.annotations[${index}].${side}`, "XMind places relationship ends itself; the chosen topic side is not stored.");
       const controls = annotation.controls ? { controlPoints: { 0: { ...annotation.controls[0] }, 1: { ...annotation.controls[1] } } } : {};
       relationships.push({ id: annotation.id, title: annotation.text, end1Id: annotation.from, end2Id: annotation.to, ...style, ...controls }); continue;
     }

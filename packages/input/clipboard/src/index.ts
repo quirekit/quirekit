@@ -3,6 +3,7 @@ export {
   writeQuireClipboardSelection
 } from "./serialize";
 export { readQuireClipboardSlice, readQuireClipboardPasteData } from "./read";
+export { closeQuireIsolatingEnds } from "./isolating";
 export {
   canvasInternalClipboardMime,
   normalizeQuireClipboardResources,

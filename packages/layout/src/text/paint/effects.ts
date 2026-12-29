@@ -1,3 +1,4 @@
+import { resolveDrawingDash, resolveDrawingGradient } from "@quirekit/drawing-geometry";
 import type { QuireDisplayCommand, QuireGradientPaint, QuireRect, QuireTextPaintCommand } from "@quirekit/renderer";
 import type { QuireTextEffectFill, QuireTextFragment, QuireTextPaintEffect } from "../types";
 
@@ -6,6 +7,12 @@ const reliefStep = 0.96 * 96 / 72;
 
 /** Outline stroke width: one device pixel at the common 2x density, close to a hairline. */
 const outlineWidth = 0.5;
+
+/** Focus in the middle of a box. */
+const centerFocus = { left: 0.5, top: 0.5, right: 0.5, bottom: 0.5 };
+
+/** Share of a run's box its glyphs and their outline may reach past it. */
+const inkReach = 0.5;
 
 /**
  * Appends one text command plus its paint-only legacy Word effect passes.
@@ -22,11 +29,13 @@ const outlineWidth = 0.5;
  * @param commands - Mutable display command sink.
  * @param command - Canonical readable text command.
  * @param fragment - Measured fragment carrying canonical glyph effects.
+ * @param gradientBox - Box a gradient spreads over; the command's own by default.
  */
 export function appendLegacyGlyphEffectCommands(
   commands: QuireDisplayCommand[],
   command: QuireTextPaintCommand,
-  fragment: QuireTextFragment
+  fragment: QuireTextFragment,
+  gradientBox: QuireRect = command.rect
 ): void {
   const effects = fragment.glyphEffects ?? [];
   if (effects.includes("shadow")) {
@@ -42,7 +51,7 @@ export function appendLegacyGlyphEffectCommands(
   const face = relief === 0 ? command : translate(command, relief);
   commands.push(applyTextEffect(effects.includes("outline")
     ? { ...face, paintMode: "fill-stroke", fillStyle: "#ffffff", strokeStyle: command.fillStyle, lineWidth: outlineWidth }
-    : face, fragment.textEffect));
+    : face, fragment.textEffect, gradientBox));
 }
 
 /**
@@ -51,38 +60,37 @@ export function appendLegacyGlyphEffectCommands(
  *
  * @param command - Face command.
  * @param effect - Fragment text effect.
+ * @param gradientBox - Box a gradient spreads over.
  * @returns Painted face command.
  */
-function applyTextEffect(command: QuireTextPaintCommand, effect: QuireTextPaintEffect | undefined): QuireTextPaintCommand {
+function applyTextEffect(command: QuireTextPaintCommand, effect: QuireTextPaintEffect | undefined, gradientBox: QuireRect): QuireTextPaintCommand {
   if (effect === undefined) return command;
   const { fill, outline, shadow } = effect;
+  const dash = outline && resolveDrawingDash(outline.dash, outline.width);
   const gradient = fill?.kind === "gradient" && fill.stops.length > 0 ? fill : undefined;
   const direction = (shadow?.direction ?? 0) * Math.PI / 180;
   return {
     ...command,
-    ...(gradient === undefined ? {} : { fillStyle: gradient.stops[0]!.color, fillGradient: resolveTextGradient(gradient, command.rect) }),
+    ...(gradient === undefined ? {} : { fillStyle: gradient.stops[0]!.color, fillGradient: resolveTextGradient(gradient, gradientBox) }),
     ...(fill?.kind === "none" ? { fillStyle: "transparent", paintMode: outline === undefined ? "fill" : "stroke" } : {}),
-    ...(outline === undefined ? {} : { strokeStyle: outline.color, lineWidth: outline.width, ...(fill?.kind === "none" ? {} : { paintMode: "fill-stroke" }) }),
+    ...(outline === undefined ? {} : { strokeStyle: outline.color, lineWidth: outline.width, ...(dash === undefined ? {} : { lineDash: dash }), ...(fill?.kind === "none" ? {} : { paintMode: "fill-stroke" }) }),
     ...(shadow === undefined ? {} : { shadow: { color: shadow.color, blur: shadow.blur,
       offsetX: shadow.distance * Math.cos(direction), offsetY: shadow.distance * Math.sin(direction) } })
   } as QuireTextPaintCommand;
 }
 
 /**
- * Places a gradient in a run's box: a linear axis through the center reaching the
- * farthest corners' perpendicular feet, or a radial spread to the farthest corner.
+ * Places a gradient in a box. Glyphs have no outline of their own to follow, so one that follows a shape
+ * spreads in rectangles.
  *
  * @param fill - Gradient fill.
- * @param rect - Run paint box.
+ * @param rect - Box it spreads over.
  * @returns Gradient in paint coordinates.
  */
 function resolveTextGradient(fill: Extract<QuireTextEffectFill, { kind: "gradient" }>, rect: QuireRect): QuireGradientPaint {
-  const stops = fill.stops.map(stop => ({ offset: stop.position, color: stop.color }));
-  const center = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  if (fill.shape === "radial") return { kind: "radial", center, radius: Math.hypot(rect.width, rect.height) / 2, stops };
-  const angle = fill.angle * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
-  const half = (rect.width * Math.abs(cos) + rect.height * Math.abs(sin)) / 2;
-  return { kind: "linear", from: { x: center.x - cos * half, y: center.y - sin * half }, to: { x: center.x + cos * half, y: center.y + sin * half }, stops };
+  const { shape, angle, scaled = false, focus = centerFocus } = fill;
+  return { ...resolveDrawingGradient({ type: shape === "shape" ? "rect" : shape, angle, scaled, focus, rotateWithShape: true, stops: [] }, 1, { rect, reach: inkReach }),
+    stops: fill.stops.map(stop => ({ offset: stop.position, color: stop.color })) };
 }
 
 /**

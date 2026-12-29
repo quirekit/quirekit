@@ -13,10 +13,11 @@ import type { MdEditorPanel } from '../panels/types';
 import type { MdHostInsertion } from './insertions/types';
 
 /** Product control language. Document content remains untouched. */
-export type MdEditorLocale = "zh-CN" | "en";
+import type { MdEditorLocale, MdOutlinePosition } from "../types";
+export type { MdEditorLocale, MdOutlinePosition } from "../types";
 
-/** Toolbar presentation; narrow screens use the mobile dock whenever it is not false. */
-export type MdEditorToolbar = boolean | "fixed" | "floating";
+import type { MdEditorToolbar, MdSelectionAction } from "../workspace/selection/types";
+export type { MdEditorToolbar, MdSelectionAction, MdSelectionContext } from "../workspace/selection/types";
 
 /** Vue product mount options. Replace documents explicitly through the exposed editor. */
 export interface MdEditorProps extends Omit<MdEditorExtensionOptions, "view"> {
@@ -34,7 +35,7 @@ export interface MdEditorProps extends Omit<MdEditorExtensionOptions, "view"> {
    * @param image - Stored address and alternative text of the image being edited.
    * @returns Whether the host took over the edit.
    */
-  readonly imageEdit?: (image: { readonly url: string; readonly alt: string }) => boolean;
+  readonly imageEdit?: import("../objects/types").MdImageEdit;
   /** Hint shown while an editable document is empty; an empty string hides it. Defaults to a localized prompt. Read once on mount. */ readonly placeholder?: string;
   /** Comment workspace, such as `mdComments()` from `@quirekit/md-editor-comments`; omitted or false hides comments. Read once on mount. */ readonly comments?: MdCommentsPlugin | false;
   /** Initial Markdown, read once on mount; omit when a prepared source provider owns initialization. */ readonly markdown?: string;
@@ -53,23 +54,6 @@ export interface MdEditorProps extends Omit<MdEditorExtensionOptions, "view"> {
   /** Host commands appended to the desktop selection toolbar; also offered on a readonly source. */ readonly selectionActions?: readonly MdSelectionAction[];
   /** Host block insertions listed in every insert menu and the / menu, such as a reference to another document. Read once on mount. */ readonly insertions?: readonly MdHostInsertion[];
   /** Host side panels, such as an assistant, each with a toolbar toggle; docked at the document's end. Read once on mount. */ readonly panels?: readonly MdEditorPanel[];
-}
-
-/** The selected Markdown source handed to a host selection action. */
-export interface MdSelectionContext {
-  /** Selected Markdown source. */ readonly text: string;
-  /** Source offset where the selection starts. */ readonly from: number;
-  /** Source offset where the selection ends. */ readonly to: number;
-  /** One-based source line of the selection start. */ readonly startLine: number;
-  /** One-based source line of the selection end. */ readonly endLine: number;
-}
-
-/** Host command on the desktop selection toolbar, such as sending the text to an assistant. */
-export interface MdSelectionAction {
-  /** Stable identity within this editor. */ readonly id: string;
-  /** Visible and accessible name. */ readonly label: string;
-  /** Icon name resolved by the current QuireIconProvider. */ readonly icon?: string;
-  /** @param selection - Selection when the action was chosen. */ readonly run: (selection: MdSelectionContext) => void;
 }
 
 /** Public component instance for persistence, snapshots and advanced source commands. */
@@ -102,6 +86,3 @@ export interface MdProseProps {
   /** Source-mode grammar/reading configuration; replace its identity to reconfigure. */ readonly options?: MdEditorExtensionOptions;
   /** Language for copy, disclosure and task controls. */ readonly locale?: MdEditorLocale;
 }
-
-/** Side of the document the outline sits on. */
-export type MdOutlinePosition = "start" | "end";

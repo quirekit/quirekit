@@ -79,7 +79,6 @@ const values = computed(() => value.value === null ? [] : [value.value]);
 const minimumWidth = computed(() => props.minItemWidth ?? (props.presentation === "icons" ? "28px" : presetGalleryMinimumWidth));
 const columns = useGalleryColumns(host, () => [props.items.length, props.maxColumns, minimumWidth.value, props.presentation, props.reserveColumns]);
 const style = computed(() => ({
-  "--qk-preset-gallery-repeat": props.reserveColumns ? "auto-fill" : undefined,
   "--qk-preset-gallery-min-width": minimumWidth.value,
   "--qk-preset-gallery-max-columns": normalizePresetGalleryColumns(props.maxColumns)
 }));
@@ -104,7 +103,7 @@ function selectCard(next: string): void {
 </script>
 
 <template>
-  <div ref="host" :class="['qk-preset-gallery', presentation === 'icons' && 'qk-preset-gallery--icons']" :style="style">
+  <div ref="host" :data-reserve-columns="reserveColumns || undefined" :class="['qk-preset-gallery', presentation === 'icons' && 'qk-preset-gallery--icons']" :style="style">
     <PresetActionCards v-if="$slots.actions && presentation === 'cards'" :label="label" :hide-label="hideLabel" :items="items" :value="value"
       :highlighted="highlightedValue ?? null" :disabled="disabled" :columns="columns" :max-height="maxHeight" :draggable="itemDraggable"
       @select="selectCard" @highlight="highlightedValue = $event" @dragstart="(event, item) => emit('itemDragstart', event, item)">

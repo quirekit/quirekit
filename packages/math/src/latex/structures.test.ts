@@ -82,7 +82,7 @@ describe('extended structural formula grammar', () => {
     expect('document' in result).toBe(false);
   });
   it('bounds matrix dimensions and does not hide unsupported commands inside cells', () => {
-    expect(parseMathLatex(String.raw`\begin{matrix}` + Array(33).fill('x').join('&') + String.raw`\end{matrix}`).ok).toBe(false);
+    expect(parseMathLatex(String.raw`\begin{matrix}` + Array(65).fill('x').join('&') + String.raw`\end{matrix}`).ok).toBe(false);
     expect(parseMathLatex(String.raw`\begin{matrix}\unknown{}\end{matrix}`).ok).toBe(false);
   });
 });

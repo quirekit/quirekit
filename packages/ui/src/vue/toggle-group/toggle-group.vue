@@ -28,7 +28,7 @@ const submitted = computed(() => choices.value.filter(item => !item.disabled && 
 </script>
 <template>
   <div ref="root" class="qk-toggle-group-field">
-    <ToggleGroup.Root v-bind="attrs" :model-value="pressed" :multiple="multiple" :deselectable="deselectable" :disabled="disabled" :orientation="orientation" :roving-focus="rovingFocus" :loop-focus="loopFocus" :aria-label="label" :aria-invalid="invalid || undefined" :data-readonly="readOnly ? '' : undefined" :style="columns ? { display: 'grid', gridTemplateColumns: `repeat(${Math.max(1, Math.floor(columns))}, minmax(0, 1fr))` } : undefined" :class="['qk-toggle-group', `qk-toggle-group--${orientation}`]" @update:model-value="update">
+    <ToggleGroup.Root v-bind="attrs" :model-value="pressed" :multiple="multiple" :deselectable="deselectable" :disabled="disabled" :orientation="orientation" :roving-focus="rovingFocus" :loop-focus="loopFocus" :aria-label="label" :aria-invalid="invalid || undefined" :data-readonly="readOnly ? '' : undefined" :data-columns="columns || undefined" :style="columns ? { gridTemplateColumns: `repeat(${Math.max(1, Math.floor(columns))}, minmax(0, 1fr))` } : undefined" :class="['qk-toggle-group', `qk-toggle-group--${orientation}`]" @update:model-value="update">
       <ToggleGroup.Item v-for="item in choices" :key="item.value" :value="item.value" :disabled="item.disabled" as-child>
         <QuireButton
           :size="size"

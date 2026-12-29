@@ -1,7 +1,7 @@
-import type { MathExpression, MathFunction, MathOperator, MathSequence, MathStyled, MathText } from "@quirekit/math";
+import type { MathExpression, MathFunction, MathOperator, MathScripts, MathSequence, MathStyled, MathText } from "@quirekit/math";
 import type { EncodeContext } from "./context";
 import { scriptElement, slot, slotOf } from "./structures";
-import { limitOperatorNames, naryCharacters, styleRunProperties } from "./tables";
+import { limitOperatorNames, naryCharacters } from "./tables";
 import type { OmmlElement, OmmlNode } from "../types";
 import { element, properties, property, run } from "../xml/build";
 
@@ -35,12 +35,12 @@ function functionElement(name: readonly OmmlNode[], argument: OmmlElement): Omml
  */
 export function encodeOperator(operator: MathOperator, operand: MathExpression | undefined, context: EncodeContext): OmmlElement {
   const argument = operandSlot(operator.body, operand, context);
-  const character = naryCharacters[operator.name];
+  const character = naryCharacters[operator.name] ?? customCharacter(operator);
   if (character !== undefined) {
     // Word's LaTeX input always states the limit location explicitly.
     return element("m:nary", [
       properties("m:naryPr",
-        character === "" ? undefined : property("m:chr", character),
+        character === "" && operator.symbol === undefined ? undefined : property("m:chr", character),
         property("m:limLoc", operator.placement === "side" ? "subSup" : "undOvr"),
         operator.lower === undefined ? property("m:subHide", "1") : undefined,
         operator.upper === undefined ? property("m:supHide", "1") : undefined),
@@ -49,13 +49,63 @@ export function encodeOperator(operator: MathOperator, operand: MathExpression |
       argument
     ]);
   }
-  const name = run(limitOperatorNames[operator.name] ?? operator.name, { sty: "p" });
-  if (operator.lower === undefined && operator.upper === undefined) return functionElement([name], argument);
-  if (operator.placement === "side") return functionElement([scriptElement(element("m:e", [name]), operator.lower, operator.upper, context)], argument);
-  let limited: OmmlElement = name;
-  if (operator.lower !== undefined) limited = element("m:limLow", [properties("m:limLowPr"), element("m:e", [limited]), slot("m:lim", operator.lower, context)]);
-  if (operator.upper !== undefined) limited = element("m:limUpp", [properties("m:limUppPr"), element("m:e", [limited]), slot("m:lim", operator.upper, context)]);
-  return functionElement([limited], argument);
+  const name = operator.symbol === undefined
+    ? [run(limitOperatorNames[operator.name] ?? operator.name, { sty: "p" })]
+    : context.encodeSequence(operator.symbol, context);
+  return functionElement(limitedName(name, operator.lower, operator.upper, operator.placement === "side", context), argument);
+}
+
+/**
+ * Reads an operator without a command of its own that Word draws as a large operator.
+ * @param operator - Operator.
+ * @returns Its character, empty for an invisible operator, or undefined for a named one.
+ */
+function customCharacter(operator: MathOperator): string | undefined {
+  if (operator.symbol === undefined) return undefined;
+  const [only, ...others] = operator.symbol.children;
+  if (only === undefined) return "";
+  return others.length === 0 && only.kind === "symbol" && !/[\p{L}\p{N}]/u.test(only.value) ? only.value : undefined;
+}
+
+/**
+ * Attaches scripts or limits to a function name.
+ * @param name - Encoded name.
+ * @param lower - Lower script or limit.
+ * @param upper - Upper script or limit.
+ * @param side - Whether they sit beside the name instead of below and above it.
+ * @param context - Encoding context.
+ * @returns Content of `m:fName`.
+ */
+function limitedName(name: readonly OmmlNode[], lower: MathSequence | undefined, upper: MathSequence | undefined, side: boolean, context: EncodeContext): readonly OmmlNode[] {
+  if (lower === undefined && upper === undefined) return name;
+  if (side) return [scriptElement(element("m:e", name), lower, upper, context)];
+  let limited = name;
+  if (lower !== undefined) limited = [element("m:limLow", [properties("m:limLowPr"), element("m:e", limited), slot("m:lim", lower, context)])];
+  if (upper !== undefined) limited = [element("m:limUpp", [properties("m:limUppPr"), element("m:e", limited), slot("m:lim", upper, context)])];
+  return limited;
+}
+
+/**
+ * Finds the `\operatorname` that an expression applies, with or without scripts.
+ * @param expression - Expression.
+ * @returns Operator-name command, or undefined.
+ */
+export function operatorName(expression: MathExpression): MathStyled | undefined {
+  const base = expression.kind === "scripts" ? expression.base : expression;
+  return base.kind === "styled" && base.name.startsWith("operatorname") ? base : undefined;
+}
+
+/**
+ * Encodes `\operatorname` with its scripts as a function; the starred form stacks them as limits.
+ * @param name - Operator-name command.
+ * @param scripts - Scripts around it, when written.
+ * @param operand - Implicit argument.
+ * @param context - Encoding context.
+ * @returns `m:func`.
+ */
+export function encodeOperatorName(name: MathStyled, scripts: MathScripts | undefined, operand: MathExpression | undefined, context: EncodeContext): OmmlElement {
+  const content = context.encodeSequence(name.content, { ...context, style: { ...context.style, sty: "p" } });
+  return functionElement(limitedName(content, scripts?.subscript, scripts?.superscript, name.name === "operatorname", context), slotOf("m:e", operand, context));
 }
 
 /**
@@ -71,42 +121,6 @@ export function encodeFunction(fn: MathFunction, operand: MathExpression | undef
     ? name
     : scriptElement(element("m:e", [name]), fn.subscript, fn.superscript, context);
   return functionElement([scripted], operandSlot(fn.argument, operand, context));
-}
-
-/**
- * Encodes font, box, phantom and operator-name commands.
- * @param styled - Styled argument.
- * @param operand - Implicit argument of `\operatorname`.
- * @param context - Encoding context.
- * @returns OMML nodes.
- */
-export function encodeStyled(styled: MathStyled, operand: MathExpression | undefined, context: EncodeContext): OmmlNode[] {
-  const font = styleRunProperties[styled.name];
-  if (font !== undefined) return context.encodeSequence(styled.content, { ...context, style: { ...context.style, ...font } });
-  const upright = { ...context, style: { ...context.style, sty: "p" as const } };
-  switch (styled.name) {
-    case "operatorname":
-    case "operatorname*":
-      return [functionElement(context.encodeSequence(styled.content, upright), slotOf("m:e", operand, context))];
-    case "boxed": return [element("m:borderBox", [properties("m:borderBoxPr"), slot("m:e", styled.content, context)])];
-    case "phantom": return [phantom(styled, context)];
-    case "hphantom": return [phantom(styled, context, property("m:zeroAsc", "1"), property("m:zeroDesc", "1"))];
-    case "vphantom": return [phantom(styled, context, property("m:zeroWid", "1"))];
-    case "pmod": return [run("(", context.style), run("mod", { sty: "p" }), run(" ", context.style), ...context.encodeSequence(styled.content, context), run(")", context.style)];
-    case "mod": return [run("mod", { sty: "p" }), run(" ", context.style), ...context.encodeSequence(styled.content, context)];
-    default: return context.encodeSequence(styled.content, context);
-  }
-}
-
-/**
- * Builds an invisible phantom.
- * @param styled - Phantom command.
- * @param context - Encoding context.
- * @param flags - Collapsed dimensions.
- * @returns `m:phant`.
- */
-function phantom(styled: MathStyled, context: EncodeContext, ...flags: OmmlElement[]): OmmlElement {
-  return element("m:phant", [properties("m:phantPr", property("m:show", "0"), ...flags), slot("m:e", styled.content, context)]);
 }
 
 /**

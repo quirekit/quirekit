@@ -25,6 +25,8 @@ export interface QuireAiProviderEdit {
   authScheme: QuireAiProviderAuthScheme;
   /** API key; may be a host mask in managed settings. */
   apiKey: string;
+  /** Session credentials must never be persisted. */
+  sessionOnly?: boolean | undefined;
   /** Models to keep, in order. */
   models: QuireAiProviderModelInfo[];
 }

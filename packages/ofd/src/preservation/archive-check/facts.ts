@@ -1,4 +1,6 @@
+import { createArchiveTargetIndex } from "./targets";
 import { inspectGuidance } from "./guidance/inspect";
+import { isOFDArchiveTextAttachment } from "../../conformance/attachments/text";
 import type { SourceBase } from "../model/types";
 import { readSourceFonts, readSourceFontUsage } from "../structure/font-files";
 import { ofdNamespace, sourceChild, sourceChildren } from "../xml/parse";
@@ -17,7 +19,10 @@ export interface ArchiveFacts {
   /** Actions by where they hang and what they do. */
   readonly actions: { readonly scope: "document" | "page" | "object" | "outline" | "annotation"; readonly kind: string; readonly path: string;
     readonly bookmark?: string; readonly pageId?: string }[];
-  readonly attachments: { readonly name: string; readonly format: string; readonly path: string }[];
+  /** Recognized frozen destinations that cannot be resolved in the received document. */
+  readonly invalidLinks: ArchiveFinding[];
+  /** Attachment declarations with evidence from the exact referenced file. */
+  readonly attachments: { readonly name: string; readonly format: string; readonly path: string; readonly text: boolean }[];
   readonly bookmarks: Set<string>; readonly pageIds: Set<string>;
   /** Evidence about complete page settings and the document default. */
   readonly pageAreas: ReturnType<typeof readArchivePageAreas>;
@@ -47,9 +52,11 @@ const actionKinds = ["Goto", "URI", "GotoA", "Sound", "Movie"];
 export function readArchiveFacts(base: SourceBase): ArchiveFacts {
   const { parts, references, reachability } = inspectArchiveParts(base);
   const facts: ArchiveFacts = { guidance: [], declared: base.documentType === "OFD-A", docBodies: 0, versions: [], encryption: [], permissions: [], preferences: [],
-    extensions: [], signatures: [], actions: [], attachments: [], bookmarks: new Set(), pageIds: new Set(base.pages.map(page => page.id)), pageAreas: readArchivePageAreas(base),
+    extensions: [], signatures: [], actions: [], invalidLinks: [], attachments: [], bookmarks: new Set(), pageIds: new Set(base.pages.map(page => page.id)), pageAreas: readArchivePageAreas(base),
     duplicateLayers: [], nestedBlocks: [], deepBlocks: [], colorSpaces: [], media: [], fonts: [], annotations: [], references, reachability,
     graphics: readArchiveGraphics(parts, reachability.structural) };
+  const owner = base.documents.size === 1 ? base.documents.keys().next().value : undefined;
+  const targets = owner && createArchiveTargetIndex(base.xml.get(owner)!.root, base.pages);
   const pagePaths = new Set(base.pages.map(page => page.path));
   for (const [path, part] of parts) {
     const root = part.root;
@@ -76,14 +83,22 @@ export function readArchiveFacts(base: SourceBase): ArchiveFacts {
           const fixed = ["ReadOnly", "NoZoom", "NoRotate"].every(name => ["true", "1"].includes(annot.attributes.get(name)?.value ?? ""));
           const appearance = sourceChild(annot, "Appearance");
           facts.annotations.push({ path, id: annot.attributes.get("ID")?.value ?? "", fixed, blocks: !!appearance && sourceChildren(appearance, "PageBlock").length > 0 });
+          if (targets && reachability.structural.has(path) && !targets.validLink(annot)) {
+            facts.invalidLinks.push({ path, note: "链接注释 " + (annot.attributes.get("ID")?.value ?? "") + " 目标无效" });
+          }
           readActions(annot, path, "annotation", facts);
         }
         break;
-      case "Attachments":
+      case "Attachments": {
+        const files = new Map(part.references.map(ref => [ref.location.trim(), ref.target]));
         for (const attachment of sourceChildren(root, "Attachment")) {
-          facts.attachments.push({ path, name: attachment.attributes.get("Name")?.value ?? "", format: attachment.attributes.get("Format")?.value ?? "" });
+          const file = files.get(sourceChild(attachment, "FileLoc")?.text.trim() ?? "");
+          const data = file && base.entries.get(file), format = attachment.attributes.get("Format")?.value ?? "";
+          facts.attachments.push({ path, name: attachment.attributes.get("Name")?.value ?? "", format,
+            text: !!data && isOFDArchiveTextAttachment(format, data) });
         }
         break;
+      }
       case "Extensions": if (root.children.some(child => child.namespace === ofdNamespace)) facts.extensions.push(path); break;
       case "DocEntries": if (path === "OFDEntries.xml" && sourceChild(root, "SignedValueLoc")) facts.signatures.push(path); break;
       case "Encryptions": facts.encryption.push(path); break;

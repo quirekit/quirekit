@@ -6,13 +6,12 @@ import { collectSelectedWordParagraphs } from "@quirekit/classic-paragraph-model
 import { resolveWordParagraphStyleRegistry } from "../../model/registry";
 import { createApplyWordParagraphStyleCommand } from "../apply";
 import { storeNamedStyles } from "./create";
-import { admitsWordStyleBase, isWordNamedCharacterStyle } from "./validation";
-import { isWordStyleRevisionTracking } from "./admission";
+import { admitsWordStyleBase, admitsWordStyleName, isWordNamedCharacterStyle } from "./validation";
 
 /** @returns Character style application/removal preserving unrelated direct formatting. */
 export function createApplyWordCharacterStyleCommand(): CommandSpec {
   return (options) => (context) => {
-    if (!options || typeof options !== "object" || !context.editor.isEditable || isWordStyleRevisionTracking(context)) return false;
+    if (!options || typeof options !== "object" || !context.editor.isEditable) return false;
     const id = (options as { styleId?: unknown }).styleId;
     const registry = resolveWordParagraphStyleRegistry(context.tr.doc.attrs.wordStyleRegistry);
     if (id !== null && (typeof id !== "string" || !registry.characterStyles?.[id])) return false;
@@ -35,13 +34,13 @@ export function createApplyWordCharacterStyleCommand(): CommandSpec {
 /** @returns Complete character definition update with stable identity and cycle checks. */
 export function createUpdateWordCharacterStyleCommand(): CommandSpec {
   return (options) => (context) => {
-    if (!options || typeof options !== "object" || !context.editor.isEditable || context.tr.doc.attrs.wordDocumentProtection?.enforcement
-      || isWordStyleRevisionTracking(context)) return false;
+    if (!options || typeof options !== "object" || !context.editor.isEditable || context.tr.doc.attrs.wordDocumentProtection?.enforcement) return false;
     const style = (options as { style?: unknown }).style;
     if (!isWordNamedCharacterStyle(style)) return false;
     const registry = resolveWordParagraphStyleRegistry(context.tr.doc.attrs.wordStyleRegistry), prior = registry.characterStyles?.[style.id];
     if (!prior || prior.locked || prior.default !== style.default || prior.link !== style.link
-      || !admitsWordStyleBase(registry, style.id, style.basedOn, true)) return false;
+      || !admitsWordStyleBase(registry, style.id, style.basedOn, true)
+      || (style.name !== prior.name && !admitsWordStyleName(registry, style.name, style.id))) return false;
     const next = { ...style, text: normalizeWordStyleTextEdit(prior.text, style.text) };
     const linked = style.link ? registry.styles[style.link] : undefined;
     if (linked?.locked) return false;
@@ -64,16 +63,6 @@ export function createApplyWordLinkedStyleCommand(nodeNames: readonly string[]):
     }
     const state = createChainableState({ state: context.state, transaction: context.tr });
     const targets = collectSelectedWordParagraphs(state, nodeNames);
-    if (style.link && isWordStyleRevisionTracking(context)) {
-      let hasCharacterHalf = false;
-      // Paragraph promotion clears its entire character half, including runs
-      // outside a caret selection. Admit the full mutation range before editing.
-      for (const target of targets) target.node.descendants(node => {
-        if (node.marks.some(mark => mark.type.name === "wordCharacterStyle" && mark.attrs.styleId === style.link)) hasCharacterHalf = true;
-        return !hasCharacterHalf;
-      });
-      if (hasCharacterHalf) return false;
-    }
     // A linked style has one effective identity per occurrence. Promoting its
     // character half to a paragraph must not leave a second toggle layer behind.
     const before = context.tr.steps.length;

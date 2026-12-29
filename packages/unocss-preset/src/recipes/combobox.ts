@@ -77,7 +77,7 @@ export const comboboxShortcuts = [
     ],
     { layer: "qk-recipes" }
   ],
-  ["qk-combobox__clear-trigger", "disabled:hidden", { layer: "qk-recipes" }],
+  ["qk-combobox__clear-trigger", "enabled:[&:not(:hover,:focus-visible)]:text-qk-text-secondary disabled:hidden", { layer: "qk-recipes" }],
   [
     "qk-combobox__trigger",
     [

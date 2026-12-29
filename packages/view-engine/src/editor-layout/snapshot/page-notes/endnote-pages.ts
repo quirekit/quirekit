@@ -1,6 +1,5 @@
 import { appendQuireEndNotes, createQuirePaginatedDocumentRect, type QuirePageGeometry } from "@quirekit/layout/pagination";
 import type { QuireLayoutDocument } from "../../../layout/engine/types";
-import { quireDefaultLayoutBlockHeight } from "../constants";
 import { collectQuireStoryLineBottoms } from "./slice";
 import type { QuirePageEndnoteSourceLayout } from "./types";
 
@@ -27,8 +26,8 @@ export function appendQuirePageEndnotes(
     notes: sources.map((source) => ({
       id: source.noteId, height: source.layout.rect.height, lines: collectQuireStoryLineBottoms(source.layout)
     })),
-    separatorHeight: quireDefaultLayoutBlockHeight,
-    continuationSeparatorHeight: quireDefaultLayoutBlockHeight
+    separatorHeight: sources[0]!.separatorHeight,
+    continuationSeparatorHeight: sources[0]!.separatorHeight
   });
   return { ...document, pages, rect: createQuirePaginatedDocumentRect(document.rect, pages) };
 }

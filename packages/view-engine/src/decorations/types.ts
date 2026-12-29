@@ -137,6 +137,10 @@ export interface QuireResolvedDecorationStyle {
   readonly cursor?: string | undefined;
   /** Background fill painted behind glyphs or node boxes. */
   readonly background?: string | undefined;
+  /** Corner radius of an inline background, rounded only at the range's outer ends. */
+  readonly radius?: number | undefined;
+  /** Whether an inline background spans each run's caret box, sized by its own font, rather than the line box. */
+  readonly textHeight?: boolean | undefined;
   /** Bottom keyline painted as a field cue without enclosing the whole range. */
   readonly keyline?:
     | {
@@ -212,6 +216,8 @@ export interface QuireDecorationRectVisual {
   readonly cursor?: string | undefined;
   /** Optional background fill style; display-list defaults when omitted. */
   readonly background?: string | undefined;
+  /** Rounded background corners: the radius, and whether this piece holds the range's left or right end. */
+  readonly corners?: { readonly radius: number; readonly left: boolean; readonly right: boolean } | undefined;
   /** Optional bottom keyline that preserves an open, document-like field shape. */
   readonly keyline?:
     | {

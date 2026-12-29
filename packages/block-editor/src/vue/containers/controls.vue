@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { useBlockLocale } from "../localization/use-locale";
 import { QuireButton, QuireIcon, QuireIconButton } from "@quirekit/ui/vue";
-import type { Editor } from "@quirekit/core";
-import type { BlockContainerState, BlockContainerSurface } from "../../containers/types";
+import { shallowRef, onBeforeUnmount } from "vue";
+import type { BlockContainerEntry } from "../../containers/types";
 import { blockContainerLabels } from "../../containers/attributes";
-import { useBlockContainerScope } from "./state";
 
 const { t } = useBlockLocale();
-const props = defineProps<{
-  /** Document owner. */ editor: Editor;
-  /** Live retained owner. */ surface: BlockContainerSurface;
-  /** Header state only. */ state: BlockContainerState;
-}>();
-const scope = useBlockContainerScope(props.editor);
+const props = defineProps<{ /** Retained container. */ entry: BlockContainerEntry }>();
+const emit = defineEmits<{ open: [position: number, mode: "settings" | "emoji"] }>();
+const { surface, subscribe } = props.entry;
+const state = shallowRef(surface.snapshot());
+onBeforeUnmount(subscribe(() => { state.value = surface.snapshot(); }));
 /** @param mode - User-chosen header task. */
-function open(mode: "settings" | "emoji"): void { const position = props.surface.position(); if (position !== undefined) scope.open(position, mode); }
+function open(mode: "settings" | "emoji"): void {
+  const position = surface.position();
+  if (position !== undefined) emit("open", position, mode);
+}
 </script>
 <template>
   <QuireIconButton v-if="state.kind === 'details'" size="sm" variant="ghost" :label="t('{action}：{title}', { action: state.expanded ? t('收起') : t('展开'), title: state.title || t('详细内容') })" :aria-expanded="state.expanded" @pointerdown.prevent @click="surface.toggle()">

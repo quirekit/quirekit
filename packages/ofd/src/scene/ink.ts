@@ -1,7 +1,9 @@
 import type { OFDBox, OFDMatrix } from "../model/types";
 import { ofdSyntheticItalicSlant } from "../text/emphasis";
+import { ofdTextCodeAdvancesNaturally } from "../text/natural-advance";
 import type { OFDSceneDocument, OFDSceneGraphic, OFDSceneText } from "./types";
 import { faceOf, glyphLookup } from "./text/outline";
+import { ofdGlyphAdvance } from "./text/position";
 
 /** Ink of a text drawing that a reader clipping to its Boundary would not draw. */
 export interface OFDTextInkOverflow {
@@ -100,6 +102,7 @@ function textOverflow(
   let scalar = 0;
 
   for (const code of text.codes) {
+    const byWidth = ofdTextCodeAdvancesNaturally(code);
     let x = code.x;
     let y = code.y;
     Array.from(code.text).forEach((character, index) => {
@@ -126,7 +129,9 @@ function textOverflow(
         }
       }
 
-      x += code.deltaX?.[Math.min(index, code.deltaX.length - 1)] ?? 0;
+      x += byWidth
+        ? ofdGlyphAdvance(text, glyph.advanceWidth, face.unitsPerEm)
+        : code.deltaX?.[Math.min(index, code.deltaX.length - 1)] ?? 0;
       y += code.deltaY?.[Math.min(index, code.deltaY.length - 1)] ?? 0;
     });
   }

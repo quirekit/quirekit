@@ -82,10 +82,10 @@ export interface QuireTableProductCache {
    * Changed environment facts clear measurement-dependent products while
    * source-derived products remain valid.
    *
-   * @param environment - Current snapshot measurement authority.
+   * @param environment - Current snapshot measurement authority; facts left out keep their last value.
    * @returns Nothing.
    */
-  prepare(environment: QuireTableMeasurementEnvironment): void;
+  prepare(environment: Partial<QuireTableMeasurementEnvironment>): void;
   /**
    * Reads or builds a table map for one exact source node.
    *

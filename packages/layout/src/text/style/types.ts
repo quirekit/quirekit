@@ -4,6 +4,8 @@ export interface QuireTextMetricStyle {
   readonly characterGrid?: boolean | undefined;
   /** Signed CSS px/pt spacing, independent of glyph-width scaling. */
   readonly letterSpacing?: string | undefined;
+  /** Whether pairs of letters are kerned; absence inherits. */
+  readonly kerning?: boolean | undefined;
   /** Vertical baseline displacement relative to the final font size. */
   readonly baselineShiftEm?: number | undefined;
   /** Signed absolute baseline offset in CSS px or pt, added to the em shift; it also grows the line box. */
@@ -20,6 +22,8 @@ export interface QuireResolvedTextMetricStyle {
   readonly characterGrid?: boolean | undefined;
   /** Signed spacing in CSS pixels; omitted when no valid value was declared. */
   readonly letterSpacing?: number | undefined;
+  /** Last explicit kerning state; omitted when none was declared. */
+  readonly kerning?: boolean | undefined;
   /** Last valid em displacement, including explicit zero to reset inheritance. */
   readonly baselineShiftEm?: number | undefined;
   /** Last valid absolute offset in CSS pixels, including explicit zero to reset inheritance. */

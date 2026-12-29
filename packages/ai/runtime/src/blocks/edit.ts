@@ -5,12 +5,13 @@ import type { createDocumentApproval } from "../document-sdk/approval";
 import type { QuireDocumentSdkEnginePorts } from "../document-sdk/shell";
 import type { QuireDocumentTextPiece } from "../document-sdk/types";
 import type { QuireDocumentTool } from "../document-tools";
+import { draftParagraphs, insertOperation } from "./draft";
 import { blockId } from "./read";
 import type { QuireAiBlockDocument, QuireAiBlockRequest, QuireAiBlockSdkOptions, QuireAiBlockSnapshot } from "./types";
 
 const singleLine = "^[^\\r\\n\\u2028\\u2029]*$";
 const replacement = Type.String({ pattern: singleLine, maxLength: 8_000, description: "Literal single-line text, or empty to remove the text." });
-const editParameters = Type.Object({ operations: Type.Array(Type.Union([
+const replacements = [
   Type.Object({ op: Type.Literal("replace_selection"), text: replacement }, { additionalProperties: false }),
   Type.Object({
     op: Type.Literal("replace_text"), block: blockId,
@@ -18,7 +19,14 @@ const editParameters = Type.Object({ operations: Type.Array(Type.Union([
     replace: replacement,
     occurrence: Type.Optional(Type.Integer({ minimum: 1, description: "One-based occurrence, required when the original text is repeated." }))
   }, { additionalProperties: false })
-]), { minItems: 1, maxItems: 1 }) }, { additionalProperties: false });
+] as const;
+
+/** @param drafts - Whether this host can commit a structured draft.
+ * @returns One operation supported by the active editor. */
+function editParameters(drafts: boolean) {
+  const operation = drafts ? Type.Union([...replacements, insertOperation]) : Type.Union([...replacements]);
+  return Type.Object({ operations: Type.Array(operation, { minItems: 1, maxItems: 1 }) }, { additionalProperties: false });
+}
 
 /**
  * Locates one exact occurrence without replacing a repeated phrase by accident.
@@ -49,7 +57,7 @@ function findReplacement(text: string, find: string, occurrence: number | undefi
  */
 export function createBlockEditTool(document: QuireAiBlockDocument, options: QuireAiBlockSdkOptions, ports: QuireDocumentSdkEnginePorts,
   previews: ReturnType<typeof createDocumentApproval>, read: () => QuireAiBlockSnapshot,
-  request: (id?: string) => QuireAiBlockRequest): QuireDocumentTool<typeof editParameters> {
+  request: (id?: string) => QuireAiBlockRequest): QuireDocumentTool<ReturnType<typeof editParameters>> {
   /**
    * @param id - Captured request.
    * @param revision - Proposed source revision.
@@ -70,8 +78,9 @@ export function createBlockEditTool(document: QuireAiBlockDocument, options: Qui
   }
 
   return {
-    name: "document_edit", label: "Edit Document", effect: "write", parameters: editParameters,
-    description: "Replace text in a single editable block. For the original nonempty selection within one block use replace_selection. To address another block first read it, then use replace_text with its id and exact original text. A write may require review.",
+    name: "document_edit", label: "Edit Document", effect: "write", parameters: editParameters(!!document.insertDraft),
+    description: "Replace text in a single editable block. For the original nonempty selection within one block use replace_selection. To address another block first read it, then use replace_text with its id and exact original text. A write may require review." +
+      (document.insertDraft ? " When asked to draft in a blank document, read it first. On a block marked for insert, use insert once. For a formal notice use title (标题), recipient (主送), paragraphs (正文 only), issuer (落款单位) and date (成文日期). Each field creates its own formatted paragraph. Never repeat these fields in paragraphs or invent an issuer, date or reference number." : ""),
     async execute(input, context) {
       context.signal.throwIfAborted();
       const operation = input.operations[0]!;
@@ -90,15 +99,18 @@ export function createBlockEditTool(document: QuireAiBlockDocument, options: Qui
       const policy = authorize(context.requestId, revision);
       if (!target.writable) throw new QuireDocumentSdkError("target-locked", "This text block is not editable by the assistant.");
 
-      const from = usesSelection ? selected!.from : findReplacement(target.text, operation.find, operation.occurrence);
-      const to = usesSelection ? selected!.to : from + operation.find.length;
-      const text = usesSelection ? operation.text : operation.replace;
+      // Drafts have no original quotation. Bind them to the blank body the user had when sending the turn.
+      const paragraphs = operation.op === "insert"
+        ? draftParagraphs(operation, target, snapshot, targetRequest.identity.documentRevision) : undefined;
+      const from = usesSelection ? selected!.from : operation.op === "insert" ? 0 : findReplacement(target.text, operation.find, operation.occurrence);
+      const to = usesSelection ? selected!.to : operation.op === "insert" ? 0 : from + operation.find.length;
+      const text = usesSelection ? operation.text : operation.op === "insert" ? paragraphs!.map(item => item.text).join("\n") : operation.replace;
       if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|\p{Surrogate}/u.test(text)) {
         throw new QuireDocumentSdkError("invalid-text", "Use valid plain text without unsupported control characters.");
       }
       const before = target.text.slice(from, to);
       if (before === text) return { value: { applied: false }, summary: "The requested text is already present. No change was needed." };
-      const capabilityId = "quire.ai.block.replace-text";
+      const capabilityId = paragraphs ? "quire.ai.block.insert" : "quire.ai.block.replace-text";
       const ref = { kind: "text", id: target.id };
 
       /** @returns Native write result whose revision matches the recorded receipt. */
@@ -107,14 +119,18 @@ export function createBlockEditTool(document: QuireAiBlockDocument, options: Qui
         // Revalidate at the write boundary, since review can outlive the current source or permissions.
         context.signal.throwIfAborted();
         authorize(context.requestId, revision, reviewed);
-        if (!document.replace({ key: target.key, from, to, text, revision })) {
+        const changed = paragraphs ? document.insertDraft?.({ key: target.key, revision, paragraphs })
+          : document.replace({ key: target.key, from, to, text, revision });
+        if (!changed) {
           // Native input can commit a user's draft and advance the revision during the replacement attempt.
           authorize(context.requestId, revision, reviewed);
           throw new QuireDocumentSdkError("command-rejected", "The editor could not apply the text to this block. No AI change was made.");
         }
         const documentRevision = document.revision();
         ports.receipt({ toolCallId: context.callId, capabilityId, target: ref, mode: "direct", sourceDocumentRevision: revision, documentRevision });
-        return { value: { applied: true, documentRevision }, summary: `Replaced ${JSON.stringify(before)} with ${JSON.stringify(text)}.` };
+        const summary = paragraphs ? `Inserted ${paragraphs.length} paragraphs into the blank document.`
+          : `Replaced ${JSON.stringify(before)} with ${JSON.stringify(text)}.`;
+        return { value: { applied: true, documentRevision }, summary };
       };
       if (policy === "direct") return apply();
 

@@ -1,6 +1,6 @@
 import type { ActivityEvent } from "@quirekit/edit-history";
 import { mdEditorMessages } from "../messages";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 
 // Insertion identities map to the product's own block labels.
 const typeLabels: Readonly<Record<string, keyof typeof mdEditorMessages["zh-CN"]>> = {

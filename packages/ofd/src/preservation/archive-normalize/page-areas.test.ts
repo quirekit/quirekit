@@ -70,6 +70,47 @@ function mixedPages(): Uint8Array {
 }
 
 describe("OFD-A page-area normalization", () => {
+  it("orders template and page resources ahead of the retained Area without sorting template IDs", () => {
+    const refs = templateRef + '<ofd:Template TemplateID="20"/>';
+    const body = area(modalArea) + templateRef + resourceRef + '<ofd:Template TemplateID="20"/>' + image;
+    const input = fixture([body, area(modalArea) + refs]);
+    const result = normalizeOFDArchiveStructure(input);
+    expect(result.blockers).toEqual([]);
+    expect(text(result.entries, pagePaths[0]!)).toContain(refs + resourceRef + area(modalArea) + image);
+    expect(text(result.entries, pagePaths[1]!)).toContain(refs + area(modalArea));
+  });
+
+  it("removes only redundant producer crop boxes before computing document, template and page inheritance", () => {
+    const boxes = modalArea.replace("-4 8 98 118", "-5 7 100 120");
+    const redundant = boxes.replace("<ofd:ContentBox>", "<ofd:CropBox>-5.0 7.00 100 120</ofd:CropBox><ofd:ContentBox>");
+    const files = readSourceArchive(fixture([templateRef + area(redundant), templateRef]), {});
+    for (const [path, original] of [[documentPath, oldArea], ["Doc/Different.xml", templateArea]] as const) {
+      files.set(path, new TextEncoder().encode(text(files, path).replace(original, redundant)));
+    }
+    const input = writeSourceArchive(files), before = input.slice();
+    expect(normalizeOFDArchiveStructure(input).blockers.length).toBeGreaterThan(0);
+    const result = normalizeOFDArchiveStructure(input, { signatures: [] });
+    expect(result.blockers).toEqual([]);
+    expect(result.changes.filter(change => change.message.includes("CropBox"))).toHaveLength(3);
+    expect(text(result.entries, documentPath)).toContain(`<ofd:PageArea>${boxes}</ofd:PageArea>`);
+    expect(text(result.entries, "Doc/Different.xml")).toContain(area(boxes));
+    expect(text(result.entries, pagePaths[0]!)).not.toContain("<ofd:Area>");
+    expect(input).toEqual(before);
+  });
+
+  it.each([
+    "<ofd:CropBox>-5 7 99 120</ofd:CropBox>",
+    "<ofd:CropBox>-5 7 100 120</ofd:CropBox>".repeat(2),
+    '<ofd:CropBox Mode="hide">-5 7 100 120</ofd:CropBox>',
+    "<ofd:CropBox>-5 7 100 120<ofd:More/></ofd:CropBox>",
+    "<ofd:CropBox>bad</ofd:CropBox>"
+  ])("refuses ambiguous or non-equivalent crop declarations (%#)", crop => {
+    const input = fixture([area(modalArea.replace("-4 8 98 118", "-5 7 100 120") + crop)]);
+    const result = normalizeOFDArchiveStructure(input, { signatures: [] });
+    expect(result.blockers).toContainEqual(expect.objectContaining({ clause: "6.2.3 a", path: pagePaths[0] }));
+    expect(result.entries).toEqual(readSourceArchive(input, {}));
+  });
+
   it("changes the default while compensating inherited minority pages and preserving template overrides and references", () => {
     const input = mixedPages(), snapshot = input.slice(), before = readSourceArchive(input, {});
     const result = normalizeOFDArchiveStructure(input), entries = result.entries;

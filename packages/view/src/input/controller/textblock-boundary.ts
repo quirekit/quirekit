@@ -1,3 +1,4 @@
+import { isAtTextblockEdge } from "@quirekit/core";
 import type { EditorState, EditorView } from "@quirekit/pm";
 
 /** Direction argument accepted by PM `EditorView.endOfTextblock`. */
@@ -22,9 +23,5 @@ export function isQuireTextblockBoundary(
     return false;
   }
 
-  if (direction === "backward" || direction === "left" || direction === "up") {
-    return head.parentOffset === 0;
-  }
-
-  return head.parentOffset === head.parent.content.size;
+  return isAtTextblockEdge(head, direction);
 }

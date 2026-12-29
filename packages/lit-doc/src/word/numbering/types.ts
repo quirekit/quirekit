@@ -84,7 +84,7 @@ export interface DocNumberingInstance {
   index: number
   /** Source definition identity. */
   sourceId: number
-  /** Zero-based position in the definitions array. */
+  /** Zero-based position in the definitions array; -1 when best-effort reading kept an instance without its definition. */
   definitionIndex: number
   /** Recorded first main-story paragraph CP; null for the ignored sentinel. */
   firstParagraphCp: number | null
@@ -137,6 +137,12 @@ export interface ParagraphNumberingState {
   /** Whether this layer actually writes the level, excluding inherited provenance. */
   levelChanged?: boolean
 }
+
+/**
+ * Reports one numbering field that best-effort conversion replaced with its default.
+ * @param message - What the source declares wrongly.
+ */
+export type NumberingRecovery = (message: string) => void
 
 /** Shared allocation budgets for base and replacement levels. */
 export interface NumberingBudget {

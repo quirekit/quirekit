@@ -18,9 +18,28 @@ import { setMindMapSelection } from "../../vendor/selection";
  */
 export function createMindMapNavigation(context: MindMapCommandContext, queue: ReturnType<typeof createMindMapQueue>,
   mount: HTMLElement, version: () => number, blocked: () => boolean, readOnly: () => boolean):
-  Pick<MindMapEditor, "getOutline" | "reveal" | "prepareContextMenu" | "select"> {
+  Pick<MindMapEditor, "getOutline" | "reveal" | "prepareContextMenu" | "select" | "selectTopics"> {
   const { instance, structure, assertActive, cancel } = context;
   let outline: { version: number; entries: ReturnType<typeof readSimpleOutline> } | undefined;
+  /**
+   * @param ids - Stable visible identities, typically just one topic.
+   * @param focus - Whether this operation owns keyboard focus.
+   * @returns False without changing selection if any topic is missing.
+   */
+  function selectTopics(ids: readonly string[], focus = true): boolean {
+    assertActive(); if (queue.busy()) return false;
+    // Resolve the requested set before touching input. Selection projection only visits old and new members.
+    const nodes = [];
+    for (const id of ids.length <= 1 ? ids : new Set(ids)) {
+      const node = instance.renderer.findNodeByUid(id);
+      if (!node) return false;
+      nodes.push(node);
+    }
+    instance.renderer.textEdit.hideEditTextBox();
+    setMindMapSelection(instance,nodes);
+    if (focus) mount.focus({preventScroll:true});
+    return true;
+  }
   return {
     /** @returns One cached index per accepted source generation. */
     getOutline() {
@@ -44,11 +63,7 @@ export function createMindMapNavigation(context: MindMapCommandContext, queue: R
       if (blocked()) return false; cancel(); return selectMindMapContextTarget(instance, mount, target);
     },
     /** @param id - Visible topic id. @param focus - Whether canvas focus follows. @returns Whether selection succeeded. */
-    select(id, focus = true) {
-      assertActive(); if (queue.busy()) return false;
-      const node = instance.renderer.findNodeByUid(id); if (!node) return false;
-      instance.renderer.textEdit.hideEditTextBox(); setMindMapSelection(instance, [node]);
-      if (focus) mount.focus({ preventScroll: true }); return true;
-    },
+    select: (id, focus) => selectTopics([id],focus),
+    selectTopics,
   };
 }

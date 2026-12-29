@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { flowFileItems } from "./toolbar/files";
-import { flowAlignmentRows } from "./arrange";
+import { captureFlowAlignment, flowAlignmentRows } from "./arrange";
 import { quireIconRegistry } from "@quirekit/ui";
 import { flowEditorToolbar, flowViewportToolbar } from "./toolbar";
 import type { FlowchartEditorState } from "@quirekit/flowchart-x6";
@@ -16,4 +16,16 @@ it("uses registered public icons and prevents authoring under read-only/IME", ()
     }
     expect(flowEditorToolbar(locked, true).filter(i => ["undo", "fill", "object", "structure", "alignment"].includes(i.value)).every(i => i.disabled)).toBe(true);
   }
+});
+
+it("rejects stale alignment actions after selection, lifetime, permission or content changes", () => {
+  const next = { ...state, selectedIds: ["a","b"], selectedShapes: ["process","process"] } as FlowchartEditorState;
+  const initial = { editor: undefined, state: next, contentVersion: 1 };
+  const panel = captureFlowAlignment(initial);
+  expect(panel.allows(initial,false,"align-left")).toBe(true);
+  expect(panel.allows(initial,false,"not-an-action")).toBe(false);
+  expect(panel.allows(initial,true,"align-left")).toBe(false);
+  expect(panel.allows({ ...initial, contentVersion: 2 },false,"align-left")).toBe(false);
+  expect(panel.allows({ ...initial, state: { ...next, selectedIds: ["b","a"] } },false,"align-left")).toBe(false);
+  expect(panel.allows({ ...initial, state: { ...next, selectionLocked: true } },false,"align-left")).toBe(false);
 });

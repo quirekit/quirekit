@@ -11,7 +11,7 @@ import { createClassicFontSizeOptions, resolveClassicFontSizeControlValue } from
  * @param state - Toolbar state whose context follows the current selection and locale.
  * @returns Menu entry with the presets as one radio group.
  */
-export function createClassicFontSizeTouchEntry(state: ClassicEditorToolbarContributionState): QuireKitToolbarEntry {
+export function createClassicFontSizeTouchEntry(state: {context: Pick<ClassicEditorToolbarContributionState["context"], "editor" | "locale">}): QuireKitToolbarEntry {
   const locale = state.context.locale;
   const label = resolveBuiltinClassicEditorMessage(locale, "fontSize");
   const effective = resolveClassicEffectiveFontSize(state.context.editor);

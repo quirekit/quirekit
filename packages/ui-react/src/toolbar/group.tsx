@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import { cx } from "../shared/classes";
 import { Orientation } from "./navigation";
 import type { QuireToolbarGroupProps } from "./types";
 
@@ -15,5 +16,5 @@ export function QuireToolbarSeparator() {
   const parent = useContext(Orientation);
   if (!parent) throw new Error("QuireToolbarSeparator requires a QuireToolbar");
   const orientation = parent === "horizontal" ? "vertical" : "horizontal";
-  return <span role="separator" aria-orientation={orientation} className={"qk-toolbar__separator qk-toolbar__separator--" + orientation} />;
+  return <span role="separator" aria-orientation={orientation} className={cx("qk-toolbar__separator", `qk-toolbar__separator--${orientation}`)} />;
 }

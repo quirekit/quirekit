@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { QuireEmptyState, QuireTreeView } from "@quirekit/ui/vue";
 import { resolveBuiltinClassicEditorMessage } from "../../../localization";
 import type { ClassicEditorOutlinePanelState } from "./types";
+import { preserveOutlineFocus } from "./navigation";
 import { useClassicEditorOutline } from "./use-outline";
 
 /** Outline panel inputs. */
@@ -35,17 +36,6 @@ watch(selectedValue, async ([id]) => {
   const row = host instanceof Element ? host.querySelector(`[data-value="${CSS.escape(id)}"]`) : null;
   row?.scrollIntoView({ block: "nearest" });
 });
-
-/**
- * Keeps the editor's native input focused until pointer navigation commits.
- *
- * @param event - Pointer press within the outline TreeView.
- */
-function preserveEditorFocus(event: PointerEvent): void {
-  // WebKit suppresses the touch compatibility events used by TreeView when
-  // pointerdown is canceled. Preserve only the desktop pointer's input focus.
-  if (event.button === 0 && event.pointerType !== "touch") event.preventDefault();
-}
 </script>
 
 <template>
@@ -58,7 +48,7 @@ function preserveEditorFocus(event: PointerEvent): void {
     :selected-value="selectedValue"
     selection-appearance="text"
     class="qk-classic-editor__outline"
-    @pointerdown="preserveEditorFocus"
+    @pointerdown="preserveOutlineFocus"
     @expanded-change="changeExpanded"
     @node-activate="selectHeading"
   />

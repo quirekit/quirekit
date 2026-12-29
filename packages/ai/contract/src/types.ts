@@ -135,6 +135,24 @@ export interface QuireAiRemovalCapability {
    * @returns Whether this is pending deletion and must be searched separately from current content.
    */
   readonly removedInline?: (node: Node) => boolean;
+  /**
+   * @param source - Document before an edit.
+   * @param candidate - Document after it.
+   * @returns The tracked changes the edit accepted or rejected, in document order; empty when it is not only decisions.
+   */
+  readonly decided?: ((source: Node, candidate: Node) => readonly QuireAiDecidedChange[]) | undefined;
+}
+
+/** A tracked change an edit accepted or rejected. */
+export interface QuireAiDecidedChange {
+  /** Whether it was accepted or rejected. */
+  readonly verdict: "accept" | "reject";
+  /** Who made the change, as the view names reviewers. */
+  readonly reviewer: string;
+  /** What the change does. */
+  readonly action: "insertion" | "deletion" | "replacement" | "property";
+  /** Its text, or what it applies to. */
+  readonly excerpt: string;
 }
 
 /** One line of the document settings section. */
@@ -143,6 +161,18 @@ export interface QuireAiDocumentSettingEntry {
   readonly label: string;
   /** Setting value in the view notation. */
   readonly value: string;
+}
+
+/** Settings of one numbered part of the document, such as a section. */
+export interface QuireAiDocumentSettingPart {
+  /** Name shown to people, such as "第 2 节". */
+  readonly title: string;
+  /** Setting value in the view notation. */
+  readonly value: string;
+  /** Document position where the part starts. */
+  readonly from: number;
+  /** Document position where the part ends. */
+  readonly to: number;
 }
 
 /** Declares document-level settings shown at the top of the view, such as page setup and styles. */
@@ -159,6 +189,13 @@ export interface QuireAiDocumentSettingCapability {
    * @returns Entries in display order; empty when the feature has nothing to show.
    */
   readonly read: (doc: Node) => readonly QuireAiDocumentSettingEntry[];
+  /**
+   * Reads the settings of every numbered part, used only to describe edits to people: adding or
+   * removing a part renumbers the others, so parts are compared by the content they hold.
+   * @param doc - Document root.
+   * @returns Every part in document order, without folding equal ones.
+   */
+  readonly parts?: ((doc: Node) => readonly QuireAiDocumentSettingPart[]) | undefined;
 }
 
 /** Declares how one block node type appears in the AI document view. */
@@ -252,6 +289,8 @@ export interface QuireAiFormatCapability {
   readonly name: string;
   /** Whether the property belongs to text runs or to paragraphs. */
   readonly level: QuireAiFormatLevel;
+  /** Whether a character property is also read on inline objects, such as a tracked change on a picture. */
+  readonly objects?: boolean | undefined;
   /** One-sentence meaning and value range for the model. */
   readonly description: string;
   /**
@@ -375,8 +414,11 @@ export interface QuireAiActionCapability {
   readonly standalone?: boolean | undefined;
   /** Catalog group, such as "表格"; ungrouped actions are listed first. */
   readonly category?: string | undefined;
-  /** Side effect declared by the command; a policy change lets the product policy always ask for approval. */
-  readonly risk?: "read" | "write" | "policy" | undefined;
+  /**
+   * Side effect declared by the command; a policy change lets the product policy always ask for approval, and a
+   * decision on tracked changes lets it ask whenever it reviews the AI's edits.
+   */
+  readonly risk?: "read" | "write" | "policy" | "decision" | undefined;
   /** JSON Schema of `params`. */
   readonly schema: QuireAiJsonSchema;
   /**
@@ -413,6 +455,26 @@ export interface QuireAiActionContext {
   readonly prepared?: unknown;
   /** Exact text a `target: "text"` operation named, or null when it addresses the whole block. */
   readonly text?: string | null;
+  /** The document as the model read it when the edit began, so what it counted there keeps its meaning; absent outside an edit. */
+  readonly read?: QuireAiActionRead | undefined;
+}
+
+/** The document the model read, with where a position there is in the transaction's current document. */
+export interface QuireAiActionRead {
+  /** The document as read. */
+  readonly doc: Node;
+  /** Position before the target block there, or null without a target. */
+  readonly pos: number | null;
+  /**
+   * @param pos - A position in the document as read.
+   * @returns Where it is in the transaction's current document, or null when what held it is gone.
+   */
+  map(pos: number): number | null;
+  /**
+   * Says why the action cannot do what the model asked; it then returns false, and the model is told this instead.
+   * @param message - One sentence for the model.
+   */
+  refuse(message: string): void;
 }
 
 /** Host services the document SDK offers to actions. */

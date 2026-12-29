@@ -2,6 +2,7 @@ import { requireDoc } from '../../../errors'
 import type { PictureReadContext } from '../../pictures/types'
 import type { DocDrawingShape, DrawingSourceData } from '../types'
 import { readTextboxPaint } from './appearance'
+import { readShapeAdjustments } from './adjustments'
 import { readTextShapeIdentity } from './identity'
 import { isOpenShapePreset, readShapeDash, readShapeLineEnd, readShapePreset } from './presets'
 import { readFreeformPath } from '../freeform/read'
@@ -30,12 +31,12 @@ export function readTextShape(shape: DocDrawingShape, data: DrawingSourceData, c
   requireDoc(lineWidth >= 0, 'invalid-drawing-data', 'Textbox line width is negative')
   // Compound outlines (lineStyle) are drawn as a single line of the full width.
   properties.scalar(461, 0)
-  const open = isOpenShapePreset(geometry)
+  const open = isOpenShapePreset(geometry), adjustments = path ? [] : readShapeAdjustments(shape.type, properties)
   const value = { shapeId: shape.id, textId, nextShapeId,
     textbox: shape.type === 202, rotation: properties.scalar(4, 0), flipX: Boolean(shape.flags & 0x40), flipY: Boolean(shape.flags & 0x80),
     lockAspect: properties.flag(127, 7, false), insets, verticalAlignment: (['t', 'ctr', 'b'] as const)[anchor]!,
     wrapInside: wrap !== 2, fitShape: properties.flag(191, 1, false), fill: open ? { color: null, opacity: 1 } : readTextboxPaint(properties, true), stroke: readTextboxPaint(properties, false), lineWidth,
-    geometry, ...(path ? { path } : {}), dash: readShapeDash(properties.scalar(462, 0)),
+    geometry, ...(path ? { path } : {}), ...(adjustments.length ? { adjustments } : {}), dash: readShapeDash(properties.scalar(462, 0)),
     lineEnds: [readShapeLineEnd(properties.scalar(464, 0), properties.scalar(466, 1), properties.scalar(467, 1)),
       readShapeLineEnd(properties.scalar(465, 0), properties.scalar(468, 1), properties.scalar(469, 1))] as const,
     unprojectedRecords: shape.unprojectedRecords.filter(type => ![0xf00d, 0xf010, 0xf011].includes(type)), unprojected: properties.unprojected() }

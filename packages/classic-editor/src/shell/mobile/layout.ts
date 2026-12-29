@@ -3,7 +3,7 @@ import type { ClassicMobileShellOptions, ClassicMobileShellController } from "./
 import { bindClassicMobilePinch } from "./pinch";
 import { createClassicMobileSelection } from "./selection";
 import { reconcileClassicMobilePreferences } from "./preferences";
-import { resolveClassicMobileVisualFrame } from "./viewport";
+import { applyClassicVisualFrame } from "./viewport";
 
 /**
  * Adapts chrome to its container and visual viewport without remounting the editor.
@@ -37,27 +37,7 @@ export function createClassicMobileShell(options: ClassicMobileShellOptions): Cl
   /** Reads the host once, then projects only shell dimensions and caret visibility. */
   function measure(): void {
     frame = 0;
-    const rect = host.getBoundingClientRect();
-    const compact = rect.width > 0 && rect.width <= 768;
-    model.compact = compact;
-    root.dataset.layout = compact ? "compact" : "desktop";
-    const visual = win.visualViewport;
-    if (compact && visual && visual.scale === 1) {
-      const visible = resolveClassicMobileVisualFrame(rect, {
-        pageTop: visual.pageTop,
-        height: visual.height,
-        documentTop: root.ownerDocument.documentElement.getBoundingClientRect().top
-      });
-      root.style.setProperty("--qk-classic-visual-height", `${visible.height}px`);
-      root.style.setProperty("--qk-classic-visual-top", `${visible.offset}px`);
-      // The root already follows the visual viewport; selection scrolling that
-      // moved the window would only push it under the keyboard.
-      root.dataset.qkScrollBoundary = "";
-    } else {
-      root.style.removeProperty("--qk-classic-visual-height");
-      root.style.removeProperty("--qk-classic-visual-top");
-      delete root.dataset.qkScrollBoundary;
-    }
+    const compact = model.compact = applyClassicVisualFrame(root, host);
     reconcile();
     stage.schedule();
     // A keyboard can occlude the caret without blurring it. The View's selection

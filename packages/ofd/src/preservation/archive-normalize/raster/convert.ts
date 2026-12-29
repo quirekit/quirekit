@@ -23,31 +23,36 @@ export async function convertOFDArchiveRasters(source: OFDArchiveStructureResult
   const entries = new Map(source.entries), replacements = new Map<string, string>();
   for (const path of source.structuralPaths) {
     const { root, text } = parseSourceXml(entries.get(path)!, path);
-    if (root.namespace !== ofdNamespace || root.localName !== "Res") continue;
-    const owner = resolveSourceLocation(path, (root.attributes.get("BaseLoc")?.value ?? ".") + "/__asset__");
+    if (root.namespace !== ofdNamespace || !["Res", "OFD"].includes(root.localName)) continue;
+    const owner = root.localName === "OFD" ? path : resolveSourceLocation(path, (root.attributes.get("BaseLoc")?.value ?? ".") + "/__asset__");
     const edits: SourceEdit[] = [];
-    for (const group of sourceChildren(root, "MultiMedias")) for (const media of sourceChildren(group, "MultiMedia")) {
-      const files = sourceChildren(media, "MediaFile"), file = files[0];
-      if (media.attributes.get("Type")?.value !== "Image" || files.length !== 1 || !file || file.children.length) continue;
+    const owners = root.localName === "OFD"
+      ? sourceChildren(root, "DocBody").flatMap(body => sourceChildren(body, "DocInfo"))
+      : sourceChildren(root, "MultiMedias").flatMap(group => sourceChildren(group, "MultiMedia"))
+        .filter(media => media.attributes.get("Type")?.value === "Image");
+    for (const media of owners) {
+      const files = sourceChildren(media, media.localName === "DocInfo" ? "Cover" : "MediaFile"), file = files[0];
+      if (files.length !== 1 || !file || file.children.length) continue;
       const target = findSourceEntryPath(source.entries, resolveSourceLocation(owner, file.text.trim()));
       if (!target) continue;
       const data = source.entries.get(target)!;
       let replacement = replacements.get(target);
       if (!replacement) {
-        const png = await convertedRaster(data, target, decode);
-        if (!png || png === data) continue;
-        const size = archiveImageDimensions(png);
-        if (size?.format !== "PNG") throw new Error("转码输出未通过静态 PNG 结构和扫描行检查。");
+        const image = await convertedRaster(data, target, decode);
+        if (!image || image === data) continue;
+        const original = rasterSignature(data), jpeg = original === "JPEG";
+        const size = archiveImageDimensions(image);
+        if (size?.format !== (jpeg ? "JPEG" : "PNG")) throw new Error("转码图像未通过静态结构和扫描数据核验。");
         let serial = replacements.size + 1;
-        do { replacement = "ArchiveRaster/Image-" + serial++ + ".png"; } while (entries.has(replacement));
-        entries.set(replacement, png);
+        do { replacement = "ArchiveRaster/Image-" + serial++ + (jpeg ? ".jpg" : ".png"); } while (entries.has(replacement));
+        entries.set(replacement, image);
         replacements.set(target, replacement);
-        const textOnly = rasterSignature(data) === "PNG";
-        changes.push({ path: target, clause: textOnly ? "6.2.6 f" : "6.2.6 e",
-          message: textOnly ? "已移除 PNG 文本块，保留原像素流和显示参数。" : "已转换为静态 PNG 并复核图像尺寸及扫描行。" });
+        changes.push({ path: target, clause: jpeg || original === "PNG" ? "6.2.6 f" : "6.2.6 e",
+          message: jpeg ? "已移除 JPEG 注释，保留原始扫描数据和显示参数。" : original === "PNG"
+            ? "已移除 PNG 文本块，保留原像素流和显示参数。" : "已转换为静态 PNG 并复核图像尺寸及扫描行。" });
       }
       edits.push({ start: file.contentAt, end: file.closeAt, value: "/" + replacement });
-      editSourceAttribute(media, "Format", "PNG", edits);
+      if (media.localName === "MultiMedia") editSourceAttribute(media, "Format", replacement.endsWith(".jpg") ? "JPEG" : "PNG", edits);
     }
     if (edits.length) entries.set(path, new TextEncoder().encode(applySourceEdits(text, edits)));
   }
@@ -59,7 +64,7 @@ export async function convertOFDArchiveRasters(source: OFDArchiveStructureResult
  */
 export async function convertedRaster(data: Uint8Array, path: string, decode?: OFDArchiveRasterDecoder) {
   const format = rasterSignature(data);
-  if (format === "PNG") return archiveAppearanceBytes(data);
+  if (format === "PNG" || format === "JPEG") return archiveAppearanceBytes(data);
   if (format === "WebP" || format === "JPEG2000") {
     if (!decode) return;
     const size = format === "WebP" ? webpSize(data) : jpeg2000Size(data);

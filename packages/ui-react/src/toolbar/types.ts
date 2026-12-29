@@ -59,7 +59,7 @@ export interface QuireToolbarProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   /** Inline alignment. */
   align?: QuireKitToolbarAlignment;
   /** Behavior in a narrow host. */
-  overflow?: "scroll" | "visible" | "collapse";
+  overflow?: "scroll" | "visible" | "collapse" | "menu";
   /** Scrollbar visibility. */
   scrollbar?: QuireKitToolbarScrollbar;
 }

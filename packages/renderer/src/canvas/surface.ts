@@ -8,7 +8,7 @@ import { paintCanvasImageCommand } from "./image";
 import { snapCanvasFillRect } from "./pixel-snap";
 import { paintCanvasFillPattern } from "./fill-pattern";
 import { paintCanvasPathCommand } from "./path-paint";
-import { paintCanvasTextEffects, resolveCanvasTextPaint } from "./text-paint";
+import { paintCanvasTextEffects, resolveCanvasTextPaint, setCanvasTextSpacing, splitCanvasText } from "./text-paint";
 import { resolveQuireSyntheticBold } from "../core/font/synthetic-bold";
 import type {
   Canvas2DDrawSurfaceOptions,
@@ -40,7 +40,7 @@ export function createCanvas2DDrawSurface(
         withCommandOpacity(target, command.opacity, () => {
           const painted = emboldenTextCommand(target, command);
           target.font = painted.font;
-          target.letterSpacing = `${command.letterSpacing ?? 0}px`;
+          setCanvasTextSpacing(target, command);
           paintCanvasTextEffects(target, painted, receiver => paintNativeTextCommand(receiver, painted));
         });
       });
@@ -49,7 +49,7 @@ export function createCanvas2DDrawSurface(
       withCanvasTextScale(target, source, (scaled) => {
         const command = emboldenTextCommand(target, scaled);
         withCommandOpacity(target, command.opacity, () => {
-          target.letterSpacing = `${command.letterSpacing ?? 0}px`;
+          setCanvasTextSpacing(target, command);
           paintCanvasTextEffects(target, command, receiver => {
             if (options.glyphRunPainter?.paintGlyphRun(command, {
               target: receiver,
@@ -152,10 +152,11 @@ function paintNativeTextCommand(
   const previousDirection = target.direction;
   if (rtl) target.direction = "rtl";
   const x = rtl ? command.rect.x + command.rect.width : command.origin.x;
+  const pieces = splitCanvasText(target, command);
 
   if (mode === "fill" || mode === "fill-stroke") {
     target.fillStyle = resolveCanvasTextPaint(target, command, command.fillStyle);
-    target.fillText(command.text, x, command.origin.y);
+    for (const piece of pieces) target.fillText(piece.text, x + piece.x, command.origin.y);
   }
 
   if (mode === "stroke" || mode === "fill-stroke") {
@@ -165,10 +166,11 @@ function paintNativeTextCommand(
     setStrokeState(
       target,
       command.strokeStyle ?? command.fillStyle,
-      command.lineWidth ?? 1
+      command.lineWidth ?? 1,
+      command.lineDash
     );
     target.strokeStyle = resolveCanvasTextPaint(target, command, command.strokeStyle ?? command.fillStyle);
-    target.strokeText(command.text, x, command.origin.y);
+    for (const piece of pieces) target.strokeText(piece.text, x + piece.x, command.origin.y);
   }
   if (rtl) target.direction = previousDirection!;
 }

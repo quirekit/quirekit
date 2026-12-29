@@ -1,4 +1,5 @@
-import type { MindMapDocument } from "@quirekit/mind-map";
+import type { MindMapEditor } from "@quirekit/mind-map-simple";
+import type { MindMapDocument, MindMapTemplate } from "@quirekit/mind-map";
 import type { QuireKitTheme } from "@quirekit/ui";
 import type { XmindDiagnostic } from "@quirekit/mind-map/xmind";
 
@@ -47,4 +48,40 @@ export interface MindEditorImportReport {
   /** Source filename, displayed as text. */ readonly name: string;
   /** Canvas actually loaded into the draft. */ readonly title: string;
   /** Workbook-wide conversion differences, never an approval requirement. */ readonly diagnostics: MindEditorFile["diagnostics"];
+}
+
+/** A complete template with a stable source and localized metadata. */
+export interface MindEditorGalleryEntry extends MindMapTemplate {
+  /** Immutable portable source. */
+  readonly document: MindMapDocument;
+}
+
+/** The active product's authority over an optional file task. */
+export interface MindFileOwner {
+  /** Current editor, checked before and after asynchronous commands. */
+  readonly editor: Pick<MindMapEditor,"getState" | "replaceDocument" | "fit">;
+  /** Instance-local language used to report file errors. */
+  readonly locale: string;
+  /** Releases the panel, then optionally publishes the import outcome. */
+  close(report?: MindEditorImportReport): void;
+}
+
+/** UI projection without references to the active engine or its components. */
+export interface MindFileState {
+  /** Reading a file before the engine can replace its content. */
+  readonly reading: boolean;
+  /** One application is in progress. */
+  readonly applying: boolean;
+  /** Only a multi-canvas source requires an explicit choice. */
+  readonly pending: MindEditorFile | null;
+  /** A localized failure to dismiss before trying again. */
+  readonly message: string;
+}
+
+/** One card or selected detail sharing the panel renderer. */
+export interface MindPreviewSource {
+  /** Stable template or imported canvas. */ readonly document: MindMapDocument;
+  /** Serial and bounded thumbnail renderer. */ readonly renderer: MindEditorPreviewRenderer;
+  /** Owner appearance. */ readonly theme: QuireKitTheme;
+  /** Selected canvases precede queued cards. */ readonly priority?: "selection" | undefined;
 }

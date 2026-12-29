@@ -9,9 +9,13 @@ import {
   setWordTableCellBorderFormat,
   setWordTableCellMargin
 } from "../formatting";
-import { mergeWordTableCells } from "../merge";
+import type { WordTableEdit } from "@quirekit/classic-revision-contract";
+import type { Node as PMNode } from "@quirekit/pm";
+import { createWordTableMap } from "../../map";
+import { mergeWordTableCells, wordTableMergedCells } from "../merge";
 import { splitWordTableCell } from "../split";
 import {
+  withSelectedCells,
   withSelectedSingleCell,
   withSelectedTableRect
 } from "../derive/editor/selection/options";
@@ -56,7 +60,7 @@ export function createWordTableCellEditorCommands(): AnyCommands {
       },
       run: createTableTransformCommand<ClearWordTableCellContentsCommandOptions>(
         clearWordTableCellContents,
-        withSelectedTableRect,
+        withSelectedCells,
         { preserveSelectionWithinTable: true }
       )
     }),
@@ -64,61 +68,90 @@ export function createWordTableCellEditorCommands(): AnyCommands {
       createTableTransformCommand<AddWordTableCellCommandOptions>(
         addWordTableCell,
         undefined,
-        { preserveSelectionWithinTable: true }
+        { preserveSelectionWithinTable: true, granularity: "minimal", edit: insertedCell }
       ),
     deleteWordTableCell:
       createTableTransformCommand<DeleteWordTableCellCommandOptions>(
         deleteWordTableCell,
         undefined,
-        { preserveSelectionWithinTable: true }
+        { preserveSelectionWithinTable: true, granularity: "minimal", edit: deletedCell }
       ),
     setWordTableCellAttrs:
       createTableTransformCommand<SetWordTableCellAttrsCommandOptions>(
         setWordTableCellAttrs,
-        withSelectedTableRect,
-        { preserveSelectionWithinTable: true }
+        withSelectedCells,
+        { preserveSelectionWithinTable: true, granularity: "minimal" }
       ),
     setWordTableCellMargin:
       createTableTransformCommand<SetWordTableCellMarginCommandOptions>(
         setWordTableCellMargin,
-        withSelectedTableRect,
-        { preserveSelectionWithinTable: true }
+        withSelectedCells,
+        { preserveSelectionWithinTable: true, granularity: "minimal" }
       ),
     setWordTableCellBorders:
       createTableTransformCommand<SetWordTableCellBordersCommandOptions>(
         setWordTableCellBorders,
         withSelectedTableRect,
-        { preserveSelectionWithinTable: true }
+        { preserveSelectionWithinTable: true, granularity: "minimal" }
       ),
     setWordTableCellBorderColor:
       createTableTransformCommand<SetWordTableCellBorderColorCommandOptions>(
         setWordTableCellBorderColor,
         withSelectedTableRect,
-        { preserveSelectionWithinTable: true }
+        { preserveSelectionWithinTable: true, granularity: "minimal" }
       ),
     setWordTableCellBorderFormat:
       createTableTransformCommand<SetWordTableCellBorderFormatCommandOptions>(
         setWordTableCellBorderFormat,
         withSelectedTableRect,
-        { preserveSelectionWithinTable: true }
+        { preserveSelectionWithinTable: true, granularity: "minimal" }
       ),
     clearWordTableCellFormatting:
       createTableTransformCommand<ClearWordTableCellFormattingCommandOptions>(
         clearWordTableCellFormatting,
-        withSelectedTableRect,
-        { preserveSelectionWithinTable: true }
+        withSelectedCells,
+        { preserveSelectionWithinTable: true, granularity: "minimal" }
       ),
     mergeWordTableCells:
       createTableTransformCommand<MergeWordTableCellsCommandOptions>(
         mergeWordTableCells,
         withSelectedTableRect,
-        { resolveSelectionAfterTransform: selectMergedWordTableCell }
+        { unchangedDoesNotApply: true, resolveSelectionAfterTransform: selectMergedWordTableCell, granularity: "minimal", edit: mergedEdit }
       ),
     splitWordTableCell:
       createTableTransformCommand<SplitWordTableCellCommandOptions>(
         splitWordTableCell,
         withSelectedSingleCell,
-        { resolveSelectionAfterTransform: selectSplitWordTableCells }
+        { unchangedDoesNotApply: true, resolveSelectionAfterTransform: selectSplitWordTableCells, edit: splitEdit }
       )
   };
+}
+
+/** @param options - Cell insertion. @param previous - Table before it. @returns The new cell, counted in the table after it (§17.13.5.5). */
+function insertedCell(options: AddWordTableCellCommandOptions, previous: PMNode): WordTableEdit | null {
+  const row = previous.maybeChild(options.rowIndex);
+  if (row === null) return null;
+  const cell = options.cellIndex ?? (options.side === "before" ? 0 : row.childCount);
+  return { kind: "insert", cells: [{ row: options.rowIndex, cell }] };
+}
+
+/** @param options - Cell deletion. @returns The cell, counted in the table before it (§17.13.5.6). */
+function deletedCell(options: DeleteWordTableCellCommandOptions): WordTableEdit {
+  return { kind: "delete", cells: [{ row: options.rowIndex, cell: options.cellIndex }] };
+}
+
+/**
+ * A vertical merge keeps its cells and records how each one's merge changes (§17.13.5.3); the table socket finds no place
+ * in the standard for any other merge, which takes effect with a notice.
+ */
+function mergedEdit(options: MergeWordTableCellsCommandOptions, previous: PMNode): WordTableEdit | null {
+  const cells = wordTableMergedCells(previous, options);
+  return cells === null ? null : { kind: "merge", cells };
+}
+
+/** A split has no place in the standard and takes effect with a notice. */
+function splitEdit(options: SplitWordTableCellCommandOptions, previous: PMNode): WordTableEdit | null {
+  const map = createWordTableMap(previous), at = map.cellAt(options.rowIndex, options.columnIndex);
+  const cell = at == null ? undefined : map.explicitCells.find(each => each.id === at.originExplicitCellId);
+  return cell === undefined ? null : { kind: "split", cells: [{ row: cell.rowIndex, cell: cell.cellIndex }] };
 }

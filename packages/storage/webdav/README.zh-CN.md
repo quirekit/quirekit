@@ -29,12 +29,13 @@ const storage = createStorage({ plugins: [webdavStorage()], secrets });
 | --- | --- | --- |
 | `nutstoreStorage()` | 坚果云账号、应用密码 | 需要转发服务 |
 | `koofrStorage()` | Koofr 邮箱、应用密码 | 需要转发服务 |
+| `pan123Storage()` | 123云盘账号、应用密码（需要会员） | 需要转发服务 |
 | `openListStorage()` | 网站地址、用户名、密码 | 默认设置可直接访问 |
 | `nextcloudStorage()` | 网站地址、用户名、应用密码 | 需要转发服务，除非服务器允许你的网页访问 |
 
 `nextcloudStorage({ server })` 和 `openListStorage({ server })` 可以固定服务器地址，用户只填账号。其他服务用 `webdavService()` 创建。
 
-坚果云和 Koofr 把 `webdavRelayTargets` 交给转发服务，并按插件选择出口：
+坚果云、123云盘和 Koofr 把 `webdavRelayTargets` 交给转发服务，并按插件选择出口：
 
 ```ts
 // 服务端

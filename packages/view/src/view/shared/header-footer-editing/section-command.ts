@@ -59,17 +59,7 @@ function resolveCommandOwnerNode(
   session: MountedHeaderFooterEditingSession
 ): ProseMirrorNode | null {
   const owner = session.commandOwner;
-  if (owner === undefined) {
-    return null;
-  }
-
-  const node = editor.state.doc.nodeAt(owner.position);
-  if (
-    node?.type.name !== owner.nodeType
-    || (owner.stableId !== undefined && node.attrs.id !== owner.stableId)
-  ) {
-    return null;
-  }
-
-  return node;
+  const node = owner === undefined ? null : editor.state.doc.nodeAt(owner.position);
+  return node?.type.name === owner?.nodeType && (owner?.stableId === undefined || node?.attrs.id === owner.stableId)
+    ? node : null;
 }

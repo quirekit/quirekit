@@ -18,8 +18,8 @@ export function litAstIndentationToWord(
 ): WordParagraphFormatting["indentation"] {
   const indent = readRecord(value);
   if (indent === undefined) return { start: null, end: null, firstLine: null };
-  const start = readMeasurement(indent.leftChars, indent.left);
-  const end = readMeasurement(indent.rightChars, indent.right);
+  const start = readSideMeasurement(indent.leftChars, indent.left);
+  const end = readSideMeasurement(indent.rightChars, indent.right);
   const first = readMeasurement(indent.firstLineChars, indent.firstLine);
   const hanging = readMeasurement(indent.hangingChars, indent.hanging);
   // Hanging supersedes a competing first-line setting. A character reset still
@@ -46,12 +46,13 @@ export function writeWordIndentationToLitAst(
   value: unknown
 ): void {
   const next = wordIndentationToLitAst(value);
-  if (next === undefined) {
-    delete target.indent;
-    return;
-  }
   const original = readRecord(target.indent);
   const before = original && wordIndentationToLitAst(litAstIndentationToWord(original));
+  if (next === undefined) {
+    // A source that resolves to nothing, such as zero characters alone, stays as it was written.
+    if (before !== undefined) delete target.indent;
+    return;
+  }
   const result = { ...next };
   // Preserve paired source units on any axis whose encoded value did not change.
   if (before && original) {
@@ -91,7 +92,11 @@ export function wordIndentationToLitAst(
   );
   if (typeof indent.leftChars === "number" && typeof indent.hangingChars === "number") {
     indent.leftChars -= indent.hangingChars;
+  } else if (indent.leftChars === 0) {
+    // Zero characters alone inherit; a zero length beside them clears the inherited indent.
+    indent.left = 0;
   }
+  if (indent.rightChars === 0) indent.right = 0;
   return Object.keys(indent).length === 0 ? undefined : indent;
 }
 
@@ -113,6 +118,17 @@ function readMeasurement(
   }
   if (hasTwips) return createWordParagraphDxaMeasurement(dxaValue);
   return null;
+}
+
+/**
+ * Reads a start or end indent, which Word inherits when it is written as zero characters alone.
+ *
+ * @param characterValue - Hundredths-of-character source value.
+ * @param dxaValue - Twip source value.
+ * @returns Preferred measurement or null.
+ */
+function readSideMeasurement(characterValue: unknown, dxaValue: unknown): WordParagraphMeasurement | null {
+  return characterValue === 0 && dxaValue === undefined ? null : readMeasurement(characterValue, dxaValue);
 }
 
 /**

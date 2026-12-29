@@ -52,4 +52,21 @@ describe("line fitting at the text boundary", () => {
     expect(result.lines).toHaveLength(2);
     expect(result.clusters.find(cluster => cluster.offset === 1)?.advance).toBe(10);
   });
+
+  it("breaks a line that would need 0.6 of a character or more from all its marks together", () => {
+    const text = "甲，乙，丙，丁戊己";
+    /** @param width - Available CSS pixels. @returns Characters on the first line. */
+    const first = (width: number) => layout([text], width, { compressPunctuation: true }).lines[0]!.end.offset;
+    expect(first(80 - 5.8)).toBe(8);
+    expect(first(80 - 6)).toBe(7);
+  });
+
+  it("compresses a comma to let the final stop hang", () => {
+    const lines = (compressPunctuation: boolean) =>
+      layout(["甲，乙丙。丁戊"], 36, { compressPunctuation, hangPunctuation: true });
+    expect(lines(false).lines[0]!.end.offset).toBe(3);
+    const both = lines(true);
+    expect(both.lines[0]!.end.offset).toBe(5);
+    expect(both.clusters.slice(0, 5).map(c => c.x)).toEqual([0, 10, 16, 26, 36]);
+  });
 });

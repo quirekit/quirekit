@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { controlEntryKey } from "../../../components/control/entry-key";
 import type { QuireKitToolbarEntry, QuireKitToolbarRow, QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from "../../../components/toolbar/types";
 import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "./types";
 import ToolbarItems from "./items.vue";
@@ -38,9 +39,9 @@ const emit = defineEmits<{
        Only collapse wrappers create boxes; other single-row modes flatten them.
        v-memo skips entries the host kept by identity, so a change to a few entries patches only those. -->
   <template v-if="rows === undefined">
-    <template v-for="item in (items ?? []).filter(entry => !entry.hidden)" :key="item.value" v-memo="entryMemo(item, context, [units, renderers, $slots.item, $slots.content])">
+    <template v-for="(item, index) in (items ?? []).filter(entry => !entry.hidden)" :key="controlEntryKey(item, index)" v-memo="entryMemo(item, context, [units, renderers, $slots.item, $slots.content])">
       <QuireToolbarGroup v-if="item.kind === 'group'" :label="item.label">
-        <div v-for="child in (item.children ?? []).filter(entry => !entry.hidden)" :key="child.value" :class="units ? 'qk-toolbar__unit' : undefined" :style="units ? undefined : { display: 'contents' }" :data-qk-toolbar-unit="units ? toolbarCollapseKey(item, child) : undefined">
+        <div v-for="(child, at) in (item.children ?? []).filter(entry => !entry.hidden)" :key="controlEntryKey(child, at)" :class="units ? 'qk-toolbar__unit' : undefined" :style="units ? undefined : { display: 'contents' }" :data-qk-toolbar-unit="units ? toolbarCollapseKey(item, child, at) : undefined">
           <ToolbarItems :items="[child]" :path="[item.value]" :disabled="!!item.disabled" :context="context" :renderers="renderers"
             @execute="emit('execute', $event)" @open-change="emit('openChange', $event)">
             <template v-if="$slots.item" #item="scope"><slot name="item" v-bind="scope" /></template>
@@ -48,7 +49,7 @@ const emit = defineEmits<{
           </ToolbarItems>
         </div>
       </QuireToolbarGroup>
-      <div v-else :class="units ? 'qk-toolbar__unit' : undefined" :style="units ? undefined : { display: 'contents' }" :data-qk-toolbar-unit="units ? item.value : undefined">
+      <div v-else :class="units ? 'qk-toolbar__unit' : undefined" :style="units ? undefined : { display: 'contents' }" :data-qk-toolbar-unit="units ? controlEntryKey(item, index) : undefined">
         <ToolbarItems :items="[item]" :context="context" :renderers="renderers"
           @execute="emit('execute', $event)" @open-change="emit('openChange', $event)">
           <template v-if="$slots.item" #item="scope"><slot name="item" v-bind="scope" /></template>

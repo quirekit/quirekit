@@ -67,8 +67,11 @@ export interface QuireAiToolWriteAuthorizationRequest {
   readonly risk?: QuireAiToolWriteRisk | undefined;
 }
 
-/** Side effect of one write, for a policy that asks before every protection or review change. */
-export type QuireAiToolWriteRisk = "write" | "policy";
+/**
+ * Side effect of one write: `policy` for a policy that asks before every protection or review change, `decision` for
+ * accepting or rejecting tracked changes.
+ */
+export type QuireAiToolWriteRisk = "write" | "policy" | "decision";
 
 /** Feature-owned target lock and freshness result. */
 export type QuireAiToolTargetWriteDecision =
@@ -213,6 +216,10 @@ export type QuireAiToolWriteResult =
       readonly receipt: null;
       /** Stable non-error result classification. */
       readonly reason: "unchanged" | "rejected";
+      /** The revision system refused the tracked write as one it cannot record; without it, it records nothing new. */
+      readonly refused?: true | undefined;
+      /** Kinds of content the revision system named as what it cannot record, such as node names. */
+      readonly unrecorded?: readonly string[] | undefined;
     };
 
 /** Options used to bind one Tool Host to one editor instance. */

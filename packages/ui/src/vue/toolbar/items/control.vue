@@ -15,7 +15,9 @@ import QuireToolbarSelector from "../toolbar-selector.vue";
 import QuireToolbarDisclosure from "../toolbar-disclosure.vue";
 import QuireToolbarSplitButton from "../toolbar-split-button.vue";
 import PopupBody from "./popup-body.vue";
+import { toolbarUsesSheet } from "../../../components/toolbar/items/sheet-entries";
 import ToolbarSheet from "./sheet.vue";
+import ControlMenu from "../menu/menu.vue";
 import { useToolbarEntry } from "./use-entry";
 import { quireKitEditorIconData } from "../../../components/icon/catalog";
 const props = defineProps<{
@@ -49,7 +51,7 @@ const hasIcon = computed(() => !!(props.item.icon || props.item.iconData || prop
 const showLabels = inject(toolbarLabelsKey);
 const labels = useQuireKitMessages("toolbar");
 const optionsLabel = computed(() => props.item.disclosureLabel ?? `${labels.value.more} · ${props.item.label}`);
-const sheet = inject(toolbarSheetKey, computed(() => false));
+const bottom = inject(toolbarSheetKey, computed(() => false));
 const common = computed(() => ({
   ...(props.item.description ? { "aria-description": props.item.description } : {}),
   ...props.item.attributes, label: props.item.label, disabled: unavailable.value,
@@ -69,8 +71,19 @@ const menuProps = computed(() => {
     <component v-if="item.renderer && renderers[item.renderer]" :is="renderers[item.renderer]" :scope="scope" />
     <slot v-else name="item" v-bind="scope" />
   </template>
+  <ControlMenu v-else-if="item.kind === 'menu' && item.children" v-bind="menuProps" :label="item.label" :items="item.children" :path="path"
+    :open="expanded" :keep-open="item.overlayProps?.closeOnSelect === false" :context="context" :renderers="renderers"
+    @update:open="setExpanded" @execute="emit('execute', $event)" @open-change="emit('openChange', $event)">
+    <template #trigger>
+      <QuireToolbarDisclosure v-bind="{ ...common, ...text }" :toggle-on-click="false" :indicator="item.indicator ?? true" :expanded="expanded" @update:expanded="setExpanded">
+        <template v-if="hasIcon" #default><QuireIcon :name="item.icon" :data="item.iconData" :accent-color="item.iconAccentColor" :empty="item.iconEmpty" /></template>
+      </QuireToolbarDisclosure>
+    </template>
+    <template v-if="$slots.item" #item="body"><slot name="item" v-bind="body" /></template>
+    <template v-if="$slots.content" #content="body"><slot name="content" v-bind="body" /></template>
+  </ControlMenu>
   <!-- A bottom-sheet toolbar keeps the same trigger but opens second-level content from the bottom. -->
-  <ToolbarSheet v-else-if="sheet && (item.kind === 'menu' || item.kind === 'selector' || item.kind === 'disclosure' && (item.contentRenderer || $slots.content))"
+  <ToolbarSheet v-else-if="item.kind !== 'split' && toolbarUsesSheet(item, bottom, !!$slots.content)"
     :scope="scope" :renderers="renderers" :common="common" :text="text" @update:expanded="setExpanded"
     @select="(value, event) => dispatch('menu', item.payload, value, undefined, event)">
     <template v-if="$slots.content" #content="body"><slot name="content" v-bind="body" /></template>
@@ -97,7 +110,9 @@ const menuProps = computed(() => {
     overlay="popover" popup="dialog" :expanded="expanded" @update:expanded="setExpanded" @action="dispatch('action', item.payload, item.value, undefined, $event)">
     <template v-if="hasIcon" #default><QuireIcon :name="item.icon" :data="item.iconData" :accent-color="item.iconAccentColor" :empty="item.iconEmpty" /></template>
     <template v-if="item.items !== undefined" #disclosure>
-      <QuireMenu v-bind="menuProps" :open="expanded" :aria-label="optionsLabel"
+      <ToolbarSheet v-if="toolbarUsesSheet(item, bottom, !!$slots.content)" :scope="scope" :renderers="renderers" :common="common" :text="text" :split-label="optionsLabel"
+        @update:expanded="setExpanded" @select="(value, event) => dispatch('menu', item.payload, value, undefined, event)" />
+      <QuireMenu v-else v-bind="menuProps" :open="expanded" :aria-label="optionsLabel"
         :items="item.items" @update:open="setExpanded($event === true)" @select="dispatch('menu', item.payload, $event)">
         <template #trigger>
           <QuireToolbarDisclosure :toggle-on-click="false" class="qk-toolbar__split-disclosure"

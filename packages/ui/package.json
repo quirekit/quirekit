@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ui",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -66,6 +66,9 @@
   "peerDependenciesMeta": {
     "vue": {
       "optional": true
+    },
+    "@ark-ui/vue": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -77,14 +80,16 @@
     "unplugin-vue": "^7.2.0",
     "vitest": "catalog:",
     "vue": "^3.5.40",
-    "vue-tsc": "^3.3.7"
+    "vue-tsc": "^3.3.7",
+    "@tanstack/vue-table": "8.21.3",
+    "@zag-js/vue": "1.43.3",
+    "vee-validate": "4.15.1"
   },
   "dependencies": {
     "@floating-ui/dom": "1.8.0",
     "@internationalized/date": "3.12.3",
-    "@tanstack/vue-table": "8.21.3",
-    "vee-validate": "4.15.1",
     "@quirekit/html-sandbox": "workspace:*",
-    "@zag-js/color-utils": "1.43.3"
+    "@zag-js/color-utils": "1.43.3",
+    "@zag-js/tooltip": "1.43.3"
   }
 }

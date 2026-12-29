@@ -40,6 +40,9 @@ export interface MdContainerOptions extends ContainerOptions {
 
 /** Public product assembly without a second document model. */
 export interface MdEditorExtensionOptions {
+  /** Optional drawing preset for all whiteboard dialogs opened in this editor. */
+  readonly whiteboardExtensions?: import("@quirekit/whiteboard-editor/controls").WhiteboardEditorOptions["extensions"];
+
   /** Initial view, default document. */
   readonly view?: MdEditableView;
   /** Replace default hidden inline boundary policies; an empty array preserves native navigation. Read once on mount. */
@@ -87,3 +90,9 @@ export interface MdExtraOptions {
 
 /** Native product factory options; Vue consumers can use the product component instead. */
 export interface MdEditorOptions extends Omit<MsfeEditorOptions, "extensions" | "mode">, MdEditorExtensionOptions {}
+
+/** Product controls share labels across UI frameworks. */
+export type MdEditorLocale = "zh-CN" | "en";
+
+/** Side of the document the outline sits on. */
+export type MdOutlinePosition = "start" | "end";

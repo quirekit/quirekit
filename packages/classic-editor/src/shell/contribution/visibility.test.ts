@@ -15,13 +15,15 @@ describe("Classic Editor mounted contribution visibility", () => {
     );
     const contributions: readonly ClassicEditorContribution[] = [
       {
-        kind: "toolbar-control",
+        kind: "ribbon-control",
+        groupId: "test",
         id: "installed",
         label: "Installed",
         behavior: installedBehavior
       },
       {
-        kind: "toolbar-control",
+        kind: "ribbon-control",
+        groupId: "test",
         id: "missing",
         label: "Missing",
         behavior: missingBehavior

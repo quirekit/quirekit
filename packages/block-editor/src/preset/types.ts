@@ -12,6 +12,9 @@ import type { BlockRichContentOptions } from "../rich-content/types";
 
 /** Configuration for the continuous Block Editor document profile. */
 export interface BlockEditorPresetOptions {
+  /** Optional drawing preset for all whiteboard dialogs opened in this editor. */
+  readonly whiteboardExtensions?: import("@quirekit/whiteboard-editor/controls").WhiteboardEditorOptions["extensions"];
+
   /** Columns, reusable recipes, web cards and portable media; optional host storage and metadata. */
   readonly richContent?: Partial<BlockRichContentOptions> | false;
   /** Footnotes, definition lists, dates and Unicode emoji authoring. */
@@ -49,3 +52,8 @@ export interface BlockEditorPresetOptions {
   /** On-demand statistics; limits are disabled unless explicitly configured. */
   readonly characterCount?: Partial<CharacterCountOptions> | false;
 }
+
+/** UI factories supplied by the adapter. Each per-document option can still override or disable its own host. */
+export type BlockEditorObjectHosts = {
+  readonly [K in "dataView" | "textDiagram" | "mindMap" | "flowchart" | "whiteboard"]?: Exclude<BlockEditorPresetOptions[K], false | undefined>;
+};

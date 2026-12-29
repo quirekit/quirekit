@@ -2,7 +2,7 @@ import type { QuireKitMenuEntry } from "@quirekit/ui";
 import { canInsertSourceBlock, type MsfeEditor } from "@quirekit/msfe-core";
 import { insertionBlocks } from "./blocks";
 import { mdEditorMessages } from "../messages";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import { canEditMdLink } from "../../commands/destination";
 import { MD_HOST_INSERTION_PREFIX, mdHostInsertionItems } from "../insertions/registry";
 

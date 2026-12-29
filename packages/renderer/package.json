@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/renderer",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -55,10 +55,6 @@
       "types": "./dist/text-line-box/index.d.mts",
       "import": "./dist/text-line-box/index.mjs"
     },
-    "./text-counters": {
-      "types": "./dist/text-counters/index.d.mts",
-      "import": "./dist/text-counters/index.mjs"
-    },
     "./text-case": {
       "types": "./dist/text-case/index.d.mts",
       "import": "./dist/text-case/index.mjs"
@@ -74,7 +70,7 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "tsdown src/index.ts src/text-spacing/index.ts src/text-fonts/index.ts src/text-case/index.ts src/text-decoration/index.ts src/text-counters/index.ts src/text-line-box/index.ts --format esm --dts --clean --out-dir dist",
+    "build": "tsdown src/index.ts src/text-spacing/index.ts src/text-fonts/index.ts src/text-case/index.ts src/text-decoration/index.ts src/text-line-box/index.ts --format esm --dts --clean --out-dir dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run src"
   },

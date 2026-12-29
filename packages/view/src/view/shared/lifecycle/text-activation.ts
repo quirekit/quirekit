@@ -1,6 +1,6 @@
 import type { QuireEditor } from "@quirekit/core";
 import type { QuireInteractionSelectionTarget, QuireRetainedLayoutSnapshot } from "@quirekit/view-engine";
-import { resolveMountedStoryTextTarget } from "../../../mounted-services/story-target";
+import { listMountedStoryInstances, resolveMountedStoryTextTarget } from "../../../mounted-services/story-target";
 import { isAcceptedMainTextTarget, isMainTextTarget } from "../../../mounted-services/text-target";
 import type {
   QuireMountedTextActivationOptions,
@@ -50,8 +50,8 @@ export interface MountedTextActivationHost {
 /**
  * Selects main or auxiliary-story text and hands it input ownership.
  *
- * Story text is hit-tested on the occurrence nearest the viewport, so the
- * retained target, header/footer session, and selection geometry match what a
+ * Story text is hit-tested on the occurrence being edited, else the one nearest the
+ * viewport, so the retained target, header/footer session, and selection geometry match what a
  * pointer gesture on that occurrence would produce.
  *
  * @param host - Mounted interaction host.
@@ -69,20 +69,23 @@ export function activateMountedText(
   if (input === undefined || host.readEditable() === false || target.doc !== doc) return false;
   const main = isMainTextTarget(target, doc);
   const snapshot = main ? undefined : host.readSnapshot();
-  const story = snapshot === undefined ? null : resolveMountedStoryTextTarget(snapshot, target.head);
+  const edited = host.headerFooterEditing.getSession()?.visualInstanceId;
+  const story = snapshot === undefined ? null : resolveMountedStoryTextTarget(snapshot, target.head, listMountedStoryInstances(
+    snapshot, target.head).find(({ region }) => edited !== undefined && region.visualInstanceId === edited));
   if (!main && story === null) return activateDrawingText(host, input, target, activation);
   if (story !== null && (target.anchor < story.instance.range.from || target.anchor > story.instance.range.to)) {
     return false;
   }
-  input.resetTransientState({ restartNativeInput: "if-needed" });
   const region = story?.instance.region.kind;
-  if (story !== null && (region === "header" || region === "footer")) {
-    // A double click is the pointer gesture that enters a header/footer session.
-    if (!host.headerFooterEditing.preparePointerSelection(story.target, 2)) return false;
-  }
+  const inBand = region === "header" || region === "footer";
+  // A band can move to another page or section with the change, so wait for its new layout.
+  if (inBand && snapshot?.state.doc !== doc) return false;
+  input.resetTransientState({ restartNativeInput: "if-needed" });
+  // A double click is the pointer gesture that enters a header/footer session.
+  if (story !== null && inBand && !host.headerFooterEditing.preparePointerSelection(story.target, 2)) return false;
   host.editor.commands.setTextSelection({ from: target.anchor, to: target.head });
   if (main && !isAcceptedMainTextTarget(target, host.editor.state.pm)) return false;
-  if (region !== "header" && region !== "footer") host.headerFooterEditing.exit();
+  if (!inBand) host.headerFooterEditing.exit();
   host.cancelDrawing();
   host.claim(story?.target ?? null);
   host.editor.commands.scrollIntoView();

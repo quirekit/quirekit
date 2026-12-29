@@ -1,4 +1,3 @@
-import { resolveSourceLocation } from "../archive";
 import { OFDSourceError } from "../error";
 import type { SourceBase } from "../model/types";
 import { sourceChild, sourceChildren } from "../xml/parse";
@@ -22,12 +21,10 @@ export const documentInfoElements = {
  */
 export function sourceDocumentBody(base: SourceBase, documentPath: string): SourceElement {
   const root = base.xml.get("OFD.xml")?.root;
-  const body =
-    root &&
-    sourceChildren(root, "DocBody").find(node => {
-      const location = sourceChild(node, "DocRoot")?.text.trim();
-      return location !== undefined && resolveSourceLocation("OFD.xml", location) === documentPath;
-    });
+  // The reader indexes exactly one effective document per DocBody, in entry order.
+  // Its path may come from a version descriptor rather than the body's own DocRoot.
+  const index = [...base.documents.keys()].indexOf(documentPath);
+  const body = root && sourceChildren(root, "DocBody")[index];
 
   if (!body) {
     throw new OFDSourceError(`Unknown OFD document: ${documentPath}`);

@@ -1,5 +1,17 @@
 # @quirekit/md-editor-comments
 
+## 0.5.0
+
+### Patch Changes
+
+- The Markdown editor exposes file and comment actions through the React ref. Opening a document comment on touch screens closes the discussion list and focuses the composer in both products.
+
+  Markdown 的 React 引用支持文件和批注操作。触屏上添加全文评论时，两个框架都会收起讨论列表并聚焦输入框。
+
+- React Markdown uses the shared reading styles and components, comment threads and file actions. Open embedded diagrams and tables for editing, review history and choose an export template in the workspace.
+
+  React Markdown 复用阅读样式与组件、批注会话和文件操作。可在工作区编辑内嵌图形及表格、查看历史记录并选择导出模板。
+
 ## 0.4.0
 
 ### Patch Changes

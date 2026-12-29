@@ -9,6 +9,9 @@ const eastAsianDescentShare = 0.15;
 /** Family names written in CJK scripts are East Asian faces. */
 const cjkScriptName = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
+/** Characters Word sets in SimSun when the font of the run has none of them. */
+const substitutedScript = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+
 /** Region tags used by pan-CJK families such as `Noto Serif SC`. */
 const cjkRegionTag = /(?:^|[\s-])(?:SC|TC|HK|CN|JP|KR|CJK)(?:$|[\s-])/u;
 
@@ -55,23 +58,59 @@ const knownFaces = new Map<string, WordFaceUnits>([
 ]);
 
 /**
+ * Gives a font the single line Word sets it in: East Asian faces take Word's scaled box, other faces their own box with
+ * the line gap above the text, or around it where a line grid centres the line.
+ *
+ * @param font - CSS font shorthand of the measured run.
+ * @param measured - Measured face box and line gap in CSS pixels.
+ * @param onGrid - Whether the line sits on the section's line grid.
+ * @param sample - Glyph that was measured.
+ * @returns Word single-line extents.
+ */
+export function resolveWordFontLineExtents(
+  font: string, measured: WordFontLineExtents & { readonly lineGap: number }, onGrid: boolean, sample = ""
+): WordFontLineExtents {
+  const eastAsian = resolveEastAsianExtents(font, measured, sample);
+  if (eastAsian !== null) return eastAsian;
+  const below = onGrid ? measured.lineGap / 2 : 0;
+  return { ascent: measured.ascent + measured.lineGap - below, descent: measured.descent + below };
+}
+
+/**
+ * The same rule for documents that leave the fonts' line gap out (`w:noLeading`); East Asian faces keep their box.
+ *
+ * @param font - CSS font shorthand of the measured run.
+ * @param measured - Measured face box in CSS pixels.
+ * @param _onGrid - Whether the line sits on the section's line grid, which makes no difference without a gap.
+ * @param sample - Glyph that was measured.
+ * @returns Word single-line extents without the gap.
+ */
+export function resolveWordSolidFontLineExtents(font: string, measured: WordFontLineExtents, _onGrid = false, sample = ""): WordFontLineExtents {
+  return resolveEastAsianExtents(font, measured, sample) ?? { ascent: measured.ascent, descent: measured.descent };
+}
+
+/**
  * Applies Word's single-line extents to an East Asian face.
  *
  * Word gives a face that declares East Asian code pages a single line 1.3 times
  * its Windows box, truncated in design units, and puts 0.15 of the box below the
  * baseline. Known faces use their font-file units; other East Asian faces scale
- * the measured box. Canvas cannot read the OS/2 code-page bits, so the CSS font's
+ * the measured box. Characters a Western font lacks are set in SimSun by Word, so
+ * they take its line whatever face the browser fell back to. Canvas cannot read the OS/2 code-page bits, so the CSS font's
  * first family is classified by name. See
  * docs/research/word-east-asian-line-height-and-overflow-punctuation.zh-CN.md.
  *
  * @param font - CSS font shorthand of the measured run.
  * @param measured - Measured face ascent and descent in CSS pixels.
+ * @param sample - Glyph that was measured.
  * @returns Word single-line extents, or null for a face Word measures as-is.
  */
-export function resolveWordFontLineExtents(font: string, measured: WordFontLineExtents): WordFontLineExtents | null {
+function resolveEastAsianExtents(font: string, measured: WordFontLineExtents, sample: string): WordFontLineExtents | null {
   const parsed = readFontSizeAndFamily(font);
-  if (parsed === null || !isEastAsianFamily(parsed.family)) return null;
-  const face = knownFaces.get(parsed.family.toLowerCase());
+  if (parsed === null) return null;
+  const substituted = !isEastAsianFamily(parsed.family);
+  if (substituted && !substitutedScript.test(sample)) return null;
+  const face = substituted ? gbFace : knownFaces.get(parsed.family.toLowerCase());
   if (face !== undefined) {
     const box = face.winAscent + face.winDescent;
     const line = Math.trunc(box * eastAsianLineScale);

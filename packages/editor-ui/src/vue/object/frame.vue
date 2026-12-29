@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
-import { resizeDrawingFrame, rotateDrawingFrame, type DrawingFrame, type DrawingResizeHandle } from "@quirekit/drawing-geometry";
+import { previewDrawingGesture } from "../../controls/object/gesture";
+import type { DrawingFrame, DrawingResizeHandle } from "@quirekit/drawing-geometry";
 import EditorUISelection from "./selection.vue";
 import type { EditorUIObjectFrameProps } from "./types";
 import "./styles.css";
@@ -25,14 +26,7 @@ function start(event: PointerEvent, handle: DrawingResizeHandle | "rotate"): voi
 /** @param event - Captured input; pointer movement never changes canonical content. */
 function move(event: PointerEvent): void {
  if (!gesture || event.pointerId !== gesture.pointerId) return;
- const rotating = gesture.handle === "rotate";
- const point = { x: event.clientX, y: event.clientY }, minimumExtent = { width: 32, height: 24 };
- let frame = rotating ? rotateDrawingFrame(gesture.frame, gesture.point, point)
-  : resizeDrawingFrame(gesture.frame, gesture.point, point, gesture.handle as DrawingResizeHandle,
-   event.shiftKey ? props.lockAspectRatio === false : props.lockAspectRatio !== false, minimumExtent,
-   { minimumExtent, maximumExtent: { width: props.maximumWidth, height: 4000 }, preserveOrigin: true, extentStep: 1 });
- // Shift snaps rotation to 15° steps.
- if (rotating && event.shiftKey) frame = { ...frame, rotation: Math.round(frame.rotation / 15) * 15 % 360 };
+ const frame = previewDrawingGesture(gesture, event, props.maximumWidth, props.lockAspectRatio);
  preview.value = frame; emit("preview", frame);
 }
 /** @param event - Release of the owning pointer. */
@@ -58,7 +52,7 @@ watch(() => props.identity, cancel); onBeforeUnmount(cancel);
 <template>
  <Teleport :to="portalTarget ?? viewport" :disabled="!portalTarget">
  <div data-editor-object-frame :style="{ position: portalTarget ? 'absolute' : 'fixed', zIndex: 25, pointerEvents: 'none', boxSizing: 'border-box', left: `${current.rect.x - (origin?.left ?? 0)}px`, top: `${current.rect.y - (origin?.top ?? 0)}px`, width: `${current.rect.width}px`, height: `${current.rect.height}px`, transform: `rotate(${current.rotation}deg)` }">
-  <EditorUISelection :rotatable="rotatable" :rotation="current.rotation" :object-label="objectLabel ?? '图片'" @press="(handle, event) => start(event, handle)" />
+  <EditorUISelection :locale="locale" :rotatable="rotatable" :rotation="current.rotation" :object-label="objectLabel ?? (locale === 'en' ? 'image' : '图片')" @press="(handle, event) => start(event, handle)" />
   <output v-if="preview && current.rotation !== frame.rotation" class="qk-editor-object-measurement">{{ Math.round(current.rotation) }}°</output>
   <output v-else-if="preview" class="qk-editor-object-measurement">{{ Math.round(current.rect.width) }} × {{ Math.round(current.rect.height) }} px</output>
  </div>

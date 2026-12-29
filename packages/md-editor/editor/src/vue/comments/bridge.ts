@@ -1,5 +1,5 @@
 import type { MsfeEditor } from "@quirekit/msfe-core";
-import type { MdCommentsBridge } from "./types";
+import type { MdCommentsBridge } from "../../comments/types";
 
 /** Editor storage name under which a comment plugin publishes its bridge. */
 export const mdCommentsStorage = "mdComments";

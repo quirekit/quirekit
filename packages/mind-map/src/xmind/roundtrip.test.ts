@@ -29,6 +29,26 @@ describe("XMind admitted content and file roundtrip", () => {
     expect(content[0].relationships[0].controlPoints).toEqual({ 0: { x: 62, y: -92.4 }, 1: { x: 11, y: -116.4 } });
   });
 
+  it("shortens overlong labels at a whole character", async () => {
+    const label = `${"x".repeat(63)}😀`;
+    const imported = parseXmindContent([{ rootTopic: { title: "根", labels: [label] } }]);
+    expect(imported.sheets[0]!.document.root.details?.labels).toEqual(["x".repeat(63)]);
+    expect(imported.diagnostics.map(item => item.path)).toContain("sheets[0].rootTopic.labels");
+  });
+
+  it("shortens overlong relationship captions at a whole character", async () => {
+    const title = `${"x".repeat(158)}👍🏽`;
+    const imported = await importXmindFile(zipSync({ "content.json": strToU8(JSON.stringify([{ ...workbook[0], relationships: [{ end1Id: "a", end2Id: "c", title }] }])), "resources/picture.png": png }));
+    expect(imported.sheets[0]!.document.annotations![0]!.text).toBe("x".repeat(158));
+  });
+
+  it("reports relationship sides XMind cannot store", async () => {
+    const imported = await importXmindFile(zipSync({ "content.json": strToU8(JSON.stringify([{ ...workbook[0], relationships: [{ end1Id: "a", end2Id: "c", title: "依赖",
+      lineEndPoints: { 0: { x: 0, y: -24 }, 1: { x: 0, y: 24 } } }] }])), "resources/picture.png": png }));
+    const { diagnostics } = exportXmindContent(imported.sheets[0]!.document);
+    expect(diagnostics.map(item => item.path)).toEqual(expect.arrayContaining(["sheets[0].annotations[0].fromSide", "sheets[0].annotations[0].toSide"]));
+  });
+
   it("preserves themes, content, IDs in relations, groups and embedded PNG without external access", async () => {
     const source = zipSync({ "content.json": strToU8(JSON.stringify(workbook)), "resources/picture.png": png });
     const imported = await importXmindFile(source), document = imported.sheets[0]!.document;
@@ -83,13 +103,23 @@ describe("XMind admitted content and file roundtrip", () => {
     expect(document.annotations).toHaveLength(1);
   });
 
-  it("rejects duplicate and traversing ZIP resources, oversized referenced resources and resource totals", async () => {
+  it("rejects traversing ZIP paths but opens files whose images exceed the resource budgets", async () => {
     const content = strToU8(JSON.stringify(workbook));
     await expect(importXmindFile(zipSync({ "content.json": content, "../evil": png }))).rejects.toThrow(/path/);
-    await expect(importXmindFile(zipSync({ "content.json": content, "resources/picture.png": new Uint8Array(750001) }))).rejects.toThrow(/budget/);
-    const topics = Array.from({ length: 5 }, (_, i) => ({ title: "图片", image: { src: `xap:resources/${i}.png` } }));
+    /** @param size - Total byte length. @returns A PNG padded after its IEND chunk. */
+    const padded = (size: number) => { const bytes = new Uint8Array(size); bytes.set(png); return bytes; };
+    const large = await importXmindFile(zipSync({ "content.json": content, "resources/picture.png": padded(800000) }));
+    expect(large.sheets[0]!.document.root.children).toHaveLength(3);
+    expect(large.sheets[0]!.document.root.details?.image).toBeUndefined();
+    expect(large.diagnostics.map(item => item.path)).toContain("sheets[0].rootTopic.image");
+    const topics = Array.from({ length: 5 }, (_, i) => ({ title: `图片${i}`, image: { src: `xap:resources/${i}.png` } }));
     const files: Record<string, Uint8Array> = { "content.json": strToU8(JSON.stringify([{ rootTopic: { title: "预算", children: { attached: topics } } }])) };
-    topics.forEach((_, i) => { files[`resources/${i}.png`] = new Uint8Array(700000); });
-    await expect(importXmindFile(zipSync(files))).rejects.toThrow(/budget/);
+    topics.forEach((_, i) => { files[`resources/${i}.png`] = padded(700000); });
+    const many = await importXmindFile(zipSync(files));
+    const children = many.sheets[0]!.document.root.children;
+    expect(children.map(node => node.text)).toEqual(topics.map(topic => topic.title));
+    const kept = children.filter(node => node.details?.image).length;
+    expect(children[0]!.details?.image).toBeDefined();
+    expect(many.diagnostics.filter(item => item.path.endsWith(".image"))).toHaveLength(5 - kept);
   });
 });

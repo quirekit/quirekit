@@ -17,10 +17,10 @@ it("can reserve empty columns while switching between preset groups", async () =
   try {
     app.mount(host);
     const gallery = host.querySelector<HTMLElement>(".qk-preset-gallery")!;
-    expect(gallery.style.getPropertyValue("--qk-preset-gallery-repeat")).toBe("");
+    expect(gallery.hasAttribute("data-reserve-columns")).toBe(false);
     props.reserveColumns = true;
     await nextTick();
-    expect(gallery.style.getPropertyValue("--qk-preset-gallery-repeat")).toBe("auto-fill");
+    expect(gallery.hasAttribute("data-reserve-columns")).toBe(true);
     expect(host.querySelectorAll('[role="option"]')).toHaveLength(1);
   } finally {
     app.unmount();

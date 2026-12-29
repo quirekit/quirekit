@@ -1,5 +1,149 @@
 # @quirekit/ofd
 
+## 0.5.0
+
+### Patch Changes
+
+- Reuse measurements for the bundled regular and bold Simplified Chinese fonts after OFD embedding. Reopening page fields no longer requires a second copy of the same font. Subsets still require an exact match.
+
+  OFD 嵌入内置简体中文常规体和粗体后可复用原有度量，重新打开页码域时无需重复嵌入字体。子集字体仍须精确匹配。
+
+- PDF and OFD export draw the gradients, patterns, shadows and compound outlines of shapes, and the gradients, outlines and shadows of WordArt text. Hollow text no longer disappears. The text stays selectable and searchable.
+
+  导出 PDF 和 OFD 时，形状的渐变、图案、阴影和双线、三线轮廓，以及艺术字的渐变、轮廓和阴影都会画出来，空心字不再消失；文字仍可选中和搜索。
+
+- Check the actual outline behind each glyph selected for OFD-A export and verification. Report a missing glyph even when its ID remains in a sparse font or also represents a space. Keep verified spaces and visible zero-advance marks.
+
+  导出和复核 OFD-A 时检查用字对应的实际轮廓，识别稀疏字库空槽和可见字符误用空格字形的问题。保留有字宽依据的空格和有轮廓的零宽组合附标。
+
+- Archive incomplete static TrueType fonts when every missing character mapping can be proved from explicit OFD glyph choices. Record any newly generated cmap and post tables, preserve existing glyphs and embedding restrictions, and keep receipt checks independent of conversion.
+
+  静态 TrueType 字库缺少字符映射时，可按 OFD 明确指定且一一对应的字形生成副本子集。报告列明新生成的 cmap 和 post 表，保留原字形并执行嵌入限制。接收复验仍直接检查交付字节。
+
+- OFD-A export can now embed the verified built-in regular font for documents that declare Noto Sans Hans. The exporter checks the complete font's identity and preserves the original font declaration and text positions.
+
+  导出 OFD-A 时，声明为 Noto Sans Hans 的文档可以补嵌已核验的内置常规字体。导出器核对完整字库的身份，保留原字体声明和文字位置。
+
+- Preserve a verified full-area internal jump in its original Link annotation when archiving OFD files. Explain whether the source forbids export or has permission settings that need review.
+
+  归档时保留已有链接注释内覆盖整框且目标明确的跳转，保持原有外观与点击范围。分别说明原件禁止导出、设置有效期和权限项需要核实的情况。
+
+- OFD-A export now preserves a graphic's rectangular activation area and internal destination in a read-only Link annotation while removing external actions. If the area cannot be represented exactly, export identifies the affected graphic and stops.
+
+  导出 OFD-A 时，图元内跳转的矩形点击范围和目标位置会保存在只读链接注释中，外部动作将被移除。无法准确保留点击范围时，导出会指出相关图元并停止。
+
+- Read the entire OFD encryption mapping document before deciding whether it needs authenticated decryption. Archival export now handles both encrypted data starting with an XML delimiter and clear mappings with a long prologue.
+
+  归档时根据完整的明密文映射表判断是否需要调用授权解密服务。密文碰巧以 XML 标记开头或明文表前有较长空白时，也能正确处理。
+
+- Merge OFD outlines, bookmarks, page destinations and static annotations without crossing document boundaries. Keep separately filed management marks and report missing annotation sources. Use the standard XML prefix in archive copies.
+
+  OFD 归档合并时按原文档解析大纲、书签、页面跳转与静态注释，避免同名目标串页。保留单独存放的管理章和页码，定位缺失的注释文件，并在归档副本使用标准 XML 前缀。
+
+- Keep full-page images at their original coordinates when they extend past the right or bottom edge. Verify supported ICC v2 display profiles embedded in PNG images, including seals, while retaining their original colours and rejecting unverified or extra data.
+
+  整页图像超出纸张右侧或底边时，按实际覆盖范围分离背景并保留坐标。核验 PNG 图像和印章中受支持的 ICC v2 显示配置，保留原颜色，拦截无法核对的配置或额外数据。
+
+- Keep image crops aligned when the image transform is implicit. Preserve verified repeated illustrations during OFD-A export and check inline image evidence for each placement, even when pages reuse the same resource.
+
+  修复省略图片变换矩阵时的裁剪位置。OFD-A 导出保留可核实的重复插图，跨页复用同一资源时逐个核实行内图片的归属。
+
+- Keep attachments in document order when combining OFD files with multiple document roots. Check the signed pages separately from appended attachment pages. Validate existing link destinations before combining documents so an unrelated bookmark or a newly assigned page number cannot turn a broken link into a jump to another document.
+
+  合并含有多个文档的 OFD 时，按文档顺序处理附件，分别复核带签正文和追加的附件页。合并前按原文档核对已有链接，防止其他文档的同名书签或新分配的页号使失效链接跳到错误页面。
+
+- Merge supported signed OFD documents into a single static archive. Recheck stamp placement and original signing details on the delivered pages and distinguish identical signature IDs by original document in the archive panel.
+
+  支持将可核验的带签多文档 OFD 合并为单份静态归档副本。按交付页面复核章位及原始签署信息，归档面板按原文档区分同号签名。
+
+- Preserve the original annotation timestamp when converting supported date-time values to OFD-A dates. Reorder page declarations without changing template paint order. Report missing image paths and stop archiving instead of selecting another image by filename.
+
+  归档时将可核实的注释时间转换为标准日期，保留完整原值，并在整理页面声明时保持模板绘制顺序。图像声明地址缺失时报告具体位置并停止归档，防止误用同名图像。
+
+- OFD-A export checks each placement of shared template text, preserves producer identifiers in archive notes and recognizes repeated margin images. Extra crop rectangles are removed only when both standard boxes agree with them.
+
+  OFD-A 导出逐页核对模板文字，在附注中保留生成软件标识，并识别跨页复用的页眉页脚图像。额外的裁切框仅在与物理框和应用框完全一致时移除。
+
+- OFD archive checks now inspect the original text attachment bytes, including UTF-16 and declared GB 18030, and report XML that needs external content. Export can remove verified JPEG comments and PNG text from images and covers without recompressing the image.
+
+  OFD 归档按实际字节核验文本附件，支持 UTF-16 和明确声明的 GB 18030，并提示依赖外部内容的 XML。图像和封面可在不重新压缩像素的情况下移除经核验的 JPEG 注释与 PNG 文本块。
+
+- OFD attachments now keep fractional seconds and time zone offsets in creation and modification times. The writer accepts midnight written as 24:00:00 and continues to expand a bare date to midnight without a time zone.
+
+  OFD 附件写出时保留创建时间和修改时间的小数秒与时区偏移，支持用 24:00:00 表示次日零点。仅提供日期时仍补为当天零点，不添加时区。
+
+- Keep the bundled Noto Sans Hans regular and bold glyphs readable in viewers that use CID lookups for OpenType CFF fonts, including archived copies.
+
+  修复内置 Noto Sans Hans 常规和粗体在部分按 CID 查找字形的阅读器中显示为错字或方框的问题，同时覆盖归档副本。
+
+- Keep compressed or stretched PDF lettering at its intended width in OFD, with independent glyph scaling and positioning. When an external edit invalidates an OFD body record, Word export uses the current page text in editable text boxes and reports the loss of paragraph structure. Deleted text stays deleted.
+
+  PDF 转 OFD 时保留压缩或拉伸后的字形宽度，独立处理横向缩放与文字定位。外部编辑使 OFD 正文记录失效时，导出 Word 会将当前页面文字转为可编辑的定位文本框，报告无法保留的段落结构，并避免恢复已删除文字。
+
+- Assign a UUID once when creating an OFD document and keep it stable across edits and saves. When the original has a blank or missing identifier, record a new one only on the generated archival copy. Report malformed nonempty identifiers during validation.
+
+  新建 OFD 时分配一次 UUID，后续编辑和保存沿用同一标识。原件文件标识缺失或为空时，仅给生成的归档副本分配新标识并记录来源。校验时报告格式错误的非空标识。
+
+- Copy editable image and composite drawings within their original page and parent, retaining native resources, transforms and clipping. Refuse missing resources and unsafe nested identities.
+
+  支持在原页和同一父节点内复制可编辑的图片与复合图元，保留原生资源、变换和裁剪。资源缺失或会重复嵌套标识时拒绝复制。
+
+- Read free-form and lattice Gouraud gradients on OFD paths and text. The SVG viewer displays fills and strokes with their original clipping and accepts both spellings of lattice shading without rewriting the file. PDF and Word conversion report unsupported mesh paint.
+
+  OFD 支持读取路径和文字的高洛德及网格高洛德渐变。SVG 阅读视图按原裁剪范围显示填充和勾边，兼容网格渐变的两种拼写并保留原件。转为 PDF 或 Word 时会报告无法保留的渐变。
+
+- Embed audio and video in OFD files and follow document, page and graphic actions in the editor. Playback uses local resources and browser codecs. Archive reading disables playback.
+
+  支持在 OFD 文件中嵌入音视频，编辑器按文档、页面和图元动作的顺序导航或播放。媒体使用包内资源和浏览器解码能力，归档阅读禁用播放。
+
+- Align OFD text measurements, caret positions and selections with the glyphs shown when a text run omits both displacement lists. OFD-A export and validation now flag ambiguous spacing, including in stamp appearances, before any glyph can be lost to a tighter boundary.
+
+  OFD 文字同时省略两个方向的位移时，墨迹测量、光标和选区跟随实际显示的字形。OFD-A 导出和接收检查会提示正文、章图等位置的字距歧义，避免收紧外框时裁掉后续文字。
+
+- Bind official document fields to OFD text across pages. Read both tag-list dialects, protect drawing references during edits, and preserve verified self-contained tags and mapped metadata in archival copies.
+
+  支持跨页标引公文文字、兼容两种标引列表并防止编辑后引用悬空。归档副本保留核验过的自包含标引，转换公文元数据，并提示需要明确的密级和著录冲突。
+
+- OFD-A export can now tighten text frames that contain partial one-to-one glyph substitutions while preserving the original mappings, characters and page positions. Saving an OFD also distinguishes explicit zero spacing from omitted spacing so reopening a document preserves the intended layout.
+
+  导出 OFD-A 时，局部指定了一一对应字形的文字可以随外框调整原点，保留原映射、文字和页面落点。保存 OFD 时会区分显式零位移与省略字距，避免重新打开后排布改变。
+
+- Write each explicit glyph mapping immediately before its own OFD text run, with positions counted in Unicode characters from that run. Preserve unambiguous legacy mappings when archiving, and reject overlapping mappings or indivisible substitutions across runs when writing.
+
+  将显式字形映射写在所属的 OFD 文字段之前，按段内 Unicode 字符位置计数。归档时保留可唯一还原的旧版映射，写出时拦截相互重叠的映射和无法跨段拆分的字形变换。
+
+- Exporting to OFD no longer fails when a page contains many `<`, `>` or `&` characters, as in HTML or code samples. Package checks now bound entity expansion by each XML file's own size, so such files from other producers also open.
+
+  页面里含大量 `<`、`>`、`&`（如 HTML 或代码示例）时，导出 OFD 不再整份失败。包校验改为按每个 XML 文件自身大小限制实体展开，别人生成的这类文件也能打开。
+
+- Allow OFD-A conversion to retire a structurally complete signature even when the original fails verification or its certificate is untrusted. Preserve the original result and check the signing details and existing appearances before creating static annotations. Explicit signature retention still requires full verification.
+
+  OFD-A 默认转换允许移除结构完整的签名，即使原件验签未通过或证书不受信任。保留原件的实际验签结果，核对签署属性和已有外观后生成静态注释。显式申请保留签名仍须通过完整核验。
+
+- Convert supported single-page OFD seal pictures into read-only stamp annotations. Preserve positioned lettering, explicit glyphs, solid colours, scaled placements and rectangular clipping. Archiving stops when the original colours or required fonts cannot be verified.
+
+  归档时可将受支持的单页 OFD 章图转为只读签章注释，保留文字定位、指定字形、实色、缩放和矩形裁切。无法核实原章图的颜色或所需字体时停止导出并说明原因。
+
+- Keep page images associated with video actions when producing an OFD-A archive and check their resource and placement against the final copy.
+
+  生成 OFD-A 时保留页面中的视频封面，在交付副本中核对图像资源和位置，避免把正文封面误判为扫描页。
+
+- OFD-A export can preserve a single-page OFD seal made of native solid paths at its original scale as a read-only stamp. The final copy is checked against the original drawing. When the appearance depends on local fonts or unsupported effects, the report identifies the affected signature file.
+
+  OFD-A 导出可将原尺寸、单页、纯实色路径的 OFD 章图保留为只读印章注释，并从最终副本复核原有图形。遇到依赖本机字体或暂不支持的绘制效果时，报告指出具体的签章文件。
+
+- Open versioned OFD documents read-only, select the default or a named revision, and preserve the original bytes. OFD-A export can supply an unambiguous missing document root in the copy and checks every revision and shared file before delivery.
+
+  支持只读打开含版本记录的 OFD，读取默认或指定版本并保留原件字节。导出 OFD-A 时可在副本中补齐唯一可确定的文档入口，交付前逐版核验并比对共用文件。
+
+- Hosts can send one approved OFD and seal placement to a whole-document signing service. The editor verifies the returned signature, signer certificate, protected content and placement before accepting the result.
+
+  宿主可将一份获批的 OFD 和一个章位交给整件签署服务。编辑器核对回件签名、签署人证书、受保护内容和章位，通过后才接收签署件。
+
+- Use the same file menu and bookmark commands in the Vue and React PDF editors. React supports print settings, file exports, attachments, metadata and page actions. OFD font subsetting loads the packaged resource first in standalone builds.
+
+  Vue 与 React PDF 编辑器共用文件菜单和书签命令。React 支持打印设置、文件导出、附件、文档属性和页面操作。独立构建中，OFD 字体子集优先读取随包资源。
+
 ## 0.4.0
 
 ### Patch Changes

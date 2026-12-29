@@ -6,6 +6,7 @@ import {
   type Node as PMNode
 } from "@quirekit/pm";
 import { resolveQuireClipboardView, rewriteQuireClipboardHtml } from "../hooks";
+import { closeQuireIsolatingEnds } from "../isolating";
 import { parseSimpleSemanticHtmlSlice } from "./fallback-parse";
 import { serializeFragmentToHtmlString } from "./fallback-serialize";
 import { sanitizeQuireClipboardHtml } from "./sanitize";
@@ -156,9 +157,9 @@ function parseQuireClipboardHtmlWithDom(
   try {
     const dom = new BrowserDOMParser().parseFromString(html, "text/html");
 
-    return ProseMirrorDOMParser.fromSchema(editor.state.schema).parseSlice(dom.body, {
+    return closeQuireIsolatingEnds(ProseMirrorDOMParser.fromSchema(editor.state.schema).parseSlice(dom.body, {
       preserveWhitespace: true
-    });
+    }));
   } catch {
     return null;
   }

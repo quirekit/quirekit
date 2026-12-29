@@ -1,4 +1,5 @@
 export { inspectWordFile } from './file'
 export { inspectOfficePackageEncryption } from './office'
+export { createOfficePackageProtection } from './protection'
 export { DocReadError } from '../errors'
-export type { EncryptedOfficePackage, UnlockedOfficePackage, WordFile } from './types'
+export type { EncryptedOfficePackage, OfficePackageProtection, UnlockedOfficePackage, WordFile } from './types'

@@ -1,10 +1,11 @@
 import type { FlowchartNode } from "@quirekit/flowchart";
+import { ellipsePath } from "./ellipse";
 import type { ShapeGeometry } from "./types";
 
 /** @param width - Local width. @param height - Local height. @param base - Common hit and caption geometry. @returns Original person symbol with separate closed head and open limbs. */
 export function actorGeometry(width: number, height: number, base: ShapeGeometry): ShapeGeometry {
   const w = width, h = height, r = Math.min(w * 0.12, h * 0.11), cx = w / 2, cy = r;
-  return { ...base, outline: `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`,
+  return { ...base, outline: ellipsePath(cx, cy, r, r),
     detail: `M${cx} ${r * 2} V${h * 0.48} M${w * 0.2} ${h * 0.32} H${w * 0.8} M${cx} ${h * 0.48} L${w * 0.24} ${h * 0.68} M${cx} ${h * 0.48} L${w * 0.76} ${h * 0.68}`,
     hitPath: `M${cx} ${r * 2} V${h * 0.48} M${w * 0.2} ${h * 0.32} H${w * 0.8} M${w * 0.24} ${h * 0.68} L${cx} ${h * 0.48} L${w * 0.76} ${h * 0.68}`,
     textX: cx, textY: h * 0.86, textWidth: Math.max(8, w - 8), textHeight: Math.max(8, h * 0.24),

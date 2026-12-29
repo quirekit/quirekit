@@ -1,18 +1,16 @@
 import { toggleMindPreviewTheme } from "./preferences/testing";
 import { expect, test } from "@playwright/test";
 
-test("find reveals folded topics once, keeps search focus and restores folding on undo", async ({ page }, info) => {
+test("outline search reveals folded topics once, keeps search focus and restores folding on undo", async ({ page }, info) => {
   const failures: string[] = []; page.on("pageerror", error => failures.push(error.message));
   await page.goto("/");
-  const nodes = page.locator(".smm-node"), canvas = page.locator("[data-quirekit-mind-map]");
+  const nodes = page.locator(".smm-node");
   await expect(nodes).toHaveCount(14);
   await page.getByRole("button", { name: "视图", exact: true }).click();
   await page.getByRole("menuitem", { name: "全部折叠", exact: true }).click();
   await expect(nodes).toHaveCount(5);
-  await canvas.focus();
-  await page.keyboard.press("ControlOrMeta+f");
   const input = page.getByRole("textbox", { name: "查找主题" });
-  await expect(input).toBeFocused();
+  await input.focus();
   await input.fill("专注");
   const result = page.getByRole("button", { name: /安排专注工作时间/ });
   await expect(result).toContainText("折叠内容");
@@ -38,7 +36,6 @@ test("find reveals folded topics once, keeps search focus and restores folding o
 test("outline reflects new free topics, searches literal text and fits a narrow dark workspace", async ({ page }, info) => {
   await page.goto("/");
   await expect(page.locator(".smm-node")).toHaveCount(14);
-  await page.getByRole("button", { name: "查找与大纲", exact: true }).click();
   await page.getByRole("button", { name: "更多主题", exact: true }).click(); await page.getByRole("menuitem", { name: "自由主题", exact: true }).click();
   const input = page.getByRole("textbox", { name: "查找主题" });
   await expect(page.getByRole("tree")).toContainText("自由主题");
@@ -74,7 +71,6 @@ test("search bounds rendered results and navigates the final match backwards", a
   });
   await page.goto("/");
   await expect(page.locator(".smm-node")).toHaveCount(206);
-  await page.getByRole("button", { name: "查找与大纲", exact: true }).click();
   const input = page.getByRole("textbox", { name: "查找主题" });
   await input.fill("查找项");
   await expect(page.locator(".qk-mind-editor__results li")).toHaveCount(100);

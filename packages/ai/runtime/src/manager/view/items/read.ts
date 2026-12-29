@@ -8,7 +8,7 @@ import type { QuireAiItemQuery, QuireAiItemPage } from "./types";
 export function failedQuireAiItemRead(text: string): QuireAiDocumentView { return { text, listed: 0, total: 0, blocks: [] }; }
 
 /** @param item - Feature data. @returns A bounded row, explicitly marking any lost detail. */
-function bound(item: QuireAiBlockItem): QuireAiBlockItem & { readonly truncated?: boolean } {
+export function boundItem(item: QuireAiBlockItem): QuireAiBlockItem & { readonly truncated?: boolean } {
   if (!item.id || item.id.length > 200) throw new Error("Internal item ID must contain 1–200 characters.");
   let truncated = (item.label?.length ?? 0) > 1200 || Object.keys(item.properties ?? {}).length > 24;
   const properties = Object.fromEntries(Object.entries(item.properties ?? {}).slice(0, 24).map(([key, value]) => [key.slice(0, 80), typeof value === "string" ? value.slice(0, 300) : value]));
@@ -35,7 +35,7 @@ export function readQuireAiItems(doc: Node, manager: QuireAiManager, query: Quir
   let length = 0;
   // The page budget is enforced on rendered rows, retaining a continuation for every unlisted item.
   for (const item of items.slice(offset, offset + limit)) {
-    const entry = bound(item), size = JSON.stringify(entry).length + 1;
+    const entry = boundItem(item), size = JSON.stringify(entry).length + 1;
     if (length + size > 23_000) break;
     entries.push(entry); length += size;
   }

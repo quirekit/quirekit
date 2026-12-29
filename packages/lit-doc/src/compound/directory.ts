@@ -100,7 +100,7 @@ export function readDirectory(bytes: Uint8Array, version: number, inputSize: num
     // Older v3 writers left the upper size word uninitialized; it is not a 64-bit size.
     const size = type === 1 ? 0 : view.u32(offset + 120) + (version === 4 ? view.u32(offset + 124) * 2 ** 32 : 0)
     if (mode === 'all') requireDoc(Number.isSafeInteger(size) && size <= inputSize, 'invalid-cfb', 'Directory stream size exceeds physical input')
-    members.push({ id, parent, name, type, size, start: view.u32(offset + 116), ...(rootLabelIgnored ? { rootLabelIgnored: true } : {}) })
+    members.push({ id, parent, name, type, size, start: view.u32(offset + 116), classId: bytes.slice(offset + 80, offset + 96), ...(rootLabelIgnored ? { rootLabelIgnored: true } : {}) })
     const child = view.u32(offset + 76)
     requireDoc(mode === 'requested' || type !== 2 || child === 0xffffffff, 'invalid-cfb', 'A directory stream cannot contain children')
     if (type === 2 && child !== 0xffffffff) deviations++

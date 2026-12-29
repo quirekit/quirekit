@@ -15,7 +15,7 @@ const separatedBorders = new WeakMap<QuireTableLayoutInput["source"], boolean>()
  * @returns Line space above and below the content in CSS pixels.
  */
 export function resolveQuireTableCellLineAllowance(
-  input: QuireTableLayoutInput,
+  input: Pick<QuireTableLayoutInput, "source" | "constraints">,
   cell: QuireTableSourceCell
 ): { readonly top: number; readonly bottom: number } {
   if (usesQuireTableSeparatedBorders(input.source)) {
@@ -64,7 +64,7 @@ export function usesQuireTableSeparatedBorders(source: QuireTableLayoutInput["so
  * @returns Left and right content insets in CSS pixels.
  */
 export function resolveQuireTableCellSideInsets(
-  input: QuireTableLayoutInput,
+  input: Pick<QuireTableLayoutInput, "source" | "constraints">,
   cell: QuireTableSourceCell,
   margins: { readonly left: number; readonly right: number }
 ): { readonly left: number; readonly right: number } {
@@ -89,14 +89,15 @@ export function resolveQuireTableSideInset(line: number, margin: number): number
 
 /**
  * Word places a start-aligned inline table's indent at the outer edge of its left border, so the grid starts half
- * that line further in. Floating, centred and right-aligned tables and separated borders keep their origin.
+ * that line further in. Floating, centred and right-aligned tables, tables aligned by their text and separated
+ * borders keep their origin.
  *
  * @param input - Table source and layout constraints.
  * @returns Horizontal shift of the grid in CSS pixels.
  */
 export function resolveQuireTableOuterEdgeShift(input: QuireTableLayoutInput): number {
   const { source } = input;
-  if (source.floating != null || source.alignment === "center" || source.alignment === "right"
+  if (source.floating != null || source.textEdgeOutset !== undefined || source.alignment === "center" || source.alignment === "right"
     || usesQuireTableSeparatedBorders(source)) return 0;
   const first = source.semanticCells
     .filter(cell => cell.gridRect.startRow === 0)

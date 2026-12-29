@@ -3,6 +3,8 @@ import type { FlowchartSearchResult } from "./navigation/types";
 import type { FlowchartGeometryField, FlowchartGeometryPatch } from "@quirekit/flowchart";
 import type { FlowchartNode, FlowchartNodeContent } from "@quirekit/flowchart";
 import type { FlowchartArrow, FlowchartCrossing, FlowchartEdgeLayout, FlowchartConnection, FlowchartConnector, FlowchartDocument, FlowchartDrawingStyle, FlowchartEdgeStyle, FlowchartNodeStyle, FlowchartPoint, FlowchartShape, FlowchartSnapshot } from "@quirekit/flowchart";
+/** Values read synchronously on pointer down, before a delegated event loses its button target. */
+export type FlowchartPalettePress = Pick<PointerEvent, "button" | "isPrimary" | "currentTarget" | "pointerId" | "clientX" | "clientY">;
 /** Theme projection without a dependency on the UI package. */
 export interface FlowchartAppearance {
   /** Optional transient algorithm-state colors, independent of saved node styles. */ readonly runColors?: import("./playback/types").FlowchartRunColors;
@@ -98,7 +100,7 @@ export interface FlowchartEditor {
   /** @param document - Complete replacement content retaining the host revision. */ replaceDocument(document: FlowchartDocument): void;
   /** @param page - Complete physical output configuration. @param expected - Optional opening metadata, preserving absent legacy settings. */ setPage(page: import("@quirekit/flowchart").FlowchartPageSettings, expected?: Pick<FlowchartDocument, "page">): void;
   /** @param shape - Shape kind. @param point - Optional world insertion point. @returns New shape identity. */ addNode(shape: FlowchartShape, point?: FlowchartPoint): string;
-  /** @param shape - Palette shape. @param event - Original primary pointer press. Starts a transient drag; release over the canvas creates one node. */ beginNodeDrag(shape: FlowchartShape, event: PointerEvent): void;
+  /** @param shape - Palette shape. @param event - Original primary pointer press. Starts a transient drag; release over the canvas creates one node. */ beginNodeDrag(shape: FlowchartShape, event: FlowchartPalettePress): void;
   /** @param image - Self-contained checked resource. @param point - Optional world top-left. @returns New image-node identity. */ addImage(image: import("@quirekit/flowchart").FlowchartImage, point?: FlowchartPoint): string;
   /** @param id - Existing image target. @param image - Replacement resource. @param expected - Opening snapshot rejecting stale drafts. */ setImage(id: string, image: import("@quirekit/flowchart").FlowchartImage, expected?: FlowchartNode): void;
   /** @param ids - Identities to select. */ select(ids: readonly string[]): void;

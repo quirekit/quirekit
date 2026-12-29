@@ -149,7 +149,8 @@ function resolveShapeRunOptions(
   const language = context?.language ?? resolved?.language;
   const features = resolveQuireShapeFeatures(
     resolved?.features,
-    context?.disableOptionalLigatures === true
+    context?.disableOptionalLigatures === true,
+    context?.disableKerning === true
   );
 
   return {
@@ -169,20 +170,18 @@ function resolveShapeRunOptions(
  *
  * @param configured - Features configured by the font or caller.
  * @param disableOptionalLigatures - Whether tracking requires optional ligatures off.
- * @returns Configured features with deterministic optional-ligature overrides.
+ * @param disableKerning - Whether pair kerning must be off.
+ * @returns Configured features with deterministic optional-ligature and kerning overrides.
  */
 export function resolveQuireShapeFeatures(
   configured: readonly QuireOpenTypeFeature[] | undefined,
-  disableOptionalLigatures: boolean
+  disableOptionalLigatures: boolean,
+  disableKerning = false
 ): readonly QuireOpenTypeFeature[] | undefined {
-  if (!disableOptionalLigatures) return configured;
-  const retained = (configured ?? []).filter(
-    (feature) => !optionalLigatureTags.includes(
-      feature.tag as typeof optionalLigatureTags[number]
-    )
-  );
+  const disabled: readonly string[] = [...disableOptionalLigatures ? optionalLigatureTags : [], ...disableKerning ? ["kern"] : []];
+  if (disabled.length === 0) return configured;
   return [
-    ...retained,
-    ...optionalLigatureTags.map((tag) => ({ tag, value: false }))
+    ...(configured ?? []).filter((feature) => !disabled.includes(feature.tag)),
+    ...disabled.map((tag) => ({ tag, value: false }))
   ];
 }

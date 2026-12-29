@@ -78,6 +78,7 @@ export function projectSeal(
   return Object.freeze({
     ...base,
     kind: "group",
+    ...(scene.diagnostics.length && { stamp: Object.freeze({ ...origin, appearanceHasDiagnostics: true }) }),
     ctm: [sx, 0, 0, sy, 0 - page.box.x * sx, 0 - page.box.y * sy] as const,
     children: Object.freeze(page.graphics.map(graphic => isolateGraphic(graphic, path, context)))
   });

@@ -1,3 +1,4 @@
+import { versionValidationScopes } from "../preservation/versions/scopes";
 import { unpackOFDPackage } from "./archive";
 import { verifyOFDPackageIds } from "./ids";
 import { verifyOFDPackageReferences } from "./references";
@@ -7,7 +8,7 @@ import {
   type OFDPackageVerificationOptions,
   type OFDPackageVerificationResult
 } from "./types";
-import { parseOFDPackageXmlEntries } from "./xml";
+import { getOFDPackageXmlChildren, isOFDPackageXmlRecord, parseOFDPackageXmlEntries } from "./xml";
 
 const utf8Decoder = new TextDecoder();
 
@@ -27,8 +28,27 @@ export function verifyOFDPackage(
   const entries = unpackOFDPackage(bytes, options.limits, issues);
   requirePackageEntry(entries, "OFD.xml", issues);
   const xmlEntries = parseOFDPackageXmlEntries(entries, utf8Decoder, issues);
-  const graph = verifyOFDPackageReferences(entries, xmlEntries, issues);
-  verifyOFDPackageIds(xmlEntries, graph.documentPath, issues);
+  const root = xmlEntries.get("OFD.xml")?.value.OFD;
+  let scopes: ReturnType<typeof versionValidationScopes>;
+  if (isOFDPackageXmlRecord(root) && getOFDPackageXmlChildren(root, "DocBody").some(body => body.Versions !== undefined)) {
+    try {
+      scopes = versionValidationScopes(entries);
+    } catch (error) {
+      issues.push({ code: "version-invalid", entryPath: "OFD.xml",
+        message: error instanceof Error ? error.message : "Invalid OFD version inventory." });
+    }
+  }
+  if (scopes) {
+    for (const { paths, documentPath } of scopes) {
+      const parts = new Map([...xmlEntries].filter(([path]) => path === "OFD.xml" || paths.has(path)));
+      const files = new Map([...entries].filter(([path]) => paths.has(path)));
+      const graph = verifyOFDPackageReferences(files, parts, issues, documentPath);
+      verifyOFDPackageIds(parts, graph.documentPath, issues);
+    }
+  } else {
+    const graph = verifyOFDPackageReferences(entries, xmlEntries, issues);
+    verifyOFDPackageIds(xmlEntries, graph.documentPath, issues);
+  }
   const result: OFDPackageVerificationResult = Object.freeze({
     valid: issues.length === 0,
     entryPaths: Object.freeze([...entries.keys()]),

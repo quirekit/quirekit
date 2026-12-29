@@ -162,7 +162,8 @@ function shapeTextWithResolvedFonts(
     const language = context?.language ?? resolved?.language;
     const features = resolveQuireShapeFeatures(
       resolved?.features,
-      context?.disableOptionalLigatures === true
+      context?.disableOptionalLigatures === true,
+      context?.disableKerning === true
     );
     const shaped = run.font.shapeRun({
       text: run.text,

@@ -58,10 +58,13 @@ export const QuireCommandPalette = /* @__PURE__ */ withRef(function QuireCommand
         {loading ? <div className="qk-command-palette__state" role="status">{labels.loading}</div> : errorText &&
           <div className="qk-command-palette__state"><p role="alert" className="qk-command-palette__error">{errorText}</p>
             <QuireButton variant="outline" size={size} disabled={disabled} onClick={onRetry}>{labels.retry}</QuireButton></div>}
-        <Combobox.Content className="qk-command-palette__results" style={{ display: loading || errorText || !visible.length ? "none" : undefined }}>
+        <Combobox.Content className="qk-command-palette__results" data-empty={loading || !!errorText || !visible.length || undefined}>
           {visible.map(group => <Combobox.ItemGroup key={group.key} className="qk-command-palette__group">
             <Combobox.ItemGroupLabel className="qk-command-palette__group-label">{group.label}</Combobox.ItemGroupLabel>
-            {group.items.map(item => <Combobox.Item key={item.key} item={item} className="qk-command-palette__item">
+            {/* Cancelling touch pointerdown on the list suppresses WebKit's click. Keep focus on mousedown instead. */}
+            {group.items.map(item => <Combobox.Item key={item.key} item={item} className="qk-command-palette__item"
+              onPointerDown={event => { if (event.pointerType === "touch") event.stopPropagation(); }}
+              onMouseDown={event => event.preventDefault()}>
               {renderLeading && <span className="qk-command-palette__adornment" aria-hidden="true">{renderLeading(item)}</span>}
               <span className="qk-command-palette__copy"><Combobox.ItemText>{item.label}</Combobox.ItemText>
                 {item.description && <span className="qk-command-palette__description">{item.description}</span>}

@@ -1,4 +1,4 @@
-import type { AiChatAttachment, AiChatAttachmentOptions } from "@quirekit/ai-chat";
+import type { AiChatAttachment, AiChatAttachmentOptions } from "@quirekit/ai-chat/session";
 import type { QuireAiReferenceSearch } from "@quirekit/ai-runtime";
 import { relatedTerms } from "./concepts";
 import { lines, parts } from "../references";

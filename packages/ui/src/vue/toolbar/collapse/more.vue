@@ -13,6 +13,7 @@ import QuireToolbar from "../toolbar.vue";
 import QuireTaskPanel from "../../task-panel/root.vue";
 import QuireButton from "../../button/button.vue";
 import { useQuireKitMessages } from "../../locale-provider/context";
+import { closesToolbarOverflow } from "../../../components/toolbar/collapse/activation";
 import { hideLineEdgeSeparators } from "../../../components/toolbar/collapse/separators";
 
 /** Trailing entries collapsed out of the row, rendered in a panel with the same controls. */
@@ -75,10 +76,10 @@ watch([open, () => props.items], async () => {
   });
 }, { flush: "post" });
 
-/** @param event - Intent from the panel; one-shot commands close it, toggles keep it open. */
+/** @param event - Intent from the panel; close only when this command hands off the interaction. */
 function execute(event: QuireKitToolbarExecuteEvent): void {
   emit("execute", event);
-  if (event.source !== "toggle") changeOpen(false);
+  if (closesToolbarOverflow(event)) changeOpen(false);
 }
 </script>
 

@@ -1,4 +1,4 @@
-import type { DataViewInlineProps } from "@quirekit/data-view-editor";
+import type { DataViewInlineProps } from "@quirekit/data-view-editor/controls";
 import type { Node as PMNode } from "@quirekit/pm";
 
 /** Controlled props for one retained inline data object. */
@@ -7,9 +7,9 @@ export interface BlockDataViewSnapshot extends Omit<DataViewInlineProps, "value"
   readonly value: DataViewInlineProps["value"] | null;
 }
 
-/** Framework-neutral node view; Vue owns only its controlled inner component. */
+/** Framework-neutral node view; only the controlled inner component belongs to the UI framework. */
 export interface BlockDataViewSurface {
-  /** Stable Teleport destination and document object boundary. */
+  /** Stable portal destination and document object boundary. */
   readonly dom: HTMLElement;
   /** Reads controlled props without parsing or serializing. @returns Current source and actions. */
   snapshot(): BlockDataViewSnapshot;
@@ -23,4 +23,14 @@ export interface BlockDataViewSurface {
   ignoreMutation(): boolean;
   /** Revokes callbacks before detaching the framework component. */
   destroy(): void;
+}
+
+/** One retained component inside the document's existing provider tree. */
+export interface BlockDataViewEntry {
+  /** Mount identity independent of source IDs and document positions. */
+  readonly key: number;
+  /** Opaque node view and portal destination. */
+  readonly surface: BlockDataViewSurface;
+  /** Current exact-source callbacks and permissions. */
+  readonly state: BlockDataViewSnapshot;
 }

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
-import type { QuireKitCommandListHandle, QuireKitCommandListItem } from "@quirekit/ui/vue";
+import type { QuireKitCommandListHandle } from "@quirekit/ui/vue";
 import { QuireButton, QuireCommandList, QuireIcon, QuireIconButton, QuireInput, QuirePopoverContent, QuirePopoverRoot, QuirePopoverTrigger } from "@quirekit/ui/vue";
 import type { AiChatModelDescriptor, AiChatThinkingLevel } from "../types";
-import { groupModels } from "./model-groups";
+import { chatModelChoices, createChatModelSearch } from "../session/choices/model";
 
 const props = defineProps<{
   /** Host-owned model options. */
@@ -28,46 +28,26 @@ const emit = defineEmits<{
   thinking: [level: AiChatThinkingLevel];
 }>();
 
-const zh = computed(() => props.locale === "zh-CN");
 const open = ref(false);
 /** The first level lists the settings; each opens its own list in place. */
 const view = ref<"main" | "models" | "thinking">("main");
 const query = ref("");
 const draft = ref("");
-const composing = ref(false);
+const filter = createChatModelSearch(value => { draft.value = value; }, value => { query.value = value; });
 // The label exposes its native control even when the component wraps the input.
 const searchLabel = ref<HTMLLabelElement>();
 const search = computed(() => searchLabel.value?.control ?? undefined);
 const submenu = ref<HTMLElement>();
 const list = ref<QuireKitCommandListHandle>();
-const selected = computed(() => props.models.find(model => model.id === props.modelValue));
-const label = computed(() => zh.value ? "选择 AI 模型" : "Select AI model");
-const levels = computed(() => [
-  { value: "off", label: zh.value ? "不思考" : "Off" },
-  { value: "high", label: zh.value ? "深度" : "Deep" },
-  { value: "max", label: zh.value ? "最大" : "Max" }
-] as const);
-const levelName = computed(() => props.thinkingLevel === undefined ? undefined : levels.value.find(level => level.value === props.thinkingLevel)?.label);
-const isPinned = computed(() => props.pinned.includes(props.modelValue));
-// The shortcut is shown the way the platform writes it.
-const shortcut = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ /" : "Ctrl /";
-
-const mainItems = computed<QuireKitCommandListItem[]>(() => [
-  { key: "models", label: zh.value ? "模型" : "Model", description: selected.value?.label ?? "", disabled: props.disabled },
-  ...(props.thinkingLevel === undefined ? [] : [{ key: "thinking", label: zh.value ? "思考强度" : "Thinking", description: levelName.value ?? "", disabled: props.disabled }]),
-  ...(selected.value ? [{ key: "pin", label: isPinned.value ? (zh.value ? "移出常用" : "Remove from favorites") : (zh.value ? "加入常用" : "Add to favorites") }] : [])
-]);
-const modelItems = computed<QuireKitCommandListItem[]>(() => {
-  const needle = query.value.trim().toLowerCase();
-  const shown = needle ? props.models.filter(model => `${model.label} ${model.provider}`.toLowerCase().includes(needle)) : props.models;
-  return groupModels(shown, needle ? [] : props.pinned).flatMap(group => group.models.map(model => ({
-    key: `${group.id}\n${model.id}`, label: model.label, group: group.pinned ? (zh.value ? "常用" : "Favorites") : model.provider,
-    checked: model.id === props.modelValue, disabled: props.disabled
-  })));
-});
-const levelItems = computed<QuireKitCommandListItem[]>(() => levels.value.map(level => ({
-  key: level.value, label: level.label, checked: level.value === props.thinkingLevel, disabled: props.disabled
-})));
+const menu = computed(() => chatModelChoices(props, query.value));
+const selected = computed(() => menu.value.selected);
+const label = computed(() => menu.value.label);
+const levelName = computed(() => menu.value.levelName);
+const isPinned = computed(() => menu.value.isPinned);
+const text = computed(() => menu.value.text);
+const mainItems = computed(() => menu.value.mainItems);
+const modelItems = computed(() => menu.value.modelItems);
+const levelItems = computed(() => menu.value.levelItems);
 
 // Level the menu opens at; the open watcher runs after the caller, so a caller asking for a level leaves it here.
 let opening: "main" | "models" = "main";
@@ -91,12 +71,11 @@ function initialFocus(): HTMLElement | null {
 async function show(next: "main" | "models" | "thinking"): Promise<void> {
   const panel = submenu.value?.closest("[data-ai-model-menu]");
   view.value = next;
-  composing.value = false;
-  draft.value = "";
-  query.value = "";
+  filter.finish("");
   await nextTick();
   if (!open.value || next !== view.value) return;
   if (next === "models") search.value?.focus();
+  else if (next === "thinking") submenu.value?.querySelector<HTMLElement>('[role="menuitemradio"][tabindex="0"]')?.focus();
   else if (next === "main") panel?.querySelector<HTMLElement>('[role="menuitem"][tabindex="0"]')?.focus();
 }
 
@@ -108,42 +87,35 @@ function chooseSetting(key: string): void {
 
 /** @param key - Model row key: its group and the model id. */
 function chooseModel(key: string): void {
-  const id = key.slice(key.indexOf("\n") + 1);
-  if (props.disabled || !props.models.some(model => model.id === id)) return;
+  const id = menu.value.modelFor(key);
+  if (id === undefined) return;
   emit("update:modelValue", id);
   open.value = false;
 }
 
 /** @param key - Thinking level. */
 function chooseLevel(key: string): void {
-  if (key !== "off" && key !== "high" && key !== "max") return;
-  emit("thinking", key);
+  const level = menu.value.levelFor(key);
+  if (level === undefined) return;
+  emit("thinking", level);
   open.value = false;
-}
-
-/** @param value - Search text, including any uncommitted IME preview. */
-function updateSearch(value: string): void {
-  draft.value = value;
-  if (!composing.value) query.value = value;
 }
 
 /** @param event - Final input value, even when the browser sends the last input event later. */
 function finishComposition(event: CompositionEvent): void {
-  composing.value = false;
-  updateSearch((event.target as HTMLInputElement).value);
+  filter.finish((event.target as HTMLInputElement).value);
 }
 
 /** @param event - Popover dismissal is captured before the search receives its own keydown. */
 function escapeLevel(event: KeyboardEvent): void {
   if (view.value === "main") return;
   event.preventDefault();
-  if (!composing.value && !event.isComposing && event.keyCode !== 229) void show("main");
+  if (filter.accepts(event)) void show("main");
 }
 
 /** @param event - Arrow and Enter commands forwarded by the focused search. */
 function searchKeydown(event: KeyboardEvent): void {
-  if (composing.value || event.isComposing || event.keyCode === 229) return;
-  list.value?.handleKeydown(event);
+  if (filter.accepts(event)) list.value?.handleKeydown(event);
 }
 </script>
 
@@ -151,7 +123,7 @@ function searchKeydown(event: KeyboardEvent): void {
   <QuirePopoverRoot v-model:open="open" placement="top-end" :initial-focus-el="initialFocus" @escape-key-down="escapeLevel">
     <QuirePopoverTrigger as-child>
       <QuireButton class="qk-ai-chat__model-trigger" @keydown.down.prevent="open = true" size="xs" variant="ghost" :disabled="disabled"
-        :aria-label="`${label}: ${selected?.label ?? ''}${levelName ? ` · ${levelName}` : ''}`" :title="`${zh ? '切换模型' : 'Switch model'} ${shortcut}`" data-ai-model-trigger>
+        :aria-label="text.label" :title="text.title" data-ai-model-trigger>
         <span class="qk-ai-chat__model-label"><span class="qk-ai-chat__model-name">{{ selected?.label ?? label }}</span><span v-if="levelName" class="qk-ai-chat__model-level">{{ levelName }}</span></span>
         <template #trailing><QuireIcon name="chevronDown" :size="12" /></template>
       </QuireButton>
@@ -164,19 +136,19 @@ function searchKeydown(event: KeyboardEvent): void {
 
       <div v-else ref="submenu" class="qk-ai-models">
         <div class="qk-ai-models__head">
-          <QuireIconButton :label="zh ? '返回' : 'Back'" size="sm" variant="ghost" @click="show('main')"><QuireIcon name="chevronLeft" /></QuireIconButton>
+          <QuireIconButton :label="text.back" size="sm" variant="ghost" @click="show('main')"><QuireIcon name="chevronLeft" /></QuireIconButton>
           <label v-if="view === 'models'" ref="searchLabel" class="qk-ai-models__search">
-            <QuireInput type="search" size="sm" width="100%" :model-value="draft" :placeholder="zh ? '搜索模型…' : 'Search models…'"
-              :aria-label="zh ? '搜索模型' : 'Search models'" autocomplete="off" spellcheck="false"
-              @update:model-value="updateSearch" @compositionstart="composing = true" @compositionend="finishComposition"
+            <QuireInput type="search" size="sm" width="100%" :model-value="draft" :placeholder="text.search + '…'"
+              :aria-label="text.search" autocomplete="off" spellcheck="false"
+              @update:model-value="filter.input" @compositionstart="filter.begin" @compositionend="finishComposition"
               @keydown="searchKeydown" />
           </label>
-          <span v-else class="qk-ai-models__title">{{ zh ? '思考强度' : 'Thinking' }}</span>
+          <span v-else class="qk-ai-models__title">{{ text.thinking }}</span>
         </div>
         <div class="qk-ai-models__scroll">
           <QuireCommandList v-if="view === 'models'" ref="list" :label="label" :items="modelItems" :focus-owner="search" @select="chooseModel" />
-          <QuireCommandList v-else :label="zh ? '思考强度' : 'Thinking level'" :items="levelItems" @select="chooseLevel" />
-          <p v-if="view === 'models' && !modelItems.length" class="qk-ai-models__empty">{{ zh ? '没有匹配的模型' : 'No matching models' }}</p>
+          <QuireCommandList v-else :label="text.level" :items="levelItems" @select="chooseLevel" />
+          <p v-if="view === 'models' && !modelItems.length" class="qk-ai-models__empty">{{ text.empty }}</p>
         </div>
       </div>
     </QuirePopoverContent>

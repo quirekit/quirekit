@@ -1,3 +1,4 @@
+import { defaultTheme } from "@quirekit/ui";
 import { describe, expect, it, vi } from "vitest";
 import type {
   ClassicEditorActionDefinition,
@@ -170,6 +171,7 @@ function context(): ClassicEditorRenderContext {
     editor: {} as ClassicEditorRenderContext["editor"],
     root: {} as HTMLElement,
     ownerDocument: {} as Document,
+    theme: defaultTheme,
     features: {},
     locale: "zh-CN",
     backend: "canvas",

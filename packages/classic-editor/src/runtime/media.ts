@@ -4,7 +4,7 @@ import type {
   QuireMediaAssetKind,
   QuireMediaRepository
 } from "@quirekit/media";
-import type { ClassicEditorMediaServices } from "../types";
+import type { ClassicEditorMediaServices } from "../types/media";
 
 /** Default in-memory media services owned by one Classic Editor instance. */
 class ClassicEditorMemoryMediaServices implements ClassicEditorMediaServices {

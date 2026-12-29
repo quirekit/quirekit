@@ -3,9 +3,10 @@ import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { QuireButton, QuireCheckbox, QuireIcon, QuireIconButton, QuireInput, QuireSegmented } from "@quirekit/ui/vue";
 import EditorUISearchResultList from "./result-list.vue";
 import type { EditorUISearchCommand, EditorUISearchPanelProps } from "./types";
+import { editorSearchMode, editorSearchModes, editorSearchKey, editorSearchOptions, editorSearchPart } from "../../controls/search/window";
 import "./styles.css";
 
-const props = withDefaults(defineProps<EditorUISearchPanelProps>(), { ignoreWidthAvailable: true });
+const props = withDefaults(defineProps<EditorUISearchPanelProps>(), { autoFocus: true, ignoreWidthAvailable: true });
 const emit = defineEmits<{
   /** Moves or replaces the current match. */ select: [command: EditorUISearchCommand];
   /** Replaces every match. */ replaceAll: [];
@@ -13,17 +14,15 @@ const emit = defineEmits<{
 }>();
 const findField = ref<HTMLElement>();
 /** @param suffix - Element suffix such as `__field`. @returns Shared class plus the product's existing class. */
-const part = (suffix = ""): string => props.legacyClassPrefix ? `qk-editor-search${suffix} ${props.legacyClassPrefix}${suffix}` : `qk-editor-search${suffix}`;
-const modeItems = computed(() => [
-  { value: "find", label: props.labels.find },
-  { value: "replace", label: props.labels.replace, disabled: !props.editable }
-]);
+const part = (suffix = "") => editorSearchPart(props.legacyClassPrefix,suffix);
+const options = computed(() => editorSearchOptions(props));
+const modeItems = computed(() => editorSearchModes(props.labels));
+const replace = computed(() => editorSearchMode(props.editable, props.state.mode) === "replace");
 
 /** Enter navigates forward and Shift+Enter backward; composition keeps Enter for the IME. @param event - Query key event. */
 function handleQueryKeydown(event: KeyboardEvent): void {
-  if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
-  event.preventDefault();
-  emit("select", { kind: event.shiftKey ? "previous" : "next" });
+  const kind = editorSearchKey(event);
+  if (kind && !props.navigationDisabled) emit("select", {kind});
 }
 
 /** @param key - Option to update. @param checked - Checkbox state. */
@@ -34,7 +33,7 @@ function setOption(key: "caseSensitive" | "wholeWord" | "ignoreWidth" | "inSelec
 
 /** @param mode - Requested mode from the segmented control. */
 function setMode(mode: string | null | undefined): void {
-  if (mode === "find" || mode === "replace") props.state.mode = mode;
+  if (mode) props.state.mode = editorSearchMode(props.editable, mode);
 }
 
 /** Focuses and selects the find input for a fresh trigger. */
@@ -46,8 +45,11 @@ async function focusQuery(): Promise<void> {
 }
 
 watch(() => props.state.focusRequest, focusQuery);
-watch(() => props.editable, editable => { if (!editable) props.state.mode = "find"; });
-onMounted(focusQuery);
+watch(() => [props.editable, props.state.mode], () => {
+  const mode = editorSearchMode(props.editable, props.state.mode);
+  if (props.state.mode !== mode) props.state.mode = mode;
+}, { immediate: true });
+onMounted(() => { if (props.autoFocus) void focusQuery(); });
 </script>
 
 <template>
@@ -59,16 +61,13 @@ onMounted(focusQuery);
         :aria-label="labels.find" :placeholder="labels.findPlaceholder"
         :model-value="state.findText" @update:model-value="state.findText = $event" @keydown="handleQueryKeydown" />
     </div>
-    <QuireInput v-if="state.mode === 'replace'" width="100%" size="sm" :aria-label="labels.replaceWith" :placeholder="labels.replacePlaceholder"
+    <QuireInput v-if="replace" width="100%" size="sm" :aria-label="labels.replaceWith" :placeholder="labels.replacePlaceholder"
       :model-value="state.replaceText" @update:model-value="state.replaceText = $event" />
     <div :class="part('__options')" role="group" :aria-label="labels.options">
-      <QuireCheckbox size="sm" :label="labels.caseSensitive" :checked="state.caseSensitive" @update:checked="setOption('caseSensitive', $event)" />
-      <QuireCheckbox size="sm" :label="labels.wholeWord" :disabled="!wholeWordAvailable" :checked="state.wholeWord && wholeWordAvailable"
-        @update:checked="setOption('wholeWord', $event)" />
-      <QuireCheckbox v-if="ignoreWidthAvailable !== false" size="sm" :label="labels.ignoreWidth" :checked="state.ignoreWidth" @update:checked="setOption('ignoreWidth', $event)" />
-      <QuireCheckbox v-if="inSelectionAvailable" size="sm" :label="labels.inSelection" :checked="state.inSelection"
-        @update:checked="setOption('inSelection', $event)" />
+      <QuireCheckbox v-for="option in options" :key="option.key" size="sm" :label="option.label"
+        :disabled="option.disabled" :checked="option.checked" @update:checked="setOption(option.key,$event)" />
     </div>
+    <slot name="options" />
     <div :class="part('__navigation')">
       <p :class="part('__status')" role="status" aria-live="polite">{{ status }}</p>
       <QuireIconButton size="sm" :label="labels.previous" :title="labels.previous" :disabled="navigationDisabled || state.findText.length === 0"
@@ -77,7 +76,7 @@ onMounted(focusQuery);
         @click="emit('select', { kind: 'next' })"><QuireIcon name="chevronDown" :size="16" /></QuireIconButton>
     </div>
     <p v-if="notice" :class="part('__notice')">{{ notice }}</p>
-    <div v-if="state.mode === 'replace'" :class="part('__actions')">
+    <div v-if="replace" :class="part('__actions')">
       <QuireButton variant="soft" size="sm" :disabled="replaceDisabled || state.findText.length === 0"
         @click="emit('select', { kind: 'replace' })">{{ labels.replaceOne }}</QuireButton>
       <QuireButton color="primary" variant="solid" size="sm" :disabled="replaceAllDisabled || state.findText.length === 0"

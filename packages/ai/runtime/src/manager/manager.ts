@@ -3,6 +3,7 @@ import type { QuireAiTransformRun } from "./transform/types";
 import { createQuireAiEditOperation } from "./edit/schema";
 import type { QuireEditor } from "@quirekit/core";
 import { createQuireDocumentSdk, type QuireDocumentCaptureOptions, type QuireDocumentInvocation, type QuireDocumentInvocationOptions } from "../document-sdk";
+import { captureItems, itemReference } from "./view/items/selection";
 import { createSelectionReferenceSource } from "../selection/reference";
 import { readStructuredSelectionExcerpt } from "../selection/structured";
 import { createQuireAiBlockIdentity } from "./identity";
@@ -46,7 +47,8 @@ export function getQuireAi(editor: QuireEditor): QuireAiManager {
     identity,
     previews: channel.previews,
     createDocumentSdk(options) {
-      const { tools, transform, skills, pictures, layout, ...rest } = options;
+      const { tools, transform, skills, pictures, layout, itemSelection, ...rest } = options;
+      const contexts = new Map<string, CapturedRequestContext>();
       const transformRuns = new Map<string, QuireAiTransformRun>();
       const sdk = createQuireDocumentSdk({
         describeDocument: doc => describeQuireAiDocument(doc, manager.registry),
@@ -55,14 +57,16 @@ export function getQuireAi(editor: QuireEditor): QuireAiManager {
         ...rest,
         editor,
         tools: host => (registerQuireAiHostPorts(host, { pictures, layout }), [
-          ...(layout?.picturePage ? [createPageLookTool(async (page, signal) => {
+          ...(layout?.picturePage ? [createPageLookTool(async (page, signal, ids) => {
             const doc = host.read(signal, editor => editor.state.doc);
             if (!layout.pages(doc)?.[page]) throw new QuireDocumentSdkError("invalid-input", "That page is unavailable. Use document_read to check pagination.");
-            const png = await layout.picturePage!(page, signal);
+            const png = ids?.length
+              ? await itemSelection!.picture!(ids, signal)
+              : await layout.picturePage!(page, signal);
             if (host.read(signal, editor => editor.state.doc) !== doc) throw new QuireDocumentSdkError("stale-target", "The page changed during this read.");
             return png;
-          })] : []),
-          createQuireAiReadTool(manager, host, layout), createQuireAiEditTool(manager, host, channel),
+          }, itemSelection?.picture ? id => contexts.get(id)?.items?.ids : undefined)] : []),
+          createQuireAiReadTool(manager, host, layout, id=>contexts.get(id)?.items), createQuireAiEditTool(manager, host, channel),
           createQuireAiHelpTool(manager, createQuireAiEditOperation(manager.registry), pictures),
           // Without an enabled skill the tool would only cost tokens.
           ...(skills === undefined || skills.enabledEntries().length === 0 ? [] : [createQuireAiSkillTool(skills)]),
@@ -82,10 +86,9 @@ export function getQuireAi(editor: QuireEditor): QuireAiManager {
         }
       });
       // Context is captured with the request so it matches the selection the user acted on.
-      const contexts = new Map<string, CapturedRequestContext>();
       return Object.freeze({
         ...sdk,
-        selectionReference: createSelectionReferenceSource(() => editor.state.pm.selection, () => editor.state.doc,
+        selectionReference: itemSelection ? itemReference(manager,itemSelection) : createSelectionReferenceSource(() => editor.state.pm.selection, () => editor.state.doc,
           (_from, to) => readStructuredSelectionExcerpt(editor.state.pm.selection.$from, to), listener => {
             editor.on("transaction", listener);
             return () => editor.off("transaction", listener);
@@ -93,7 +96,8 @@ export function getQuireAi(editor: QuireEditor): QuireAiManager {
         captureRequest(capture?: QuireDocumentCaptureOptions) {
           const request = sdk.captureRequest();
           try {
-            contexts.set(request.id, { description: describeQuireAiRequest(editor, manager.registry, identity, capture),
+            const items=itemSelection ? captureItems(manager,itemSelection) : undefined;
+            contexts.set(request.id, { items,description: describeQuireAiRequest(editor, manager.registry, identity, capture,items),
               lifetime: new AbortController(), signals: new WeakMap() });
           } catch (error) { sdk.releaseRequest(request.id); throw error; }
           return request;

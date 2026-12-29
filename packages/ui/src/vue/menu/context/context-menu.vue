@@ -64,7 +64,7 @@ const rootProps = computed(() => ({
     strategy: overlayHost.strategy.value ?? "fixed" as const
   }
 }));
-const contentStyle = computed(() => resolveViewportMenuContentStyle(props.width, props.minWidth, props.maxWidth));
+const contentStyle = computed(() => resolveViewportMenuContentStyle(props.width, props.minWidth, props.maxWidth, true));
 
 /**
  * Synchronizes controlled or local visibility without changing target content.

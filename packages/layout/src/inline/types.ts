@@ -26,13 +26,33 @@ export interface QuireFontLineExtents {
 }
 
 /**
- * Replaces one paint font's measured face box with document-specific single-line extents.
+ * Decides what one paint font's face box and line gap make of a single line in this kind of document.
  *
  * @param font - CSS font shorthand of the measured run.
- * @param measured - Measured face ascent and descent.
- * @returns Replacement extents, or null to keep the measured face box and normal line height.
+ * @param measured - Measured face ascent and descent, and the gap the font asks for between lines.
+ * @param onGrid - Whether the line sits on a document line grid.
+ * @param sample - Glyph that was measured, which the font may lack and leave to another face.
+ * @returns Extents of the single line, gap included, or null to split the gap around the face box.
  */
-export type QuireFontLineExtentsResolver = (font: string, measured: QuireFontLineExtents) => QuireFontLineExtents | null;
+export type QuireFontLineExtentsResolver = (
+  font: string, measured: QuireFontLineExtents & { readonly lineGap: number }, onGrid: boolean, sample: string
+) => QuireFontLineExtents | null;
+
+/** Fonts whose natural single line is measured. */
+export interface QuireNaturalLineExtentsInput {
+  /** Runs the line paints; empty for a line that only holds a paragraph mark. */
+  readonly runs: readonly QuireInlineTextRun[];
+  /** Font of a line without runs. */
+  readonly fallbackFont: string;
+  /** Sample measured for that case; Latin when absent. */
+  readonly fallbackText?: string | undefined;
+  /** Layout-scoped font measurer. */
+  readonly textMeasurer: Pick<QuireTextMeasurer, "measureText">;
+  /** Document rule for a single line of one font. */
+  readonly fontLineExtents?: QuireFontLineExtentsResolver | undefined;
+  /** Whether the line sits on a document line grid. */
+  readonly onGrid?: boolean | undefined;
+}
 
 /** One measured layout stage timing surfaced to diagnostics adapters. */
 export interface QuireLayoutMeasuredPhase {
@@ -96,6 +116,10 @@ export interface QuireInlineTextRun {
   readonly lineExtentShift?: number | undefined;
   /** Signed CSS-pixel spacing added after each paintable grapheme. */
   readonly letterSpacing?: number | undefined;
+  /** Tracking the document asked for, when `letterSpacing` also holds a synthesized-bold advance. */
+  readonly authoredLetterSpacing?: number | undefined;
+  /** Whether pairs of letters are kerned; absent keeps the platform default. */
+  readonly kerning?: boolean | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
   /** Contiguous fixed-width text group after document-specific unit conversion. */
@@ -141,8 +165,6 @@ export interface QuireInlineLayoutOptions {
   readonly lineSpacing?: QuireTextLineSpacing | undefined;
   /** Whether content metrics may grow a line beyond the requested height. */
   readonly lineHeightMode?: "minimum" | "exact" | undefined;
-  /** Optional block-axis quantum applied after a minimum line has grown. */
-  readonly lineHeightStep?: number | undefined;
   /** Vertical offset from block top edge to text baseline. */
   readonly textBaselineOffset: number;
   /** Optional external vertical metrics keyed by resolved visual line. */
@@ -187,34 +209,4 @@ export interface QuireInlineLayoutOptions {
    * this when re-laying out a suffix after retained prefix fragments.
    */
   readonly fragmentStartIndex?: number | undefined;
-}
-
-/** Paragraph line spacing applied on top of a document line grid. */
-export interface QuireLineGridSpacing {
-  /** `multiple` scales the grid pitch; `at-least` sets a minimum height in CSS pixels. */
-  readonly mode: "multiple" | "at-least";
-  /** Pitch multiplier or minimum line height in CSS pixels. */
-  readonly value: number;
-}
-
-/** Inputs for placing one line box on a document line grid. */
-export interface QuireLineGridBoxInput {
-  /** Grid line pitch in CSS pixels. */
-  readonly pitch: number;
-  /** Natural glyph extent of the line in CSS pixels. */
-  readonly contentExtent: number;
-  /** Natural baseline distance from the glyph-extent top. */
-  readonly contentBaseline: number;
-  /** Paragraph line spacing, or null for single spacing. */
-  readonly spacing: QuireLineGridSpacing | null;
-}
-
-/** Line box resolved on a document line grid. */
-export interface QuireLineGridBox {
-  /** Line-box height in CSS pixels. */
-  readonly lineHeight: number;
-  /** Baseline distance from the line-box top. */
-  readonly baselineOffset: number;
-  /** Growth step for lines whose content outgrows the box; absent for a fractional `at-least` box. */
-  readonly lineHeightStep?: number | undefined;
 }

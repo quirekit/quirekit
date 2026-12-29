@@ -12,6 +12,7 @@ import {
   type QuireKitTooltipPlacement
 } from "../../components/tooltip";
 import { tooltipFocusPolicyKey } from "./focus-reveal";
+import { useQuireTooltip } from "./machine";
 
 /** Vue Tooltip 根组件的公开属性。 */
 interface Props {
@@ -75,15 +76,15 @@ const emit = defineEmits<Emits>();
 defineSlots<Slots>();
 provide(tooltipFocusPolicyKey, props);
 
-const rootBindings = computed(resolveRootBindings);
+const tooltip = useQuireTooltip(computed(resolveRootBindings), handleOpenChange);
 
 /**
- * 把公开属性投影到 Ark UI/Zag Tooltip 根组件。
+ * 把公开属性投影到 Zag Tooltip 状态机。
  *
  * Tooltip 固定为非交互说明层，不进入 overlay focus stack；flip、slide 与
  * detached 隐藏由 Zag/Floating UI 统一负责。
  *
- * @returns Ark UI 根组件接收的完整绑定对象。
+ * @returns 状态机接收的完整选项。
  */
 function resolveRootBindings(): TooltipRootProps {
   return {
@@ -97,8 +98,6 @@ function resolveRootBindings(): TooltipRootProps {
     closeOnScroll: props.closeOnScroll,
     closeOnEscape: props.closeOnEscape,
     interactive: false,
-    lazyMount: true,
-    unmountOnExit: true,
     positioning: {
       ...(portal.strategy.value ? { strategy: portal.strategy.value } : {}),
       placement: props.placement,
@@ -126,10 +125,11 @@ function handleOpenChange(details: TooltipOpenChangeDetails): void {
 </script>
 
 <template>
-  <Tooltip.Root
-    v-bind="rootBindings"
-    @open-change="handleOpenChange"
+  <Tooltip.RootProvider
+    :value="tooltip"
+    lazy-mount
+    unmount-on-exit
   >
     <slot />
-  </Tooltip.Root>
+  </Tooltip.RootProvider>
 </template>

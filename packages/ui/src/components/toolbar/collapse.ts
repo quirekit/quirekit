@@ -17,12 +17,14 @@ export function resolveQuireKitToolbarVisibleUnits(
   moreAdvance: number
 ): number {
   const total = units.reduce((sum, unit) => sum + unit.advance, 0);
-  if (total <= available + 0.5) return units.length;
-  const budget = available - moreAdvance;
+  // DOMRect advances can be fractional while clientWidth rounds the budget to a
+  // CSS pixel. Apply that same tolerance once to the row and its fitted prefix.
+  const budget = available + 0.5;
+  if (total <= budget) return units.length;
   let used = 0;
   let count = 0;
   for (const unit of units) {
-    if (used + unit.advance > budget) break;
+    if (used + unit.advance + moreAdvance > budget) break;
     used += unit.advance;
     count += 1;
   }

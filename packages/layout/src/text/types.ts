@@ -52,6 +52,12 @@ export interface QuireTextMetrics {
   readonly descent?: number;
   /** Browser- or font-reported normal line height in CSS pixels, when available. */
   readonly lineHeight?: number;
+  /** The same box free of the browser's rounding to whole pixels, when the measurer can supply it. */
+  readonly face?: {
+    /** Extent above the baseline. */ readonly ascent: number;
+    /** Extent below the baseline. */ readonly descent: number;
+    /** Normal line height. */ readonly lineHeight: number;
+  };
   /** Extra advance per glyph in CSS pixels when the font has no bold face and bold is synthesized. */
   readonly syntheticBoldAdvance?: number;
 }
@@ -106,6 +112,8 @@ export interface QuireTextShapeContext {
   readonly direction?: "ltr" | "rtl" | "auto" | undefined;
   /** Whether optional ligatures must be disabled for tracked grapheme geometry. */
   readonly disableOptionalLigatures?: boolean | undefined;
+  /** Whether pair kerning must be off. */
+  readonly disableKerning?: boolean | undefined;
 }
 
 /** Measured caret stop inside a single text fragment. */
@@ -140,6 +148,8 @@ export interface QuireTextFragment {
   readonly language?: string | undefined;
   /** Signed CSS-pixel spacing applied after each paintable grapheme. */
   readonly letterSpacing?: number | undefined;
+  /** Whether pairs of letters are kerned; absent keeps the platform default. */
+  readonly kerning?: boolean | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
   /** Glyph color resolved from the run marks, when any mark sets one. */
@@ -228,6 +238,8 @@ export interface QuireTextFragmentOptions {
   readonly language?: string | undefined;
   /** Signed CSS-pixel spacing applied after each paintable grapheme. */
   readonly letterSpacing?: number | undefined;
+  /** Whether pairs of letters are kerned; absent keeps the platform default. */
+  readonly kerning?: boolean | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
   readonly horizontalScale?: number | undefined;
   /** Glyph color resolved from the run marks, when any mark sets one. */
@@ -319,10 +331,14 @@ export type QuireTextEffectFill =
   | {
     /** Gradient spanning each run's line box. */
     readonly kind: "gradient";
-    /** Linear axis in degrees clockwise from left-to-right, or a radial spread from the box center. */
-    readonly shape: "linear" | "radial";
-    /** Linear direction in degrees. */
+    /** Linear axis, or bands spreading from the focus: circles, or rectangles for both `rect` and `shape`. */
+    readonly shape: "linear" | "circle" | "rect" | "shape";
+    /** Linear direction in degrees clockwise from left-to-right. */
     readonly angle: number;
+    /** Whether the linear direction is stretched with the box. */
+    readonly scaled?: boolean | undefined;
+    /** Insets of the focus as shares of the box; its center when absent. */
+    readonly focus?: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number } | undefined;
     /** Color stops by position from zero through one; colors carry their opacity. */
     readonly stops: readonly {
       /** Stop position from zero through one. */
@@ -342,6 +358,8 @@ export interface QuireTextPaintEffect {
     readonly color: string;
     /** Stroke width in CSS pixels. */
     readonly width: number;
+    /** Name of a DrawingML preset dash; solid when absent. */
+    readonly dash?: string | undefined;
   } | undefined;
   /** Outer shadow cast by the whole run. */
   readonly shadow?: {

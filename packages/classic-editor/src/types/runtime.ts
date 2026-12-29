@@ -60,6 +60,8 @@ export interface ClassicEditorInstance {
   readonly locale: ClassicEditorLocale;
   /** Current product-level document name shown by chrome and used for exports. */
   readonly documentName: string;
+  /** Host text beside the document name, such as where the document is saved; empty when there is none. */
+  readonly documentStatus: string;
   /** Active rendering backend. */
   readonly backend: ClassicEditorViewBackend;
   /** Current normalized product registry. */
@@ -102,6 +104,12 @@ export interface ClassicEditorInstance {
    * @param name - New name; empty text restores the localized untitled label.
    */
   setDocumentName(name: string): void;
+  /**
+   * Shows a short host-owned state beside the document name without changing editor content.
+   *
+   * @param status - Localized text, such as "Saved"; empty text removes it.
+   */
+  setDocumentStatus(status: string): void;
   /**
    * Mounts or remounts the product into a host element.
    *

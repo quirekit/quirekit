@@ -42,6 +42,23 @@ function setup() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("marquee selection adapter", () => {
+  it("captures the settled document when first focus appends a trailing paragraph", () => {
+    const f = setup(), preview = vi.fn();
+    f.view.focus.mockImplementationOnce(() => {
+      const {doc, tr, schema} = f.editor.state.pm;
+      f.view.dispatch(tr.insert(doc.content.size, schema.nodes.paragraph!.create()));
+      f.clearHits();
+    });
+    startEditorBlockMarquee(f.editor, f.viewport, f.event, preview);
+    expect(f.editor.state.pm.doc.childCount).toBe(f.catalog.doc.childCount + 1);
+    expect(f.lease().update({ clientX: 200, clientY: 150 })).toBe(true);
+    expect(f.lease().update({ clientX: 230, clientY: 175 })).toBe(true);
+    f.lease().finish();
+    expect(preview).toHaveBeenLastCalledWith(null);
+    expect(f.view.focus).toHaveBeenCalledOnce();
+    Object.defineProperty(f.editor, "mountedView", { value: undefined }); f.editor.destroy();
+  });
+
   it("stops when a transaction is refused instead of presenting a different selected range", () => {
     const f = setup(), preview = vi.fn();
     f.view.dispatch = vi.fn();
@@ -84,6 +101,7 @@ describe("marquee selection adapter", () => {
     }
     f.target.control = true;
     expect(startEditorBlockMarquee(f.editor, f.viewport, f.event, preview)).toBeNull();
+    expect(f.view.focus).not.toHaveBeenCalled();
     f.target.control = false;
     startEditorBlockMarquee(f.editor, f.viewport, f.event, preview);
     f.editor.commands.insertContent("Changed");

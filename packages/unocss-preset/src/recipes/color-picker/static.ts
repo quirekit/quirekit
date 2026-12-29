@@ -16,7 +16,7 @@ export const colorPickerLayoutCss = `
 .qk-layout-color-sheet .qk-color-picker__palette :is(.qk-color-picker__reset,.qk-color-picker__more) {
   width: 100%;
   margin-inline: 0;
-  padding-inline: var(--qk-space-inline-tight);
+  padding-inline: 0;
   min-height: var(--qk-control-touch-target);
 }
 .qk-layout-color-sheet .qk-color-picker__palette :is(.qk-color-picker__palette-grid,.qk-color-picker__recent-grid) {
@@ -31,6 +31,15 @@ export const colorPickerLayoutCss = `
   padding: 3px;
 }
 .qk-layout-color-sheet .qk-color-picker__palette .qk-color-picker__swatch-trigger[data-state=checked] { padding: 5px; }
+/* Keep the rounded mark inside a rectangular hit target, including the selected border. */
+.qk-layout-color-sheet .qk-color-picker__swatch-trigger::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.qk-layout-color-sheet .qk-color-picker__swatch-trigger[data-state=checked]::before {
+  inset: calc(-1 * var(--qk-border-width-default));
+}
 .qk-task-panel__header--bottom .qk-color-picker__back {
   min-height: var(--qk-control-touch-target);
   margin-inline-start: calc(-1 * var(--qk-space-inline));

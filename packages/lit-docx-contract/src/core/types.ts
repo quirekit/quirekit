@@ -168,8 +168,28 @@ export interface NumberingLevelDefinition {
   pictureBulletId?: string
   /** 由 w:numPicBullet 解析出的图片项目符号，显示时代替编号文字 */
   pictureBullet?: NumberingPictureBullet
+  /** 级别上带旧值的修订（w:pPrChange、w:rPrChange） */
+  revisions?: readonly NumberingLevelRevision[]
   /** 未建模的原始层级数据 */
   raw?: Record<string, any>
+}
+
+/** 编号级别的一处修订：段落属性或文字格式改动前的值（ISO/IEC 29500-1 §17.13.5.29、.31）。 */
+export interface NumberingLevelRevision {
+  /** 标记在 numbering.xml 里的位置，在这份部件里唯一 */
+  readonly key: string
+  /** 改的是段落属性还是文字格式 */
+  readonly part: 'paragraph' | 'text'
+  /** 源文件的 w:id；没有写时为 null */
+  readonly sourceId: string | null
+  /** 作者；没有写时为空字符串 */
+  readonly author: string
+  /** 时间；没有写时为 null */
+  readonly date: string | null
+  /** 改动前的 w:pPr 或 w:rPr 子元素 */
+  readonly former: readonly any[]
+  /** 改动前可建模的段落属性，只用于 paragraph */
+  readonly paragraphProperties?: NumberingLevelParagraphProperties
 }
 
 /** 图片项目符号的图片与形状尺寸，来自 w:numPicBullet。 */

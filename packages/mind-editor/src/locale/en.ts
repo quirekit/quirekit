@@ -356,5 +356,20 @@ export const en: MindEditorMessages = {
   "invalidLink": "Enter a valid https, http or mailto link.",
   "unsupportedField": "This field is not supported and was not preserved.",
   "fallback": "This content was converted using a compatible fallback.",
-  "diagnosticsTruncated": "Only the first 1,000 conversion differences are listed."
+  "diagnosticsTruncated": "Only the first 1,000 conversion differences are listed.",
+  "closeFindReplace": "Close find and replace",
+  "findReplace": "Find and replace",
+  "searchScope": "Also search",
+  "scopeLabels": "Labels",
+  "scopeNote": "Notes",
+  "scopeLink": "Links",
+  "scopeRelation": "Relationship text",
+  "scopeGroup": "Summary and boundary titles",
+  "inBranch": "Selected branch only",
+  "matchElsewhere": "{count} more in {field}",
+  "matchTopic": "Topic",
+  "skipInvalidLink": "Skipped {count}: the link would not be a valid address",
+  "skipInvalidText": "Skipped {count}: the text would be too long or contain control characters",
+  "skipInvalidLabel": "Skipped {count}: the label would be empty, span lines or exceed 64 characters",
+  "skipDuplicateLabel": "Skipped {count}: the label would repeat another label of the topic"
 };

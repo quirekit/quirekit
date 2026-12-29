@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { defaultControlSize } from "../../components/control";
 import { Tabs } from "@ark-ui/vue/tabs";
-import { computed, ref, watch } from "vue";
+import { connectTabReveal } from "../../components/tabs/scroll";
+import { computed, ref, shallowRef, watch, watchPostEffect } from "vue";
 import type {
   QuireKitTabsActivationMode,
   QuireKitTabsItem,
@@ -89,6 +90,10 @@ const visited = ref(new Set<string>());
 watch(currentValue, value => {
   if (value !== undefined) visited.value.add(value);
 }, { immediate: true });
+const list = shallowRef<{ $el:HTMLElement }>();
+watchPostEffect(onCleanup => {
+  if (list.value?.$el) onCleanup(connectTabReveal(list.value.$el));
+});
 const optionalRootProps = computed(() => ({
   ...(selectedValue.value === undefined ? {} : { modelValue: selectedValue.value }),
   ...(initialValue.value === undefined ? {} : { defaultValue: initialValue.value })
@@ -111,6 +116,7 @@ function updateValue(value: string): void {
     @update:model-value="updateValue"
   >
     <Tabs.List
+      ref="list"
       :aria-label="label"
       :class="['qk-tabs__list', `qk-tabs__list--${orientation}`, { 'qk-tabs__list--wrap': wrap && orientation === 'horizontal' }]"
     >
@@ -136,7 +142,7 @@ function updateValue(value: string): void {
         :key="item.value"
         :value="item.value"
         class="qk-tabs__content"
-        :style="contentPadding === 'none' ? { padding: 0 } : undefined"
+        :data-padding="contentPadding"
       >
         <slot v-if="(!lazyMount || visited.has(item.value)) && (!unmountOnExit || currentValue === item.value)" name="content" :item="item" :selected="currentValue === item.value">
           {{ item.content }}

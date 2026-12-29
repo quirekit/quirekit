@@ -64,6 +64,8 @@ export interface ChartSeries {
    * `values` is plotted against the shared `categories`.
    */
   readonly xValues?: ReadonlyArray<number | null>;
+  /** Text in an imported X channel. Its positions are ordinal and its cell spelling must be retained. */
+  readonly xLabels?: readonly string[];
   /**
    * Per-point bubble sizes for `bubble` series (`<c:bubbleSize>`), paired
    * positionally with `xValues` / `values`. The renderer scales each

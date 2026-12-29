@@ -140,10 +140,9 @@ describe("Quire table Word source adapter", () => {
     });
   });
 
-  it("clears imported floating aliases before projecting canonical coordinates", () => {
+  it("places a table with cleared floating coordinates from the text", () => {
     const floating = createSource(table([row([cell("A1")])], { floating: {
-      horizontalAnchor: null, verticalAnchor: null, x: 0, y: null, xSpec: null, ySpec: null,
-      horzAnchor: "page", vertAnchor: "page", tblpX: 1440, tblpY: 720, tblpXSpec: "center", tblpYSpec: "bottom"
+      horizontalAnchor: null, verticalAnchor: null, x: 0, y: null, xSpec: null, ySpec: null
     } })).floating;
     expect(floating?.horizontal).toEqual({ reference: "text", offset: 0, alignment: null });
     expect(floating?.vertical).toEqual({ reference: "text", offset: null, alignment: null });
@@ -228,42 +227,6 @@ describe("Quire table Word source adapter", () => {
       unit: "px"
     });
     expect(source.columns[0]?.width).toEqual({ value: 200, unit: "px" });
-  });
-
-  it("normalizes legacy numeric table columns as grid width fallback", () => {
-    const tableNode = table([
-      row([cell("A1"), cell("A2")])
-    ], {
-      legacyColumns: [120, 280]
-    });
-    const source = createSource(tableNode);
-
-    expect(source.columns).toEqual([
-      {
-        id: "word-table-0:col-0",
-        columnIndex: 0,
-        width: { value: 120, unit: "px" }
-      },
-      {
-        id: "word-table-0:col-1",
-        columnIndex: 1,
-        width: { value: 280, unit: "px" }
-      }
-    ]);
-  });
-
-  it("keeps rich grid widths authoritative over legacy columns", () => {
-    const gridWidth = { value: 1800, unit: "dxa" } as const;
-    const tableNode = table([
-      row([cell("A1"), cell("A2")])
-    ], {
-      grid: [{ width: gridWidth }, { width: null }],
-      legacyColumns: [120, 280]
-    });
-    const source = createSource(tableNode);
-
-    expect(source.columns[0]?.width).toEqual({ value: 120, unit: "px" });
-    expect(source.columns[1]?.width).toBeNull();
   });
 
   it("preserves Word row height and cell margin metadata", () => {

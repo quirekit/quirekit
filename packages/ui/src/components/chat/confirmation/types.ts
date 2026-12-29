@@ -19,9 +19,11 @@ export interface QuireKitChatConfirmationProps {
   /** Action the user is being asked to authorize. */
   readonly title: string;
   /** Concise scope or consequence of the action. */
-  readonly description?: string;
+  readonly description?: string | undefined;
   /** Host-owned state; clicks never imply approval. */
   readonly state: QuireKitChatConfirmationState;
+  /** Outcome in the host's own words, replacing the default label of a final state. */
+  readonly stateLabel?: string | undefined;
   /** Failure reason, retained while the same request can be retried. */
   readonly error?: string;
   /** Wording of the decision; defaults to `permission`. */

@@ -1,19 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { QuireTaskPanel, QuireActionDirectory, QuireCalendar, QuireEmojiPicker, QuireButton, QuireIcon } from "@quirekit/ui/vue";
-import { isSafeDestination, type MsfeEditor, type MsfeTarget, type SourceAnchor, type SourceBlockSide } from "@quirekit/msfe-core";
+import { type MsfeEditor, type MsfeTarget, type SourceBlockSide } from "@quirekit/msfe-core";
 import type { EditorState } from "@quirekit/cm-state";
 import type { MdMentionSource } from "../../commands/types";
-import { insertMdText, mdMentionSource } from "../../commands/portable";
-import { insertMarkdownBlock } from "../../commands/insert";
-import { mdDestinationSource } from "../../commands/destination";
-import { blockInsertionItems, blockInsertionSource } from "../blocks/insertion/catalog";
-import { createBlockInsertionWriter } from "../blocks/insertion/writer";
-import { searchBlockInsertions } from "../blocks/insertion/search";
-import type { MdBlockInsertionTarget, MdBlockInsertionWriter, MdBlockInsertionRequest, MdAdjacentInsertion } from "../blocks/insertion/types";
-import { captureAdjacentInsertion } from "../blocks/insertion/adjacent";
-import { adjacentInsertionLabels, insertionHint } from "../blocks/insertion/availability";
-import { mobileInsertionDirectory, insertionIconTone } from "./catalog";
+import { mdMentionSource } from "../../commands/portable";
+import { createMdInsertionSession } from "../../workspace/blocks/insertion";
+import type { MdBlockInsertionTarget, MdBlockInsertionRequest } from "../blocks/insertion/types";
+import { insertionIconTone } from "./catalog";
 import DestinationFields from "../dialogs/destination-fields.vue";
 import MentionPicker from "../mentions/picker.vue";
 import { mdEditorMessages } from "../messages";
@@ -38,71 +32,61 @@ const emit = defineEmits<{
 }>();
 const text = computed(() => mdEditorMessages[props.locale]), portal = useMdOverlayTarget();
 const page = ref(""), query = ref(""), url = ref(""), label = ref(""), title = ref(""), error = ref("");
-const anchor = shallowRef<SourceAnchor>();
-const adjacent = shallowRef<MdAdjacentInsertion | null>(null), side = ref<SourceBlockSide | "">("");
+const session = shallowRef<ReturnType<typeof createMdInsertionSession>>();
+const anchor = computed(() => session.value?.anchor), side = ref<SourceBlockSide | "">("");
 const task = ref<InstanceType<typeof QuireTaskPanel>>(), completed = ref(false), handoff = ref(false);
-let writer: MdBlockInsertionWriter | null = null, scope = props.editor.documentScope;
 let pendingTask: (() => void) | undefined;
-const catalog = computed(() => { void props.state; return props.open ? blockInsertionItems(props.editor, props.locale, !!props.mentions, !props.target && !side.value) : []; });
-const actions = computed(() => mobileInsertionDirectory(catalog.value));
-const matches = computed(() => new Set(searchBlockInsertions(catalog.value, query.value).map(item => item.key)));
-const labels = computed(() => adjacentInsertionLabels(adjacent.value?.name ?? "", props.locale));
-const adjacentReady = computed(() => { void props.state; return !!adjacent.value?.target("before"); });
-const hint = computed(() => !props.open || props.target || side.value ? undefined
-  : adjacent.value && !adjacentReady.value ? text.value.conflict : insertionHint(props.state, props.locale));
-const heading = computed(() => page.value ? text.value[page.value as "image"] : side.value ? labels.value[side.value] : text.value.insert);
+const directory = computed(() => { void props.state; return session.value?.directory(props.locale,!!props.mentions,side.value || undefined); });
+const actions = computed(() => directory.value?.actions ?? []);
+const matches = computed(() => directory.value?.matches(query.value));
+const labels = computed(() => directory.value?.labels);
+const adjacentReady = computed(() => directory.value?.adjacentReady);
+const hint = computed(() => directory.value?.hint);
+const heading = computed(() => page.value ? text.value[page.value as "image"] : side.value ? labels.value?.[side.value] ?? text.value.insert : text.value.insert);
 watch(() => props.open, open => {
   release(); error.value = "";
   if (!open) return;
   pendingTask = undefined;
-  scope = props.editor.documentScope; completed.value = false; handoff.value = false; page.value = props.initial ?? ""; side.value = ""; query.value = ""; url.value = ""; label.value = ""; title.value = "";
-  writer = props.target ? createBlockInsertionWriter({ ...props.target, value: "" }) : null;
-  anchor.value = props.target ? writer?.anchor : props.editor.captureAnchor(props.editor.state.selection.main);
-  if (!props.target) adjacent.value = captureAdjacentInsertion(props.editor, anchor.value?.target() ?? undefined);
+  completed.value = false; handoff.value = false; page.value = props.initial ?? ""; side.value = ""; query.value = ""; url.value = ""; label.value = ""; title.value = "";
+  session.value = createMdInsertionSession(props.editor,props.target);
 }, { immediate: true, flush: "sync" });
-watch(() => props.state, () => { if (props.open && (scope !== props.editor.documentScope || props.editor.state.readOnly || props.editor.mode === "locked")) emit("update:open", false); });
+watch(() => props.state, () => { if (props.open && !session.value?.active()) emit("update:open", false); });
 onBeforeUnmount(() => { pendingTask = undefined; release(); });
 /** Releases captured source intent; never writes placeholders. */
-function release(): void { writer?.release(); writer = null; anchor.value?.release(); anchor.value = undefined; adjacent.value?.release(); adjacent.value = null; }
+function release(): void { session.value?.release(); session.value = undefined; }
 /** @param value - User-selected boundary beside the original complete block. */
 function chooseSide(value: SourceBlockSide): void {
-  const target = adjacent.value?.target(value);
-  if (!target) { error.value = text.value.conflict; return; }
-  const next = createBlockInsertionWriter({ ...target, value: "" });
-  if (!next) { error.value = text.value.conflict; return; }
-  writer?.release(); writer = next; side.value = value; query.value = ""; error.value = "";
+  if (!session.value?.chooseSide(value)) { error.value = text.value.conflict; return; }
+  side.value = value; query.value = ""; error.value = "";
 }
 /** Returns one task level without creating or moving source content. */
 function back(): void {
   if (page.value) page.value = "";
-  else { writer?.release(); writer = null; side.value = ""; query.value = ""; }
+  else { session.value?.chooseSide(); side.value = ""; query.value = ""; }
   error.value = "";
 }
 /** @param value - Canonical directory action. @param _query - Directory query, already consumed once by the shared search. @returns Installed matching action. */
-function filter(value: { value: string }, _query: string): boolean { return matches.value.has(value.value); }
-/** @param source - Canonical feature source. @param block - Whether a free text selection needs block separators. @returns Accepted single source transaction. */
-function commit(source: string, block = false): boolean {
-  const target = writer ? writer.anchor.target() : anchor.value?.target();
-  if (!target || scope !== props.editor.documentScope || props.editor.state.readOnly || props.editor.mode === "locked") { error.value = text.value.conflict; return false; }
-  const ok = writer ? writer.commit(source) : props.editor.run(block ? insertMarkdownBlock(source) : insertMdText(source), target).ok;
-  if (!ok) { error.value = text.value.rejected; return false; }
+function filter(value: { value: string }, _query: string): boolean { return !!matches.value?.has(value.value); }
+/** @param reason - Localized command error, absent on success. @returns Whether the task may close. */
+function finish(reason: "conflict" | "rejected" | "invalidUrl" | undefined): boolean {
+  if (reason) { error.value = text.value[reason]; return false; }
   completed.value = true; task.value?.requestClose("action"); return true;
 }
+/** @param source - Picker result. @returns Whether the original target accepted it. */
+function commit(source:string):boolean { return !!session.value && finish(session.value.commit(source)); }
 /** @param value - Live installed action, checked again at the submission boundary. */
 function activate(value: string): void {
-  if (!actions.value.some(action => action.value === value && !action.disabled)) return;
-  if (["date", "emoji", "mention", "image"].includes(value)) { page.value = value; error.value = ""; return; }
-  const source = blockInsertionSource(props.editor, props.locale, value);
-  if (source !== null) { commit(source, true); return; }
-  const target = writer ? writer.anchor.target() : anchor.value?.target();
-  if (!target || scope !== props.editor.documentScope) { error.value = text.value.conflict; return; }
-  const boundary = side.value ? adjacent.value?.target(side.value) : props.target;
-  if (side.value && !boundary) { error.value = text.value.conflict; return; }
+  const owner = session.value;
+  if (!owner || !actions.value.some(action => action.value === value && !action.disabled)) return;
+  const action = owner.activate(value,props.locale,side.value || undefined);
+  if (action.page !== undefined) { page.value = action.page; error.value = ""; return; }
+  if ("result" in action) { finish(action.result); return; }
+  const {selection:target,boundary} = action;
   handoff.value = true;
   if (value === "link") {
     // The closing animation still owns a dismissable layer. Wait for its public
     // physical release before mounting another modal, preserving the source target.
-    const lifetime = scope;
+    const lifetime = owner.scope;
     pendingTask = () => {
       if (props.open || !handoff.value || props.editor.scope.disposed || lifetime !== props.editor.documentScope) return;
       if (boundary) emit("insert", { ...boundary, value }); else emit("action", value, target);
@@ -122,12 +106,7 @@ function surfaceChanged(element: HTMLElement | null): void {
 }
 /** Validates portable destination fields before one guarded write. */
 function destination(): void {
-  const image = page.value === "image", address = url.value.trim();
-  if (!address || !isSafeDestination(address, image)) { error.value = text.value.invalidUrl; return; }
-  const source = mdDestinationSource(image, { url: address, label: label.value, title: title.value });
-  // Destinations use inline Markdown at a caret; an explicit block writer still
-  // owns separators when this task was opened before or after a complete block.
-  if (source) commit(source);
+  if (session.value) finish(session.value.image(url.value,label.value,title.value));
 }
 /** @param value - Public calendar date. */
 function date(value: string | readonly string[] | null): void { if (typeof value === "string") commit(value); }
@@ -145,7 +124,7 @@ function finalFocus(): HTMLElement | null {
       <p v-if="hint" role="status" class="m-0 mb-qk-inline qk-type-helper text-qk-text-secondary">{{ hint }}</p>
       <div v-if="adjacentReady" class="md-insertion-boundaries qk-layout-field">
         <QuireButton v-for="location in (['before', 'after'] as const)" :key="location" variant="outline" class="md-insertion-boundary" @click="chooseSide(location)">
-          <template #leading><QuireIcon :name="location === 'before' ? 'moveUp' : 'moveDown'" /></template>{{ labels[location] }}
+          <template #leading><QuireIcon :name="location === 'before' ? 'moveUp' : 'moveDown'" /></template>{{ labels?.[location] }}
         </QuireButton>
       </div>
     </template>

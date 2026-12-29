@@ -127,7 +127,7 @@ export function createClassicEditorShell(
 
   return {
     ...elements,
-    paper: { readPageRect: stage.readPageRect, subscribe: stage.subscribe },
+    paper: { readPageRect: stage.readPageRect, readPages: stage.readPages, subscribe: stage.subscribe },
     updateDocumentLayout: stage.setDocumentLayout,
     setDocumentLoading(loading) {
       model.documentLoading = loading;

@@ -86,6 +86,8 @@ export interface MathSlotLabels {
   readonly lower: string;
   /** Upper operator limit. */
   readonly upper: string;
+  /** Operator content of `\mathop`. */
+  readonly symbol: string;
   /** Grouped operator operand. */
   readonly body: string;
   /** Content between stretchy delimiters. */

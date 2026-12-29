@@ -2,6 +2,7 @@ import type { DocxXmlElementPlan } from '@quirekit/lit-docx-contract'
 import type { DocParagraphBaseFormat } from '../../types'
 import type { ParagraphPropertyKey } from '../../word/paragraphs/formatting/types'
 import type { ProjectionContext } from '../xml/types'
+import { paragraphFrame } from './frame'
 import { paragraphTabs } from './tabs'
 import { paragraphShading } from './shading'
 
@@ -18,8 +19,10 @@ export function paragraphProperties(format: DocParagraphBaseFormat, fields: Read
   source: string, numbering: readonly DocxXmlElementPlan[] = []): DocxXmlElementPlan[] {
   const e = context.element
   const result: DocxXmlElementPlan[] = []
-  for (const name of ['keepNext', 'keepLines', 'pageBreakBefore', 'widowControl'] as const)
+  for (const name of ['keepNext', 'keepLines', 'pageBreakBefore'] as const)
     if (fields.has(name)) result.push(e(name, { val: format[name] ? '1' : '0' }))
+  if (fields.has('frame')) result.push(...paragraphFrame(format.frame, context))
+  if (fields.has('widowControl')) result.push(e('widowControl', { val: format.widowControl ? '1' : '0' }))
   result.push(...numbering)
   if (fields.has('borders')) {
     const sides = (['top', 'left', 'bottom', 'right', 'between', 'bar'] as const).filter(side => side in format.borders)
@@ -32,7 +35,9 @@ export function paragraphProperties(format: DocParagraphBaseFormat, fields: Read
   if (fields.has('bidi')) result.push(e('bidi', { val: format.bidi ? '1' : '0' }))
   const spacing: Record<string, string | number> = {}
   if (fields.has('spacingBeforeTwips')) spacing.before = format.spacingBeforeTwips
+  if (fields.has('autoSpacingBefore')) spacing.beforeAutospacing = format.autoSpacingBefore ? '1' : '0'
   if (fields.has('spacingAfterTwips')) spacing.after = format.spacingAfterTwips
+  if (fields.has('autoSpacingAfter')) spacing.afterAutospacing = format.autoSpacingAfter ? '1' : '0'
   if (fields.has('lineSpacing')) {
     const { value, multiple } = format.lineSpacing
     spacing.line = Math.abs(value)

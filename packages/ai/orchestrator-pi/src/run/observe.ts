@@ -2,6 +2,7 @@ import type { HarnessEvent, HarnessEventType } from "@earendil-works/pi-agent-co
 import type { QuireAiModelRequestUsage } from "@quirekit/ai-runtime";
 import type { QuireAiPiError } from "../errors";
 import { observeContinuation } from "../session/compaction/continuation";
+import { observeCompaction } from "../session/compaction/progress";
 import type { PiSessionState } from "../session";
 import { documentOperationId, observeDocumentPiInput } from "../tools";
 import { createQuireAiTraceProgressState, emitTrace, handleAgentEvent } from "../trace";
@@ -24,15 +25,17 @@ const observedEvents: readonly HarnessEventType[] = [
  * @param control - Cancellation and provider-idle authority.
  * @param limits - Hard and idle model-turn bounds.
  * @param requests - Model requests belonging to this task.
+ * @param fixed - Cost of the instruction and tools, for the size after a compaction.
  * @returns Usage settlement and idempotent listener cleanup.
  */
 export function observePiRun(state: PiSessionState, request: QuireAiPiRunRequest, requestId: string, control: PiRunControl, limits: PiRunBudgetLimits,
-  requests: QuireAiModelRequestUsage[]) {
+  requests: QuireAiModelRequestUsage[], fixed: () => number) {
   const progress = createQuireAiTraceProgressState(toolCallId => documentOperationId(state.session.metadata.id, request.id, toolCallId));
   // Streamed text reaches people without internal block ids, like the final reply.
   const reply = createQuireAiPiReplyPresenter(request.document, request.onContentDelta);
   const presented: QuireAiPiRunRequest = { ...request, onContentDelta: delta => reply.push(delta) };
   const budget = createPiRunBudget(request.document, state.session.metadata.id, request.id, requestId, limits);
+  const compaction = observeCompaction(state, request.id, fixed, change => request.onCompaction?.(change));
   const usage = observeRequestUsage(state.harness, request.id, requests);
   let sequence = 0;
   const unsubscribeBudget = state.harness.hooks.on("before_request", async (event) => {
@@ -74,10 +77,12 @@ export function observePiRun(state: PiSessionState, request: QuireAiPiRunRequest
   unsubscribers.push(observeContinuation(state.harness, request.id, request.document, requestId, state.contextWindow()));
   return {
     finish: usage.finish,
+    settled: compaction.settled,
     /** Detach this run before the next one can start. */
     dispose(): void {
       unsubscribeBudget();
       usage.dispose();
+      compaction.dispose();
       for (const unsubscribe of unsubscribers) unsubscribe();
     }
   };

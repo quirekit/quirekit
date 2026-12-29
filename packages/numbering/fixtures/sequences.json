@@ -1,0 +1,556 @@
+[
+  {
+    "name": "explicit-zero", "basis": "word", "source": "ancestors/explicit-zero.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 0 },
+        { "format": "decimal", "text": "%1.%2.", "start": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "0." },
+      { "list": "a", "level": 1, "text": "0.0." },
+      { "list": "a", "level": 1, "text": "0.1." },
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 1, "text": "1.0." },
+      { "list": "a", "level": 1, "text": "1.1." }
+    ]
+  },
+  {
+    "name": "implicit-zero", "basis": "word", "source": "ancestors/implicit-zero.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 0 },
+        { "format": "decimal", "text": "%1.%2.", "start": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 1, "text": "0.0." },
+      { "list": "a", "level": 1, "text": "0.1." },
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 1, "text": "1.0." },
+      { "list": "a", "level": 1, "text": "1.1." }
+    ]
+  },
+  {
+    "name": "implicit-positive", "basis": "word", "source": "ancestors/implicit-positive.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 1, "text": "1.1." },
+      { "list": "a", "level": 1, "text": "1.2." },
+      { "list": "a", "level": 0, "text": "2." },
+      { "list": "a", "level": 1, "text": "2.1." },
+      { "list": "a", "level": 1, "text": "2.2." }
+    ]
+  },
+  {
+    "name": "gap-zero", "basis": "word", "source": "ancestors/gap-zero.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 0 },
+        { "format": "decimal", "text": "%1.%2.", "start": 0 },
+        { "format": "decimal", "text": "%1.%2.%3.", "start": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 2, "text": "0.0.0." },
+      { "list": "a", "level": 2, "text": "0.0.1." },
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 2, "text": "1.0.0." },
+      { "list": "a", "level": 1, "text": "1.1." },
+      { "list": "a", "level": 2, "text": "1.1.0." }
+    ]
+  },
+  {
+    "name": "gap-never-middle", "basis": "word", "source": "ancestors/gap-never-middle.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 0 },
+        { "format": "decimal", "text": "%1.%2.", "start": 0, "restartAfterLevel": null },
+        { "format": "decimal", "text": "%1.%2.%3.", "start": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "0." },
+      { "list": "a", "level": 2, "text": "0.0.0." },
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 2, "text": "1.1.0.", "known": "1.0.0." },
+      { "list": "a", "level": 1, "text": "1.0." },
+      { "list": "a", "level": 2, "text": "1.0.0." }
+    ]
+  },
+  {
+    "name": "gap-root-restart", "basis": "word", "source": "ancestors/gap-root-restart.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 0 },
+        { "format": "decimal", "text": "%1.%2.", "start": 0 },
+        { "format": "decimal", "text": "%1.%2.%3.", "start": 0, "restartAfterLevel": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 2, "text": "0.0.0." },
+      { "list": "a", "level": 1, "text": "0.1." },
+      { "list": "a", "level": 2, "text": "0.1.1." },
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 2, "text": "1.0.0." }
+    ]
+  },
+  {
+    "name": "gap-never-used", "basis": "word", "source": "ancestors/gap-never-used.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 0 },
+        { "format": "decimal", "text": "%1.%2.", "start": 0, "restartAfterLevel": null },
+        { "format": "decimal", "text": "%1.%2.%3.", "start": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "0." },
+      { "list": "a", "level": 1, "text": "0.0." },
+      { "list": "a", "level": 2, "text": "0.0.0." },
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 2, "text": "1.1.0.", "known": "1.0.0." },
+      { "list": "a", "level": 1, "text": "1.1." },
+      { "list": "a", "level": 2, "text": "1.1.0." },
+      { "list": "a", "level": 0, "text": "2." },
+      { "list": "a", "level": 2, "text": "2.1.0." },
+      { "list": "a", "level": 1, "text": "2.2." }
+    ]
+  },
+  {
+    "name": "implicit-never-root", "basis": "word", "source": "ancestors/implicit-never-root.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 0, "restartAfterLevel": null },
+        { "format": "decimal", "text": "%1.%2.", "start": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 1, "text": "0.0." },
+      { "list": "a", "level": 1, "text": "0.1." },
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 1, "text": "1.0." },
+      { "list": "a", "level": 1, "text": "1.1." }
+    ]
+  },
+  {
+    "name": "native-restart-from-zero", "basis": "word", "source": "ancestors/native-restart-from-zero.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 1 }
+      ] },
+      "b": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 1, "text": "1.1." },
+      { "list": "b", "level": 1, "text": "1.2." },
+      { "list": "b", "level": 0, "text": "2." },
+      { "list": "b", "level": 1, "text": "2.1." },
+      { "list": "b", "level": 1, "text": "2.2." }
+    ]
+  },
+  {
+    "name": "shared-multilevel-starts", "basis": "word", "source": "counter-families/shared-multilevel-starts.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "decimal", "text": "%1.", "start": 4 },
+        { "format": "decimal", "text": "%1.%2.", "start": 7 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 0, "startOverride": 4, "text": "4." },
+      { "list": "b", "level": 1, "startOverride": 7, "text": "4.7." },
+      { "list": "a", "level": 1, "text": "4.8." },
+      { "list": "b", "level": 0, "text": "5." },
+      { "list": "a", "level": 1, "text": "5.7.", "known": "5.1." },
+      { "list": "b", "level": 1, "text": "5.8.", "known": "5.2." }
+    ]
+  },
+  {
+    "name": "shared-child-first-starts", "basis": "word", "source": "counter-families/shared-child-first-starts.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "decimal", "text": "%1.", "start": 4 },
+        { "format": "decimal", "text": "%1.%2.", "start": 7 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 1, "startOverride": 7, "text": "1.7." },
+      { "list": "b", "level": 0, "startOverride": 4, "text": "2.", "known": "4." },
+      { "list": "a", "level": 1, "text": "2.7.", "known": "4.1." },
+      { "list": "b", "level": 1, "text": "2.8.", "known": "4.2." },
+      { "list": "a", "level": 0, "text": "3.", "known": "5." }
+    ]
+  },
+  {
+    "name": "shared-child-restart", "basis": "word", "source": "counter-families/shared-child-restart.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 7 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 1, "startOverride": 7, "text": "1.7." },
+      { "list": "a", "level": 0, "text": "2." },
+      { "list": "b", "level": 1, "text": "2.1.", "known": "2.7." },
+      { "list": "a", "level": 0, "text": "3." },
+      { "list": "b", "level": 1, "text": "3.1.", "known": "3.7." },
+      { "list": "b", "level": 1, "text": "3.2.", "known": "3.8." }
+    ]
+  },
+  {
+    "name": "stories-shared: body", "basis": "word", "source": "counter-families/stories-shared.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 0, "text": "2." },
+      { "list": "a", "level": 0, "text": "3." },
+      { "list": "b", "level": 0, "text": "4." }
+    ]
+  },
+  {
+    "name": "stories-shared: header", "basis": "word", "source": "counter-families/stories-shared.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 0, "text": "2." }
+    ]
+  },
+  {
+    "name": "stories-shared: both footnotes", "basis": "word", "source": "counter-families/stories-shared.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 0, "text": "2." },
+      { "list": "a", "level": 0, "text": "3." },
+      { "list": "b", "level": 0, "text": "4." }
+    ]
+  },
+  {
+    "name": "shared", "basis": "word", "source": "sequences/shared.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 0, "text": "2." },
+      { "list": "a", "level": 0, "text": "3." },
+      { "list": "b", "level": 0, "text": "4." }
+    ]
+  },
+  {
+    "name": "separate", "basis": "word", "source": "sequences/separate.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] },
+      "b": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 0, "text": "1." },
+      { "list": "a", "level": 0, "text": "2." },
+      { "list": "b", "level": 0, "text": "2." }
+    ]
+  },
+  {
+    "name": "restart", "basis": "word", "source": "sequences/restart.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "decimal", "text": "%1.", "start": 4 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 0, "startOverride": 4, "text": "4." },
+      { "list": "a", "level": 0, "text": "5." },
+      { "list": "b", "level": 0, "text": "6." }
+    ]
+  },
+  {
+    "name": "replacement", "basis": "word", "source": "sequences/replacement.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] },
+      "b": { "sharesWith": "a", "levels": [
+        { "format": "upperRoman", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "b", "level": 0, "text": "II." },
+      { "list": "a", "level": 0, "text": "3." },
+      { "list": "b", "level": 0, "text": "IV." }
+    ]
+  },
+  {
+    "name": "ancestor-zero", "basis": "word", "source": "sequences/ancestor-zero.docx",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 1, "startOverride": 0, "text": "1.0." },
+      { "list": "a", "level": 1, "text": "1.1." },
+      { "list": "a", "level": 0, "text": "2." },
+      { "list": "a", "level": 1, "text": "2.0." },
+      { "list": "a", "level": 1, "text": "2.1." }
+    ]
+  },
+  {
+    "name": "nested levels restart after the level above", "basis": "standard",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1", "start": 1 },
+        { "format": "decimal", "text": "%1.%2", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.%3", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1" },
+      { "list": "a", "level": 1, "text": "1.1" },
+      { "list": "a", "level": 2, "text": "1.1.1" },
+      { "list": "a", "level": 2, "text": "1.1.2" },
+      { "list": "a", "level": 1, "text": "1.2" },
+      { "list": "a", "level": 2, "text": "1.2.1" },
+      { "list": "a", "level": 0, "text": "2" },
+      { "list": "a", "level": 1, "text": "2.1" }
+    ]
+  },
+  {
+    "name": "a level that never restarts", "basis": "standard",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1", "start": 1 },
+        { "format": "decimal", "text": "%2)", "start": 1, "restartAfterLevel": null }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1" },
+      { "list": "a", "level": 1, "text": "1)" },
+      { "list": "a", "level": 0, "text": "2" },
+      { "list": "a", "level": 1, "text": "2)" }
+    ]
+  },
+  {
+    "name": "a third level that restarts after the first only", "basis": "standard",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1", "start": 1 },
+        { "format": "decimal", "text": "%1.%2", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.%3", "start": 1, "restartAfterLevel": 0 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1" },
+      { "list": "a", "level": 1, "text": "1.1" },
+      { "list": "a", "level": 2, "text": "1.1.1" },
+      { "list": "a", "level": 1, "text": "1.2" },
+      { "list": "a", "level": 2, "text": "1.2.2" },
+      { "list": "a", "level": 0, "text": "2" },
+      { "list": "a", "level": 2, "text": "2.1.1" }
+    ]
+  },
+  {
+    "name": "legal numbering under a Roman level", "basis": "standard",
+    "lists": {
+      "a": { "levels": [
+        { "format": "upperRoman", "text": "%1", "start": 1 },
+        { "format": "decimal", "text": "%1.%2", "start": 1, "isLegal": true },
+        { "format": "lowerLetter", "text": "%1.%2.%3", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "I" },
+      { "list": "a", "level": 1, "text": "1.1" },
+      { "list": "a", "level": 2, "text": "I.1.a" }
+    ]
+  },
+  {
+    "name": "a template that refers to a bullet level", "basis": "pending",
+    "lists": {
+      "a": { "levels": [
+        { "format": "bullet", "text": "•", "start": 1 },
+        { "format": "decimal", "text": "%1.%2", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "•" },
+      { "list": "a", "level": 1, "text": ".1" }
+    ]
+  },
+  {
+    "name": "a template that refers to a deeper level", "basis": "pending",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.%2", "start": 1 },
+        { "format": "decimal", "text": "%2)", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1.1" },
+      { "list": "a", "level": 1, "text": "1)" },
+      { "list": "a", "level": 0, "text": "2.1" }
+    ]
+  },
+  {
+    "name": "a paragraph that restarts at a number", "basis": "standard",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 0, "startOverride": 5, "text": "5." },
+      { "list": "a", "level": 0, "text": "6." },
+      { "list": "a", "level": 0, "startOverride": 0, "text": "0." },
+      { "list": "a", "level": 0, "text": "1." }
+    ]
+  },
+  {
+    "name": "Chinese numbers from one hundred", "basis": "pending",
+    "lists": {
+      "a": { "levels": [
+        { "format": "chineseCounting", "text": "%1、", "start": 100 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "一○○、" },
+      { "list": "a", "level": 0, "text": "一○一、" }
+    ]
+  },
+  {
+    "name": "letters after the alphabet", "basis": "standard",
+    "lists": {
+      "a": { "levels": [
+        { "format": "lowerLetter", "text": "%1)", "start": 26 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "z)" },
+      { "list": "a", "level": 0, "text": "aa)" },
+      { "list": "a", "level": 0, "text": "bb)" }
+    ]
+  },
+  {
+    "name": "tasks", "basis": "pending",
+    "lists": {
+      "a": { "levels": [
+        { "format": "bullet", "text": "☐", "start": 1 },
+        { "format": "bullet", "text": "☐", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "checked": false, "text": "☐" },
+      { "list": "a", "level": 1, "checked": true, "text": "☑" },
+      { "list": "a", "level": 0, "checked": true, "text": "☑" }
+    ]
+  },
+  {
+    "name": "a deleted paragraph keeps its original number", "basis": "word", "source": "docs/research/word-list-numbering-and-marker-layout.zh-CN.md",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 0, "counted": "accepted", "text": "2." },
+      { "list": "a", "level": 0, "counted": "original", "text": "2." },
+      { "list": "a", "level": 0, "text": "3." },
+      { "list": "a", "level": 0, "text": "4." }
+    ]
+  },
+  {
+    "name": "a paragraph inserted and then deleted has no number", "basis": "word", "source": "docs/research/word-list-numbering-and-marker-layout.zh-CN.md",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 0, "counted": "none", "text": "" },
+      { "list": "a", "level": 0, "text": "2." }
+    ]
+  },
+  {
+    "name": "lower levels restart separately in the original and the accepted numbers", "basis": "pending",
+    "lists": {
+      "a": { "levels": [
+        { "format": "decimal", "text": "%1.", "start": 1 },
+        { "format": "decimal", "text": "%1.%2.", "start": 1 }
+      ] }
+    },
+    "items": [
+      { "list": "a", "level": 0, "text": "1." },
+      { "list": "a", "level": 1, "text": "1.1." },
+      { "list": "a", "level": 0, "counted": "accepted", "text": "2." },
+      { "list": "a", "level": 1, "counted": "original", "text": "1.2." },
+      { "list": "a", "level": 1, "text": "2.1." }
+    ]
+  }
+]

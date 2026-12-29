@@ -174,27 +174,27 @@ export function resolveWordParagraphFormatting(
 /**
  * Resolves retained indentation into twips for View and ruler geometry.
  *
+ * Word counts the characters of the first line and of a hanging amount in the size of the paragraph's first text, and
+ * those of the side indents in the size of the default paragraph style. A start that includes a hanging amount in
+ * characters therefore mixes both.
+ *
  * @param indentation - Canonical retained paragraph indentation.
- * @param characterPitchTwips - Effective character pitch in twips.
+ * @param characterPitchTwips - Character pitch of the first line and hanging amount in twips.
+ * @param sideCharacterPitchTwips - Character pitch of the start and end indents in twips.
  * @returns Logical start/end and signed first-line twip values.
  */
 export function resolveWordParagraphIndentation(
   indentation: WordParagraphIndentation,
-  characterPitchTwips = defaultWordParagraphCharacterPitchTwips
+  characterPitchTwips = defaultWordParagraphCharacterPitchTwips,
+  sideCharacterPitchTwips = characterPitchTwips
 ): ResolvedWordParagraphIndentation {
+  const { start, end, firstLine } = indentation;
+  const hanging = start?.unit === "character" && firstLine?.unit === "character" ? Math.min(0, firstLine.value) : 0;
   return {
-    startTwips: wordParagraphMeasurementToTwips(
-      indentation.start,
-      characterPitchTwips
-    ),
-    endTwips: wordParagraphMeasurementToTwips(
-      indentation.end,
-      characterPitchTwips
-    ),
-    firstLineTwips: wordParagraphMeasurementToTwips(
-      indentation.firstLine,
-      characterPitchTwips
-    )
+    startTwips: wordParagraphMeasurementToTwips(start, sideCharacterPitchTwips)
+      + hanging / 100 * (sideCharacterPitchTwips - characterPitchTwips),
+    endTwips: wordParagraphMeasurementToTwips(end, sideCharacterPitchTwips),
+    firstLineTwips: wordParagraphMeasurementToTwips(firstLine, characterPitchTwips)
   };
 }
 

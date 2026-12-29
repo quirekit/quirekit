@@ -2,11 +2,11 @@
 import { computed, onBeforeUnmount, ref } from "vue";
 import { createTheme, quireIconRegistry } from "@quirekit/ui";
 import { QuireButton, QuireDialogContent, QuireDialogRoot, QuireIconProvider, QuireThemeProvider } from "@quirekit/ui/vue";
-import { WhiteboardError, prepareWhiteboardSave } from "@quirekit/whiteboard";
+import { WhiteboardError } from "@quirekit/whiteboard";
 import { useWhiteboardMessages } from "./messages";
 import WhiteboardEditor from "./editor.vue";
 import type { WhiteboardDialogProps, WhiteboardEditorHandle } from "./types";
-import { storeWhiteboardPreview } from "../runtime/upload";
+import { commitWhiteboardEdit } from "../runtime/upload";
 
 const props = defineProps<WhiteboardDialogProps>(), emit = defineEmits<{ /** Returns task ownership to the host. */ close: [] }>();
 const { text, failure } = useWhiteboardMessages();
@@ -35,16 +35,11 @@ async function discard(): Promise<void> {
 }
 /** Prepares matching source and preview before the host's final acceptance check. */
 async function save(): Promise<void> {
-  if (!editor.value || busy.value) return;
+  if (!editor.value || busy.value || draftPending.value) return;
   busy.value = true; error.value = "";
   try {
-    const snapshot = await editor.value.snapshot();
-    if (!alive) return;
-    const document = await storeWhiteboardPreview(prepareWhiteboardSave(props.request.document, snapshot.scene, snapshot.preview), props.uploadPreview, lifetime.signal);
-    if (!alive) return;
-    const result = await props.request.commit(document);
-    if (!alive) return;
-    if (result === "saved") { await editor.value.clearDraft(); if (alive) emit("close"); } else error.value = new WhiteboardError(result, result);
+    await commitWhiteboardEdit(editor.value,props.request,props.uploadPreview,lifetime.signal);
+    if (alive) emit("close");
   } catch (reason) { if (alive) error.value = reason; }
   finally { if (alive) busy.value = false; }
 }
@@ -53,8 +48,8 @@ onBeforeUnmount(() => { alive = false; lifetime.abort(); });
 <template>
   <QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
     <QuireDialogRoot :open="true" :close-on-escape="false" :close-on-interact-outside="false" @update:open="open => { if (!open) requestClose(); }">
-      <QuireDialogContent :title="text.editBoard" size="max" class="qk-whiteboard-dialog" :show-close="!busy" :busy="busy" :error-text="error ? failure(error) : ''">
-        <div class="qk-whiteboard-dialog__workspace"><WhiteboardEditor ref="editor" :document="request.document" :drafts="drafts" :theme="theme" :read-only="busy || confirming" embedded @ready="ready = true" @change="dirty = true" @draft-pending="draftPending = $event" /></div>
+      <QuireDialogContent :title="text.editBoard" size="max" class="qk-whiteboard-dialog" :show-close="!busy && !confirming" :busy="busy" :error-text="error ? failure(error) : ''">
+        <div class="qk-whiteboard-dialog__workspace"><WhiteboardEditor ref="editor" :document="request.document" :extensions="extensions" :embed-origins="embedOrigins" :file-source="fileSource" :drafts="drafts" :theme="theme" :read-only="busy || confirming" embedded @ready="ready = true" @change="dirty = true" @draft-pending="draftPending = $event" /></div>
         <template #footer>
           <div v-if="confirming" class="qk-whiteboard-dialog__confirm" role="alert">
             <span>{{ text.closeWarning }}</span>

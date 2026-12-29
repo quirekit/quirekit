@@ -1,5 +1,6 @@
 import type { Node as PMNode } from "@quirekit/pm";
 import { rangesIntersect } from "../../map";
+import { hasMeaningfulContent } from "../../map/derive/attrs";
 import {
   getWordTableRangeKey,
   getWordTableRowCellRanges
@@ -50,14 +51,14 @@ export function repairMalformedVerticalMergeContinuations(
         const exact = openRanges.get(key);
         const canContinue = exact
           && exact.isHeader === (row.attrs.isHeader === true)
-          && range.cell.textContent.trim().length === 0;
+          && !hasMeaningfulContent(range.cell);
 
         if (canContinue) {
           exact.cells.push([rowIndex, cellIndex]);
           return;
         }
 
-        clearAndCloseRanges(openRanges, intersections, updates);
+        closeRanges(openRanges, intersections);
         const nextMerge = intersections.length === 0 && strategy === "restart"
           ? "restart"
           : null;
@@ -120,26 +121,6 @@ function closeRanges(
   intersections: readonly (readonly [string, OpenVerticalMergeRange])[]
 ): void {
   for (const [key] of intersections) openRanges.delete(key);
-}
-
-/**
- * Clears every source marker in malformed open chains before closing them.
- *
- * @param openRanges - Mutable open-chain registry.
- * @param intersections - Malformed chains intersecting the current cell.
- * @param updates - Pending source-cell merge updates.
- */
-function clearAndCloseRanges(
-  openRanges: Map<string, OpenVerticalMergeRange>,
-  intersections: readonly (readonly [string, OpenVerticalMergeRange])[],
-  updates: Map<string, "restart" | "continue" | null>
-): void {
-  for (const [key, chain] of intersections) {
-    for (const [rowIndex, cellIndex] of chain.cells) {
-      updates.set(getCellKey(rowIndex, cellIndex), null);
-    }
-    openRanges.delete(key);
-  }
 }
 
 /**

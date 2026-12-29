@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { nextExpandedBranches } from "./panel";
 import { afterEach, describe, expect, it } from "vitest";
 import { EditorView } from "@quirekit/cm-view";
 import { forceParsing } from "@quirekit/cm-language";
@@ -46,4 +47,8 @@ describe("md outline", () => {
     expect(findMdOutlineHeading(entries, top, 150)).toBe("heading-30");
     expect(findMdOutlineHeading(entries, top, 1000)).toBe("heading-30");
   });
+});
+
+it("retains a reader's collapse choice, drops removed headings and opens new branches", () => {
+  expect(nextExpandedBranches(["a", "b", "c"], ["a", "c"], ["a", "b", "d"])).toEqual(["a", "d"]);
 });

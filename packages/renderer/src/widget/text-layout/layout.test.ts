@@ -180,8 +180,7 @@ describe("layoutQuireText", () => {
       runs: [run],
       maxWidth: 100,
       lineHeight: 21.2,
-      lineHeightMode: "minimum",
-      lineHeightStep: 21.2,
+      lineSpacing: { mode: "multiple", value: 1, gridPitch: 21.2 },
       baselineOffset: 15.55,
       measureText
     });
@@ -191,12 +190,25 @@ describe("layoutQuireText", () => {
       baselineOffset: 88.45
     });
     expect(quantized.lines[0]).toMatchObject({ rect: { height: 106 } });
-    expect(quantized.lines[0]!.baselineOffset).toBeCloseTo(88.45 + (106 - 94.1) / 2, 6);
+    expect(quantized.lines[0]!.baselineOffset).toBeCloseTo(88.45 + (106 - 88.45) / 2, 6);
     expect(quantized.size.height).toBe(106);
   });
 
+  it("keeps one step for content taller than the text while it fits the step", () => {
+    const layout = layoutQuireText({
+      runs: [{ text: "\ufffc", font: "14px test", ascent: 16, descent: 3.1, replacement: { inlineSize: 42 } }],
+      maxWidth: 100,
+      lineHeight: 20.8,
+      lineSpacing: { mode: "multiple", value: 1, gridPitch: 20.8 },
+      baselineOffset: 15.3,
+      measureText
+    });
+    expect(layout.lines[0]!.rect.height).toBeCloseTo(20.8, 6);
+    expect(layout.lines[0]!.baselineOffset).toBeCloseTo(16 + (20.8 - 19.1) / 2, 6);
+  });
+
   it("keeps a fractional grid line box until content outgrows it, then rounds to whole steps", () => {
-    const base = { maxWidth: 100, lineHeight: 23.92, lineHeightMode: "minimum", lineHeightStep: 20.8, baselineOffset: 17, measureText } as const;
+    const base = { maxWidth: 100, lineHeight: 18, lineSpacing: { mode: "multiple", value: 1.15, gridPitch: 20.8 }, baselineOffset: 14, measureText } as const;
     const text = layoutQuireText({ ...base, runs: [{ text: "a", font: "16px test" }] });
     expect(text.lines[0]!.rect.height).toBeCloseTo(23.92, 6);
     const picture = layoutQuireText({
@@ -204,6 +216,15 @@ describe("layoutQuireText", () => {
       runs: [{ text: "\ufffc", font: "16px test", ascent: 96, descent: 0, replacement: { inlineSize: 42 } }]
     });
     expect(picture.lines[0]!.rect.height).toBeCloseTo(104, 6);
+  });
+
+  it("sizes each line on a grid by its own content", () => {
+    const layout = layoutQuireText({
+      runs: [{ text: "a", font: "16px test", ascent: 24, descent: 6 }, { text: "bc", font: "16px test", ascent: 14, descent: 4 }],
+      maxWidth: 10, wrapMode: "anywhere", lineHeight: 41.6, baselineOffset: 29.8,
+      lineSpacing: { mode: "multiple", value: 1, gridPitch: 20.8 }, measureText
+    });
+    expect(layout.lines.map(line => line.rect.height)).toEqual([41.6, 20.8, 20.8]);
   });
 
   it("lays out a single line with per-cluster geometry", () => {

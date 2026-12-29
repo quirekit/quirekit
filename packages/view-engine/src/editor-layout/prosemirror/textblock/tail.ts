@@ -115,7 +115,7 @@ export function createQuireTextblockTailRunSignature(
     run.underline?.style ?? "", run.underline?.color ?? "",
     run.emphasisMark ?? "",
     run.glyphEffects?.join("|") ?? "", JSON.stringify(run.textEffect) ?? "",
-    run.hiddenText ?? "",
+    run.hiddenText ?? "", run.kerning ?? "",
     run.marks.join("|"),
     createQuireTextblockReplacementSignature(run)
   ].join(signatureSeparator);

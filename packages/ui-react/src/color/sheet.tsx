@@ -28,8 +28,15 @@ export function QuireColorPickerSheet({ open, editor, anchorEl, title, busy = fa
     )?.focus({ preventScroll: true });
   }, [open, editor]);
 
+  /** Settle the active Ark channel before React detaches its blur listener. */
+  function back() {
+    const dialog = header.current?.closest('[role="dialog"]');
+    dialog?.querySelector<HTMLInputElement>(".qk-color-picker__inputs input:focus")?.blur();
+    onBack();
+  }
+
   const heading = <header ref={header} className="qk-task-panel__header qk-task-panel__header--bottom">
-    {editor && <PaletteBack disabled={busy} onClick={onBack} />}
+    {editor && <PaletteBack disabled={busy} onClick={back} />}
     <Drawer.Title hidden={editor} className="qk-drawer__title">{title}</Drawer.Title>
     <QuireDrawerCloseTrigger disabled={busy} aria-label={text.close} className={panelCloseClass}><QuireIcon name="close" /></QuireDrawerCloseTrigger>
   </header>;
@@ -39,7 +46,7 @@ export function QuireColorPickerSheet({ open, editor, anchorEl, title, busy = fa
       if (busy) request.preventDefault();
       else if (editor && request.reason === "escape") {
         request.preventDefault();
-        onBack();
+        back();
       }
     }}>
     <QuireDrawerContent title={title} header={heading} footer={footer} style={bounds} contentInert={!open} className="qk-layout-color-sheet"

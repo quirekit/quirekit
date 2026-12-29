@@ -32,6 +32,18 @@ describe("Word paragraph model semantics", () => {
     }, 32)).toEqual({ start: 64, end: 0, firstLine: 32 });
   });
 
+  it("counts side indents in the default paragraph size and the first line in its own", () => {
+    const side = { sideCharacterPitch: 14 };
+    const character = (value: number) => ({ unit: "character", value });
+    expect(model.resolveIndentation({ start: character(200), end: character(100), firstLine: character(200), ...side }, 20))
+      .toEqual({ start: 28, end: 14, firstLine: 40 });
+    // One character before the text and two of hanging amount.
+    expect(model.resolveIndentation({ start: character(300), end: null, firstLine: character(-200), ...side }, 20))
+      .toEqual({ start: 54, end: 0, firstLine: -40 });
+    expect(model.resolveIndentation({ start: character(200), end: null, firstLine: null, ...side }, 20,
+      { mode: "spacing", spacing: 2, pitch: 18 }).start).toBeCloseTo(32);
+  });
+
   it("reads direct indentation from paragraph attrs and defaults missing attrs to zero", () => {
     const indented = { attrs: { wordParagraph: { indentation: { start: { unit: "dxa", value: 360 }, end: null, firstLine: null } } } };
     const plain = { attrs: {} };

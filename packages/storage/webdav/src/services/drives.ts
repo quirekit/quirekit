@@ -8,6 +8,7 @@ import { webdavService } from "./create.js";
  */
 export const webdavRelayTargets = {
   nutstore: { baseUrl: "https://dav.jianguoyun.com/dav/" },
+  pan123: { baseUrl: "https://webdav.123pan.cn/webdav/" },
   koofr: { baseUrl: "https://app.koofr.net/dav/Koofr/" }
 } as const;
 
@@ -43,6 +44,30 @@ export function nutstoreStorage(options: WebdavStorageOptions = {}): StoragePlug
       link: { label: create, url: "https://www.jianguoyun.com/#/safety" }
     },
     address: () => webdavRelayTargets.nutstore.baseUrl
+  }, options);
+}
+
+/**
+ * 123pan (123云盘). Mounting it by WebDAV requires a membership of the account.
+ *
+ * @param options - Options of the WebDAV plugin.
+ * @returns Storage plugin.
+ */
+export function pan123Storage(options: WebdavStorageOptions = {}): StoragePlugin {
+  return webdavService({
+    id: "pan123",
+    name: { en: "123pan", "zh-CN": "123云盘" },
+    description: { en: "Requires a 123pan membership.", "zh-CN": "需要 123云盘会员。" },
+    fields: [account({ en: "123pan account", "zh-CN": "123云盘账号" })],
+    password: {
+      label: appPassword,
+      help: {
+        en: "Not your login password. In 123pan, open Tools > Third-party mounting, then add an app; the password is shown once.",
+        "zh-CN": "不是登录密码。在 123云盘“工具中心 → 第三方挂载”中添加应用，生成的密码只显示一次。"
+      },
+      link: { label: create, url: "https://yun.123pan.cn/thirdPartyMount" }
+    },
+    address: () => webdavRelayTargets.pan123.baseUrl
   }, options);
 }
 

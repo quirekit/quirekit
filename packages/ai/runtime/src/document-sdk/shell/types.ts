@@ -1,6 +1,6 @@
 import type { QuireAiEditPreviewDecision, QuireAiToolWriteReceipt } from "../../tool-host";
 import type { DocumentRequestState } from "../requests/types";
-import type { QuireDocumentEvent } from "../types";
+import type { QuireDocumentEvent, QuireDocumentReviewProgress } from "../types";
 
 /** Ports the engine-neutral SDK shell hands to the engine it is built on. */
 export interface QuireDocumentSdkEnginePorts {
@@ -34,6 +34,14 @@ export interface QuireDocumentSdkEnginePreviews {
   decide(id: string, decision: QuireAiEditPreviewDecision): boolean;
   /** @param requestId - Finished request. @returns Whether one review of its changes was opened. */
   present(requestId: string): boolean;
+  /** @param requestId - Request of any session. @returns Whether its tracked changes await a decision, or undefined when unknown. */
+  awaiting?(requestId: string): boolean | undefined;
+  /**
+   * @param requestId - Request of any session.
+   * @param known - Progress stored earlier.
+   * @returns Progress of its changes, followed from now on, or undefined when unknown.
+   */
+  follow?(requestId: string, known?: QuireDocumentReviewProgress): QuireDocumentReviewProgress | undefined;
   /** Settles every pending review as cancelled. */
   destroy(): void;
 }

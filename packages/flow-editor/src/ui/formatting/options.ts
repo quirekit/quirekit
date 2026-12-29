@@ -56,3 +56,11 @@ export function flowStyleGroups(kind: string, style: FlowchartSelectionStyle): r
     { value: "width", label: "线宽", options: widths, selected: style.width === null ? "" : `weight-${style.width}` },
   ];
 }
+
+/** @param style - Current edge selection. @returns Common line settings first, then advanced routing and markers. */
+export function flowLineMenu(style: FlowchartSelectionStyle) {
+  const groups = [...flowStyleGroups("line", style), ...flowStyleGroups("arrows", style)];
+  const order = ["path", "dash", "width", "arrows"];
+  return { primary: order.flatMap(id => groups.filter(group => group.value === id)),
+    advanced: groups.filter(group => !order.includes(group.value)) };
+}

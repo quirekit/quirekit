@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveQuireTableBorderOccupancy } from "./border";
 import { buildQuireTablePaintModel } from "./paint-model";
 import type { QuireTableGeometrySnapshot } from "./types";
 
@@ -390,6 +391,36 @@ describe("Quire table paint model", () => {
         })
       ])
     );
+  });
+
+  // A 3 pt thin-thick border is a 0.75 pt line, a 0.75 pt gap and the 3 pt line, named from the bottom and the right.
+  it("draws a thin-thick border as its own lines inside the band it takes", () => {
+    const edge = (style: string) => ({ style, width: 4, color: "000000", spacing: 0 });
+    const borders = buildQuireTablePaintModel({
+      ...snapshot,
+      borders: { top: edge("thinThickSmallGap"), right: edge("thickThinSmallGap"), bottom: null, left: edge("thinThickSmallGap"), insideH: null, insideV: null }
+    } as unknown as QuireTableGeometrySnapshot).borders;
+    const horizontal = borders.filter(({ from, to }) => from.y === to.y).map(({ from, lineWidth }) => [from.y, lineWidth]);
+    const vertical = borders.filter(({ from, to }) => from.x === to.x).map(({ from, lineWidth }) => [from.x, lineWidth]);
+    const order = (lines: number[][]) => lines.sort((left, right) => left[0]! - right[0]!);
+    // Top band 20..26: the thick line outside at 20..24, the thin one at 25..26.
+    expect(order(horizontal)).toEqual([[22, 4], [25.5, 1]]);
+    // Bands centred on the grid lines at 10 and 310, thick lines outside on both sides.
+    expect(order(vertical)).toEqual([[9, 4], [12.5, 1], [307.5, 1], [311, 4]]);
+  });
+
+  it.each([
+    ["thinThickThinSmallGap", [1, 4, 1]], ["thinThickMediumGap", [4, 2]], ["thickThinMediumGap", [2, 4]],
+    ["thinThickThinMediumGap", [2, 4, 2]], ["thinThickLargeGap", [2, 1]], ["thickThinLargeGap", [1, 2]], ["thinThickThinLargeGap", [1, 2, 1]]
+  ] as const)("draws %s from the top as separate lines", (style, widths) => {
+    const top = { style, width: 4, color: "000000", spacing: 0 };
+    const lines = buildQuireTablePaintModel({
+      ...snapshot, borders: { top, right: null, bottom: null, left: null, insideH: null, insideV: null }
+    } as unknown as QuireTableGeometrySnapshot).borders.slice().sort((left, right) => left.from.y - right.from.y);
+    expect(lines.map(line => line.lineWidth)).toEqual(widths);
+    // The lines reach both edges of the band the row keeps for them.
+    expect(lines[0]!.from.y - lines[0]!.lineWidth / 2).toBe(20);
+    expect(lines.at(-1)!.from.y + lines.at(-1)!.lineWidth / 2).toBeCloseTo(20 + resolveQuireTableBorderOccupancy(top));
   });
 
   it("keeps a neighbour's inherited line under a cell's nil edge and fills each line's band in its row", () => {

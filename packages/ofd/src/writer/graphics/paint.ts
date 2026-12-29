@@ -1,8 +1,8 @@
 import { ofdXmlElement, type OFDXmlElement } from "../../xml";
-import type { OFDClip, OFDColor, OFDMatrix } from "../../model/types";
+import type { OFDClip, OFDColor, OFDGradient, OFDMatrix, OFDTextOrigin } from "../../model/types";
 import type { OFDAction } from "../../action";
 import type { OFDDrawParam } from "../../resources";
-import { formatOFDBox, formatOFDColor, formatOFDMatrix, formatOFDPath } from "../format";
+import { formatOFDBox, formatOFDColor, formatOFDMatrix, formatOFDNumber, formatOFDPath } from "../format";
 import type { OFDAssignedDocument } from "../types";
 import { compileOFDActions } from "../action";
 import { isIdentity, invert } from "../transform";
@@ -70,8 +70,25 @@ export function appendColor(
     ofdXmlElement(name, {
       Value: formatOFDColor(color),
       Alpha: color.alpha
-    })
+    }, color.gradient ? [compileGradient(color.gradient)] : [])
   );
+}
+
+/**
+ * Compiles a gradient as the axial or radial shading of GB/T 33190-2016, 8.3.4.
+ *
+ * @param gradient - Gradient.
+ * @returns Shading element.
+ */
+function compileGradient(gradient: OFDGradient): OFDXmlElement {
+  const segments = gradient.stops.map(({ position, color }) => ofdXmlElement("ofd:Segment", { Position: formatOFDNumber(position) },
+    [ofdXmlElement("ofd:Color", { Value: formatOFDColor(color), Alpha: color.alpha })]));
+  /** @param point - Point. @returns Its coordinates. */
+  const at = (point: OFDTextOrigin): string => `${formatOFDNumber(point.x)} ${formatOFDNumber(point.y)}`;
+  return gradient.type === "axial"
+    ? ofdXmlElement("ofd:AxialShd", { Extend: 3, StartPoint: at(gradient.start), EndPoint: at(gradient.end) }, segments)
+    : ofdXmlElement("ofd:RadialShd", { StartPoint: at(gradient.center), StartRadius: 0, EndPoint: at(gradient.center),
+      EndRadius: formatOFDNumber(gradient.radius), Extend: 2 }, segments);
 }
 
 /**
@@ -105,7 +122,8 @@ export function appendClips(
               {
                 Boundary: formatOFDBox(clip.boundary),
                 Stroke: false,
-                Fill: true
+                Fill: true,
+                Rule: clip.fillRule
               },
               [ofdXmlElement("ofd:AbbreviatedData", {}, [formatOFDPath(clip.commands)])]
             )

@@ -1,4 +1,6 @@
 import type { CommandProps } from "@quirekit/core";
+import { rectsEqual } from "../../../../selection/rect";
+import type { WordTableGridRect } from "../../../../map";
 import { WordTableSelection } from "../../../../selection";
 
 /** Resolves command options from a structural Word table selection. */
@@ -34,26 +36,39 @@ export function resolveWordTableSelectionOptions(
 }
 
 /**
- * Adds table position and selected grid rect to command options.
+ * Resolves an explicit or inferred range without expanding a selected column
+ * into a shared heading. Other tables and separately addressed ranges retain
+ * their own merge policy.
  *
  * @param options - Explicit command options from the caller.
- * @param selection - Structural table selection.
- * @returns Options including table position and grid rect.
+ * @param selection - Live structural selection.
+ * @returns Cell edit extent and coverage policy.
+ */
+export function withSelectedCells(
+  options: Readonly<Record<string, unknown>>,
+  selection: WordTableSelection
+): Record<string, unknown> {
+  const tablePos = readTablePos(options, selection);
+  if (hasGridRect(options) && (tablePos !== selection.tablePos || !rectsEqual(options, selection.rect))) {
+    return { ...options, tablePos };
+  }
+  const range = tablePos === selection.tablePos ? selection.cellRange : selection.rect;
+  return { ...options, ...range, tablePos };
+}
+
+/**
+ * Merge and border topology operations require one complete rectangle.
+ *
+ * @param options - Explicit command options from the caller.
+ * @param selection - Live structural selection.
+ * @returns Command range, or null if filling a gap would affect other columns.
  */
 export function withSelectedTableRect(
   options: Readonly<Record<string, unknown>>,
   selection: WordTableSelection
-): Record<string, unknown> {
-  return hasGridRect(options)
-    ? withSelectedTablePosition(options, selection)
-    : {
-        ...options,
-        tablePos: readTablePos(options, selection),
-        startRow: selection.rect.startRow,
-        startColumn: selection.rect.startColumn,
-        rowSpan: selection.rect.rowSpan,
-        columnSpan: selection.rect.columnSpan
-      };
+): Record<string, unknown> | null {
+  const resolved = withSelectedCells(options, selection);
+  return resolved.wholeCellsOnly ? null : resolved;
 }
 
 /**
@@ -165,7 +180,7 @@ function readTablePos(
  * @param options - Options to inspect.
  * @returns Whether all rect coordinates are present.
  */
-function hasGridRect(options: Readonly<Record<string, unknown>>): boolean {
+function hasGridRect(options: Readonly<Record<string, unknown>>): options is Readonly<Record<string, unknown>> & WordTableGridRect {
   return typeof options.startRow === "number" &&
     typeof options.startColumn === "number" &&
     typeof options.rowSpan === "number" &&

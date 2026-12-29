@@ -2,6 +2,7 @@
 import { createApp, h, nextTick, ref } from "vue";
 import { LocaleProvider } from "@ark-ui/vue/locale";
 import { expect, it } from "vitest";
+import { chordText } from "../../../components/kbd/labels";
 import Menu from "../menu.vue";
 import Group from "../menu-group.vue";
 import Item from "../menu-item.vue";
@@ -28,7 +29,7 @@ it.each(["en-US", "ar-AE"])("keeps option icons separate from one trailing check
       if (value !== "outline") expect(item.querySelector(".qk-menu__leading .qk-icon")).not.toBeNull();
     }
     expect(host.querySelector('[data-value="outline"] .qk-menu__leading')).not.toBeNull();
-    expect(host.querySelector('[data-value="compact"] kbd [aria-hidden="true"]')?.textContent).toBe("⌘ + K");
+    expect(host.querySelector('[data-value="compact"] kbd [aria-hidden="true"]')?.textContent).toBe("⌘K");
     expect(host.querySelector('[data-value="compact"] kbd')?.classList.contains("qk-kbd--xs")).toBe(true);
     expect(host.querySelector('[data-value="page"]')?.getAttribute("aria-checked")).toBe("true");
     expect(host.querySelector('[data-value="outline"]')?.getAttribute("aria-checked")).toBe("false");
@@ -47,7 +48,7 @@ it("renders explicit shortcut keys with shared Kbd for ordinary, checkbox and ra
   try {
     app.mount(host); await nextTick();
     expect(host.querySelectorAll("kbd.qk-kbd.qk-kbd--xs")).toHaveLength(3);
-    expect(host.querySelector('[data-value="parent"] kbd [aria-hidden="true"]')?.textContent).toBe("Shift + Enter");
+    expect(host.querySelector('[data-value="parent"] kbd [aria-hidden="true"]')?.textContent).toBe(chordText(["Shift", "Enter"]));
     expect(host.querySelector('[data-value="outline"] kbd .sr-only')?.textContent).toBe("Alt + Shift + Arrow right");
   } finally { app.unmount(); host.remove(); }
 });
@@ -67,7 +68,7 @@ it("renders declarations with shortcut and prevents disabled execution", async (
   try {
     app.mount(host);
     await nextTick();
-    expect(host.querySelector('kbd [aria-hidden="true"]')?.textContent).toBe("⌘ + S");
+    expect(host.querySelector('kbd [aria-hidden="true"]')?.textContent).toBe("⌘S");
     expect(document.querySelector(".qk-menu__submenu-trigger")?.getAttribute("data-tone"))
       .toBe("danger");
     const disabled = host.querySelector('[data-value="delete"]')!;
@@ -142,7 +143,8 @@ it("shows file identity, scope and suffix without consuming the command shortcut
   document.body.append(host);
   const app = createApp({ render: () => h(Menu, { defaultOpen: true, portalled: false, items: [
     { value: "review", label: "PDF", fileKind: "pdf", description: "Includes revisions", suffix: ".pdf" },
-    { value: "print", label: "Print", shortcut: ["Ctrl", "P"] }
+    { value: "print", label: "Print", shortcut: ["Ctrl", "P"] },
+    { value: "scope", label: "Scope", kind: "radio-group", selectedValue: "changes", children: [{ value: "changes", label: "Changes", suffix: "6" }] }
   ] }, { trigger: () => h("button", "File") }) });
   try {
     app.mount(host);
@@ -154,6 +156,9 @@ it("shows file identity, scope and suffix without consuming the command shortcut
     expect(item.querySelector(".qk-menu__description")?.textContent).toBe("Includes revisions");
     expect(item.querySelector(".qk-menu__trailing")?.textContent).toBe(".pdf");
     expect(host.querySelector('[data-value="print"] .qk-menu__shortcut')).not.toBeNull();
+    const option = host.querySelector('[data-value="changes"]')!;
+    expect(option.querySelector(".qk-menu__trailing")?.textContent).toBe("6");
+    expect(option.getAttribute("aria-description")).toBe("6");
   } finally {
     app.unmount();
     host.remove();

@@ -1,3 +1,4 @@
+import { editorUITablePointerNeighbor, editorUITableKeyboardNeighbor } from "../../../controls/table/rail/neighborhood";
 import type { QuireMountedTableChromeFragment } from "@quirekit/core";
 import {
   computed,
@@ -47,60 +48,23 @@ export function useEditorUITableRailNeighborhood(
   /**
    * Projects a rail pointer onto one existing canonical axis anchor.
    *
-   * @param event - Pointer movement over one visible axis rail.
+   * @param event - Hover or completed click on a visible rail.
    * @param axis - Row or column rail receiving the movement.
+   * @returns Matched track, or undefined outside a selectable rail.
    */
   function activateRailNeighbor(
-    event: PointerEvent,
+    event: MouseEvent,
     axis: EditorUITableAxis
-  ): void {
-    if (event.buttons !== 0) return;
-    const rail = event.currentTarget;
-    if (!(rail instanceof HTMLElement)) return;
-    const model = fragment();
-    const bounds = rail.getBoundingClientRect();
-    const anchors = axis === "row" ? model.rows : model.columns;
-    const localExtent = axis === "row" ? bounds.height : bounds.width;
-    const sourceStart = axis === "row"
-      ? model.tableRect.top
-      : model.tableRect.left;
-    const sourceExtent = axis === "row"
-      ? model.tableRect.bottom - model.tableRect.top
-      : model.tableRect.right - model.tableRect.left;
-    if (localExtent <= 0 || sourceExtent <= 0) return;
-    const localCoordinate = axis === "row"
-      ? event.clientY - bounds.top
-      : event.clientX - bounds.left;
-    const sourceCoordinate = localCoordinate * sourceExtent / localExtent
-      + sourceStart;
-    const anchor = anchors.find(candidate => axis === "row"
-      ? sourceCoordinate >= candidate.rect.top
-        && sourceCoordinate <= candidate.rect.bottom
-      : sourceCoordinate >= candidate.rect.left
-        && sourceCoordinate <= candidate.rect.right
-    );
-    const index = axis === "row" ? anchor?.rowIndex : anchor?.columnIndex;
-    if (index === undefined) return;
-    const insertionKind = `insert-${axis}`;
-    const nearestBoundary = model.insertions
-      .filter(candidate => candidate.kind === insertionKind)
-      .reduce<(typeof model.insertions)[number] | null>((nearest, candidate) => {
-        const candidateCoordinate = axis === "row"
-          ? (candidate.rect.top + candidate.rect.bottom) / 2
-          : (candidate.rect.left + candidate.rect.right) / 2;
-        if (nearest === null) return candidate;
-        const nearestCoordinate = axis === "row"
-          ? (nearest.rect.top + nearest.rect.bottom) / 2
-          : (nearest.rect.left + nearest.rect.right) / 2;
-        return Math.abs(candidateCoordinate - sourceCoordinate)
-          < Math.abs(nearestCoordinate - sourceCoordinate)
-          ? candidate
-          : nearest;
-      }, null);
+  ): number | undefined {
+    const rail = event.currentTarget as HTMLElement | null;
+    if (!rail || event.buttons !== 0) return;
+    const next = editorUITablePointerNeighbor(fragment(), axis, rail.getBoundingClientRect(), event);
+    if (!next) return;
     activeAxis.value = axis;
-    activeBoundaryIndex.value = nearestBoundary?.boundaryIndex ?? index + 1;
-    if (axis === "row") activeRowIndex.value = index;
-    else activeColumnIndex.value = index;
+    activeBoundaryIndex.value = next.boundaryIndex;
+    if (axis === "row") activeRowIndex.value = next.index;
+    else activeColumnIndex.value = next.index;
+    return next.index;
   }
 
   /**
@@ -113,22 +77,10 @@ export function useEditorUITableRailNeighborhood(
     event: KeyboardEvent,
     axis: EditorUITableAxis
   ): Promise<void> {
-    const step = axis === "row"
-      ? event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0
-      : event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    const anchors = axis === "row" ? fragment().rows : fragment().columns;
-    const currentIndex = anchors.findIndex(anchor => axis === "row"
-      ? anchor.rowIndex === activeRowIndex.value
-      : anchor.columnIndex === activeColumnIndex.value
-    );
-    const next = anchors[Math.max(0, Math.min(
-      anchors.length - 1,
-      currentIndex + step
-    ))];
-    const nextIndex = axis === "row" ? next?.rowIndex : next?.columnIndex;
+    const index = axis === "row" ? activeRowIndex.value : activeColumnIndex.value;
+    const nextIndex = editorUITableKeyboardNeighbor(fragment(), axis, index, event.key);
     if (nextIndex === undefined) return;
+    event.preventDefault();
     activeAxis.value = axis;
     activeBoundaryIndex.value = nextIndex + 1;
     if (axis === "row") activeRowIndex.value = nextIndex;

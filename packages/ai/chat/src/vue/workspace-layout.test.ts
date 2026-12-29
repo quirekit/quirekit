@@ -8,6 +8,16 @@ import type { AiChatLayout } from "../mount/types";
 import type { AiChatWorkspaceOptions } from "../types";
 import Workspace from "./workspace.vue";
 
+/** @param root - Workspace. @returns Entries of its opened "more" menu. */
+async function openMenu(root: ParentNode): Promise<HTMLElement> {
+  root.querySelector<HTMLButtonElement>("[data-ai-more-trigger]")!.click();
+  return vi.waitFor(() => {
+    const menu = [...document.querySelectorAll<HTMLElement>('[role="menu"][data-state="open"]')].at(-1);
+    expect(menu).toBeTruthy();
+    return menu!;
+  });
+}
+
 /** @param options - Controller options. @param layouts - Host layouts. @returns Mounted workspace and its layout state. */
 function mount(options: AiChatWorkspaceOptions, layouts: readonly AiChatLayout[] = []) {
   const controller = createAiChatController(options), root = document.createElement("div"); document.body.append(root);
@@ -18,15 +28,15 @@ function mount(options: AiChatWorkspaceOptions, layouts: readonly AiChatLayout[]
   return { controller, root, layout, requested, async unmount() { app.unmount(); root.remove(); await controller.destroy(); } };
 }
 
-it("offers the layout menu only for two or more layouts and lists conversations beside the transcript when wide", async () => {
+it("offers panel positions only for two or more layouts and lists conversations beside the transcript when wide", async () => {
   const fixture = createChatFixture();
   const single = mount(fixture.options);
-  expect(single.root.querySelector("[data-ai-layout-trigger]")).toBeNull();
+  expect((await openMenu(single.root)).textContent).not.toContain("面板位置");
   await single.unmount();
   const options = { ...createChatFixture().options, conversations: createAiChatMemoryConversationLibrary(), documentKey: "doc" };
   const view = mount(options, ["side", "wide", "page"]);
   try {
-    expect(view.root.querySelector("[data-ai-layout-trigger]")).not.toBeNull();
+    expect((await openMenu(view.root)).textContent).toContain("面板位置");
     expect(view.root.querySelector("[data-ai-conversation-sidebar]")).toBeNull();
     view.layout.value = "page";
     await nextTick();
@@ -77,7 +87,9 @@ it("says so when compacting finds nothing to compact yet", async () => {
   try {
     view.controller.setDraft("hello");
     await view.controller.submit();
-    const compact = await vi.waitFor(() => view.root.querySelector<HTMLButtonElement>(".qk-ai-chat__status-compact")!);
+    await nextTick();
+    view.root.querySelector<HTMLButtonElement>("[data-ai-context-trigger]")!.click();
+    const compact = await vi.waitFor(() => { const button = document.querySelector<HTMLButtonElement>("[data-ai-compact]"); expect(button).toBeTruthy(); return button!; });
     compact.click();
     await vi.waitFor(() => expect(view.root.querySelector("[data-ai-chat-status]")?.textContent).toContain("暂时没有可压缩的内容"));
   } finally { await view.unmount(); }
@@ -96,14 +108,30 @@ it("uses one phone conversation and restores the host layout on a larger screen"
     const dialog = document.querySelector<HTMLElement>('[role="dialog"][data-ai-chat-workspace]');
     expect(dialog?.dataset.layout).toBe("side");
     expect(dialog?.querySelector('[aria-label="返回文档"]')).toBeTruthy();
-    expect(dialog?.querySelector("[data-ai-layout-trigger]")).toBeNull();
+    expect((await openMenu(dialog!)).textContent).not.toContain("面板位置");
     expect(view.requested).not.toHaveBeenCalled();
     narrow = false;
     query.dispatchEvent(new Event("change"));
     await nextTick();
     expect(view.root.querySelector("[data-ai-chat-workspace]")).toBe(dialog);
     expect(dialog?.dataset.layout).toBe("wide");
-    expect(dialog?.querySelector("[data-ai-layout-trigger]")).toBeTruthy();
+    expect(document.body.textContent).toContain("面板位置");
     expect(view.root.inert).toBeFalsy();
   } finally { await view.unmount(); media.mockRestore(); boxes.mockRestore(); }
+});
+
+it("keeps the title and three actions in the header and moves the rest into the menu", async () => {
+  const run = vi.fn(), open = vi.fn();
+  const view = mount({ ...createChatFixture().options, headerActions: [{ id: "skills", label: "技能库", icon: "bookOpen", run }],
+    providerSettings: { open }, providerStatus: { state: "connected", label: { "zh-CN": "已连接", en: "Connected" } } }, ["side", "wide"]);
+  try {
+    expect([...view.root.querySelectorAll(".qk-ai-chat__header-actions button")].map(button => button.getAttribute("aria-label"))).toEqual(["新对话", "更多", "关闭"]);
+    const menu = await openMenu(view.root);
+    expect([...menu.querySelectorAll(".qk-menu__label")].map(label => label.textContent)).toEqual(["对话资料", "上下文与用量", "技能库", "回答偏好", "AI 连接", "面板位置"]);
+    const usage = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(item => item.textContent?.includes("上下文与用量"))!;
+    usage.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse" }));
+    await nextTick();
+    usage.click();
+    await vi.waitFor(() => expect(document.body.textContent).toContain("这个对话还没有模型用量"));
+  } finally { await view.unmount(); }
 });

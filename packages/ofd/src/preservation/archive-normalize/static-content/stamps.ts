@@ -3,6 +3,8 @@ import { formatOFDBox, formatOFDNumber } from "../../../writer/format";
 import { ofdNamespace, sourceChild } from "../../xml/parse";
 import type { OFDArchiveProjection } from "../types";
 import { signatureFields } from "./fields";
+import { vectorStampContent } from "./vector-stamp/project";
+import { StampResources } from "./vector-stamp/resources";
 import { addAnnotation, allocate, editsFor, insertLocation, newPath } from "./xml";
 import type { StaticPlan } from "./types";
 
@@ -29,6 +31,7 @@ function placement(image: OFDSceneImage) {
 export function projectStamps(plan: StaticPlan, evidence: OFDArchiveProjection): void {
   const pages = new Map(plan.base.pages.map(page => [page.path, page.id]));
   const resources: string[] = [];
+  const vectorResources = new StampResources(plan, evidence);
   const assets = new Map<Uint8Array, number>();
   const seen = new Set<string>();
   for (const page of evidence.signedScene?.pages ?? []) {
@@ -39,10 +42,24 @@ export function projectStamps(plan: StaticPlan, evidence: OFDArchiveProjection):
       const pageId = pages.get(page.path);
       const stamp = signature?.stamps.find(item => item.id === id && item.pageRef === pageId);
       const key = JSON.stringify([signaturePath, id]);
-      if (!signature || !pageId || !stamp || !id || seen.has(key) || image.kind !== "image") {
-        throw new Error("签章必须有唯一的页面位置和可核验的 PNG 或 JPEG 外观。");
+      if (!signature || !pageId || !stamp || !id || seen.has(key)) {
+        throw new Error("签章标识与页面位置无法唯一对应。");
       }
+      const fields = signatureFields(signature, evidence.forAppend);
+      if (!fields) throw new Error("签署外观缺少可关联的签署人、证书编号、签署时间或签署时摘要。");
       seen.add(key);
+      if (image.kind === "group") {
+        try {
+          const { content, frame } = vectorStampContent(plan, image, page.path, vectorResources);
+          addAnnotation(plan, pageId, "Stamp", new Date().toISOString().slice(0, 10), frame, fields, content);
+        } catch (error) {
+          plan.blockers.push({ clause: "6.13.3", path: signaturePath,
+            message: error instanceof Error ? error.message : "无法完整还原签章外观。" });
+          return;
+        }
+        continue;
+      }
+      if (image.kind !== "image") throw new Error("无法完整还原签章外观。");
       let resource = assets.get(image.data);
       if (!resource) {
         resource = allocate(plan);
@@ -56,12 +73,13 @@ export function projectStamps(plan: StaticPlan, evidence: OFDArchiveProjection):
       const { frame, local, matrix } = placement(image);
       // LastModDate dates this new annotation. The original signing time stays verbatim in the parameters.
       addAnnotation(plan, pageId, "Stamp", new Date().toISOString().slice(0, 10),
-        frame, signatureFields(signature), `<ofd:ImageObject ID="${allocate(plan)}" ResourceID="${resource}" Boundary="${local}" CTM="${matrix}"/>`);
+        frame, fields, `<ofd:ImageObject ID="${allocate(plan)}" ResourceID="${resource}" Boundary="${local}" CTM="${matrix}"/>`);
     }
   }
   if (seen.size !== evidence.signatures.reduce((sum, item) => sum + item.stamps.length, 0)) {
     throw new Error("无法完整还原所有签署外观，请检查印章图像和页面引用。");
   }
+  vectorResources.write();
   if (!resources.length) return;
   const path = newPath(plan, "ArchiveStamps.xml");
   plan.writes.set(path, new TextEncoder().encode(`<ofd:Res xmlns:ofd="${ofdNamespace}" BaseLoc="ArchiveRes">` +

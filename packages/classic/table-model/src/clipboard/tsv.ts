@@ -24,6 +24,7 @@ export function serializeWordTableSelectionTsv(
 ): string {
   const sourceTable = readSelectedTable(selection);
   const map = createWordTableMap(sourceTable);
+  const selected = new Set(selection.cells.map(cell => cell.id));
   const rows: string[] = [];
 
   for (
@@ -42,7 +43,7 @@ export function serializeWordTableSelectionTsv(
 
       cells.push(
         semanticCell?.rect.startRow === rowIndex &&
-          semanticCell.rect.startColumn === column
+          semanticCell.rect.startColumn === column && selected.has(semanticCell.id)
           ? readSemanticCellText(sourceTable, map, semanticCell.originExplicitCellId)
           : ""
       );

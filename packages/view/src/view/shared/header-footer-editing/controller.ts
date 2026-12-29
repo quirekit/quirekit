@@ -66,7 +66,7 @@ export function createMountedHeaderFooterEditingController(
       },
       onReturnFocus: () => options.onReturnFocus?.()
     });
-    const chrome = createMountedHeaderFooterEditingChrome({
+    chromeElement = createMountedHeaderFooterEditingChrome({
       ownerDocument: options.root.ownerDocument,
       region: session.region,
       referenceRect: chromeReferenceRect,
@@ -74,8 +74,7 @@ export function createMountedHeaderFooterEditingController(
       regionLabel: sessionToolbar.regionLabel,
       actions: sessionToolbar.host
     });
-    chromeElement = chrome.element;
-    options.overlayHost.appendChild(chrome.element);
+    options.overlayHost.appendChild(chromeElement);
   };
 
   /**
@@ -138,6 +137,10 @@ export function createMountedHeaderFooterEditingController(
     },
     matchesTarget(target): boolean {
       return matchesHeaderFooterSession(session, resolve(target));
+    },
+    follow(target): void {
+      const next = resolve(target);
+      if (session !== null && next !== null) enter(next, target);
     },
     refreshChrome(): boolean {
       if (session === null) {

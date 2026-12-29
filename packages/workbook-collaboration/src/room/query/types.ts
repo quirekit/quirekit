@@ -82,3 +82,12 @@ export interface WorkbookRoomQueries {
    * @returns Bounded read-only result at one confirmed revision. */
   search(resolve: () => WorkbookQueryGrant | null, answers: unknown): Promise<WorkbookQueryResult>;
 }
+
+/** Guest transport scoped to a single link, independent of membership and the workbook UI. */
+export interface SheetQueryGuestHost {
+  /** @param code - Access code supplied by the publisher. @param signal - Request lifetime. @returns Published field labels. */
+  unlock(code: string, signal: AbortSignal): Promise<WorkbookQueryForm>;
+  /** @param code - Current access code. @param answers - Exact match values in field order. @param signal - Request lifetime.
+   * @returns A bounded result without a workbook reference. */
+  search(code: string, answers: readonly string[], signal: AbortSignal): Promise<WorkbookQueryResult>;
+}

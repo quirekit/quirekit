@@ -83,6 +83,7 @@ export class CanvasClusterGlyphRunPainter implements CanvasGlyphRunPainter {
     if (mode === "stroke" || mode === "fill-stroke") {
       context.target.strokeStyle = resolveCanvasTextPaint(context.target, command, command.strokeStyle ?? command.fillStyle);
       context.target.lineWidth = command.lineWidth ?? 1;
+      context.target.setLineDash?.(command.lineDash ?? []);
     }
 
     for (const cluster of clusters) {

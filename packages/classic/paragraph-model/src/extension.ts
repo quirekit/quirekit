@@ -7,6 +7,8 @@ import {
 import { wordParagraphAiCapabilities } from "./ai/facts";
 import { WordColumnBreak } from "./column-break";
 import { WordPageBreak } from "./page-break";
+import { WordRanges } from "./ranges";
+import { createWordParagraphRevisionSockets } from "./revision";
 import { createWordParagraphCommands } from "./commands";
 import { handleWordParagraphShiftTab, handleWordParagraphTab } from "./commands/tab-key";
 import { createWordParagraphFormattingProvider } from "./formatting-provider";
@@ -37,8 +39,15 @@ export const WordParagraph = Extension.create<WordParagraphOptions>({
     };
   },
 
-  /** @returns Independent run-level page- and column-break schemas and lifecycles. */
-  addExtensions() { return [WordPageBreak, WordColumnBreak]; },
+  /** @returns Independent run-level page- and column-break schemas and lifecycles, and the clipboard rule of ranges. */
+  addExtensions() { return [WordPageBreak, WordColumnBreak, WordRanges]; },
+  /**
+   * @returns The paragraph properties and the formatting of the paragraph mark, which keep a former value; a line
+   * break, whose node is the generic one, is inserted and deleted whole as the run content it is.
+   */
+  addWordRevisionSockets() {
+    return { ...createWordParagraphRevisionSockets(this.options.types), content: { hardBreak: { landing: "whole", clause: "17.3.3.1, 17.13.5.14" } } };
+  },
   /** @returns Collaboration rules: the compatibility switches are independent fields. */
   addCollabRules() {
     return [

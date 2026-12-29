@@ -194,6 +194,22 @@ describe("OFD-A structural normalization", () => {
 
 describe("OFD-A admission constraints", () => {
   it.each([
+    ["<ofd:Export>false</ofd:Export>", "原件已禁止导出，无法生成归档副本。"],
+    ["<ofd:Export>0</ofd:Export>", "原件已禁止导出，无法生成归档副本。"],
+    ['<ofd:ValidPeriod StartDate="2026-01-01"/>', "原件设置了权限有效期，归档前须核实授权范围。"],
+    ["<ofd:Export>true</ofd:Export><ofd:CopyText>true</ofd:CopyText>", "原件包含未识别的权限项，归档前须核实其限制。"],
+    ["<ofd:Export>true</ofd:Export><ofd:Export>false</ofd:Export>", "原件权限声明重复或无效，归档前请核对原件。"],
+    ["<ofd:Export>invalid</ofd:Export>", "原件权限声明重复或无效，归档前请核对原件。"]
+  ])("distinguishes an export refusal from unconfirmed permissions %s", (flags, message) => {
+    const entries = sourceEntries();
+    replace(entries, documentPart, "</ofd:Permissions>", flags + "</ofd:Permissions>");
+    const input = zipEntries(entries), result = normalizeOFDArchiveStructure(input);
+    expect(result.blockers).toContainEqual({ clause: "6.2.2 a", path: documentPart, message });
+    expect(result.changes).toEqual([]);
+    expect(result.entries).toEqual(readSourceArchive(input, {}));
+  });
+
+  it.each([
     ["签名", "6.13", "OFD.xml", "<ofd:Signatures>Signs/Signatures.xml</ofd:Signatures>"],
     ["版本", "6.2.1 d、6.14", "OFD.xml", '<ofd:Versions><ofd:Version ID="version" Index="0" BaseLoc="Versions.xml"/></ofd:Versions>'],
     ["权限", "6.2.2 a", documentPart, "<ofd:Export>0</ofd:Export>"],

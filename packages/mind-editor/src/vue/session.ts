@@ -1,7 +1,7 @@
 import { useMindEditorMessages } from "./messages";
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type ComputedRef, type Ref } from "vue";
 import type { QuireKitTheme } from "@quirekit/ui";
-import type { MindMapDetailField, MindMapEditor, MindMapEditorState } from "@quirekit/mind-map-simple";
+import type { MindMapDetailField, MindMapEditor } from "@quirekit/mind-map-simple";
 import { serializeMindMap, type MindMapDocument } from "@quirekit/mind-map";
 import { createMindEditorDrafts } from "../runtime/drafts/session";
 import { bindMindEditorDrafts } from "../runtime/drafts/controller";
@@ -9,7 +9,7 @@ import type { MindEditorDrafts } from "../runtime/drafts/types";
 import { createMindEditor } from "../runtime/create";
 import { mindEditorAppearance } from "../theme/appearance";
 import type { MindEditorProps } from "./workspace/types";
-import { emptyMindMapStructureState } from "../ui/structure";
+import { initialMindEditorState } from "../ui/structure";
 import { useMindEditorRecovery } from "./recovery/session";
 
 /**
@@ -31,10 +31,7 @@ export function useMindEditorSession(props: MindEditorProps, container: Ref<HTML
   const drafts = shallowRef<MindEditorDrafts>();
   const draftVersion = ref(0);
   const loading = ref(true), dirty = ref(false), error = ref(""), sourceVersion = ref(0);
-  const state = reactive<MindMapEditorState>({ rootText: props.document.root.text,
-    selectedId: null, selectedIsRoot: false, selectedCount: 0, selectionVersion: 0, composing: false,
-    layout: props.document.layout, busy: false, structure: emptyMindMapStructureState,
-    readOnly: props.readOnly === true, canUndo: false, canRedo: false, scale: 1, x: 0, y: 0 });
+  const state = reactive(initialMindEditorState(props.document, props.readOnly));
   let generation = 0, editGeneration = 0, saveGeneration = 0;
   let abort: AbortController | undefined;
   let appliedTheme = theme.value;
@@ -93,9 +90,8 @@ export function useMindEditorSession(props: MindEditorProps, container: Ref<HTML
       if (ticket !== generation) { await instance.destroy(); return; }
       await recovery.begin(instance, pending, props.document, props.title ?? props.document.root.text, props.recovery, container.value.ownerDocument);
       if (ticket !== generation) { await instance.destroy(); return; }
-      if (instance.getState().readOnly !== (props.readOnly === true || recovery.blocked.value)) instance.setReadOnly(props.readOnly === true || recovery.blocked.value);
+      recovery.finishMount(props.document.root.id);
       Object.assign(state, instance.getState());
-      if (!props.readOnly && !recovery.blocked.value) instance.select(props.document.root.id, false);
       ready(editor.value);
     } catch (reason) {
       if (ticket === generation && !controller.signal.aborted) report(reason);

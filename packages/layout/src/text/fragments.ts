@@ -45,6 +45,7 @@ export function buildQuireTextFragment(
     ...(options.letterSpacing === undefined
       ? {}
       : { letterSpacing: options.letterSpacing }),
+    ...(options.kerning === undefined ? {} : { kerning: options.kerning }),
     ...(options.textColor === undefined ? {} : { textColor: options.textColor }),
     ...(options.textBackgroundColor === undefined
       ? {}

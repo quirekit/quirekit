@@ -163,8 +163,6 @@ export interface LitSectionAttrs extends LitSectionPageSizeAttrs {
   boundaryParagraph?: LitNode
   /** Page borders. */
   pageBorders?: LitSectionPageBordersAttrs
-  /** Legacy JSON-safe `w:pgBorders` envelope of documents saved before page borders were typed; read on export only. */
-  _pgBordersRaw?: XmlElement
   /** 可选的稳定分节标识，由消费方维护。 */
   id?: string
   /** 页面边距与页眉页脚距离。 */
@@ -193,8 +191,6 @@ export interface LitSectionAttrs extends LitSectionPageSizeAttrs {
   sectionBreakType?: 'nextPage' | 'nextColumn' | 'continuous' | 'evenPage' | 'oddPage'
   /** 是否启用首页不同的页眉页脚。 */
   titlePage?: boolean
-  /** 旧 consumer 的镜像页边距兼容输入；权威值位于文档 `meta.settings`。 */
-  mirrorMargins?: boolean
   /** 是否把装订线放在 RTL 一侧。 */
   rtlGutter?: boolean
   /** 是否启用节级从右到左方向。 */
@@ -276,6 +272,7 @@ export const NODE_TYPES = {
   COMMENT_RANGE: 'commentRange',
   FOOTNOTE_REF: 'footnoteRef',
   ENDNOTE_REF: 'endnoteRef',
+  NOTE_MARK: 'noteMark',  // 脚注、尾注文字里注号自身的位置
   REVISION: 'revision',
   FIELD: 'field',
   SDT: 'sdt',  // Structured Document Tag（内容控件）
@@ -459,6 +456,14 @@ export function createFootnoteRef(footnoteId: string): LitNode {
 /** 创建尾注引用节点 */
 export function createEndnoteRef(endnoteId: string): LitNode {
   return { type: NODE_TYPES.ENDNOTE_REF, attrs: { endnoteId } }
+}
+
+/**
+ * 创建注号节点：脚注、尾注文字里显示自身编号的位置（`w:footnoteRef`、`w:endnoteRef`）。
+ * 注号在注释文字最前面时不写此节点。
+ */
+export function createNoteMark(kind: 'footnote' | 'endnote'): LitNode {
+  return { type: NODE_TYPES.NOTE_MARK, attrs: { kind } }
 }
 
 /** 创建域代码节点，fieldType 为域类型（如 PAGE、DATE），instruction 为完整指令文本 */

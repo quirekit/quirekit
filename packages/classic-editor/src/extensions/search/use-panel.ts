@@ -1,13 +1,9 @@
+import { mapClassicSearchRange } from "./draft";
 import { computed, onBeforeUnmount, ref, shallowRef } from "vue";
 import type { QuireEditor, QuireEditorTransactionEvent } from "@quirekit/core";
-import { getSearchSnapshot } from "@quirekit/extension-search";
-import {
-  commitClassicSearch,
-  isClassicSearchCommitted,
-  isClassicWholeWordAvailable,
-  selectClassicSearchMatch,
-  type ClassicSearchSelectingCommand
-} from "./query";
+import { commitSearchDraft, getSearchSnapshot, isSearchDraftCommitted, isWholeWordSearchAvailable } from "@quirekit/extension-search";
+import type { EditorUISearchCommand } from "@quirekit/editor-ui/controls";
+import { selectClassicSearchMatch } from "./query";
 import type { ClassicSearchSession } from "./session";
 
 /**
@@ -35,12 +31,7 @@ export function useClassicSearchPanel(editor: QuireEditor, session: ClassicSearc
    * @param event - Applied transaction.
    */
   function handleTransaction(event: QuireEditorTransactionEvent): void {
-    const range = state.scopeRange;
-    if (range !== null && event.transaction.docChanged) {
-      // Edits at either boundary stay inside the captured range, matching the engine's mapping.
-      const mapping = event.transaction.mapping;
-      state.scopeRange = { from: mapping.map(range.from, -1), to: mapping.map(range.to, 1) };
-    }
+    state.scopeRange = mapClassicSearchRange(state.scopeRange, event.transaction);
     refresh();
   }
   editor.on("transaction", handleTransaction);
@@ -51,12 +42,12 @@ export function useClassicSearchPanel(editor: QuireEditor, session: ClassicSearc
     if (!editor.isDestroyed) editor.commands.clearSearch();
   });
 
-  const wholeWordAvailable = computed(() => isClassicWholeWordAvailable(state.findText));
-  const committed = computed(() => isClassicSearchCommitted(snapshot.value, state));
+  const wholeWordAvailable = computed(() => isWholeWordSearchAvailable(state.findText));
+  const committed = computed(() => isSearchDraftCommitted(snapshot.value, state));
 
   /** Re-runs an already committed search after an option changes. */
   function recommitIfActive(): void {
-    if (snapshot.value.query !== null) commitClassicSearch(editor, state);
+    if (snapshot.value.query !== null) commitSearchDraft(editor, state);
   }
 
   /**
@@ -64,13 +55,13 @@ export function useClassicSearchPanel(editor: QuireEditor, session: ClassicSearc
    *
    * @param command - Navigation, replacement, or direct selection.
    */
-  function select(command: ClassicSearchSelectingCommand): void {
+  function select(command: EditorUISearchCommand): void {
     selectClassicSearchMatch(editor, state, command);
   }
 
   /** Replaces every match in one undoable step. */
   function replaceAll(): void {
-    if (commitClassicSearch(editor, state)) editor.commands.replaceAllSearchMatches(state.replaceText);
+    if (commitSearchDraft(editor, state)) editor.commands.replaceAllSearchMatches(state.replaceText);
   }
 
   return { state, snapshot, editable, committed, wholeWordAvailable, recommitIfActive, select, replaceAll };

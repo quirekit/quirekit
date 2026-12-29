@@ -28,6 +28,18 @@ export interface InkWashOptions {
     clearing?: { center: [number, number]; radius: [number, number] };
 }
 
+/** Vue 与 React 共用的主题画布选项。 */
+export interface InkWashHostOptions extends Omit<InkWashOptions, 'palette' | 'reducedMotion' | 'orbit'> {
+    /** 默认为固定视角。 */
+    orbit?: InkWashOrbit | undefined;
+    /** 静止显示完整画面。 */
+    frozen?: boolean;
+    /** 画布和祖先上影响配色的属性。 */
+    themeAttributes?: string[];
+    /** @param error 初始化或绘制失败的原因。 */
+    onError?: (error: unknown) => void;
+}
+
 /** 视角模式。 */
 export type InkWashOrbit = 'fixed' | 'drag';
 

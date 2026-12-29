@@ -56,6 +56,19 @@ describe("rectangular table merge lifecycle", () => {
     editor.destroy();
   });
 
+  it("offers neither merge nor split in one ordinary cell, so menus show them disabled", () => {
+    const editor = fixture();
+    const before = editor.state.doc;
+    const cell = createWordTableMap(before.firstChild!).positionAt(1, 1)!;
+    editor.commands.setWordTableSelection({ tablePos: 0, anchorCellPos: cell, headCellPos: cell });
+    expect(editor.can().mergeWordTableCells()).toBe(false);
+    expect(editor.can().splitWordTableCell()).toBe(false);
+    expect(editor.commands.mergeWordTableCells()).toBe(false);
+    expect(editor.commands.splitWordTableCell()).toBe(false);
+    expect(editor.state.doc.eq(before)).toBe(true);
+    editor.destroy();
+  });
+
   it("retains selection, can, undo/redo and subsequent size/split commands after a 2×2 merge", () => {
     const editor = fixture();
     const before = editor.state.doc;

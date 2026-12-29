@@ -1,4 +1,4 @@
-import type { AiChatLayout, AiChatLocale, AiChatWorkspaceOptions } from "@quirekit/ai-chat";
+import type { AiChatOperationResult, AiChatLayout, AiChatLocale, AiChatWorkspaceOptions } from "@quirekit/ai-chat/session";
 import type { QuireAiSkillLibrary, QuireDocumentSdk } from "@quirekit/ai-runtime";
 import type { QuireKitTheme } from "@quirekit/ui";
 import type { QuireAiModelConnection } from "../connection/types";
@@ -26,6 +26,8 @@ export interface QuireAiDocumentPanelDocumentOptions {
 
 /** Inputs for mounting the assistant beside one document. */
 export interface QuireAiDocumentPanelOptions {
+  /** Review UI for the reply that generated the current host draft. */
+  readonly operationResult?: AiChatOperationResult | undefined;
   /** Document that owns the created element. */
   readonly ownerDocument: Document;
   /** Theme inherited from the active editor. */
@@ -51,7 +53,7 @@ export interface QuireAiDocumentPanelOptions {
   readonly conversationDatabase?: QuireAiConversationDatabaseOptions | undefined;
   /** Skills offered after `/` in the composer; the same library the document SDK reads them from. */
   readonly skills?: QuireAiSkillLibrary | undefined;
-  /** Optional automatic working window, in tokens, including the model output allowance. */
+  /** Usable context in tokens, including one model output, until the person chooses another; default the model's suggestion or 400,000. */
   readonly autoCompactWindow?: number | undefined;
   /** Model turns one request may take. */
   readonly maxModelTurns: number;
@@ -95,7 +97,7 @@ export interface QuireAiDocumentPanel {
   /** Element the host places in its panel. */
   readonly element: HTMLElement;
   /** @param state - Changed product language, and the layout the host now shows. */
-  update(state: { readonly locale: AiChatLocale; readonly layout?: AiChatLayout | undefined; readonly theme?: QuireKitTheme | undefined }): void;
+  update(state: { readonly operationResult?: AiChatOperationResult | undefined; readonly locale: AiChatLocale; readonly layout?: AiChatLayout | undefined; readonly theme?: QuireKitTheme | undefined }): void;
   /**
    * Sends a request as if the person typed it, for buttons of the host such as confirming a plan: at once when the
    * assistant is idle, queued after the running request otherwise.
@@ -110,4 +112,26 @@ export interface QuireAiDocumentPanel {
   reconnect(): void;
   /** Stops the conversation and releases the document SDK. */
   destroy(): void;
+}
+
+/** Commands kept when the conversation is hosted by a native view. */
+export type QuireAiDocumentSession = Pick<QuireAiDocumentPanel, "ask" | "reconnect" | "destroy">;
+
+/** One resolved document connection for a product with its own SDK and responder assembly. */
+export interface QuireAiWorkspaceContext {
+  /** Current model catalog and runtime. */
+  readonly models: QuireAiModelConnection;
+  /** Preferences shared across the product's conversations. */
+  readonly storage: Storage;
+  /** Open the product's connection editor. */
+  readonly settings: QuireAiDocumentPanelOptions["settings"];
+  /** @returns Current mode at the time a tool asks to write. */
+  getAuthorizationMode(): import("@quirekit/ai-chat/session").AiChatAuthorizationMode;
+}
+
+/** Custom workspace factories reuse the same lifetime, reconnect and draft handling as document panels. */
+export interface QuireAiWorkspaceSessionOptions extends Pick<QuireAiDocumentPanelOptions,
+  "connection" | "settings" | "storage" | "onPendingChange" | "onError" | "initialDraft"> {
+  /** @param context - Live model and authorization authority. @returns Controller ports for this document only. */
+  createWorkspace(context: QuireAiWorkspaceContext): AiChatWorkspaceOptions;
 }

@@ -11,6 +11,7 @@ import type {
   ClassicEditorRibbonControlContribution,
   ClassicEditorActionRibbonControlContribution,
   ClassicEditorRibbonGroupContribution,
+  ClassicEditorRibbonLayoutContribution,
   ClassicEditorRibbonTabContribution,
   ClassicEditorRibbonWidgetContribution,
   ClassicEditorRulerContribution,
@@ -18,7 +19,6 @@ import type {
   ClassicEditorActionSelectionPopupItemContribution,
   ClassicEditorSelectionPopupWidgetContribution,
   ClassicEditorSidebarPanelContribution,
-  ClassicEditorToolbarControlContribution,
   ClassicEditorActionToolbarControlContribution,
   ClassicEditorWorkspaceWidgetContribution
 } from "../types";
@@ -39,11 +39,13 @@ declare module "@quirekit/core" {
     /** Creates feature-owned block handle identity. */
     readonly addBlockPresentations?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorBlockPresentationContribution>;
     /** Creates compact-toolbar items owned by this extension. */
-    readonly addToolbarItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorToolbarControlContribution | ClassicEditorActionToolbarControlContribution>;
+    readonly addToolbarItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorActionToolbarControlContribution>;
     /** Creates ribbon tabs owned by this extension. */
     readonly addRibbonTabs?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonTabContribution>;
     /** Creates ribbon groups owned by this extension. */
     readonly addRibbonGroups?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonGroupContribution>;
+    /** Creates the desktop order of ribbon tabs. */
+    readonly addRibbonLayouts?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonLayoutContribution>;
     /** Creates ribbon controls owned by this extension. */
     readonly addRibbonItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonControlContribution | ClassicEditorActionRibbonControlContribution>;
     /** Creates compound mounted ribbon widgets owned by this extension. */
@@ -75,11 +77,13 @@ declare module "@quirekit/core" {
     /** Creates feature-owned block handle identity. */
     readonly addBlockPresentations?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorBlockPresentationContribution>;
     /** Creates compact-toolbar items owned by this extension. */
-    readonly addToolbarItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorToolbarControlContribution | ClassicEditorActionToolbarControlContribution>;
+    readonly addToolbarItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorActionToolbarControlContribution>;
     /** Creates ribbon tabs owned by this extension. */
     readonly addRibbonTabs?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonTabContribution>;
     /** Creates ribbon groups owned by this extension. */
     readonly addRibbonGroups?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonGroupContribution>;
+    /** Creates the desktop order of ribbon tabs. */
+    readonly addRibbonLayouts?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonLayoutContribution>;
     /** Creates ribbon controls owned by this extension. */
     readonly addRibbonItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonControlContribution | ClassicEditorActionRibbonControlContribution>;
     /** Creates compound mounted ribbon widgets owned by this extension. */
@@ -111,11 +115,13 @@ declare module "@quirekit/core" {
     /** Creates feature-owned block handle identity. */
     readonly addBlockPresentations?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorBlockPresentationContribution>;
     /** Creates compact-toolbar items owned by this extension. */
-    readonly addToolbarItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorToolbarControlContribution | ClassicEditorActionToolbarControlContribution>;
+    readonly addToolbarItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorActionToolbarControlContribution>;
     /** Creates ribbon tabs owned by this extension. */
     readonly addRibbonTabs?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonTabContribution>;
     /** Creates ribbon groups owned by this extension. */
     readonly addRibbonGroups?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonGroupContribution>;
+    /** Creates the desktop order of ribbon tabs. */
+    readonly addRibbonLayouts?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonLayoutContribution>;
     /** Creates ribbon controls owned by this extension. */
     readonly addRibbonItems?: ClassicEditorContributionFactory<Options, Storage, ClassicEditorRibbonControlContribution | ClassicEditorActionRibbonControlContribution>;
     /** Creates compound mounted ribbon widgets owned by this extension. */

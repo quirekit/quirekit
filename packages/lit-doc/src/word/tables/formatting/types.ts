@@ -44,6 +44,10 @@ export interface SourceRowTableFormat {
   indent: SourceTableWidth | null
   /** Logical default or explicitly selected logical/physical alignment. */
   alignment: 'start' | 'center' | 'end' | 'left' | 'right'
+  /** Distance from the cell edge to its text when a legacy row operation states it, else null. */
+  gap: number | null
+  /** Whether centering comes from the Word 97 property, which shifts the centered table by its stored origin. */
+  centeredFromEdge: boolean
   /** Atomic source default is fixed rather than content-driven resizing. */
   layout: 'fixed' | 'autofit'
   /** Six ordinary line records in source order: top, left, bottom, right, inside horizontal and vertical. */

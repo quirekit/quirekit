@@ -6,6 +6,7 @@ import type {
   DOMOutputSpec,
   EditorProps as PMEditorProps,
   EditorState as PMEditorState,
+  Fragment,
   Mark as PMMark,
   MarkType as PMMarkType,
   ParseOptions,
@@ -251,10 +252,21 @@ export interface QuireClipboardResourcePasteContribution {
    * Applies owner metadata after the final slice replacement is in the transaction.
    *
    * @param transaction - Shared atomic paste transaction.
+   * @param carried - Content of a carried resource after every owner remapped it, such as a pasted text box's text.
    * @returns Nothing.
    */
-  readonly apply: (transaction: Transaction) => void;
+  readonly apply: (transaction: Transaction, carried: QuireClipboardCarriedContent) => void;
+  /** Copied items this owner could not bring into the receiving document; the paste reports them. */
+  readonly omitted?: number | undefined;
 }
+
+/**
+ * Reads what a carried resource holds once every owner has remapped it.
+ *
+ * @param resource - Resource of the paste.
+ * @returns Its remapped content, or undefined when it carries none.
+ */
+export type QuireClipboardCarriedContent = (resource: QuireClipboardResource) => Fragment | undefined;
 
 /** One copied non-text node and the DOM serialized for that occurrence. */
 export interface QuireClipboardHtmlNode {
@@ -305,6 +317,26 @@ export interface QuireEditorProps<This = unknown> extends PMEditorProps<This> {
     this: This,
     slice: Slice,
     view: QuireMountedEditorView
+  ) => readonly QuireClipboardResource[];
+  /**
+   * Reads the content an owner's resource carries, such as the text of a copied text box or note.
+   *
+   * The clipboard collects the resources that content references and remaps it with the pasted content,
+   * so what a text box or note holds travels as if it had been selected.
+   */
+  readonly quireClipboardResourceContent?: (
+    this: This,
+    resource: QuireClipboardResource,
+    schema: Schema
+  ) => Fragment | null;
+  /**
+   * Changes what came with pasted content before any owner reads it, for example where the receiving document
+   * does not take what a copied note holds. Every owner runs in plugin order.
+   */
+  readonly quireClipboardPastedResources?: (
+    this: This,
+    resources: readonly QuireClipboardResource[],
+    schema: Schema
   ) => readonly QuireClipboardResource[];
   /**
    * Rewrites copied HTML for other applications, such as list structure or embedded pictures.
@@ -682,6 +714,8 @@ export interface QuireMarkCanvasStyle {
   readonly fontSizeComplexScript?: string;
   /** Signed character spacing applied after each paintable grapheme. */
   readonly letterSpacing?: string;
+  /** Whether pairs of letters are kerned; absence inherits, and the platform default applies without any value. */
+  readonly kerning?: boolean;
   /** Whether text participates in a container's character grid; absence inherits. */
   readonly characterGrid?: boolean;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
@@ -4039,6 +4073,12 @@ export interface QuireEditorSelectionUpdateEvent extends QuireEditorUpdateEvent 
   readonly transaction: Transaction;
 }
 
+/** Payload emitted when a dispatch hook refused a transaction. */
+export interface QuireEditorTransactionRefusedEvent extends QuireEditorEventPayload {
+  /** Transaction that was not applied. */
+  readonly transaction: Transaction;
+}
+
 /** Editor events exposed through Tiptap-compatible event methods. */
 export interface QuireEditorEvents {
   /** Emitted after the primary editor view is mounted. */
@@ -4055,6 +4095,8 @@ export interface QuireEditorEvents {
   readonly beforeTransaction: QuireEditorBeforeTransactionEvent;
   /** Emitted after a transaction is applied. */
   readonly transaction: QuireEditorTransactionEvent;
+  /** Emitted when a dispatch hook refused a transaction; the document stays as it was. */
+  readonly transactionRefused: QuireEditorTransactionRefusedEvent;
   /** Emitted after the selection changes. */
   readonly selectionUpdate: QuireEditorSelectionUpdateEvent;
   /** Emitted when the editor receives focus. */
@@ -4083,6 +4125,10 @@ export interface QuireClipboardPasteResult extends QuireEditorEventPayload {
   readonly reason: "prevent-dispatch" | "filtered" | null;
   /** Prepared transaction, never to be dispatched by result listeners. */
   readonly transaction: Transaction;
+  /** Copied items left out because the receiving document could not hold them; absent when none were. */
+  readonly omitted?: number | undefined;
+  /** Whether only the text went in, because the document refused the content as it was copied. */
+  readonly textOnly?: boolean | undefined;
 }
 
 /** Editor event callback map used by editor creation options. */
@@ -4210,11 +4256,13 @@ export interface QuireScrollIntoViewOptions {
 
 /** Paint-only text effect in CSS pixels; colors carry their opacity. */
 export interface QuireCanvasTextEffect {
-  /** Glyph fill; `solid` restores the plain glyph color over an inherited effect fill. */
+  /** Glyph fill; `solid` replaces an inherited effect fill. */
   readonly fill?:
     | {
-      /** Plain glyph color. */
+      /** One color for the whole glyph. */
       readonly kind: "solid";
+      /** CSS color drawn instead of the text color; the text color itself when omitted. */
+      readonly color?: string;
     }
     | {
       /** No fill; only an outline paints. */
@@ -4223,10 +4271,14 @@ export interface QuireCanvasTextEffect {
     | {
       /** Gradient spanning each run's line box. */
       readonly kind: "gradient";
-      /** Linear axis or radial spread from the box center. */
-      readonly shape: "linear" | "radial";
+      /** Linear axis, or bands spreading from the focus: circles, or rectangles for both `rect` and `shape`. */
+      readonly shape: "linear" | "circle" | "rect" | "shape";
       /** Linear direction in degrees clockwise from left-to-right. */
       readonly angle: number;
+      /** Whether the linear direction is stretched with the box. */
+      readonly scaled?: boolean;
+      /** Insets of the focus as shares of the box; its center when absent. */
+      readonly focus?: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
       /** Color stops by position from zero through one. */
       readonly stops: readonly {
         /** Stop position from zero through one. */
@@ -4241,6 +4293,8 @@ export interface QuireCanvasTextEffect {
     readonly color: string;
     /** Stroke width in CSS pixels. */
     readonly width: number;
+    /** Name of a DrawingML preset dash; solid when absent. */
+    readonly dash?: string;
   } | null;
   /** Outer shadow, or null to remove an inherited one. */
   readonly shadow?: {
@@ -4257,7 +4311,7 @@ export interface QuireCanvasTextEffect {
 
 /** Effective text effect handed to layout: plain parts are absent. */
 export interface QuireResolvedTextEffect {
-  /** Fill other than the plain glyph color. */
+  /** Fill other than one color, which is part of the text color. */
   readonly fill?: Exclude<QuireCanvasTextEffect["fill"], { kind: "solid" } | undefined>;
   /** Glyph outline. */
   readonly outline?: NonNullable<QuireCanvasTextEffect["outline"]>;

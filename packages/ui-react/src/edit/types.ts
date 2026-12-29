@@ -1,9 +1,9 @@
 import type { QuireKitEditBarEntry, QuireKitEditBarKeyboardRequest, QuireKitMenuEntry,
   QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from "@quirekit/ui/shared";
-import type { QuireKitToolbarRenderers } from "../toolbar/types";
+import type { QuireKitToolbarRenderers, QuireToolbarProps } from "../toolbar/types";
 
 /** Compact keyboard and category switcher. */
-export interface QuireEditBarProps {
+export interface QuireEditBarProps extends Pick<QuireToolbarProps, "renderItem" | "renderContent"> {
   /** Accessible bar name. */
   label: string;
   /** Entries in fixed order. */

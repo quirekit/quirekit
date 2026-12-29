@@ -44,7 +44,9 @@ function cancel(): void { if (props.variant === "plain") body.value = ""; emit("
         </span>
       </div>
     </template>
-    <span v-if="quote" class="qk-comment-thread__quote" data-state="text" :title="quote">{{ quote }}</span>
+    <template v-if="quote" #default>
+      <span class="qk-comment-thread__quote" data-state="text" :title="quote">{{ quote }}</span>
+    </template>
     <template #footer>
       <div class="qk-comment-thread__composer">
         <CommentField ref="field" v-model="body" :rows="2" :max-rows="6" :placeholder="placeholder ?? text.draftPlaceholder" :label="text.submit" :disabled="busy"

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { Extension, QuireEditor, type CommandProps, type JSONContent } from "@quirekit/core";
+import { Extension, QuireEditor, readQuireEditStarts, type CommandProps, type JSONContent } from "@quirekit/core";
 import { Plugin, type EditorState } from "@quirekit/pm";
 import { StarterKit } from "@quirekit/starter-kit";
 import { describe, expect, it } from "vitest";
@@ -180,6 +180,15 @@ describe("Search", () => {
     expect(editor.state.doc.child(1).textContent).toBe("dog dog two dog");
     expect(editor.state.doc.child(2).textContent).toBe("cat three");
     expect(editor.commands.setSearchQuery("cat", {}, { from: 5, to: 5 })).toBe(false);
+  });
+
+  it("declares each replacement of a replace-all a separate edit", () => {
+    const editor = createSearchEditor([paragraph(text("cat one cat")), paragraph(text("cat"))]);
+    editor.commands.setSearchQuery("cat");
+    const starts: (readonly number[] | undefined)[] = [];
+    editor.on("transaction", ({ transaction }) => { if (transaction.docChanged) starts.push(readQuireEditStarts(transaction)); });
+    editor.commands.replaceAllSearchMatches("dog");
+    expect(starts).toEqual([[0, 1, 2]]);
   });
 
   it("locates first, then replaces the active match and advances", () => {

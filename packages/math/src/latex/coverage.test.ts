@@ -60,7 +60,9 @@ describe('compliant LaTeX coverage', () => {
   });
 
   it('renders environments, styles and sized delimiters to explicit MathML', () => {
-    expect(renderMathML(document(String.raw`\begin{aligned}a&=b\end{aligned}`))).toContain('columnalign="right left"');
+    const aligned = renderMathML(document(String.raw`\begin{aligned}a&=b\end{aligned}`));
+    expect(aligned).toContain('columnalign="right left"');
+    expect(aligned).toMatch(/<mtd><mi><\/mi><mrow[^>]*><mo[^>]*>=/);
     const array = renderMathML(document(String.raw`\begin{array}{c|c}\hline a&b\\c&d\end{array}`));
     expect(array).toContain('columnlines="solid"');
     expect(array).toContain('<menclose notation="top">');

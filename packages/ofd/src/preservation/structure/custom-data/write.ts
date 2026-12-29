@@ -8,27 +8,33 @@ import { editableSourceDocument } from "../documents";
 import type { OFDSetCustomDataChange } from "../types";
 import { readSourceCustomData, rememberSourceCustomPayload } from "./read";
 import { writeCustomSchema } from "./schema";
+import { encodeObjectTags } from "./objects";
+import type { OFDAddObjectTagsChange } from "./types";
 import { appendCustomXml, escapeCustomXml, freeCustomPath, loadCustomXml } from "./xml";
 
 /**
  * Writes one business payload and its standard CustomTags references atomically.
  * @param base - Current source graph.
- * @param change - Namespace and complete opaque text.
+ * @param change - Opaque text or a new structured object tree.
  * @param entries - Private transaction-owned archive entries.
  */
 export function setSourceCustomData(
   base: SourceBase,
-  change: OFDSetCustomDataChange,
+  change: OFDSetCustomDataChange | OFDAddObjectTagsChange,
   entries: Map<string, Uint8Array>
 ): void {
+  const structured = change.type === "add-object-tags";
+  const value = structured ? "" : change.value;
+  const typeId = structured ? change.typeId : undefined;
   if (
+    (typeId !== undefined && (typeof typeId !== "string" || !/^[A-Za-z][A-Za-z0-9._-]{0,127}$/u.test(typeId))) ||
     typeof change.namespace !== "string" ||
     !change.namespace ||
     change.namespace.length > 1024 ||
-    typeof change.value !== "string" ||
-    change.value.length > 1_000_000 ||
+    typeof value !== "string" ||
+    value.length > 1_000_000 ||
     /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|\p{Surrogate}/u.test(
-      change.namespace + change.value
+      change.namespace + value
     )
   ) {
     throw new OFDSourceError("Invalid custom-data payload.");
@@ -36,7 +42,7 @@ export function setSourceCustomData(
 
   const root = editableSourceDocument(base, change.documentPath);
 
-  const payloadUnchanged = readSourceCustomData(base, change.documentPath, change.namespace) === change.value;
+  const payloadUnchanged = !structured && readSourceCustomData(base, change.documentPath, change.namespace) === change.value;
   if (payloadUnchanged && change.schema === undefined) {
     return;
   }
@@ -53,6 +59,16 @@ export function setSourceCustomData(
         listPath
       );
   const tags = sourceChildren(list.root, "CustomTag");
+  if (structured && tags.some(tag => {
+    const declared = tag.attributes.get("NameSpace")?.value;
+    const kind = tag.attributes.get("TypeID")?.value;
+    if (declared === change.namespace || (declared ?? kind) === (typeId ?? change.namespace)) return true;
+    if (!kind) return false;
+    const path = resolveSourceLocation(listPath, sourceChild(tag, "FileLoc")?.text.trim() ?? "");
+    return loadCustomXml(entries, path).root.namespace === change.namespace;
+  })) {
+    throw new OFDSourceError("An object tag for this identifier already exists.");
+  }
   const existing = tags.find(tag => tag.attributes.get("NameSpace")?.value === change.namespace);
   const dataPath = existing
     ? resolveSourceLocation(listPath, sourceChild(existing, "FileLoc")?.text.trim() ?? "")
@@ -67,8 +83,10 @@ export function setSourceCustomData(
     throw new OFDSourceError("Business payload path is shared by multiple namespaces.");
   }
   const schemaNode = existing && sourceChild(existing, "SchemaLoc");
-  const schemaPath = writeCustomSchema(entries, listPath, schemaNode, change.schema);
-  if (!payloadUnchanged) {
+  const schemaPath = structured ? undefined : writeCustomSchema(entries, listPath, schemaNode, change.schema);
+  if (structured) {
+    entries.set(dataPath, encodeObjectTags(base, change.documentPath, change));
+  } else if (!payloadUnchanged) {
     // Opaque business text uses CDATA so ordinary JSON remains outside entity-expansion budgets.
     const payload = change.value.replaceAll("]]>", "]]]]><![CDATA[>");
     const data = new TextEncoder().encode(
@@ -85,7 +103,8 @@ export function setSourceCustomData(
     : "";
 
   if (!existing) {
-    const xml = `<${name("CustomTag")} NameSpace="${escapeCustomXml(change.namespace)}">${schemaXml}<${name("FileLoc", false)}>/${escapeCustomXml(dataPath)}</${name("FileLoc", false)}></${name("CustomTag", false)}>`;
+    const identity = typeId ? `TypeID="${typeId}"` : `NameSpace="${escapeCustomXml(change.namespace)}"`;
+    const xml = `<${name("CustomTag")} ${identity}>${schemaXml}<${name("FileLoc", false)}>/${escapeCustomXml(dataPath)}</${name("FileLoc", false)}></${name("CustomTag", false)}>`;
     entries.set(listPath, new TextEncoder().encode(appendCustomXml(list.text, list.root, xml)));
   } else if (schemaPath !== undefined) {
     // SchemaLoc precedes FileLoc in Appendix A, so insert before the existing data reference.

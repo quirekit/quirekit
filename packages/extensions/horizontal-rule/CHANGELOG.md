@@ -1,5 +1,13 @@
 # @quirekit/extension-horizontal-rule
 
+## 0.5.0
+
+### Patch Changes
+
+- A horizontal rule inserted or deleted with changes tracked in a Word file is now listed as a change that can be accepted or rejected, alone or with all others, and saved back as Word writes it. Deleting a rule another reviewer inserted keeps their insertion pending under the deletion.
+
+  Word 文件里在修订状态下插入或删除的水平线，现在会列为一条修订，可以单独或全部接受、拒绝，存盘后仍是 Word 的写法。删除别人插入的水平线时，对方的插入仍留在删除之下待决定。
+
 ## 0.4.0
 
 ## 0.3.3

@@ -18,6 +18,14 @@ function render(component: object, props: Record<string, unknown>, locale = "zh-
 }
 
 describe("comment components", () => {
+  it("renders the draft card body only when a quote is present", async () => {
+    const author = { name:"Ada" };
+    expect(await render(QuireCommentDraft, { author })).not.toContain("qk-card__body");
+    const quoted = await render(QuireCommentDraft, { author, quote:"Original text" });
+    expect(quoted).toContain("qk-card__body");
+    expect(quoted).toContain("Original text");
+  });
+
   it("collapses replies until the thread is active", async () => {
     const collapsed = await render(QuireCommentThread, { messages: replies, quote: "发布时间" });
     expect(collapsed).toContain("请确认发布时间。");

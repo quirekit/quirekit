@@ -29,12 +29,13 @@ Users do not have to know a WebDAV address. These plugins ask only for what the 
 | --- | --- | --- |
 | `nutstoreStorage()` | Nutstore account, app password | Relay required |
 | `koofrStorage()` | Koofr email, app password | Relay required |
+| `pan123Storage()` | 123pan account, app password (membership required) | Relay required |
 | `openListStorage()` | Address of the site, user name, password | Works directly with default settings |
 | `nextcloudStorage()` | Address of the site, user name, app password | Relay required unless the server allows your page |
 
 `nextcloudStorage({ server })` and `openListStorage({ server })` fix the address, so that users enter only their account. `webdavService()` creates a plugin for any other service.
 
-For Nutstore and Koofr, pass `webdavRelayTargets` to the relay and route by plugin:
+For Nutstore, 123pan and Koofr, pass `webdavRelayTargets` to the relay and route by plugin:
 
 ```ts
 // Server

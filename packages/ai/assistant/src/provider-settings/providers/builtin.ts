@@ -47,5 +47,9 @@ export const quireAiBuiltinProviders: readonly QuireAiProviderPlugin[] = Object.
   Object.freeze({
     id: "anthropic", logo: quireAiProviderLogos.anthropic, label: "Anthropic", providerLabel: "Anthropic", protocol: "anthropic-messages", baseUrl: "https://api.anthropic.com",
     authScheme: "x-api-key", model: "claude-opus-4-6", contextWindowTokens: 200_000, thinkingLevel: "high", keyUrl: "https://console.anthropic.com/settings/keys"
+  }),
+  Object.freeze({
+    id: "open-webui", label: "Open WebUI", providerLabel: "Open WebUI", protocol: "openai-completions", baseUrl: "",
+    authScheme: "bearer", model: "", contextWindowTokens: 32_768, thinkingLevel: "off", keyUrl: "https://docs.openwebui.com/reference/api/"
   })
 ] satisfies QuireAiProviderPlugin[]);

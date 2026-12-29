@@ -6,6 +6,7 @@ import type {
   ClassicEditorWorkspacePanelController
 } from "../../types";
 import type {
+  ClassicEditorObjectActionSurfaceProjection,
   ClassicEditorObjectFreshness,
   ClassicEditorObjectWorkspaceContribution,
   ClassicEditorObjectWorkspaceController,
@@ -135,7 +136,7 @@ implements ClassicEditorObjectWorkspaceController {
     return freshness;
   }
   /** @param layout - Responsive recipe. @returns Direct action partition. */
-  projectActions(layout: ClassicEditorObjectWorkspaceLayout) {
+  projectActions(layout: ClassicEditorObjectWorkspaceLayout): ClassicEditorObjectActionSurfaceProjection {
     const contribution = this.snapshotValue.contribution;
     const freshness = this.snapshotValue.freshness;
     if (contribution === null || freshness === null) {

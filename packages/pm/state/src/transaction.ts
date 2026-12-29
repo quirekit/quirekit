@@ -175,9 +175,15 @@ export class Transaction extends Transform {
         let $from = this.doc.resolve(from)
         marks = to == from ? $from.marks() : $from.marksAcross(this.doc.resolve(to))
       }
+      let replaced = !this.selection.empty && this.selection.from == from && this.selection.to == to
       this.replaceRangeWith(from, to, schema.text(text, marks))
-      if (!this.selection.empty && this.selection.to == from + text.length)
+      let end = from + text.length
+      if (!this.selection.empty && this.selection.to == end)
         this.setSelection(Selection.near(this.selection.$to))
+      // The selection ended past a node's edge that stays, as an inline control's:
+      // the caret goes after the text, inside that node.
+      else if (!this.selection.empty && replaced && end <= this.doc.content.size && this.doc.textBetween(from, end) == text)
+        this.setSelection(Selection.near(this.doc.resolve(end), -1))
       return this
     }
   }

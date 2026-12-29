@@ -24,7 +24,7 @@ function decide(decision: QuireKitChatConfirmationDecision['decision']): void {
   <section v-chat-focus-recovery class="qk-chat-decision qk-chat-confirmation" :data-intent="intent ?? 'permission'" :data-state="state" :aria-label="title" tabindex="-1">
     <div class="qk-chat-decision__heading">
       <strong class="qk-chat-decision__title"><QuireIcon v-if="intent === 'review'" name="fileCheck" :size="16" />{{ title }}</strong>
-      <span class="qk-chat-decision__state" :data-state="state" role="status">{{ labels[state] }}</span>
+      <span class="qk-chat-decision__state" :data-state="state" role="status">{{ stateLabel || labels[state] }}</span>
     </div>
     <p v-if="description" class="qk-chat-decision__description">{{ description }}</p>
     <slot />

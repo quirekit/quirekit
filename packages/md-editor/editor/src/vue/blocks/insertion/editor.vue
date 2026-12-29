@@ -6,13 +6,12 @@ import type { MdEditorLocale } from "../../types";
 import type { MdMention, MdMentionSource } from "../../../commands/types";
 import { mdMentionSource } from "../../../commands/portable";
 import { mdEditorMessages } from "../../messages";
-import { textDiagramTemplate } from "../../toolbar/blocks";
+import { vueMdGraphics } from "../../extensions";
 import DialogEditor from "../../dialogs/editor.vue";
 import MentionPicker from "../../mentions/picker.vue";
-import type { MdDialogIntent, MdDialogKind } from "../../dialogs/types";
 import { useMdOverlayTarget } from "../../overlays/context";
 import { createBlockInsertionWriter } from "./writer";
-import { openBlockWorkspace } from "./workspace";
+import { openBlockWorkspace, mdBlockDialog } from "./workspace";
 import type { MdBlockInsertionRequest } from "./types";
 const props = defineProps<{
   /** Menu intent retained while editing parameters. */ request: MdBlockInsertionRequest;
@@ -24,13 +23,10 @@ const emit = defineEmits<{ /** Confirmed or dismissed. */ close: [] }>();
 const writer = createBlockInsertionWriter(props.request), portal = useMdOverlayTarget(), error = ref("");
 const { value, controls } = props.request, editor = controls.editor;
 const text = mdEditorMessages[props.locale];
-const dialog: MdDialogIntent | undefined = writer && ["inlineMath", "displayMath", "image", "link", "textDiagram"].includes(value) ? {
-  kind: value as MdDialogKind, anchor: writer.anchor, insert: writer.commit, existing: false,
-  body: value === "textDiagram" ? textDiagramTemplate(props.locale) : "x^2", url: "", label: "", title: "",
-} : undefined;
+const dialog = writer && mdBlockDialog(value, writer, props.locale);
 let native: { close(): void } | null = null;
 let closed = false;
-onMounted(() => { if (!writer) close(); else native = openBlockWorkspace(value, editor, writer, close); });
+onMounted(() => { if (!writer) close(); else native = openBlockWorkspace(value, editor, writer, close, vueMdGraphics); });
 onBeforeUnmount(() => { writer?.release(); native?.close(); });
 /** Ends a draft without leaving a blank source block. */
 function close(): void {

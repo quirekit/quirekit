@@ -67,6 +67,8 @@ export interface QuireMenuItemsProps {
   items: readonly QuireKitMenuEntry[];
   /** Use when a parent has already resolved restrictions for the entire tree. */
   projected?: boolean;
+  /** Rows of an enclosing group's level have icons, so text here starts where theirs does. */
+  aligned?: boolean;
   /** Default leaf behavior. */
   closeOnSelect?: boolean | undefined;
   /** Attributes forwarded to descendants. */
@@ -163,6 +165,8 @@ export interface SurfaceProps extends Size, PortalOptions {
   depth: number;
   /** Surface recipe. */
   variant: "context" | "viewport" | "submenu";
+  /** Whether the menu opens at a pointer and may fill the free space beside it. */
+  atPointer?: boolean;
   /** Whether content can receive input. */
   open: boolean;
   /** Active keyboard surface. */

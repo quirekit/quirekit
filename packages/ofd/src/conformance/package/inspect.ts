@@ -1,4 +1,5 @@
 import { unzipSync } from "fflate";
+import { versionValidationScopes } from "../../preservation/versions/scopes";
 import {
   checkBasicTypes,
   checkColours,
@@ -88,15 +89,46 @@ export function inspectOFDConformance(
   };
   checkDocumentClauses(context);
   checkBasicTypes(context);
-  checkIdentifiers(context);
   checkLocations(context);
   checkText(context);
   checkPathData(context);
-  checkColours(context);
   checkResourceFiles(context);
-  checkConsistency(context);
-  checkNavigation(context);
+  // XML, XSD and file checks always see the original package. Only rules which
+  // resolve document-scoped names, colors or object IDs need separate inventories.
+  for (const scope of documentScopes(context)) {
+    checkIdentifiers(scope);
+    checkColours(scope);
+    checkConsistency(scope);
+    checkNavigation(scope);
+  }
   return { parts, issues };
+}
+
+/**
+ * @param context - Independently parsed parts and typed XSD values.
+ * @returns Document contexts with no identifiers borrowed from another version.
+ */
+function* documentScopes(context: ClauseContext): Iterable<ClauseContext> {
+  const entry = context.parts.find(part => part.part === "OFD.xml");
+  if (entry && childElements(entry.root).some(body => childElements(body).some(item => item.local === "Versions"))) {
+    let scopes: ReturnType<typeof versionValidationScopes>;
+    try {
+      scopes = versionValidationScopes(context.entries);
+    } catch (error) {
+      context.issues.push({ source: "clause", rule: "clause:version-inventory", part: "OFD.xml",
+        path: "/OFD/DocBody/Versions", context: "Versions", basis: "19.1、19.2 表 70、71",
+        message: error instanceof Error ? error.message : "无法确定版本文件范围。" });
+    }
+    if (scopes) {
+      for (const [index, { paths }] of scopes.entries()) {
+        yield { ...context, parts: context.parts.filter(item => paths.has(item.part)),
+          values: context.values.filter(item => paths.has(item.part)),
+          documents: index === 0 && context.documents.length > 1 ? context.documents : [""] };
+      }
+      return;
+    }
+  }
+  yield context;
 }
 
 /**

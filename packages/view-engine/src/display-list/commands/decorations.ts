@@ -1,7 +1,9 @@
-import type {
-  QuireDisplayCommand,
-  QuireFillRectCommand,
-  QuireLineCommand
+import {
+  createQuireRoundedRectPathSegments,
+  type QuireDisplayCommand,
+  type QuireFillRectCommand,
+  type QuireLineCommand,
+  type QuirePathCommand
 } from "@quirekit/renderer";
 import { resolveQuireViewLayerPaintSurface } from "../../view-graph";
 import type {
@@ -54,14 +56,11 @@ function appendInlineDecorationBackgroundCommand(
   visual: QuireDecorationRectVisual
 ): void {
   if (visual.background === undefined) return;
-  commands.push({
-    id: `${visual.id}:fill`,
-    kind: "fill-rect",
-    layer: annotationPaintSurface,
-    range: visual.range,
-    rect: visual.rect,
-    fillStyle: visual.background
-  } satisfies QuireFillRectCommand);
+  const base = { id: `${visual.id}:fill`, layer: annotationPaintSurface, range: visual.range, rect: visual.rect, fillStyle: visual.background };
+  const corners = visual.corners;
+  commands.push(corners === undefined
+    ? { ...base, kind: "fill-rect" } satisfies QuireFillRectCommand
+    : { ...base, kind: "path", segments: createQuireRoundedRectPathSegments(visual.rect, corners.radius, corners) } satisfies QuirePathCommand);
 }
 
 /**

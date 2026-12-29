@@ -1,0 +1,79 @@
+/* Only the field strip scrolls. Its edge button stays in reach even at the last property. */
+.qk-board .qk-board-style .qk-board-format-host,
+.qk-board-native-strip,
+.qk-board-properties {
+  display:flex; align-items:center; min-width:0; flex:0 1 auto;
+}
+.qk-board .qk-board-style .qk-board-format-host { max-width:100%; }
+.qk-board-properties { gap:2px; }
+/* A scroll viewport clips WebKit's fractional baseline below a select trigger. */
+.qk-board-properties .qk-board-format { padding-block:2px; }
+.qk-board-properties .qk-board-format > *,
+.qk-board-native-strip[data-native] .qk-board-properties > * { flex:none; }
+.qk-board-native-strip[data-native] .qk-board-properties {
+  overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; scroll-snap-type:x mandatory;
+}
+.qk-board .qk-board-native-strip:not([data-native][data-overflow]) > button,
+.qk-board .qk-board-style :is(.qk-board-fold,.qk-board-unfold) { display:none; }
+
+/* Center presets until they meet a header group, then use the room on the other side. */
+@container board (width > 980px) and (height > 520px) {
+  .qk-board:not([data-selection]) .qk-board-style {
+    max-width:calc(100% - var(--board-left,118px) - var(--board-right,328px));
+    left:clamp(calc(var(--board-left,118px) + var(--board-half,0px)),50%,calc(100% - var(--board-right,328px) - var(--board-half,0px)));
+  }
+}
+
+@container board (max-width:680px) or (max-height:520px) {
+  .qk-board-style { --board-edge-control:flex; }
+  .qk-board .qk-board-style [role=toolbar] { gap:2px; }
+  .qk-board .qk-board-style [data-qk-toolbar-scroll] { width:32px; height:38px; }
+  .qk-board .qk-board-style[data-folded] > .qk-board-native-strip { display:none; }
+  .qk-board .qk-board-bar.qk-board-style[data-folded] {
+    left:auto; right:0; transform:none; padding:2px; border-right:0; border-radius:12px 0 0 12px;
+  }
+}
+@media (pointer:coarse) {
+  @container board (min-width:681px) and (min-height:521px) {
+    .qk-board-style { --board-edge-control:flex; }
+    .qk-board .qk-board-style[data-folded] > .qk-board-native-strip { display:none; }
+    .qk-board .qk-board-bar.qk-board-style[data-folded] {
+      top:72px; left:auto; right:0; transform:none; padding:2px; border-right:0; border-radius:12px 0 0 12px;
+    }
+  }
+}
+.qk-board .qk-board-style:not([data-folded]) .qk-board-fold,
+.qk-board .qk-board-style[data-folded] .qk-board-unfold {
+  display:var(--board-edge-control,none); align-items:center; justify-content:center; width:38px; min-width:38px; height:38px; flex:none;
+}
+.qk-board .qk-board-style .qk-board-fold {
+  margin-inline-start:0; border-inline-start:1px solid var(--board-border); border-radius:0;
+}
+.qk-board .qk-board-style :is(.qk-board-fold,.qk-board-unfold).qk-board-slot > button {
+  width:36px; height:38px;
+}
+@container board (max-width:364px) {
+  .qk-board[data-tool=arrow] .qk-board-style .qk-board-properties .qk-board-button {
+    width:49px; min-width:0; padding-inline:0;
+  }
+}
+@container board (max-width:355px) {
+  .qk-board .qk-board-style:not([data-folded]) { padding-inline:2px; }
+  .qk-board[data-tool=eraser] .qk-board-style { --board-size-width:64px; }
+  .qk-board[data-tool=eraser] .qk-board-format .qk-board-connector { max-width:126px; }
+  .qk-board .qk-board-style:has(.qk-board-brush) { --board-size-width:68px; }
+  .qk-board .qk-board-format:has(.qk-board-brush) .qk-board-connector { max-width:94px; }
+  .qk-board .qk-board-style .qk-board-format:has(.qk-board-connector) .qk-board-brush { max-width:94px; }
+  .qk-board .qk-board-style .qk-board-format .qk-board-brush { max-width:104px; }
+}
+
+/* Reserve the unused space at page boundaries rather than showing half a field. */
+.qk-board-properties [data-qk-toolbar-viewport] { overscroll-behavior-x:contain; scroll-snap-type:x mandatory; }
+.qk-board .qk-board-style .qk-board-native-strip[data-native] .qk-board-properties > *,
+.qk-board .qk-board-style .qk-board-format > * {
+  margin-inline:var(--board-before,0) var(--board-after,0);
+}
+.qk-board-properties [data-page-start] {
+  scroll-snap-align:start; scroll-margin-inline-start:var(--board-before,0);
+}
+.qk-board .qk-board-style :is(.qk-board-fold,.qk-board-unfold) { overflow:clip; }

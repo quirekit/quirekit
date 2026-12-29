@@ -7,7 +7,7 @@ export interface MdChromeIntents {
   /** Open the existing source-anchored parameter workspace. @param kind - Installed editor. @param target - Retained source selection. @param body - Optional canonical template. */
   edit(kind: MdDialogKind, target?: MsfeTarget, body?: string): void;
   /** Open an explicit file operation. @param mode - Existing file protocol. @param exporter - Installed format identity. */ file(mode: MdFileMode, exporter?: string): void;
-  /** Open the host-installed export library. */ template(): void;
+  /** Open the host-installed export library. */ template?(): void;
   /** Open a comment draft for the selection. */ comment?(): void;
   /** Show the comment list. */ comments?(): void;
   /** Open a draft for a comment on the whole document. */ documentComment?(): void;

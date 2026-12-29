@@ -26,7 +26,8 @@ export interface MathSymbol {
   readonly source: MathSourceRange;
 }
 /** Fraction-like commands; infix forms split their enclosing group. */
-export type MathFractionCommand = 'frac' | 'dfrac' | 'tfrac' | 'cfrac' | 'binom' | 'dbinom' | 'tbinom' | 'over' | 'choose' | 'atop';
+export type MathFractionCommand = 'frac' | 'dfrac' | 'tfrac' | 'cfrac' | 'binom' | 'dbinom' | 'tbinom' | 'over' | 'choose' | 'atop'
+  | 'sfrac' | 'nicefrac' | 'flatfrac';
 /** A fraction with separately addressable numerator and denominator. */
 export interface MathFraction {
   /** Discriminant. */
@@ -64,13 +65,36 @@ export interface MathScripts {
   /** Original source range. */
   readonly source: MathSourceRange;
 }
+/** Scripts before their base, as in `\prescript{14}{6}{C}`. */
+export interface MathPrescript {
+  /** Discriminant. */
+  readonly kind: 'prescript';
+  /** Upper script slot, possibly empty. */
+  readonly superscript: MathSequence;
+  /** Lower script slot, possibly empty. */
+  readonly subscript: MathSequence;
+  /** Base slot. */
+  readonly base: MathSequence;
+  /** Original source range. */
+  readonly source: MathSourceRange;
+}
+/** Content the host keeps outside the formula language, such as a picture; it can be moved or deleted as a whole. */
+export interface MathObject {
+  /** Discriminant. */
+  readonly kind: 'object';
+  /** Host identity of the kept content. */
+  readonly id: string;
+  /** Original source range. */
+  readonly source: MathSourceRange;
+}
 /** Supported structural expression union. */
 export type MathExpression = MathSymbol | MathFraction | MathRadical | MathScripts | MathSequence | MathOperator | MathFunction | MathFence | MathAccent | MathMatrix
-  | MathStyled | MathText | MathSpace | MathDelimiter | MathSwitch | MathMarker;
+  | MathStyled | MathText | MathSpace | MathDelimiter | MathSwitch | MathMarker | MathPrescript | MathObject;
 
 /** Named large operators admitted by the core grammar. */
 export type MathOperatorName = 'int' | 'iint' | 'iiint' | 'iiiint' | 'oint' | 'oiint' | 'oiiint' | 'sum' | 'prod' | 'coprod'
   | 'bigcup' | 'bigcap' | 'bigvee' | 'bigwedge' | 'bigoplus' | 'bigotimes' | 'bigodot' | 'biguplus' | 'bigsqcup'
+  | 'fint' | 'sqint' | 'intclockwise' | 'varointclockwise' | 'ointctrclockwise' | 'bigsqcap' | 'bigtimes' | 'mathop'
   | 'lim' | 'limsup' | 'liminf' | 'max' | 'min' | 'sup' | 'inf' | 'det' | 'gcd' | 'Pr';
 /** Upright function names with explicit editable arguments. */
 export type MathFunctionName = 'sin' | 'cos' | 'tan' | 'cot' | 'sec' | 'csc' | 'arcsin' | 'arccos' | 'arctan' | 'sinh' | 'cosh' | 'tanh' | 'coth' | 'sech' | 'csch' | 'log' | 'ln' | 'lg' | 'exp'
@@ -81,6 +105,8 @@ export interface MathOperator {
   readonly kind: 'operator';
   /** Whitelisted command identity. */
   readonly name: MathOperatorName;
+  /** Operator content of `\mathop{…}`; other operators have a fixed glyph or name. */
+  readonly symbol?: MathSequence;
   /** Explicit limit geometry, including the command's default. */
   readonly placement: 'side' | 'above-below';
   /** Optional lower limit, distinct from an empty limit. */
@@ -122,7 +148,9 @@ export interface MathFence {
 }
 /** Accents admitted as structural commands rather than opaque glyphs. */
 export type MathAccentName = 'hat' | 'widehat' | 'check' | 'grave' | 'acute' | 'tilde' | 'widetilde' | 'breve' | 'bar' | 'overline' | 'underline' | 'vec' | 'overrightarrow' | 'overleftarrow' | 'overleftrightarrow' | 'dot' | 'ddot' | 'dddot' | 'mathring' | 'overbrace' | 'underbrace' | 'overset' | 'underset' | 'stackrel'
-  | 'underrightarrow' | 'underleftarrow' | 'underleftrightarrow' | 'xrightarrow' | 'xleftarrow';
+  | 'underrightarrow' | 'underleftarrow' | 'underleftrightarrow' | 'xrightarrow' | 'xleftarrow'
+  | 'ddddot' | 'overparen' | 'underparen' | 'overbracket' | 'underbracket'
+  | 'xleftrightarrow' | 'xLeftarrow' | 'xRightarrow' | 'xLeftrightarrow' | 'xrightleftharpoons' | 'xmapsto';
 /** An over/under accent with an editable base and optional annotation. */
 export interface MathAccent {
   /** Discriminant. */
@@ -138,7 +166,7 @@ export interface MathAccent {
 }
 /** Supported rectangular environments with fixed delimiter semantics. */
 export type MathMatrixEnvironment = 'matrix' | 'pmatrix' | 'bmatrix' | 'Bmatrix' | 'vmatrix' | 'Vmatrix' | 'smallmatrix' | 'cases'
-  | 'aligned' | 'gathered' | 'split' | 'array' | 'align' | 'align*' | 'gather' | 'gather*' | 'equation' | 'equation*' | 'substack';
+  | 'aligned' | 'alignedat' | 'gathered' | 'split' | 'array' | 'align' | 'align*' | 'gather' | 'gather*' | 'equation' | 'equation*' | 'substack';
 /** Horizontal alignment of one array column. */
 export type MathColumnAlign = 'left' | 'center' | 'right';
 /** A bounded alignment environment with addressable cells in row order. */
@@ -149,6 +177,8 @@ export interface MathMatrix {
   readonly environment: MathMatrixEnvironment;
   /** Nonempty rows; TeX permits rows with fewer cells than the widest row. */
   readonly rows: readonly (readonly MathSequence[])[];
+  /** Row that sits on the surrounding baseline, from `[t]` or `[b]`; absent when the environment is centered. */
+  readonly baseline?: 'top' | 'bottom';
   /** Explicit `array` column alignment. */
   readonly columns?: readonly MathColumnAlign[];
   /** Vertical rules after each explicit `array` column boundary, including the left edge at index 0. */
@@ -160,13 +190,17 @@ export interface MathMatrix {
 }
 /** Font and box commands whose single argument remains editable. */
 export type MathStyleName = 'mathrm' | 'mathbf' | 'mathit' | 'mathsf' | 'mathtt' | 'mathbb' | 'mathcal' | 'mathfrak' | 'mathscr'
-  | 'boldsymbol' | 'operatorname' | 'operatorname*' | 'boxed' | 'phantom' | 'hphantom' | 'vphantom' | 'pmod' | 'mod';
+  | 'mathsfit' | 'mathbfsf' | 'mathbfsfit' | 'mathbfcal' | 'mathbfscr' | 'mathbffrak'
+  | 'boldsymbol' | 'operatorname' | 'operatorname*' | 'boxed' | 'phantom' | 'hphantom' | 'vphantom' | 'pmod' | 'mod'
+  | 'cancel' | 'bcancel' | 'xcancel' | 'enclose' | 'smash' | 'mathrlap';
 /** A styled or boxed editable argument. */
 export interface MathStyled {
   /** Discriminant. */
   readonly kind: 'styled';
   /** Whitelisted command. */
   readonly name: MathStyleName;
+  /** Space-separated `\enclose` notations, or the collapsed side `t` or `b` of `\smash`. */
+  readonly option?: string;
   /** Editable argument. */
   readonly content: MathSequence;
   /** Complete command and argument. */

@@ -8,9 +8,10 @@ import { v4 as uuidv4 } from "uuid";
  * selection from live focus after switching to the conversation.
  * @param editor Document owner.
  * @param needsReview Current authorization preference for each write.
+ * @param documentKey Stable host identity for persisted conversations, when provided.
  * @returns Disposable SDK for the shared assistant panel.
  */
-export function createBlockAiDocument(editor: Editor, needsReview: () => boolean) {
+export function createBlockAiDocument(editor: Editor, needsReview: () => boolean, documentKey?: string) {
   let current: Node | undefined;
   let version = 0;
   const identities = new WeakMap<Node, string>();
@@ -73,7 +74,7 @@ export function createBlockAiDocument(editor: Editor, needsReview: () => boolean
     }
   };
   const sdk = createQuireAiBlockDocumentSdk(source, {
-    documentId: uuidv4(),
+    documentId: documentKey ?? uuidv4(),
     authorizeWrite: () => !source.isEditable() ? "deny" : needsReview() ? "approve" : "direct"
   });
   return { ...sdk, instructions: () => sdk.instructions };

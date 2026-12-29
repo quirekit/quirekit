@@ -15,7 +15,6 @@ const messages: Readonly<Record<
       distanceLabel: "距顶端",
       decreaseDistance: "减小页眉距顶端距离",
       increaseDistance: "增大页眉距顶端距离",
-      close: "关闭",
       closeLabel: "关闭页眉",
       closeTooltip: "关闭页眉（Esc）",
       unit: "cm"
@@ -26,7 +25,6 @@ const messages: Readonly<Record<
       distanceLabel: "距底端",
       decreaseDistance: "减小页脚距底端距离",
       increaseDistance: "增大页脚距底端距离",
-      close: "关闭",
       closeLabel: "关闭页脚",
       closeTooltip: "关闭页脚（Esc）",
       unit: "cm"
@@ -39,7 +37,6 @@ const messages: Readonly<Record<
       distanceLabel: "From top",
       decreaseDistance: "Decrease header distance from top",
       increaseDistance: "Increase header distance from top",
-      close: "Close",
       closeLabel: "Close header",
       closeTooltip: "Close header (Esc)",
       unit: "cm"
@@ -50,7 +47,6 @@ const messages: Readonly<Record<
       distanceLabel: "From bottom",
       decreaseDistance: "Decrease footer distance from bottom",
       increaseDistance: "Increase footer distance from bottom",
-      close: "Close",
       closeLabel: "Close footer",
       closeTooltip: "Close footer (Esc)",
       unit: "cm"

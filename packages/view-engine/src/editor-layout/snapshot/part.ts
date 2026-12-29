@@ -13,7 +13,6 @@ import { resolveQuireDocumentProfile } from "../../document-profile";
 import { attachQuirePageBandInstances } from "./page-bands";
 import { attachQuireWordDrawingTextInstances, type QuireWordDrawingTextStorySourceLayout } from "./word-drawing-text";
 import { attachQuirePageEndnoteInstances, attachQuirePageFootnoteInstances } from "./page-notes";
-import { quireDefaultLayoutBlockHeight } from "./constants";
 import { normalizeQuirePositiveAreaRects } from "@quirekit/renderer";
 import type { QuireStorySourceTable } from "./story-sources";
 import { convergeQuirePageWrap } from "./page-wrap/converge";
@@ -106,8 +105,6 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
         layoutDocument: storyDocument,
         documentNode: state.doc,
         sources: footnoteSources,
-        separatorHeight: quireDefaultLayoutBlockHeight,
-        continuationSeparatorHeight: quireDefaultLayoutBlockHeight,
         section: sectionContext?.section,
         pageCount: sectionContext?.pageCount() ?? storyDocument.pages.length,
         textMeasurer,
@@ -122,8 +119,6 @@ export function bindLayoutPart(source: SectionLayoutSource, sectionContext?: Sec
         layoutDocument: noteDocument,
         documentNode: state.doc,
         sources: endnoteSources,
-        separatorHeight: quireDefaultLayoutBlockHeight,
-        continuationSeparatorHeight: quireDefaultLayoutBlockHeight,
         section: sectionContext?.section,
         pageCount: sectionContext?.pageCount() ?? noteDocument.pages.length,
         textMeasurer,

@@ -1,5 +1,6 @@
 import { requireDoc } from '../../errors'
 import type { DocReadDiagnostic, DocReadLimits } from '../../types'
+import { noteFormattingLoss } from '../recovery'
 import { readFormattingIndex } from '../properties/storage'
 import type { ParagraphSourceRecord } from '../paragraphs/types'
 import type { WordAllocationBudget, WordHeader, WordTextStorage } from '../types'
@@ -16,18 +17,28 @@ import type { CharacterSourceRecord } from './types'
  * @param limits - Index and logical-run allocation ceilings.
  * @param budget - Shared run allocations across independently recoverable stories.
  * @param diagnostics - Shared owner for bounded original-format compatibility decisions.
+ * @param recover - Whether text without a readable record keeps its paragraph style's character formatting.
  * @returns Source runs in logical CP order, including terminating control units.
  */
 export function readCharacterSources(word: Uint8Array, table: Uint8Array, header: WordHeader, storage: WordTextStorage,
   paragraphs: readonly ParagraphSourceRecord[], limits: DocReadLimits,
-  budget: WordAllocationBudget = { remaining: limits.maxCharacterRuns }, diagnostics?: DocReadDiagnostic[]): readonly CharacterSourceRecord[] {
+  budget: WordAllocationBudget = { remaining: limits.maxCharacterRuns }, diagnostics?: DocReadDiagnostic[],
+  recover = false): readonly CharacterSourceRecord[] {
   const index = readFormattingIndex(word, table, header, limits, {
     field: 12, label: 'Character', code: 'invalid-formatting-data', readPage: readCharacterPage,
+    ...(recover && diagnostics ? { recovery: diagnostics } : {}),
   })
   requireDoc(paragraphs.length > 0, 'invalid-paragraph-data', 'Character inspection requires source paragraphs')
   const storyStart = paragraphs[0]!.start
   const storyEnd = paragraphs[paragraphs.length - 1]!.end
   const main = header.stories[0]!
+  /** @param byteStart - Unformatted FC. @param width - Encoded character width. @returns Empty direct formatting up to the next record. */
+  function uncovered(byteStart: number, width: number) {
+    if (diagnostics) noteFormattingLoss(diagnostics, 'character formatting records')
+    const units = Math.max(1, Math.floor((index.gapEnd(byteStart) - byteStart) / width))
+    const byteEnd = byteStart + units * width
+    return { record: { byteStart, byteEnd, properties: new Uint8Array(0) }, rangeEnd: byteEnd }
+  }
   const result: CharacterSourceRecord[] = []
   let paragraphIndex = 0
   for (let pieceIndex = 0; pieceIndex < storage.pieces.length; pieceIndex++) {
@@ -48,8 +59,9 @@ export function readCharacterSources(word: Uint8Array, table: Uint8Array, header
         && storage.text.charCodeAt(cp) === 13 && index.endsAt(fc)
       const { record, rangeEnd } = absentTerminal
         ? { record: { byteStart: fc, byteEnd: fc + width, properties: new Uint8Array(0) }, rangeEnd: fc + width }
-        : index.locate(fc, width)
-      const bytes = Math.min(record.byteEnd - fc, rangeEnd - fc, (pieceEnd - cp) * width, (paragraph.end - cp) * width)
+        : recover ? index.find(fc, width) ?? uncovered(fc, width) : index.locate(fc, width)
+      const covered = Math.min(record.byteEnd - fc, rangeEnd - fc, (pieceEnd - cp) * width, (paragraph.end - cp) * width)
+      const bytes = recover ? Math.max(width, covered - covered % width) : covered
       requireDoc(bytes >= width && bytes % width === 0, 'invalid-formatting-data', 'Character range splits a UTF-16 code unit')
       requireDoc(result.length < limits.maxCharacterRuns && budget.remaining > 0, 'limit-exceeded', 'Character run count limit exceeded')
       budget.remaining--

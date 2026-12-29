@@ -61,6 +61,45 @@ describe("Classic document font readiness", () => {
     expect(registeredFace.load).toHaveBeenCalledTimes(1);
   });
 
+  it("proves a registered family with one face instead of downloading every subset", async () => {
+    installLocalFontProbe(new Set());
+    const face = (weight: string, unicodeRange: string, fails = false) => {
+      const entry = {
+        family: "Carlito", weight, style: "normal", unicodeRange,
+        load: vi.fn(async () => {
+          if (fails) throw new Error("network");
+          return entry as unknown as FontFace;
+        })
+      };
+      return entry;
+    };
+    const faces = [
+      face("700", "U+4E00-4FFF"),
+      face("400", "U+4E00-4FFF"),
+      face("400", "U+0000-00FF", true),
+      face("400", "U+0020-007E"),
+      face("100", "U+0000-00FF")
+    ];
+    const readiness = createClassicEditorDocumentFontReadiness({
+      ownerDocument: {
+        fonts: {
+          forEach(callback: (face: FontFace) => void): void {
+            for (const entry of faces) callback(entry as unknown as FontFace);
+          },
+          ready: Promise.resolve({} as FontFaceSet)
+        }
+      } as unknown as Document,
+      document: createFontDocument("Calibri"),
+      onReady: vi.fn()
+    });
+
+    await vi.waitFor(() => {
+      expect(readiness.status.renderedFamily).toBe("Carlito");
+    });
+    // The failed Latin regular face falls through to the next regular face; other weights never load.
+    expect(faces.map(entry => entry.load.mock.calls.length)).toEqual([0, 0, 1, 1, 0]);
+  });
+
   it("does not refresh a released editor when a font load completes later", async () => {
     let releaseLoad: (() => void) | undefined;
     const load = vi.fn(() => new Promise<FontFace[]>((resolve) => {

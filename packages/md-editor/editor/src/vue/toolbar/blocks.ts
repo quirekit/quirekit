@@ -1,4 +1,4 @@
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import { SOURCE_CARET } from "@quirekit/msfe-core";
 import { mdEditorMessages } from "../messages";
 

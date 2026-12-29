@@ -4,7 +4,7 @@ import { zhCN } from "./zh-cn";
 import type { WhiteboardMessages } from "./types";
 
 /** @param locale - Host BCP 47 tag. @returns Complete interface copy with the same Chinese default as QuireKit UI. */
-export function whiteboardMessages(locale: string): WhiteboardMessages {
+export function whiteboardMessages(locale: string): Required<WhiteboardMessages> {
   return /^en(?:-|$)/iu.test(locale.trim()) ? en : zhCN;
 }
 /** @param error - Original diagnostic, retained independently of its translated presentation. @param locale - Current interface language. @param fallback - Message for unknown failures. @returns Safe localized feedback. */

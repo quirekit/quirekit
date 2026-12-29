@@ -1,4 +1,4 @@
-import { quireBlockToneColor, type QuireBlockTone } from "@quirekit/ui/vue";
+import { quireBlockToneColor, type QuireBlockTone } from "@quirekit/ui/shared";
 
 /** Insertion values and block names by family. */
 const families: readonly [QuireBlockTone, RegExp][] = [

@@ -23,7 +23,11 @@ export function TaskTrigger({ task, summary, trigger, id, menu }: {
   const content = typeof trigger === "function" ? trigger({ open, disabled, presentation, summary }) : trigger;
   if (menu && !task.bottom) return <ark.button asChild {...menu}>{content}</ark.button>;
   // Track focus even in sheet mode. Resizing an already-focused button emits no new focus event.
-  return <ark.button asChild type="button" ref={node => { task.trigger.current = node; }} disabled={disabled}
+  return <ark.button asChild type="button" ref={node => {
+    task.trigger.current = node;
+    // The trigger is the viewport owner and direct toolbar slot child. Menus own an independent anchor.
+    if (!menu) task.target.current = node;
+  }} disabled={disabled}
     onFocus={menu?.onFocus} onBlur={menu?.onBlur}
     aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={event => {
       if (event.defaultPrevented || disabled) return;
@@ -85,9 +89,9 @@ export function TaskSurface({ task, trigger, title, description, width, maxHeigh
     prefix + "__surface", prefix + "__surface--" + task.presentation) : cx("qk-task-panel", bottom && "qk-task__surface");
   const target = portalTarget ?? (bottom ? task.target.current?.ownerDocument.body : undefined);
   return <>
-    <span ref={node => { task.target.current = node; }} style={{ display: "contents" }}>
-      {!noTrigger && <TaskTrigger task={task} summary={summary || title} trigger={trigger} id={id} />}{extra}
-    </span>
+    {noTrigger
+      ? <span ref={node => { task.target.current = node; }} className="qk-layout-contents">{extra}</span>
+      : <><TaskTrigger task={task} summary={summary || title} trigger={trigger} id={id} />{extra}</>}
     {bottom ? <QuireDrawerRoot open={open} side="bottom" dragEnabled={false} restoreFocus={task.restore}
       initialFocusEl={initialFocusEl} finalFocusEl={final} onCloseRequest={request => {
         request.preventDefault();

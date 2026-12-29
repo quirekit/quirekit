@@ -29,7 +29,7 @@ export function exportListHTML(editor: Editor): string {
       element.style.paddingInlineStart = `${indent.start}px`;
       element.style.paddingInlineEnd = `${indent.end}px`;
       element.style.textIndent = "0";
-      const glyph = createMarker(document, editor, marker, () => undefined, true, true);
+      const glyph = createMarker(document, editor, marker, () => undefined, true);
       element.prepend(glyph);
       return element;
     };

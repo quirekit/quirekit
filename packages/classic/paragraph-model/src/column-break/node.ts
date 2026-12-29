@@ -26,11 +26,9 @@ export const WordColumnBreak = Node.create({
   addAiCapabilities() {
     return [{ kind: "block" as const, node: this.name, label: () => "分栏符" }];
   },
-  /** @returns Revision policy for a run-level atomic leaf. */
-  addWordRevisions() {
-    return [{ id: "word-column-break.revision", nodePolicies: [{
-      nodeType: this.name, insertion: "mark", deletion: "mark", docx: "native"
-    }] }];
+  /** @returns The break is inserted and deleted whole, as the run content it is. */
+  addWordRevisionSockets() {
+    return { content: { wordColumnBreak: { landing: "whole", clause: "17.3.3.1, 17.13.5.14" } } };
   },
   /** @returns Word's column-break shortcut. */
   addKeyboardShortcuts() {

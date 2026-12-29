@@ -20,11 +20,13 @@ import {
   invokeClassicEditorPasteHooks
 } from "./hooks";
 import { findClassicEditorShortcut } from "./keyboard";
+import { handleClassicEditorPageKey } from "./page-navigation";
 import { readClassicEditorPageLayout } from "./page-layout";
 import { readClassicEditorPaginationText } from "./pagination-text";
 import type { QuireLayoutSnapshot } from "@quirekit/view-engine";
 import type { Node as PMNode } from "@quirekit/pm";
 import {
+  type MountedClassicEditorResources,
   mountClassicEditorResources,
   releaseClassicEditorResources
 } from "./mount";
@@ -42,8 +44,7 @@ import { createClassicEditorRegistry } from "../plugin";
 import {
   createClassicEditorDocumentFontReadiness,
   gateClassicEditorFirstPaint,
-  classicMountFontPreloadTimeoutMs,
-  startClassicDocumentFontPreload,
+  releaseClassicInitialRender,
   type ClassicEditorDocumentFontReadiness,
   type ClassicEditorDocumentFontSource
 } from "./document-fonts";
@@ -59,6 +60,8 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
   private transactionStateValue: QuireEditor["state"]["pm"] | undefined;
   private destroyed = false;
   private layoutSnapshotValue: QuireLayoutSnapshot | undefined;
+  /** Whether the held document has not been opened by a mount yet; a remount carries the live document over. */
+  private documentOpening = true;
 
   /**
    * Creates an optionally mounted product instance.
@@ -134,6 +137,7 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
       element,
       resolved: this.resolved,
       document: this.documentValue,
+      opening: this.documentOpening,
       getInvisibleCharactersVisible: () => this.uiValue.state.invisibleCharactersVisible,
       hiddenTextViewMode: this.uiValue.state.hiddenTextVisible ? "formatting-inspection" : "normal",
       onEditorUpdate: this.handleEditorUpdate,
@@ -166,6 +170,7 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
       );
       throw error;
     }
+    this.documentOpening = false;
     this.hostValue = element;
     this.editorValue = resources.editor;
     this.documentValue = document;
@@ -173,17 +178,27 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
     this.transactionStateValue = resources.editor.state.pm;
     this.shellValue = resources.shell;
     this.registryValue = registry;
+    this.prepareView(resources, element.ownerDocument);
+    this.refreshShell();
+    invokeClassicEditorHooks(this.registryValue.plugins, "onMount", this.hookContext());
+  }
+
+  /**
+   * Gate only the active view while its document fonts load.
+   * @param resources - Session and shell that own the current primary view.
+   * @param owner - Document providing the active font set.
+   */
+  private prepareView(resources: MountedClassicEditorResources, owner: Document): void {
     const view = resources.editor.view;
     // Only a mounted View commits frames; a headless editor has no page area to hide.
     this.releaseFirstPaintGate = view.onGeometryUpdate === undefined ? undefined : gateClassicEditorFirstPaint({
       element: view.dom,
-      fonts: element.ownerDocument.fonts,
+      fonts: owner.fonts,
       onGeometryUpdate: view.onGeometryUpdate.bind(view),
       onPendingChange: pending => resources.shell.setDocumentLoading(pending)
     });
-    this.releaseInitialRender(resources.editor, element.ownerDocument.fonts);
-    this.refreshShell();
-    invokeClassicEditorHooks(this.registryValue.plugins, "onMount", this.hookContext());
+    releaseClassicInitialRender(resources.editor, owner.fonts,
+      () => this.editorValue === resources.editor, () => this.refreshShell());
   }
 
   /** Reusably unmounts product shell, Core, View, and browser listeners. */
@@ -219,7 +234,7 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
   update(options: ClassicEditorUpdateOptions): void {
     this.assertActive();
     if (options.editable !== undefined) this.documentImports.cancel();
-    if (canRetainClassicEditorSession(options, this.resolved.preset, this.resolved.theme)) {
+    if (canRetainClassicEditorSession(options, this.resolved.preset, this.resolved.theme, this.editorValue)) {
       const previous = this.resolved;
       this.consumerOptions = mergeClassicEditorUpdate(this.consumerOptions, options, this.editorValue?.state.doc ?? this.documentValue);
       this.resolved = resolveClassicEditorOptions(this.consumerOptions);
@@ -227,7 +242,15 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
         if (previous.editable !== this.resolved.editable) this.editorValue.setEditable(this.resolved.editable, false);
         if (previous.locale !== this.resolved.locale) applyClassicEditorLocale(this.shellValue.root, this.resolved.locale);
         if (previous.theme !== this.resolved.theme) applyClassicEditorTheme(this.shellValue.root, this.resolved.theme);
-        if (previous.locale !== this.resolved.locale || previous.theme !== this.resolved.theme) {
+        const switched = previous.backend !== this.resolved.backend;
+        if (switched) {
+          this.releaseFirstPaintGate?.();
+          this.documentImports.cancel();
+          const view = this.editorValue.changeMode(this.resolved.backend);
+          view.setHiddenTextViewMode(this.uiValue.state.hiddenTextVisible ? "formatting-inspection" : "normal");
+          this.prepareView({ editor: this.editorValue, shell: this.shellValue }, this.shellValue.root.ownerDocument);
+        }
+        if (switched || previous.locale !== this.resolved.locale || previous.theme !== this.resolved.theme) {
           this.resolved.preset.updatePresentation?.({
             editor: this.editorValue, theme: this.resolved.theme, locale: this.resolved.locale,
             canvasRuntime: this.resolved.canvasRuntime, svgRuntime: this.resolved.svgRuntime,
@@ -258,6 +281,7 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
       options.shell?.ruler ?? this.uiValue.state.rulerVisible
     );
     this.documentValue = this.resolved.document;
+    if (options.document !== undefined) this.documentOpening = true;
     this.registryValue = this.createRegistry();
     reconcileClassicEditorPlugins(previousPlugins, this.registryValue.plugins, this.hookContext());
     if (host) this.mount(host);
@@ -379,38 +403,6 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
     });
   }
 
-  /**
-   * Runs the deferred first layout now, or once the mounted document's web fonts load.
-   *
-   * Laying out before the faces arrive would measure with substitutes and lay the document out
-   * again when they load. The wait is shorter than the first-paint gate, so the one layout
-   * still happens while the page area is hidden.
-   *
-   * @param editor - Editor whose View was mounted with a deferred first render.
-   * @param fonts - Host font set.
-   */
-  private releaseInitialRender(editor: QuireEditor, fonts: FontFaceSet | undefined): void {
-    const view = editor.view;
-    let preload: Promise<void> | undefined;
-    try {
-      preload = startClassicDocumentFontPreload(editor.state.doc, fonts, classicMountFontPreloadTimeoutMs);
-    } catch {
-      preload = undefined;
-    }
-    if (preload === undefined) {
-      view.releaseInitialRender?.();
-      return;
-    }
-    void preload.then(() => {
-      if (this.editorValue !== editor) return;
-      // Record the loaded faces so the batched `loadingdone` that follows does not relayout.
-      view.refreshFontMetrics?.({ onlyIfFontSetChanged: true, relayout: false });
-      view.releaseInitialRender?.();
-      // Shell parts that wait for a layout, such as the ruler, project it now.
-      this.refreshShell();
-    });
-  }
-
   /** Releases the instance-owned font controller after final teardown or policy replacement. */
   private releaseDocumentFonts(): void {
     this.documentFontsValue?.destroy();
@@ -424,6 +416,11 @@ export class ClassicEditorRuntime extends ClassicEditorRuntimeServices {
     // A readonly result owns its input. Product shortcuts still target the live
     // editor, so they must not cross the preview boundary (copy stays native).
     if (this.root?.hasAttribute("data-qk-document-preview")) return;
+    if (handleClassicEditorPageKey(event, this.editorValue, this.shellValue?.workspaceViewport)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const shortcut = findClassicEditorShortcut(event, this.registryValue.keyboardShortcuts);
     if (!shortcut) return;
     const handled = this.executeContribution(

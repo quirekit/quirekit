@@ -21,9 +21,12 @@ export function readParagraphRecords(word: Uint8Array, table: Uint8Array, header
   storage: WordTextStorage, limits: DocReadLimits, story: DocStoryRange = header.stories[0]!,
   budget: WordAllocationBudget = { remaining: limits.maxParagraphs }, recoveryDiagnostics?: DocReadDiagnostic[]): readonly ParagraphSourceRecord[] {
   const { start: storyStart, end: storyEnd } = story
-  requireDoc(storyEnd > storyStart && storyEnd <= storage.text.length && storage.text.charCodeAt(storyEnd - 1) === 13,
+  // Some producers end the body with the last section's mark instead of a paragraph mark.
+  const last = storage.text.charCodeAt(storyEnd - 1)
+  requireDoc(storyEnd > storyStart && storyEnd <= storage.text.length
+    && (last === 13 || last === 12 && story.kind === 'main' && recoveryDiagnostics !== undefined),
     'invalid-paragraph-data', `${story.kind} story must end with a paragraph mark`)
-  const sections = story.kind === 'main' ? readSectionEnds(table, header, storage.text, limits) : new Set<number>()
+  const sections = story.kind === 'main' ? readSectionEnds(table, header, storage.text, limits, recoveryDiagnostics !== undefined) : new Set<number>()
   const properties = readParagraphPropertyIndex(word, table, header, limits, recoveryDiagnostics)
   const paragraphs: ParagraphSourceRecord[] = []
   let start = storyStart
@@ -33,7 +36,7 @@ export function readParagraphRecords(word: Uint8Array, table: Uint8Array, header
   // A shared PAPX can span multiple marks; form feeds require independent section evidence.
   for (let cp = storyStart; cp < storyEnd; cp++) {
     const unit = storage.text.charCodeAt(cp)
-    if (unit !== 13 && unit !== 7 && !(unit === 12 && sections.has(cp + 1))) continue
+    if (unit !== 13 && unit !== 7 && !(unit === 12 && (cp + 1 === storyEnd || sections.has(cp + 1)))) continue
     requireDoc(paragraphs.length < limits.maxParagraphs && budget.remaining > 0, 'limit-exceeded', 'Paragraph count limit exceeded')
     while (cp >= storage.pieces[pieceIndex]!.end) pieceIndex++
     const piece = storage.pieces[pieceIndex]!
@@ -41,7 +44,7 @@ export function readParagraphRecords(word: Uint8Array, table: Uint8Array, header
     const fc = piece.byteOffset + (cp - piece.start) * width
     const formatting = properties.locate(fc, width)
     budget.remaining--
-    paragraphs.push({ start, end: cp + 1, ending: unit === 13 ? 'paragraph' : unit === 7 ? 'cell-or-row' : 'section',
+    paragraphs.push({ start, end: cp + 1, ending: unit === 13 || cp + 1 === storyEnd ? 'paragraph' : unit === 7 ? 'cell-or-row' : 'section',
       formatting, pieceIndex, propertyModifier: piece.propertyModifier, endsFormattingRecord: !formatting.defaulted && fc + width === formatting.byteEnd })
     start = cp + 1
   }

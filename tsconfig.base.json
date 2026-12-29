@@ -61,6 +61,9 @@
       "@quirekit/ocr-tesseract": [
         "packages/ocr-tesseract/src/index.ts"
       ],
+      "@quirekit/data-view-editor/controls": [
+        "packages/data-view-editor/src/controls/index.ts"
+      ],
       "@quirekit/data-view-editor": [
         "packages/data-view-editor/src/index.ts"
       ],
@@ -85,6 +88,9 @@
       "@quirekit/text-diagram-editor": [
         "packages/text-diagram-editor/src/index.ts"
       ],
+      "@quirekit/text-diagram-editor/controls": [
+        "packages/text-diagram-editor/src/controls.ts"
+      ],
       "@quirekit/text-diagram-editor/vue": [
         "packages/text-diagram-editor/src/vue/index.ts"
       ],
@@ -108,6 +114,15 @@
       ],
       "@quirekit/whiteboard-excalidraw": [
         "packages/whiteboard-excalidraw/src/index.ts"
+      ],
+      "@quirekit/whiteboard-core": [
+        "packages/whiteboard-core/src/index.ts"
+      ],
+      "@quirekit/whiteboard-editor/plugin": [
+        "packages/whiteboard-editor/src/plugin.ts"
+      ],
+      "@quirekit/whiteboard-editor/controls": [
+        "packages/whiteboard-editor/src/controls.ts"
       ],
       "@quirekit/whiteboard-editor/vue": [
         "packages/whiteboard-editor/src/vue/index.ts"
@@ -148,6 +163,9 @@
       "@quirekit/flow-editor": [
         "packages/flow-editor/src/index.ts"
       ],
+      "@quirekit/flow-editor/controls": [
+        "packages/flow-editor/src/controls.ts"
+      ],
       "@quirekit/flow-editor/vue": [
         "packages/flow-editor/src/vue/index.ts"
       ],
@@ -160,8 +178,29 @@
       "@quirekit/mind-editor": [
         "packages/mind-editor/src/index.ts"
       ],
+      "@quirekit/mind-editor/controls": [
+        "packages/mind-editor/src/controls.ts"
+      ],
       "@quirekit/mind-editor/vue": [
         "packages/mind-editor/src/vue/index.ts"
+      ],
+      "@quirekit/md-editor-ai/controls": [
+        "packages/md-editor/ai/src/controls.ts"
+      ],
+      "@quirekit/md-editor-ai/react": [
+        "packages/md-editor/ai/src/react.ts"
+      ],
+      "@quirekit/md-editor-ai/vue": [
+        "packages/md-editor/ai/src/index.ts"
+      ],
+      "@quirekit/md-editor-ai-react": [
+        "packages/react/md-editor-ai/src/index.ts"
+      ],
+      "@quirekit/md-editor-ai": [
+        "packages/md-editor/ai/src/index.ts"
+      ],
+      "@quirekit/md-editor-comments/controls": [
+        "packages/md-editor/comments/src/controls.ts"
       ],
       "@quirekit/md-editor-comments": [
         "packages/md-editor/comments/src/index.ts"
@@ -196,8 +235,14 @@
       "@quirekit/math-omml": [
         "packages/math-omml/src/index.ts"
       ],
+      "@quirekit/math-ui/controls": [
+        "packages/math-ui/src/controls.ts"
+      ],
       "@quirekit/math-ui": [
         "packages/math-ui/src/index.ts"
+      ],
+      "@quirekit/drawing-geometry/bezier": [
+        "packages/drawing-geometry/src/bezier.ts"
       ],
       "@quirekit/drawing-geometry": [
         "packages/drawing-geometry/src/index.ts"
@@ -211,11 +256,20 @@
       "@quirekit/storage": [
         "packages/storage/core/src/index.ts"
       ],
+      "@quirekit/storage/workspace": [
+        "packages/storage/core/src/workspace/index.ts"
+      ],
       "@quirekit/storage/http": [
         "packages/storage/core/src/http/index.ts"
       ],
       "@quirekit/storage/testing": [
         "packages/storage/core/src/testing/index.ts"
+      ],
+      "@quirekit/storage-baidu": [
+        "packages/storage/baidu/src/index.ts"
+      ],
+      "@quirekit/storage-baidu/server": [
+        "packages/storage/baidu/src/server/index.ts"
       ],
       "@quirekit/storage-local": [
         "packages/storage/local/src/index.ts"
@@ -238,17 +292,38 @@
       "@quirekit/field-formula": [
         "packages/field-formula/src/index.ts"
       ],
+      "@quirekit/numbering": [
+        "packages/numbering/src/index.ts"
+      ],
       "@classic/*": [
         "packages/classic-editor/src/*"
       ],
       "@quirekit/classic-editor": [
         "packages/classic-editor/src/index.ts"
       ],
+      "@quirekit/classic-editor/icons": [
+        "packages/classic-editor/src/icons/index.ts"
+      ],
+      "@quirekit/classic-editor/media": [
+        "packages/classic-editor/src/distribution/media.ts"
+      ],
+      "@quirekit/classic-editor/image-gallery": [
+        "packages/classic-editor/src/distribution/image-gallery.ts"
+      ],
+      "@quirekit/classic-editor/presentation": [
+        "packages/classic-editor/src/types/host/presentation.ts"
+      ],
+      "@quirekit/classic-editor/shared": [
+        "packages/classic-editor/src/distribution/shared.ts"
+      ],
       "@quirekit/classic-editor/headless": [
         "packages/classic-editor/src/distribution/headless.ts"
       ],
       "@quirekit/block-numbering": [
         "packages/block-numbering/src/index.ts"
+      ],
+      "@quirekit/block-numbering/controls": [
+        "packages/block-numbering/src/controls.ts"
       ],
       "@quirekit/block-table": [
         "packages/block-table/src/index.ts"
@@ -262,11 +337,20 @@
       "@quirekit/block-editor/ai": [
         "packages/block-editor/src/ai/index.ts"
       ],
+      "@quirekit/block-editor/ai-model": [
+        "packages/block-editor/src/ai/model/index.ts"
+      ],
+      "@quirekit/block-editor/controls": [
+        "packages/block-editor/src/controls.ts"
+      ],
       "@quirekit/block-editor/vue": [
         "packages/block-editor/src/vue/index.ts"
       ],
       "@quirekit/md-editor": [
         "packages/md-editor/editor/src/index.ts"
+      ],
+      "@quirekit/md-editor/controls": [
+        "packages/md-editor/editor/src/controls.ts"
       ],
       "@quirekit/md-editor/vue": [
         "packages/md-editor/editor/src/vue/index.ts"
@@ -331,6 +415,9 @@
       "@quirekit/ai-runtime": [
         "packages/ai/runtime/src/index.ts"
       ],
+      "@quirekit/ai-runtime/diagram": [
+        "packages/ai/runtime/src/diagram/index.ts"
+      ],
       "@quirekit/ai-runtime/blocks": [
         "packages/ai/runtime/src/blocks/index.ts"
       ],
@@ -358,8 +445,17 @@
       "@quirekit/ai-orchestrator-pi/worker-client": [
         "packages/ai/orchestrator-pi/dist/worker-client.d.mts"
       ],
+      "@quirekit/ai-assistant/lazy": [
+        "packages/ai/assistant/src/lazy.ts"
+      ],
+      "@quirekit/ai-assistant/headless": [
+        "packages/ai/assistant/src/headless.ts"
+      ],
       "@quirekit/ai-assistant": [
         "packages/ai/assistant/src/index.ts"
+      ],
+      "@quirekit/ai-chat/session": [
+        "packages/ai/chat/src/session/index.ts"
       ],
       "@quirekit/ai-chat": [
         "packages/ai/chat/src/index.ts"
@@ -406,6 +502,12 @@
       "@quirekit/editor-ui": [
         "packages/editor-ui/src/index.ts"
       ],
+      "@quirekit/editor-ui/controls": [
+        "packages/editor-ui/src/controls/index.ts"
+      ],
+      "@quirekit/editor-ui/activity": [
+        "packages/editor-ui/src/activity/index.ts"
+      ],
       "@quirekit/editor-ui/workspace": [
         "packages/editor-ui/src/workspace/index.ts"
       ],
@@ -415,8 +517,17 @@
       "@quirekit/editor-ui/vue/formatting": [
         "packages/editor-ui/src/vue/formatting/index.ts"
       ],
+      "@quirekit/editor-ui/paint-settings": [
+        "packages/editor-ui/src/paint-settings/index.ts"
+      ],
+      "@quirekit/editor-ui/vue/paint-settings": [
+        "packages/editor-ui/src/vue/paint-settings/index.ts"
+      ],
       "@quirekit/editor-ui/vue/search": [
         "packages/editor-ui/src/vue/search/index.ts"
+      ],
+      "@quirekit/editor-ui/block-rail": [
+        "packages/editor-ui/src/block-rail/index.ts"
       ],
       "@quirekit/editor-ui/vue/block-rail": [
         "packages/editor-ui/src/vue/block-rail/index.ts"
@@ -577,6 +688,9 @@
       "@quirekit/lit-doc/open": [
         "packages/lit-doc/src/open/index.ts"
       ],
+      "@quirekit/lit-doc/compound": [
+        "packages/lit-doc/src/compound/index.ts"
+      ],
       "@quirekit/lit-doc/browser": [
         "packages/lit-doc/src/browser/index.ts"
       ],
@@ -646,6 +760,57 @@
       "@quirekit/ui/shared": [
         "packages/ui/src/shared/index.ts"
       ],
+      "@quirekit/editor-ui-react": [
+        "packages/react/editor-ui/src/index.ts"
+      ],
+      "@quirekit/graphic-dialogs-react": [
+        "packages/react/graphic-dialogs/src/index.ts"
+      ],
+      "@quirekit/flow-editor-react": [
+        "packages/react/flow-editor/src/index.ts"
+      ],
+      "@quirekit/mind-editor-react": [
+        "packages/react/mind-editor/src/index.ts"
+      ],
+      "@quirekit/whiteboard-editor-react/preview": [
+        "packages/react/whiteboard-editor/src/preview.tsx"
+      ],
+      "@quirekit/whiteboard-editor-react": [
+        "packages/react/whiteboard-editor/src/index.ts"
+      ],
+      "@quirekit/data-view-editor-react": [
+        "packages/react/data-view-editor/src/index.ts"
+      ],
+      "@quirekit/text-diagram-editor-react": [
+        "packages/react/text-diagram-editor/src/index.ts"
+      ],
+      "@quirekit/inkwash-react": [
+        "packages/react/inkwash/src/index.ts"
+      ],
+      "@quirekit/md-editor-react": [
+        "packages/react/md-editor/src/index.ts"
+      ],
+      "@quirekit/core-react": [
+        "packages/react/core/src/index.ts"
+      ],
+      "@quirekit/classic-editor-react": [
+        "packages/react/classic-editor/src/index.ts"
+      ],
+      "@quirekit/block-editor-react": [
+        "packages/react/block-editor/src/index.ts"
+      ],
+      "@quirekit/storage-react": [
+        "packages/react/storage/src/index.ts"
+      ],
+      "@quirekit/ai-chat-react": [
+        "packages/react/ai-chat/src/index.ts"
+      ],
+      "@quirekit/math-ui-react": [
+        "packages/react/math-ui/src/index.ts"
+      ],
+      "@quirekit/block-table-react": [
+        "packages/react/block-table/src/index.ts"
+      ],
       "@quirekit/ui-react": [
         "packages/ui-react/src/index.ts"
       ],
@@ -669,9 +834,6 @@
       ],
       "@quirekit/renderer/text-decoration": [
         "packages/renderer/src/text-decoration/index.ts"
-      ],
-      "@quirekit/renderer/text-counters": [
-        "packages/renderer/src/text-counters/index.ts"
       ],
       "@quirekit/starter-kit": [
         "packages/core/starter-kit/src/index.ts"

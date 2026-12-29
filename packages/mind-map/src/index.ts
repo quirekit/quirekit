@@ -41,3 +41,5 @@ export { mindMapThemes } from "./themes/catalog";
 export type { MindMapTheme, MindMapThemeId } from "./themes/types";
 export { editMindMapDiagram, mindMapDiagramSchema, normalizeMindMapInsertion } from "./agent";
 export type { MindMapDiagramPatch, MindMapDiagramTopicPatch } from "./agent/types";
+export { findMindMapMatches, findMindMapText, mindMapSearchFields, mindMapSearchValues, mindMapWholeWordAvailable, replaceMindMapMatches } from "./search";
+export type { MindMapReplaceResult, MindMapReplaceSkip, MindMapReplaceSkipReason, MindMapSearchField, MindMapSearchMatch, MindMapSearchQuery, MindMapSearchResult, MindMapSearchValue } from "./search";

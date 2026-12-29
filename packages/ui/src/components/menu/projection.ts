@@ -62,3 +62,13 @@ export function menuDescription(item: QuireKitMenuEntry): string {
 export function fileSubmenuSize(item: QuireKitMenuEntry) {
   return item.children?.some(child => child.fileKind) ? { minWidth: 264, maxWidth: 336 } : {};
 }
+
+/**
+ * Finds whether the rows of one column need a common text edge.
+ * @param rows - One level; the rows of its groups stand in the same column.
+ * @returns Whether any of them has a leading icon.
+ */
+export function menuHasIcons(rows: readonly QuireKitMenuEntry[]): boolean {
+  return rows.some(row => !!(row.icon || row.iconData || row.fileKind)
+    || (row.kind === "group" || row.kind === "radio-group") && menuHasIcons(row.children ?? []));
+}

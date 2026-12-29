@@ -14,10 +14,24 @@ describe("Word paragraph layout projection", () => {
       .toEqual({ key: "Web", contextual: false, listKey: "Web|3", automatic: { before: true, after: true, afterAtEnd: true } });
     expect(projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true).spacingContext).toEqual({ key: "", contextual: false });
   });
-  it("compresses adjacent full-width punctuation in every Word paragraph", () => {
+  it("compresses adjacent full-width punctuation unless the document turns it off", () => {
     const fit = { hangTrailingSpaces: true, compressPunctuation: false };
     expect(projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true, undefined, fit).lineFit)
       .toMatchObject({ compressAdjacentPunctuation: true });
+  });
+  it("gives up side bearings at a line end only where lines fill the measure", () => {
+    const fit = { hangTrailingSpaces: true, compressPunctuation: true };
+    /** @param alignment - Paragraph alignment. @returns Whether line ends may squeeze marks. */
+    const compress = (alignment: "start" | "justify" | "distribute") => projectWordParagraphLayoutFormatting(
+      resolveWordParagraphFormatting({ alignment }), true, undefined, fit).lineFit?.compressPunctuation;
+    expect(["start", "justify", "distribute"].map(value => compress(value as "start"))).toEqual([false, true, true]);
+  });
+  it("passes the document's punctuation-kerning and balanced-space settings on", () => {
+    const off = { hangTrailingSpaces: true, compressPunctuation: false, compressAdjacentPunctuation: false, balanceSpaces: true };
+    const on = projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true, undefined, { ...off, compressAdjacentPunctuation: true, balanceSpaces: undefined });
+    const result = projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true, undefined, off);
+    expect(result.lineFit).toMatchObject({ compressAdjacentPunctuation: false, balanceSpaces: true });
+    expect(result.signature).not.toBe(on.signature);
   });
   it("enables basic punctuation by default and preserves an explicit false", () => {
     const inherited = projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, false);

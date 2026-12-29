@@ -8,4 +8,6 @@ export interface ProjectedSection {
   end: number
   /** Typed section properties; attached to paragraph end or final body position. */
   properties: DocxXmlElementPlan
+  /** Width of the text in twips when the section has a single column. */
+  column?: number | undefined
 }

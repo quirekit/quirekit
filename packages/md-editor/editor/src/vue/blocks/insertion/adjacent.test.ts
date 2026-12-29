@@ -7,6 +7,7 @@ import { compositionEffect } from "@quirekit/msfe-core/state";
 import type { MsfeEditor } from "@quirekit/msfe-core";
 import { createMdEditor } from "../../../editor";
 import { captureAdjacentInsertion } from "./adjacent";
+import { createMdDesktopInsertion, mdRecentEmoji } from "../../../workspace/blocks/menu-insertion";
 import { createBlockInsertionWriter } from "./writer";
 
 const editors: MsfeEditor[] = [];
@@ -81,4 +82,33 @@ it("retains the block across caret movement but rejects composition and document
   expect(writer.commit("![image](image.png)")).toBe(false);
   expect(editor.getMarkdown()).toBe("new document");
   writer.release(); adjacent.release();
+});
+
+it("offers both sides of a complete block and refuses a stale insertion after the block is edited", async () => {
+  const editor = await fixture(table, "one");
+  const anchor = editor.captureAnchor(editor.state.selection.main);
+  const menu = createMdDesktopInsertion(editor,anchor);
+  const ready = menu.project("en");
+  expect(ready.targets.before?.controls.block.name).toBe("Table");
+  expect(ready.targets.after?.side).toBe("after");
+  expect(menu.beside("before","image","en")).toMatchObject({value:"image",side:"before"});
+  editor.run(() => ({ changes:{from:table.indexOf("one"),insert:"edited "} }));
+  expect(menu.project("en").targets.before).toBeNull();
+  expect(menu.beside("after","insert-divider","en")).toBe(false);
+  expect(editor.getMarkdown()).toBe(table.replace("one","edited one"));
+  menu.release();
+  anchor.release();
+});
+
+it("uses the captured source for inline pickers, validates calendar dates and deduplicates recents", async () => {
+  const editor = await fixture("Start here", "Start");
+  const anchor = editor.captureAnchor(editor.state.selection.main);
+  const menu = createMdDesktopInsertion(editor,anchor);
+  expect(menu.commit("date","2025-02-29")).toBe(false);
+  expect(editor.getMarkdown()).toBe("Start here");
+  expect(menu.commit("emoji","💡")).toBe(true);
+  expect(editor.getMarkdown()).toBe("S💡tart here");
+  expect(mdRecentEmoji(["🍃","💡"],"💡")).toEqual(["💡","🍃"]);
+  menu.release();
+  anchor.release();
 });

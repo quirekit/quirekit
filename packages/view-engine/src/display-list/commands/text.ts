@@ -227,8 +227,8 @@ function appendTextFragmentCommands(
     }
 
     let cachedCommands: readonly QuireDisplayCommand[] | undefined;
-    // A bordered fragment's box sides depend on its neighbours, which the fragment signature does not cover.
-    if (intersectingTextStyles.length === 0 && !intersectsImePreedit && fragment.textBorder === undefined) {
+    // The box of a border or a gradient depends on the neighbours, which the fragment signature does not cover.
+    if (intersectingTextStyles.length === 0 && !intersectsImePreedit && fragment.textBorder === undefined && fragment.textEffect?.fill?.kind !== "gradient") {
       const startedAt = traceStats === undefined ? 0 : readQuireTextCommandTraceTime();
       cachedCommands = commandCache?.getTextFragmentCommandsByKey(
         fragment,

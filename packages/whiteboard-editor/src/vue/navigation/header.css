@@ -1,0 +1,55 @@
+.qk-whiteboard-editor__menu,
+.qk-whiteboard-editor__history {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.qk-whiteboard-editor > .qk-whiteboard-editor__menu {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  z-index: 7;
+  border: 1px solid var(--qk-color-border-subtle);
+  background: var(--qk-color-surface-raised);
+  border-radius: var(--qk-radius-lg,10px);
+  box-shadow: var(--qk-shadow-popover);
+}
+/* A command has one active mount. Empty portal targets must not cast a shadow. */
+.qk-board :is(.qk-board-more,.qk-board-history):not(:has(button)) { display: none; }
+.qk-whiteboard-editor[data-compact] .qk-whiteboard-editor__menu button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+.qk-whiteboard-editor[data-compact] .qk-whiteboard-editor__history button {
+  min-inline-size: 40px;
+  min-block-size: 40px;
+}
+.qk-whiteboard-editor[data-compact]:not([data-embedded]) .qk-whiteboard-editor__header {
+  box-sizing: border-box;
+  block-size: 48px;
+  gap: 4px;
+  padding: 0 6px;
+}
+.qk-whiteboard-editor[data-compact] :is(.qk-whiteboard-editor__header,.qk-whiteboard-editor__actions) {
+  column-gap: 4px;
+}
+.qk-whiteboard-editor[data-compact] .qk-whiteboard-editor__identity {
+  flex: 1 1 0;
+  gap: 6px;
+}
+.qk-whiteboard-editor[data-compact] .qk-whiteboard-editor__actions { margin-inline-start: 0; }
+@container (max-width: 460px) {
+  .qk-whiteboard-editor__identity > :not(h1) { display: none; }
+  .qk-whiteboard-editor__identity h1 { font-size: 15px; }
+}
+.qk-whiteboard-draft-time { display:block; margin-top:6px; font-size:12px; color:var(--qk-color-text-tertiary); }
+/* With history in the header the inspector has the entire top edge to itself. */
+@container board (max-width:680px) and (min-height:301px) {
+  .qk-whiteboard-editor[data-compact]:has(> header) .qk-board-style {
+    top:8px;
+    left:50%;
+    transform:translateX(-50%);
+    width:max-content;
+    max-width:calc(100% - 16px);
+  }
+}

@@ -39,3 +39,27 @@ export function describeBlockLink(editor: Editor, href: string): { /** Whether t
   const block = readBlockCatalog(editor)?.byId.get(id);
   return { present: !!block, text: block?.node.textBetween(0, block.node.content.size, " ").replace(/\s+/gu, " ").trim().slice(0, 200) ?? "" };
 }
+
+/** @param editor - Current document owner. @param feedback - Missing-target feedback. @returns Releases the mounted window listener. */
+export function bindBlockNavigation(editor: Editor, feedback: (message: string) => void): () => void {
+  let window: Window | null | undefined;
+  /** Handles explicit hash navigation; ordinary editing has no location subscription work. */
+  function navigate(): void {
+    if (window?.location.hash.startsWith("#block=") && !followBlockLink(editor, window.location.href)) feedback("此块已删除，或链接不属于当前本地文档");
+  }
+  /** Resolves a restored fragment after the document's retained surface exists. */
+  function mount(): void {
+    if (window) return;
+    window = editor.mountedView?.dom.ownerDocument.defaultView;
+    window?.addEventListener("hashchange", navigate); navigate();
+  }
+  /** A remount may move this document to a different window. */
+  function unmount(): void {
+    window?.removeEventListener("hashchange", navigate);
+    window = null;
+  }
+  editor.on("mount", mount);
+  editor.on("unmount", unmount);
+  mount();
+  return () => { editor.off("mount", mount); editor.off("unmount", unmount); unmount(); };
+}

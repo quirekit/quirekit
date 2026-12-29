@@ -157,7 +157,7 @@ export interface QuireAiSourceCommandDescriptor {
   /** Parameter names counted from 1 by the Agent and from 0 by the command. */
   readonly ordinals?: readonly string[] | undefined;
   /** Side-effect class; `read` commands are not offered for editing. */
-  readonly risk?: "read" | "write" | "policy" | undefined;
+  readonly risk?: "read" | "write" | "policy" | "decision" | undefined;
   /** Whether the command must be the only operation of its transaction. */
   readonly standalone?: boolean | undefined;
   /** Catalog group. */

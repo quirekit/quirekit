@@ -1,7 +1,7 @@
 import type { Node as PMNode } from "@quirekit/pm";
 import { createWordTableMap } from "../../../map";
-import { cloneCellWithAttrs, cloneRowWithAttrs, cloneTableWithRows } from "../node/clone";
-import { wordTableCommandFailure, wordTableCommandSuccess } from "../../types";
+import { wordTableCommandFailure } from "../../types";
+import { writeTableCellWidths } from "./cells";
 import type { WordTableAutoFitBehavior, WordTableCommandResult } from "../../types";
 import type { WordTableMeasuredSizing } from "./types";
 import { validMeasuredSizing } from "./sizing";
@@ -26,9 +26,10 @@ export function autoFitMeasuredTable(
   behavior: WordTableAutoFitBehavior,
   sizing: WordTableMeasuredSizing | null
 ): WordTableCommandResult<PMNode> {
+  if (createWordTableMap(table).diagnostics.length > 0) return wordTableCommandFailure("invalid-selection");
   if (behavior === "content") {
     const auto = { value: 0, unit: "auto" };
-    return finish(table, { width: auto, tableLayout: null }, () => auto);
+    return writeTableCellWidths(table, { width: auto, tableLayout: null }, () => auto);
   }
   if (sizing === null || !validMeasuredSizing(table, sizing)) return wordTableCommandFailure("invalid-selection");
   // Measured CSS pixels enter the canonical model once, as twips.
@@ -41,37 +42,9 @@ export function autoFitMeasuredTable(
   if (behavior === "window") {
     // Rounding cumulative edges keeps every row summing to exactly 100%, as Word writes it.
     const edge = (column: number) => Math.round(span(0, column) * fullWidthPct / total);
-    return finish(table, { width: { value: fullWidthPct, unit: "pct" }, tableIndent: null, grid },
+    return writeTableCellWidths(table, { width: { value: fullWidthPct, unit: "pct" }, tableIndent: null, grid },
       (start, count) => ({ value: edge(start + count) - edge(start), unit: "pct" }));
   }
-  return finish(table, { width: { value: 0, unit: "auto" }, tableLayout: "fixed", grid },
+  return writeTableCellWidths(table, { width: { value: 0, unit: "auto" }, tableLayout: "fixed", grid },
     (start, count) => ({ value: span(start, count), unit: "dxa" }));
-}
-
-/**
- * Rewrites the table attributes and every explicit cell's preferred width, keeping content and formatting.
- * @param table - Canonical source table.
- * @param tableAttrs - Table attribute updates.
- * @param cellWidth - Preferred width of a cell from its first grid column and span.
- * @returns Updated table, or the source table when nothing changed.
- */
-function finish(
-  table: PMNode,
-  tableAttrs: Readonly<Record<string, unknown>>,
-  cellWidth: (startColumn: number, gridSpan: number) => Readonly<Record<string, unknown>>
-): WordTableCommandResult<PMNode> {
-  const map = createWordTableMap(table);
-  if (map.diagnostics.length > 0) return wordTableCommandFailure("invalid-selection");
-  const byRow = new Map<number, Map<number, Readonly<Record<string, unknown>>>>();
-  for (const cell of map.explicitCells) {
-    const values = byRow.get(cell.rowIndex) ?? new Map<number, Readonly<Record<string, unknown>>>();
-    values.set(cell.cellIndex, cellWidth(cell.range.startColumn, cell.gridSpan));
-    byRow.set(cell.rowIndex, values);
-  }
-  const rows = table.children.map((row, rowIndex) => cloneRowWithAttrs(row, {}, row.children.map((cell, index) => {
-    const width = byRow.get(rowIndex)?.get(index);
-    return width === undefined ? cell : cloneCellWithAttrs(cell, { width });
-  })));
-  const result = cloneTableWithRows(table, tableAttrs, rows);
-  return wordTableCommandSuccess(result.eq(table) ? table : result);
 }

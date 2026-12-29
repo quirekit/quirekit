@@ -8,20 +8,17 @@ import {
   positionHeaderFooterActionGroup
 } from "./chrome-elements";
 import { resolveHeaderFooterEditingChromeGeometry } from "./geometry";
-import type {
-  CreateMountedHeaderFooterEditingChromeOptions,
-  MountedHeaderFooterEditingChrome
-} from "./types";
+import type { CreateMountedHeaderFooterEditingChromeOptions } from "./types";
 
 /**
  * Creates additive mode chrome without mutating layout or document state.
  *
  * @param options - Owner document, active region, retained band, and action host.
- * @returns Transient chrome nodes ready to mount in the overlay host.
+ * @returns Transient decoration ready to mount in the overlay host.
  */
 export function createMountedHeaderFooterEditingChrome(
   options: CreateMountedHeaderFooterEditingChromeOptions
-): MountedHeaderFooterEditingChrome {
+): HTMLElement {
   const element = options.ownerDocument.createElement("div");
   const band = options.ownerDocument.createElement("div");
   const geometry = resolveHeaderFooterEditingChromeGeometry(
@@ -74,7 +71,7 @@ export function createMountedHeaderFooterEditingChrome(
   ));
   positionHeaderFooterActionGroup(options.actions, options.region, activeBoundaryRect);
 
-  return { element, band };
+  return element;
 }
 
 /**

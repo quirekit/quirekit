@@ -1,5 +1,57 @@
 # @quirekit/storage-vue
 
+## 0.5.0
+
+### Patch Changes
+
+- Storage pickers in Vue and React can now show preferred file locations by name before asking for connection details. Set `preferredLocations` to list common providers first and keep the other configured providers under More options. The QuireCollapsible control exposes its expanded state and works with Enter and Space. Use `quickLocations` to reuse a location that needs no setup and keep its notice visible next to the files.
+
+  Vue 与 React 的文件选择器可以先按名称展示常用位置，选中后再填写连接信息。通过 `preferredLocations` 指定优先显示的服务，其余已配置的服务可在「更多方式」中找到。「更多方式」使用 QuireCollapsible 显示展开状态，支持用回车键和空格键切换。通过 `quickLocations` 可直接进入无需配置的位置，复用已保存的连接，并在文件旁显示提示。
+
+- When a file changes elsewhere, the Vue and React dialogs offer to keep both versions. Expand More options to see the original file details and confirm before overwriting it or discarding your edits.
+
+  原文件更新后，Vue 和 React 对话框优先提供「保留两份」。展开「其他选项」可查看原文件信息，覆盖原文件或放弃当前修改前需要确认。
+
+- The Vue and React file pickers now fit the location chooser to its contents. Supply `locationDetails` by provider ID to show logos on the chooser, connection form and saved locations, and to group preferred locations by cloud or device.
+
+  Vue 和 React 文件选择器的选位界面现在随内容调整高度。可通过 `locationDetails` 按服务 ID 提供图标，在选择位置、连接表单和已添加的位置中识别服务，并将常用位置按网盘和设备分组。
+
+- Add `@quirekit/storage-baidu`, a Baidu Netdisk plugin: users authorize chosen folders or the whole drive in Baidu's own page, and a server relay adds the application's SecretKey to token requests and the client identification to downloads. `@quirekit/storage` gains `openStorageAuthorization` and `storageAuthorizationCallbackPage` for authorization popups, and connect requests carry `storeSecret` so that plugins keep the tokens they obtain; plugins list them in `storedSecrets`. The storage picker offers "Authorize" instead of the sign-in form for storages without secret fields.
+
+  新增百度网盘插件 `@quirekit/storage-baidu`：用户在百度页面授权指定文件夹或整个网盘，服务端中转为令牌请求加上应用的 SecretKey、为下载加上客户端标识。`@quirekit/storage` 新增授权弹窗 `openStorageAuthorization` 与回调页 `storageAuthorizationCallbackPage`，连接请求增加 `storeSecret`，插件用它保存自己取得的令牌，并在 `storedSecrets` 中列出；没有密钥字段的存储在文件选择器中显示“授权访问”，不再打开填写表单。
+
+- The storage picker no longer selects a storage by itself: without a default folder, choose one first, also when adding a storage of several kinds. Each storage explains itself on hover, and the list follows the order of the host's plugins. Storage inside the browser is now called Browser storage.
+
+  存储选择器不再自动选中某个存储：没有默认文件夹时，先由用户选择；添加存储时有多种可选，也不再预选。悬停在存储上会显示说明，列表按宿主提供的顺序排列。“浏览器内”改名为“浏览器存储”。
+
+- `StoragePicker` accepts `connectNotices`, so a product can explain how it handles files and link to its privacy policy before the user connects a storage.
+
+  `StoragePicker` 新增 `connectNotices`，产品可以在用户连接存储前说明如何处理文件，并链接到自己的隐私政策。
+
+- Users can make a folder the default place for new files with "Set as default" in the storage picker. The new `StorageSave` dialog then only asks for a file name, with "Change" leading to every storage. Hosts store the choice through `records.defaultPlace`; without it the button is not shown.
+
+  存储选择器新增“设为默认”，可以把当前文件夹设为新文件的默认位置。新的 `StorageSave` 小窗只需填写文件名，点“更改”再选择其他存储。宿主通过 `records.defaultPlace` 保存这个选择，没有提供时不显示按钮。
+
+- Mark the default storage with a tag beside its name, and keep "Set as default" visible with an explanation while a storage cannot be opened. The open dialog is now titled "Open from storage".
+
+  默认存储在名称后显示“默认”标签；存储尚未打开时，“设为默认”保持显示并说明原因。打开对话框的标题改为“从存储打开”。
+
+- Load the storage dialog styles together with each dialog, so production builds made from the package source keep the two-column file picker layout.
+
+  存储对话框的样式随各对话框一起加载，直接用源码构建的生产页面也能保持文件选择面板的左右两栏布局。
+
+- New folders can now be created while opening a file, not only while saving, so a folder can be made and set as the default in one place. The cursor now starts in the name field, and New folder is an icon button beside Refresh, apart from Set as default.
+
+  打开文件时也可以新建文件夹，不再只限于保存时；可以建好文件夹后直接设为默认。光标会自动进入名称输入框。“新建文件夹”改为图标按钮，与刷新放在一起，不再和“设为默认”混淆。
+
+- The storage picker shows a failed save, open or connection test beside the footer buttons, so the reason stays next to the action that failed.
+
+  存储选择器把保存、打开或连接测试失败的原因显示在底部按钮旁，紧挨着刚才操作的按钮。
+
+- Storage dialogs now share connections, folder navigation, save targets and conflict details. React can manage multiple providers or keep the single-connection picker. Long folder paths remain usable on narrow screens.
+
+  存储对话框共用连接管理、文件夹浏览、保存目标和冲突详情。React 支持多种存储连接，也可继续使用单连接选择器。窄屏下的长路径不再挤压文件列表。
+
 ## 0.4.0
 
 ### Patch Changes

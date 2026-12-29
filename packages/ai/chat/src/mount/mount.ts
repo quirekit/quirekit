@@ -6,6 +6,8 @@ import type { AiChatLayout, AiChatLocale, AiChatWorkspaceMount, AiChatWorkspaceM
 
 /** Reactive host facts read by the mounted workspace. */
 interface AiChatMountState {
+  /** Current operation-specific host content. */
+  operationResult: AiChatWorkspaceMountOptions["operationResult"];
   /** Immutable theme snapshot. */
   theme: QuireKitTheme;
   /** Current product language. */
@@ -25,7 +27,7 @@ interface AiChatMountState {
 export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiChatWorkspaceMount {
   let onClose = options.onClose;
   let onLayoutChange = options.onLayoutChange;
-  const state = shallowReactive<AiChatMountState>({ theme: options.theme, locale: options.locale, layout: options.layout ?? "side", layouts: options.layouts ?? [] });
+  const state = shallowReactive<AiChatMountState>({ operationResult: options.operationResult, theme: options.theme, locale: options.locale, layout: options.layout ?? "side", layouts: options.layouts ?? [] });
   const element = options.ownerDocument.createElement("div");
   element.className = "qk-ai-chat-mount";
   // The workspace owns its own Vue app because the host may bundle a separate
@@ -36,6 +38,7 @@ export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiCh
         default: () => h(QuireIconProvider, { registry: quireIconRegistry }, {
           default: () => h(AiChatWorkspace, {
             controller: options.controller,
+            operationResult: state.operationResult,
             locale: state.locale,
             layout: state.layout,
             layouts: state.layouts,
@@ -54,6 +57,7 @@ export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiCh
   return {
     element,
     update(next) {
+      state.operationResult = next.operationResult;
       onClose = next.onClose;
       onLayoutChange = next.onLayoutChange;
       if (state.theme !== next.theme) state.theme = next.theme;

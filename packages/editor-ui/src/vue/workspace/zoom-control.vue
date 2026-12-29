@@ -32,12 +32,13 @@ function change(direction: 1 | -1): void {
 
 <template>
   <div role="group" :aria-label="label">
+    <!-- Guard mouse focus transfer only. WebKit needs an uncancelled touch pointerdown to emit click. -->
     <QuireButton variant="ghost" size="sm" :aria-label="outLabel" :disabled="percent <= 25"
-      @pointerdown.prevent @click="change(-1)">−</QuireButton>
+      @mousedown.prevent @click="change(-1)">−</QuireButton>
     <QuireSelect v-bind="triggerProps" v-model:open="open" :model-value="value" :items="items" :label="label"
       size="sm" variant="text" :width="wide ? '160px' : '80px'" content-width="184px" placement="top-end"
       :content-props="contentProps ?? {}" @update:model-value="emit('select', $event)" />
     <QuireButton variant="ghost" size="sm" :aria-label="inLabel" :disabled="percent >= 400"
-      @pointerdown.prevent @click="change(1)">+</QuireButton>
+      @mousedown.prevent @click="change(1)">+</QuireButton>
   </div>
 </template>

@@ -1,4 +1,5 @@
 import type { FlowchartNode } from "@quirekit/flowchart";
+import { ellipsePath, quarterArcs } from "./ellipse";
 import type { ShapeGeometry } from "./types";
 
 /** @param width - Local width. @param height - Local height. @param radius - Corner radius. @returns Closed rounded outline. */
@@ -18,7 +19,7 @@ export function baseGeometry(node: Pick<FlowchartNode, "shape" | "width" | "heig
   const polygon = (points: readonly (readonly [number, number])[]): string => points.map(([x, y], i) => `${i ? "L" : "M"}${x * w} ${y * h}`).join(" ") + " Z";
   if (shape === "ellipse" || shape === "circle") {
     const rx = shape === "circle" ? Math.min(w, h) / 2 : w / 2, ry = shape === "circle" ? rx : h / 2;
-    outline = `M${w / 2 - rx} ${h / 2} A${rx} ${ry} 0 1 0 ${w / 2 + rx} ${h / 2} A${rx} ${ry} 0 1 0 ${w / 2 - rx} ${h / 2} Z`;
+    outline = ellipsePath(w / 2, h / 2, rx, ry);
     Object.assign(ports, { top: { x: w / 2, y: h / 2 - ry }, bottom: { x: w / 2, y: h / 2 + ry }, left: { x: w / 2 - rx, y: h / 2 }, right: { x: w / 2 + rx, y: h / 2 } });
     textWidth = rx * 1.4; textHeight = ry * 1.25;
   } else if (shape === "decision") {
@@ -42,13 +43,13 @@ export function baseGeometry(node: Pick<FlowchartNode, "shape" | "width" | "heig
     detail = `M${w * 0.1} 0 V${h} M${w * 0.9} 0 V${h}`; textWidth = w * 0.7;
   } else if (shape === "database") {
     const r = h * 0.15;
-    outline = `M0 ${r} A${w / 2} ${r} 0 0 1 ${w} ${r} V${h - r} A${w / 2} ${r} 0 0 1 0 ${h - r} Z`;
-    detail = `M0 ${r} A${w / 2} ${r} 0 0 0 ${w} ${r}`; textY = h * 0.57; textHeight = h * 0.5;
+    outline = `M0 ${r} ${quarterArcs(w / 2, r, 1, [w / 2, 0], [w, r])} V${h - r} ${quarterArcs(w / 2, r, 1, [w / 2, h], [0, h - r])} Z`;
+    detail = `M0 ${r} ${quarterArcs(w / 2, r, 0, [w / 2, r * 2], [w, r])}`; textY = h * 0.57; textHeight = h * 0.5;
   } else if (shape === "manual-input") {
     outline = polygon([[0, 0.25], [1, 0], [1, 1], [0, 1]]); ports.top.y = h * 0.125; textY = h * 0.58; textHeight = h * 0.55;
   } else if (shape === "delay" || shape === "display") {
     const inset = shape === "display" ? w * 0.2 : 0;
-    outline = `M${inset} 0 H${w * 0.6} A${w * 0.4} ${h / 2} 0 0 1 ${w * 0.6} ${h} H${inset} L0 ${h / 2} Z`;
+    outline = `M${inset} 0 H${w * 0.6} ${quarterArcs(w * 0.4, h / 2, 1, [w, h / 2], [w * 0.6, h])} H${inset} L0 ${h / 2} Z`;
     textWidth = w * 0.58;
   } else if (shape === "off-page") {
     outline = polygon([[0, 0], [1, 0], [1, 0.65], [0.5, 1], [0, 0.65]]); textY = h * 0.4; textHeight = h * 0.5;

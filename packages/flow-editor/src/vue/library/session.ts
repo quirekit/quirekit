@@ -1,13 +1,11 @@
 import { useFlowMessages } from "../messages";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
-import { instantiateFlowchart } from "@quirekit/flowchart";
+import { saveFlowLibraryItem, removeFlowLibraryItem, appendFlowLibrary, applyFlowLibraryItem } from "../../library/operations";
 import type { FlowchartDocument } from "@quirekit/flowchart";
 import { createLocalFlowLibraryStore } from "../../library/local";
-import { appendFlowLibrary } from "../../library/operations";
-import { flowLibraryLimit, flowLibraryName, parseFlowLibrary, readFlowLibrarySnapshot, serializeFlowLibrary } from "../../library/format";
+import { flowLibraryLimit, parseFlowLibrary, readFlowLibrarySnapshot, serializeFlowLibrary } from "../../library/format";
 import type { FlowLibrary, FlowLibraryItem, FlowLibrarySnapshot } from "../../library/types";
 import type { FlowLibraryDraft, FlowLibraryPanelProps } from "./types";
-import { v4 as uuidv4 } from "uuid";
 /** @param props - One dialog's source and store. @param close - Successful apply dismissal. @returns Cancel-safe library interaction state. */
 export function useFlowLibrary(props:FlowLibraryPanelProps,close:()=>void) {
   const { t } = useFlowMessages(), importedCount = ref(0);
@@ -47,10 +45,8 @@ export function useFlowLibrary(props:FlowLibraryPanelProps,close:()=>void) {
     await run(async()=>{
       if(!draft.value||!snapshot.value)return;
       const value=draft.value,original=value.original;
-      if(original&&JSON.stringify(snapshot.value.library.items.find(i=>i.id===original.id))!==JSON.stringify(original))throw new Error("这一项已在其他窗口更新，请重新选择后重命名");
-      const item:FlowLibraryItem={id:original?.id??uuidv4(),name:flowLibraryName(name.value),kind:value.kind,document:value.document};
-      const library=snapshot.value.library;
-      await write({...library,items:original?library.items.map(i=>i.id===item.id?item:i):[...library.items,item]});
+      const {item,library}=saveFlowLibraryItem(snapshot.value.library,{name:name.value,kind:value.kind,document:value.document},original);
+      await write(library);
       selected.value=item.id;draft.value=undefined;statusKey.value="已保存到图形库";
     });
   }
@@ -58,8 +54,7 @@ export function useFlowLibrary(props:FlowLibraryPanelProps,close:()=>void) {
   async function remove(item:FlowLibraryItem):Promise<void> {
     await run(async()=>{
       if(!snapshot.value)return;
-      if(JSON.stringify(snapshot.value.library.items.find(i=>i.id===item.id))!==JSON.stringify(item))throw new Error("这一项已更新，请重新选择后删除");
-      await write({...snapshot.value.library,items:snapshot.value.library.items.filter(i=>i.id!==item.id)});selected.value="";statusKey.value="已删除";
+      await write(removeFlowLibraryItem(snapshot.value.library,item));selected.value="";statusKey.value="已删除";
     });
   }
   /** @param file - Explicitly selected local JSON. @returns Validated all-or-nothing append. */
@@ -81,9 +76,8 @@ export function useFlowLibrary(props:FlowLibraryPanelProps,close:()=>void) {
     await run(async()=>{
       if(props.disabled||owner.getState().readOnly||!baseline)throw new Error("当前画布不可编辑");
       const current=await owner.getDocument();active();
-      if(props.disabled||owner.getState().readOnly||JSON.stringify(current)!==JSON.stringify(baseline))throw new Error("画布已改变，请重新打开图形库");
-      if(item.kind==="component")owner.insertDocument(item.document);
-      else {owner.replaceDocument({...instantiateFlowchart(item.document,`library-${uuidv4()}`),revision:current.revision});owner.fit();}
+      if(props.disabled)throw new Error("画布已改变，请重新打开图形库");
+      applyFlowLibraryItem(owner,item,baseline,current);
       close();
     });
   }

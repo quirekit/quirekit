@@ -88,9 +88,9 @@ export type WordParagraphTextDefaults = WordStyleTextProperties;
 
 /** Document-level named paragraph style registry. */
 export interface WordParagraphStyleRegistry {
-  /** Version of fully owned run deltas; absent legacy records retain unmodeled source fields. */
-  readonly textPropertiesVersion?: 1;
-  /** Named character styles; absent in legacy document snapshots. */
+  /** Version of the run property deltas. */
+  readonly textPropertiesVersion: 1;
+  /** Named character styles; absent when the document declares none. */
   readonly characterStyles?: Readonly<Record<string, WordNamedCharacterStyle>>;
   /** Default character identity, or null when the document declares none. */
   readonly defaultCharacterStyleId?: string | null;
@@ -115,7 +115,7 @@ export type WordParagraphStyleRevisionMemberKind =
   | "paragraph-properties"
   | "run-properties";
 
-/** Imported source action that changed one named paragraph-style definition. */
+/** Imported source action that changed one named paragraph or character style definition. */
 export interface WordParagraphStyleDefinitionRevisionSource {
   /** Package part whose local annotation namespace owns the source id. */
   readonly partName: "/word/styles.xml";
@@ -125,14 +125,14 @@ export interface WordParagraphStyleDefinitionRevisionSource {
   readonly reviewerName: string;
   /** Producer timestamp, or null when omitted. */
   readonly createdAt: string | null;
-  /** Named paragraph style changed by this source action. */
+  /** Named style changed by this source action. */
   readonly styleId: string;
   /** Product-visible style name captured at import. */
   readonly styleName: string;
   /** Complete canonical style state before the source action. */
-  readonly before: WordNamedParagraphStyle;
+  readonly before: WordNamedParagraphStyle | WordNamedCharacterStyle;
   /** Complete canonical current style state after the source action. */
-  readonly after: WordNamedParagraphStyle;
+  readonly after: WordNamedParagraphStyle | WordNamedCharacterStyle;
   /** Stable leaf paths changed in the modeled paragraph/text state. */
   readonly changedFields: readonly string[];
   /** Property-family members merged into this source action. */
@@ -193,12 +193,8 @@ export interface ResolvedWordParagraphAppearance {
   readonly text: QuireNodeCanvasTextStyle;
 }
 
-/** Compact selector inventory role supported by the standard Classic surface. */
-export type WordParagraphStyleSelectorRole =
-  | "body"
-  | "title"
-  | "subtitle"
-  | "heading";
+/** Semantic role of a style in the compact selector. */
+export type WordParagraphStyleSelectorRole = WordNamedParagraphStyleRole;
 
 /** One compact named paragraph style selector entry. */
 export interface WordParagraphStyleSelectorItem {

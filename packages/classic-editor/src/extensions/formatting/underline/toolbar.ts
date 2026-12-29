@@ -2,7 +2,7 @@ import { computed, markRaw, ref } from "vue";
 import { isUnderlineActive, isUnderlineStyle } from "@quirekit/extension-underline";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { ClassicEditorToolbarContribution, ClassicEditorToolbarContributionState } from "@classic/types";
-import { textPanelMessage } from "../text-panel/copy";
+import { classicUnderlineControl } from "./control";
 import GalleryBody from "./toolbar-body.vue";
 
 /**
@@ -15,13 +15,10 @@ export function createClassicUnderlineToolbar(state: ClassicEditorToolbarContrib
   return {
     context: state, renderers: { underline: markRaw(GalleryBody) },
     items: computed<readonly QuireKitToolbarEntry[]>(() => [{
-      value: "underline", kind: "split", icon: "underline",
-      label: textPanelMessage(state.context.locale, "underline"),
-      disclosureLabel: state.context.locale === "zh-CN" ? "下划线样式" : "Underline styles",
+      ...classicUnderlineControl(state.context.locale, state.context.ownerDocument),
       pressed: isUnderlineActive(state.context.editor.state.pm),
-      disabled: !state.context.editor.isEditable, expanded: expanded.value,
-      contentRenderer: "underline",
-      overlayProps: { portalTarget: state.context.ownerDocument.body, contentAttributes: { lang: state.context.locale, class: "qk-editor-underline-popup" } }
+      disabled: !state.context.editor.isEditable,
+      expanded: expanded.value
     }]),
     /** @param event - Primary toggle or validated gallery activation. */
     execute(event) {

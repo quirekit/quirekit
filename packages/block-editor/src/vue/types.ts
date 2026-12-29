@@ -2,7 +2,7 @@ import type { QuireKitTheme } from "@quirekit/ui";
 import type { BlockEditorLocale } from "../localization/types";
 import type { BlockEditorInstance } from "../runtime";
 import type { Editor } from "@quirekit/core";
-import type { BlockFormattingState } from "../ui/state/types";
+export type { BlockToolbarContext as BlockToolbarProps } from "../ui/state/types";
 
 /** Properties of the reusable Block Editor product surface. */
 export interface BlockEditorProps {
@@ -10,20 +10,6 @@ export interface BlockEditorProps {
   readonly instance: BlockEditorInstance;
   /** Host-owned title, independent of the rich-text document. */
   readonly title: string;
-}
-
-/** Toolbar inputs share one precomputed selection projection. */
-export interface BlockToolbarProps {
-  /** Canonical command target. */
-  readonly editor: Editor;
-  /** Shared format summary. */
-  readonly format: BlockFormattingState;
-  /** Current editing policy. */
-  readonly editable: boolean;
-  /** Undo availability. */
-  readonly undo: boolean;
-  /** Redo availability. */
-  readonly redo: boolean;
 }
 
 /** Host assistant receiving the current editor and workspace preferences. */

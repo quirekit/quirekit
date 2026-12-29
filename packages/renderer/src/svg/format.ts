@@ -27,6 +27,10 @@ export function formatSvgTextStyle(command: QuireTextPaintCommand): string {
     styles.push(`letter-spacing: ${formatSvgNumber(command.letterSpacing)}px`);
   }
 
+  if (command.kerning !== undefined) {
+    styles.push(`font-kerning: ${command.kerning ? "normal" : "none"}`, ...(command.kerning ? [] : ["font-variant-ligatures: none"]));
+  }
+
   return styles.join("; ");
 }
 

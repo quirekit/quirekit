@@ -1,24 +1,12 @@
 import { Italic } from "@quirekit/starter-kit";
 import { readEffectiveDirectEmphasisState } from "@quirekit/extension-text-style";
-import { getBuiltinClassicEditorText } from "../../localization";
-import type { ClassicEditorActionDefinition } from "../../types";
+import { createTextAction } from "./action";
 import {
   createClassicEditorRibbonAction,
   createClassicEditorSelectionPopupAction
 } from "../surfaces";
 
-export const italicAction: ClassicEditorActionDefinition = {
-  id: "format.italic",
-  label: getBuiltinClassicEditorText("italic"),
-  icon: "italic",
-  group: "formatting",
-  order: 122,
-  run: ({ editor }) => editor.commands.toggleItalic(),
-  canExecute: ({ editor }) => editor.isEditable && editor.can().toggleItalic(),
-  isActive: ({ editor }) => (
-    readEffectiveDirectEmphasisState(editor.state, "italic") === true
-  )
-};
+export const italicAction = createTextAction("italic", ({ editor }) => readEffectiveDirectEmphasisState(editor.state, "italic") === true);
 
 /** Classic-aware Italic Mark with its existing action and ribbon placement. */
 export const ClassicEditorItalic = Italic.extend({

@@ -7,7 +7,7 @@ import { crc32 } from "./archive/checksum";
 
 export { findSourceEntryPath, findMisplacedSourceEntry, resolveSourceLocation } from "./archive/locations";
 
-const defaults: Required<OFDSourceOptions> = {
+const defaults: Required<Omit<OFDSourceOptions, "versionId">> = {
   maxArchiveBytes: 100 * 1024 * 1024,
   maxEntries: 20_000,
   maxEntryBytes: 100 * 1024 * 1024,
@@ -40,7 +40,8 @@ export function readSourceArchive(
 ): Map<string, Uint8Array> {
   const limits = { ...defaults, ...options };
 
-  for (const limit of Object.values(limits)) {
+  for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
+    const limit = limits[key];
     if (!Number.isSafeInteger(limit) || limit <= 0) {
       throw new OFDSourceError("Archive limits must be positive integers.");
     }

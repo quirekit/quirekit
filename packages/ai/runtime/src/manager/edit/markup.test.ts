@@ -33,4 +33,13 @@ describe("inline markup", () => {
     expect(parseQuireAiRecord("{list:{kind:\"bullet\", level:0}, note:\"a:b\"}")).toEqual({ list: { kind: "bullet", level: 0 }, note: "a:b" });
     expect(() => parseQuireAiRecord("{color:}")).toThrow();
   });
+
+  it("parses many unmatched openings at once, keeping them literal", () => {
+    const source = `${"[a ".repeat(400)}${"*b ".repeat(1)}${"[c ".repeat(400)}**ok**`;
+    const started = performance.now();
+    const parsed = parseQuireAiInline(source);
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(parsed.text).toBe(source.slice(0, -"**ok**".length) + "ok");
+    expect(parsed.spans).toEqual([{ start: parsed.text.length - 2, end: parsed.text.length, name: "bold", value: true }]);
+  });
 });

@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import { webFontStyles } from "./web-fonts.mjs";
 import { fileURLToPath } from "node:url";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,11 +24,13 @@ mkdirSync(fontOutputRoot, { recursive: true });
 mkdirSync(licenseOutputRoot, { recursive: true });
 mkdirSync(codeFontOutputRoot, { recursive: true });
 
+for (const id of ["noto-sans-sc", "noto-serif-sc"]) {
+  writeFileSync(resolve(outputRoot, id + ".css"), webFontStyles(dependencyRoot, id));
+}
+
 for (const file of [
   "styles.css",
   "carlito.css",
-  "noto-sans-sc.css",
-  "noto-serif-sc.css",
   "lxgw-wenkai.css",
   "zhuque-fangsong.css",
   "jetbrains-mono.css",

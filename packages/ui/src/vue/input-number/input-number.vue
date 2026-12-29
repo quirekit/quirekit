@@ -25,6 +25,8 @@ interface Emits {
   "update:modelValue": [value: string];
   /** 数值变化及数值投影。 */
   valueChange: [details: QuireKitNumberInputValueChange];
+  /** 用户按回车或离开输入框时确认的本地化文本和数值。 */
+  valueCommit: [details: QuireKitNumberInputValueChange];
   /** 焦点变化及当时数值。 */
   focusChange: [details: QuireKitNumberInputFocusChange];
   /** 数值违反范围约束。 */
@@ -117,6 +119,8 @@ function emitFocusChange(details: NumberInputFocusChangeDetails): void {
     valueAsNumber: details.valueAsNumber,
     focused: details.focused
   });
+  // Ark Vue reports both Enter and blur here with the same numeric projection as Ark React.
+  if (!details.focused) emit("valueCommit", { value: details.value, valueAsNumber: details.valueAsNumber });
 }
 
 /**

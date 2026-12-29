@@ -1,3 +1,4 @@
+import { insertBlockObject } from "./objects";
 import { emptyDefinition } from "../../definitions/commands";
 import { openRichContent } from "../../rich-content/tasks";
 import type { RichContentKind } from "../../rich-content/types";
@@ -5,12 +6,8 @@ import { openInlineContent } from "../../inline-content/tasks";
 import { chooseBlockImage } from "../../media/files";
 import { openBlockMath } from "../../math/tasks";
 import type { Editor, QuireJSONContent, Range } from "@quirekit/core";
+import type { BlockTableSize } from "../../table/types";
 import { readBlockTableFeature } from "../../table/feature";
-import { insertBlockDataView } from "../../data-view/open";
-import { insertBlockTextDiagram } from "../../text-diagram/open";
-import { insertBlockFlowchart } from "../../flowchart/open";
-import { insertBlockMindMap } from "../../mind-map/open";
-import { insertBlockWhiteboard } from "../../whiteboard/open";
 import { executeBlockToolbarAction } from "../toolbar/actions";
 import { blockInsertItems } from "./catalog";
 import type { BlockSlashTarget } from "./types";
@@ -34,9 +31,24 @@ export function createInsertContent(id: string): QuireJSONContent {
   return { type: id };
 }
 
+/**
+ * @param editor - Current document session.
+ * @param size - Explicit dimensions or the common quick-insert size.
+ * @param destination - Captured sibling position, otherwise the current selection.
+ * @returns Whether the installed table feature accepted one atomic insertion.
+ */
+export function insertBlockTableAt(editor: Editor, size: BlockTableSize = {rowCount:3,columnCount:3}, destination?: BlockSlotRef): boolean {
+  const feature = readBlockTableFeature(editor);
+  if (!editor.isEditable || !feature) return false;
+  if (!destination) return editor.commands.insertBlockTable(size);
+  const content = feature.createContent(size);
+  return !!content && editor.commands.insertBlockAt({destination,replaceEmpty:true,content});
+}
+
 /** @param editor - Session. @param destination - Captured structural slot. @param id - Catalog identity. @returns Atomic insertion acceptance. */
 export function insertAtBlockSlot(editor: Editor, destination: BlockSlotRef, id: string): boolean {
   if (!editor.isEditable || !blockInsertItems(editor, "", true).some(item => item.id === id)) return false;
+  if (id === "table") return insertBlockTableAt(editor,undefined,destination);
   if (id === "footnoteReference") return editor.chain().focus().insertBlockFootnote({ destination }).run();
   if (id === "inlineDate" || id === "emoji") return openInlineContent(editor, id === "inlineDate" ? "date" : "emoji", { destination });
   if (id === "inlineMath" || id === "displayMath") return openBlockMath(editor, id === "displayMath", { destination });
@@ -126,12 +138,7 @@ function insertDeferred(editor: Editor, id: string, range?: Range): boolean {
   switch (id) {
     case "inlineDate": case "emoji": return openInlineContent(editor, id === "inlineDate" ? "date" : "emoji", range ? { range } : {});
     case "image": return chooseBlockImage(editor, undefined, range);
-    case "dataView": return insertBlockDataView(editor, range);
-    case "textDiagram": return insertBlockTextDiagram(editor, range);
-    case "flowchart": return insertBlockFlowchart(editor, range);
-    case "mindMap": return insertBlockMindMap(editor, range);
-    case "whiteboard": return insertBlockWhiteboard(editor, range);
     case "inlineMath": case "displayMath": return openBlockMath(editor, id === "displayMath", range ? { range } : {});
-    default: return false;
+    default: return insertBlockObject(editor, id, range);
   }
 }

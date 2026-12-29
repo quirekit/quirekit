@@ -104,11 +104,13 @@ export function addWordTableColumns(
   // Compose the accepted count in memory. Only the final table reaches the
   // editor transaction, so the UI never loops primitive dispatches or history.
   for (let index = 0; index < options.count; index += 1) {
+    // Columns inserted before the reference column push it to the right.
+    const likeColumn = options.side === "before" ? insertColumn : options.columnIndex;
     const rows = current.children.map((row) =>
-      addColumnToRow(current, row, insertColumn)
+      addColumnToRow(current, row, insertColumn, likeColumn)
     );
     current = cloneTableWithRows(current, {
-      grid: insertGridColumn(current.attrs.grid, width, insertColumn)
+      grid: insertGridColumn(current.attrs.grid, width, insertColumn, likeColumn)
     }, rows);
     width += 1;
     insertColumn += 1;

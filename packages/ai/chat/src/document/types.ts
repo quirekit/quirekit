@@ -99,3 +99,19 @@ export interface AiChatOutcome extends AiChatDocumentResult {
   /** Whether the native session can also roll back to the preceding turn. */
   readonly canResume: boolean;
 }
+
+/** Local display state of a single result card, never persisted or sent to the responder. */
+export interface ChatResultState {
+  /** An asynchronous host operation is still outstanding. */
+  readonly working: boolean;
+  /** Current document preview, only after the person requests a comparison. */
+  readonly comparison?: AiChatComparison | undefined;
+  /** Zero-based preview index. */
+  readonly index: number;
+  /** A restore cannot proceed before this confirmation opens. */
+  readonly confirming: boolean;
+  /** Label of the selected design, if any. */
+  readonly chosen: string;
+  /** Local explanation of an unavailable result. */
+  readonly notice: string;
+}

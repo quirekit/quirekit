@@ -1,95 +1,82 @@
-import { onBeforeUnmount, shallowRef, watch, type ShallowRef } from "vue";
+import { EditorView } from "@quirekit/cm-view";
 import type { MsfeEditor } from "@quirekit/msfe-core";
-
-/** Hover state for a popover attached to links inside the editor. */
-export interface LinkHover<T> {
-  /** Fixed viewport position under the hovered link while the popover is open. */ readonly anchor: ShallowRef<{ left: string; top: string } | null>;
-  /** Loaded content for the open popover. */ readonly content: ShallowRef<T | null>;
-  /** Keeps the popover while the pointer is inside it. */ readonly keepOpen: () => void;
-  /** Closes after a delay so the pointer can move into the popover. */ readonly scheduleClose: () => void;
-  /** Closes immediately and cancels a pending load. */ readonly close: () => void;
-}
+import { loadTextLinkCard, matchTextLinkUrl } from "@quirekit/msfe-link";
+import type { MdDocumentLinks } from "../../commands/types";
+import type { MdLinkPreview } from "../links/types";
 
 const openDelay = 300, closeDelay = 180;
 
 /**
- * Opens a popover after hovering a matching link. Pointer events are delegated on the editor root, so it
- * does no work while typing and nothing per link.
- * @param editor - Mounted editor whose links are hovered.
- * @param match - Returns the hovered link for an event target, if it belongs to this popover.
- * @param load - Loads content for a link; null keeps the popover closed.
- * @returns Popover state and handlers.
+ * @param editor - Mounted source owner.
+ * @param preview - Optional host document loader.
+ * @param publish - React or Vue surface accepting a resolved card.
+ * @returns Hover and cleanup operations. One delegated listener pair serves every link, with no typing subscription.
  */
-export function useLinkHover<T>(editor: () => MsfeEditor, match: (target: EventTarget | null) => HTMLElement | null,
-  load: (link: HTMLElement, signal: AbortSignal) => Promise<T | null>): LinkHover<T> {
-  const anchor = shallowRef<{ left: string; top: string } | null>(null);
-  const content = shallowRef<T | null>(null);
-  let current: HTMLElement | null = null, controller: AbortController | null = null;
-  let openTimer: ReturnType<typeof setTimeout> | undefined, closeTimer: ReturnType<typeof setTimeout> | undefined;
+export function bindMdLinkHover(editor:MsfeEditor,preview:MdDocumentLinks["preview"],publish:(value:MdLinkPreview | null) => void) {
+  const root = editor.element, win = root.ownerDocument.defaultView!;
+  let current:HTMLElement | null = null, controller:AbortController | undefined;
+  let openTimer:ReturnType<typeof setTimeout> | undefined, closeTimer:ReturnType<typeof setTimeout> | undefined;
 
-  /** @param link - Hovered link; opens after a short delay and only when content loads. */
-  function scheduleOpen(link: HTMLElement): void {
-    clearTimeout(closeTimer);
-    if (link === current) return;
-    clearTimeout(openTimer);
-    controller?.abort();
-    openTimer = setTimeout(async () => {
-      if (!link.isConnected) return;
-      current = link;
-      const request = controller = new AbortController();
-      try {
-        const loaded = await load(link, request.signal);
-        if (current !== link || request.signal.aborted || !loaded || !link.isConnected) return;
-        const rect = link.getBoundingClientRect();
-        content.value = loaded;
-        anchor.value = { left: `${rect.left}px`, top: `${rect.bottom}px` };
-      } catch { /* A failed load simply does not open; the next hover retries. */ }
-    }, openDelay);
-  }
-
-  /** Closes after a delay so the pointer can move into the popover. */
-  function scheduleClose(): void {
-    clearTimeout(openTimer);
-    clearTimeout(closeTimer);
-    closeTimer = setTimeout(close, closeDelay);
-  }
-
-  /** Keeps the popover while the pointer is inside it. */
-  function keepOpen(): void { clearTimeout(closeTimer); }
-
-  /** Closes immediately and cancels a pending load. */
-  function close(): void {
-    clearTimeout(openTimer);
-    controller?.abort();
+  /** Dismiss and cancel the active request so a late resolution cannot resurrect a card. */
+  function close():void {
+    clearTimeout(openTimer); clearTimeout(closeTimer);
+    controller?.abort(); controller = undefined;
+    if (current) publish(null);
     current = null;
-    anchor.value = null;
   }
-
-  /** @param event - Delegated pointer entry. */
-  function over(event: PointerEvent): void {
+  /** @param link - Link under a settled pointer. */
+  async function load(link:HTMLElement):Promise<void> {
+    if (!link.isConnected || current !== link) return;
+    const request = controller = new AbortController(), url = link.dataset.msfeUrl ?? "";
+    const document = link.dataset.msfeReference === "document";
+    try {
+      // Host reference links and text rule targets have distinct provider contracts.
+      const view = EditorView.findFromDOM(root), id = link.dataset.msfeTextLink;
+      const target = document || !view ? null : id ? {id,text:link.textContent ?? ""} : matchTextLinkUrl(view.state,url);
+      const content = target && view && await loadTextLinkCard(view.state,target.id,target.text,request.signal);
+      const data = document && preview ? await preview(url,request.signal) : null;
+      if (request.signal.aborted || current !== link || !link.isConnected) return;
+      if (!data && !content) { close(); return; }
+      const rect = link.getBoundingClientRect(), anchor = {left:rect.left + "px",top:rect.bottom + "px"};
+      publish(data ? {preview:data,url,anchor} : {content:content!,url,anchor});
+    } catch { if (!request.signal.aborted) close(); }
+  }
+  /** @param target - Delegated native event target. @returns Eligible source link, if any. */
+  function match(target:EventTarget | null):HTMLElement | null {
+    if (!(target instanceof Element)) return null;
+    const link = target.closest<HTMLElement>("a[data-msfe-text-link],a[data-msfe-url]");
+    if (!link || !root.contains(link)) return null;
+    const reference = link.dataset.msfeReference;
+    return !reference || reference === "document" && preview ? link : null;
+  }
+  /** @param event - Native entry, including moves inside a link. */
+  function over(event:PointerEvent):void {
     const link = match(event.target);
-    if (link) scheduleOpen(link);
+    if (!link) return;
+    if (link === current) { keepOpen(); return; }
+    close(); current = link;
+    openTimer = setTimeout(() => void load(link),openDelay);
   }
-
-  /** @param event - Delegated pointer exit; moving within the same link keeps it. */
-  function out(event: PointerEvent): void {
-    if (!match(event.target) || match(event.relatedTarget) === current) return;
-    scheduleClose();
+  /** @param event - Leave a link, allowing time for the pointer to enter its preview. */
+  function out(event:PointerEvent):void {
+    if (current && match(event.target) === current && match(event.relatedTarget) !== current) scheduleClose();
   }
-
-  watch(editor, (owner, _previous, cleanup) => {
-    const element = owner.element, win = element.ownerDocument.defaultView!;
-    element.addEventListener("pointerover", over);
-    element.addEventListener("pointerout", out);
-    win.addEventListener("scroll", close, { capture: true, passive: true });
-    cleanup(() => {
-      element.removeEventListener("pointerover", over);
-      element.removeEventListener("pointerout", out);
-      win.removeEventListener("scroll", close, true);
-      close();
-    });
-  }, { immediate: true });
-
-  onBeforeUnmount(() => { clearTimeout(openTimer); clearTimeout(closeTimer); controller?.abort(); });
-  return { anchor, content, keepOpen, scheduleClose, close };
+  /** Keep the active card until the pointer leaves it. */
+  function keepOpen():void { clearTimeout(closeTimer); }
+  /** A short grace period allows the pointer to cross the gap to the card. */
+  function scheduleClose():void {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(close,closeDelay);
+  }
+  root.addEventListener("pointerover",over);
+  root.addEventListener("pointerout",out);
+  win.addEventListener("scroll",close,{capture:true,passive:true});
+  /** Drop every document and provider resource at unmount. */
+  function dispose():void {
+    root.removeEventListener("pointerover",over);
+    root.removeEventListener("pointerout",out);
+    win.removeEventListener("scroll",close,true);
+    close();
+  }
+  return {close,keepOpen,scheduleClose,dispose};
 }

@@ -173,5 +173,55 @@ describe("change descriptions", () => {
     });
     expect(changes).toEqual([]);
   });
-});
 
+  describe("numbered parts", () => {
+    const pages = Node.create({
+      name: "doc", topNode: true, content: "page+",
+      addAiCapabilities: () => {
+        /** @param root - Document. @returns Every page part. */
+        const parts = (root: PMNode) => {
+          const list: { title: string; value: string; from: number; to: number }[] = [];
+          root.forEach((child, from) => list.push({ title: `第 ${list.length + 1} 节`, value: String(child.attrs.paper), from, to: from + child.nodeSize }));
+          return list;
+        };
+        return [{ kind: "document-setting", name: "page", parts, read: root => {
+          const list = parts(root);
+          return list.every(part => part.value === list[0]!.value) ? [{ label: "页面", value: list[0]!.value }]
+            : list.map(part => ({ label: `${part.title}页面`, value: part.value }));
+        } }];
+      }
+    });
+    const page = Node.create({ name: "page", content: "block+", addAttributes: () => ({ paper: { default: "纵向" } }),
+      addAiCapabilities: () => [{ kind: "structure", node: "page", role: "body" }] });
+    /** @param paper - Page setup. @param texts - Paragraph texts; empty for an empty paragraph. @returns Page JSON. */
+    const section = (paper: string, ...texts: string[]) => ({ type: "page", attrs: { paper }, content: texts.map(value => ({ type: "paragraph", ...(value ? { content: [{ type: "text", text: value }] } : {}) })) });
+    /** @param before - Source pages. @param after - Candidate pages. @returns Changes. */
+    const changed = (before: unknown[], after: unknown[]) => {
+      const editor = new Editor({ extensions: [pages, page, paragraph, text, bold], content: { type: "doc", content: before as never } });
+      return compare(editor, json => { json.content = after as never; });
+    };
+
+    it("counts a new landscape part with its empty paragraph as one change, whatever it renumbers", () => {
+      const before = [section("纵向一", "甲"), section("纵向二", "乙"), section("纵向三", "丙"), section("纵向四", "丁")];
+      expect(changed(before, [before[0], section("横向", ""), ...before.slice(1)]))
+        .toMatchObject([{ kind: "inserted", excerpt: "第 2 节：横向", emptyBlocks: 1 }]);
+    });
+
+    it("does not count the rest of a split part, and keeps written content as its own change", () => {
+      expect(changed([section("纵向", "甲", "乙")], [section("纵向", "甲"), section("横向", "图表", ""), section("纵向", "乙")]))
+        .toMatchObject([{ kind: "inserted", excerpt: "第 2 节：横向", emptyBlocks: 1 }, { kind: "inserted", excerpt: "图表" }]);
+    });
+
+    it("counts the empty paragraph a new part leaves beside it as part of the insertion", () => {
+      expect(changed([section("纵向", "甲", "乙")], [section("纵向", "甲", ""), section("横向", "图表"), section("纵向", "乙")]))
+        .toMatchObject([{ kind: "inserted", excerpt: "第 2 节：横向", emptyBlocks: 1 }, { kind: "inserted", excerpt: "图表" }]);
+    });
+
+    it("reports a plain split, a removed part and a changed page setup", () => {
+      expect(changed([section("纵向", "甲", "乙")], [section("纵向", "甲"), section("纵向", "乙")])).toMatchObject([{ kind: "inserted", excerpt: "第 2 节：纵向" }]);
+      expect(changed([section("纵向", "甲"), section("横向", "乙")], [section("纵向", "甲")])).toMatchObject([{ kind: "removed", excerpt: "第 2 节：横向" }, { kind: "removed", excerpt: "乙" }]);
+      expect(changed([section("纵向", "甲"), section("纵向", "乙")], [section("纵向", "甲"), section("横向", "乙")])).toMatchObject([{ kind: "edited", excerpt: "第 2 节" }]);
+      expect(changed([section("纵向", "甲"), section("纵向", "乙")], [section("横向", "甲"), section("横向", "乙")])).toMatchObject([{ kind: "edited", excerpt: "页面" }]);
+    });
+  });
+});

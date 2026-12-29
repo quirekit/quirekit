@@ -33,57 +33,23 @@ export function resolveHeaderFooterEditingChromeGeometry(
     page.pageRect.y,
     pageBottom
   );
-  const boundary = region === "header" ? bodyTop : bodyBottom;
-  const activeRect = region === "header"
-    ? {
-        x: page.pageRect.x,
-        y: page.pageRect.y,
-        width: page.pageRect.width,
-        height: boundary - page.pageRect.y
-      }
-    : {
-        x: page.pageRect.x,
-        y: boundary,
-        width: page.pageRect.width,
-        height: pageBottom - boundary
-      };
-  const inactiveRect = region === "header"
-    ? {
-        x: page.pageRect.x,
-        y: boundary,
-        width: page.pageRect.width,
-        height: pageBottom - boundary
-      }
-    : {
-        x: page.pageRect.x,
-        y: page.pageRect.y,
-        width: page.pageRect.width,
-        height: boundary - page.pageRect.y
-      };
-
+  /** @param y - Top edge. @param bottom - Bottom edge. @returns Page-wide band between both edges. */
+  const band = (y: number, bottom: number): QuireRect =>
+    ({ x: page.pageRect.x, y, width: page.pageRect.width, height: bottom - y });
   // Each region is drawn as one body-facing boundary spanning the measured
   // body width, so chrome stays subordinate to pagination and never stacks a
   // second dashed frame inside the page.
-  const headerBoundaryRect = {
-    x: page.bodyRect.x,
-    y: bodyTop,
-    width: page.bodyRect.width,
-    height: 0
-  };
-  const footerBoundaryRect = {
-    x: page.bodyRect.x,
-    y: bodyBottom,
-    width: page.bodyRect.width,
-    height: 0
-  };
+  /** @param y - Boundary offset. @returns Zero-height line across the body. */
+  const line = (y: number): QuireRect => ({ x: page.bodyRect.x, y, width: page.bodyRect.width, height: 0 });
+  const boundary = region === "header" ? bodyTop : bodyBottom;
+  const above = band(page.pageRect.y, boundary);
+  const below = band(boundary, pageBottom);
 
   return {
-    pageRect: page.pageRect,
-    bodyRect: page.bodyRect,
-    activeRect,
-    inactiveRect,
-    headerBoundaryRect,
-    footerBoundaryRect
+    activeRect: region === "header" ? above : below,
+    inactiveRect: region === "header" ? below : above,
+    headerBoundaryRect: line(bodyTop),
+    footerBoundaryRect: line(bodyBottom)
   };
 }
 

@@ -6,7 +6,8 @@ export {
   isQuireRectEmpty,
   isQuireRectFinite,
   measureQuireRectDistanceSquaredToPoint,
-  normalizeQuirePositiveAreaRects
+  normalizeQuirePositiveAreaRects,
+  outsetQuireRect
 } from "./rect";
 export {
   createQuireCenterRotationTransform,

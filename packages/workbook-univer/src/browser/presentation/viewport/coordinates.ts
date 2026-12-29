@@ -1,4 +1,4 @@
-import type { getViewportByCell } from "@univerjs/preset-sheets-core";
+import type { Scene, Viewport } from "@univerjs/preset-sheets-core";
 import type { WorkbookGridRectangle } from "../../types";
 
 /** @param ends - Cumulative unscaled cell sizes. @param position - Worksheet-space boundary.
@@ -23,8 +23,8 @@ export function gridPaneIntervals(first: number, last: number, split: number): r
 /** @param parent - Grid host. @param canvas - Native drawing surface. @param scene - Current render scene.
  * @param main - Scrollbar owner shared by the four possible sheet panes.
  * @returns Projection from sheet coordinates to host CSS coordinates, captured once per observation. */
-export function readGridViewportProjection(parent: HTMLElement, canvas: HTMLCanvasElement, scene: Parameters<typeof getViewportByCell>[2],
-  main?: ReturnType<typeof getViewportByCell>) {
+export function readGridViewportProjection(parent: HTMLElement, canvas: HTMLCanvasElement, scene: Scene,
+  main?: Viewport) {
   const width = canvas.clientWidth, height = canvas.clientHeight;
   if (!width || !height || !parent.clientWidth || !parent.clientHeight) return;
   const frame = parent.getBoundingClientRect(), surface = canvas.getBoundingClientRect();
@@ -39,7 +39,7 @@ export function readGridViewportProjection(parent: HTMLElement, canvas: HTMLCanv
 
   /** @param pane - Native frozen or scrolling pane. @param area - Sheet-space bounds including the worksheet headings.
    * @param clipped - Constrain bounds to the pane. @returns Positive-area rectangle relative to the host. */
-  return (pane: ReturnType<typeof getViewportByCell>, area: WorkbookGridRectangle, clipped = true): WorkbookGridRectangle | null => {
+  return (pane: Viewport | undefined, area: WorkbookGridRectangle, clipped = true): WorkbookGridRectangle | null => {
     if (!pane?.isActive) return null;
     // Pane origins and effective extents are in scaled canvas pixels. Scroll offsets remain in sheet space.
     const startX = (area.left - pane.viewportScrollX) * scaleX, endX = (area.right - pane.viewportScrollX) * scaleX;

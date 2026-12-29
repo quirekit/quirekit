@@ -40,12 +40,14 @@ export interface OFDPackageReferenceGraph {
  * @param entries - Unpacked package entries keyed by normalized path.
  * @param xmlEntries - Successfully parsed XML entries keyed by path.
  * @param issues - Mutable issue sink.
+ * @param versionRoot - Normalized document root of a validated version inventory.
  * @returns Resolved document graph facts for the ID verifier.
  */
 export function verifyOFDPackageReferences(
   entries: ReadonlyMap<string, Uint8Array>,
   xmlEntries: ReadonlyMap<string, OFDPackageXmlEntry>,
-  issues: OFDPackageVerificationIssue[]
+  issues: OFDPackageVerificationIssue[],
+  versionRoot?: string
 ): OFDPackageReferenceGraph {
   const fontIds = new Set<string>();
   const imageIds = new Set<string>();
@@ -58,7 +60,7 @@ export function verifyOFDPackageReferences(
 
   const ofd = requireOFDPackageXmlRoot(entryPoint, "OFD", issues);
   const docBody = ofd && getOFDPackageXmlChild(ofd, "DocBody");
-  const docRoot = docBody && getOFDPackageXmlText(docBody.DocRoot);
+  const docRoot = versionRoot ?? (docBody && getOFDPackageXmlText(docBody.DocRoot));
   const documentPath = docRoot
     ? requireOFDPackageLocation(entryPoint.path, docRoot, entries, issues, "DocRoot")
     : undefined;

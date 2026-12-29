@@ -64,7 +64,7 @@ watch(() => props.form, bindForm, { flush: "post" });
 onScopeDispose(() => currentForm?.removeEventListener("reset", reset));
 </script>
 <template>
-  <div ref="root" class="qk-time-input" :style="{ width: '100%', maxWidth: width }" role="group" :aria-label="label">
+  <div ref="root" class="qk-time-input qk-layout-wide" :style="{ maxWidth: width }" role="group" :aria-label="label">
     <p :class="hideLabel ? 'sr-only' : 'qk-time-input__label qk-time-range-picker__label'">{{ label }}<span v-if="required" aria-hidden="true"> *</span></p>
     <QuirePopoverRoot :label="label" :disabled="disabled || readOnly" :presentation="presentation" :editable="editable" :open-on-focus="openOnFocus" :panel-id="panelId" :endpoint="initialEndpoint" :open="opened" :initial-focus-el="initialFocus" :final-focus-el="finalFocus" @update:open="setOpen" @update:endpoint="chooseEndpoint">
       <QuirePopoverAnchor>

@@ -1,0 +1,51 @@
+.qk-board .qk-board-show {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0 0 calc(68px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  color: var(--board-text);
+  background: var(--board-bg);
+  outline: none;
+}
+.qk-board-show[open] {
+  display: grid;
+  place-items: center;
+}
+.qk-board-show-pointer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.qk-board-show-bar {
+  position: absolute;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px;
+  background: var(--board-bg);
+  border: 1px solid var(--board-border);
+  border-radius: 12px;
+  box-shadow: var(--board-shadow);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.qk-board-show-bar button {
+  min-height: 40px;
+  min-width: 40px;
+}
+.qk-board-show-bar [aria-live] {
+  text-align: center;
+  min-width: 54px;
+}

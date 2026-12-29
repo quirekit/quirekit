@@ -2,7 +2,7 @@
 
 [English](./README.md) | 简体中文
 
-独立的 headless 公式编辑工具。核心提供精确 LaTeX、结构光标与选择、147 个模板、
+独立的 headless 公式编辑工具。核心提供精确 LaTeX、结构光标与选择、160 多个模板、
 双语搜索、局部历史和宿主提交生命周期；无需 Vue 或 QuireKit 文档编辑器。
 
 ```ts

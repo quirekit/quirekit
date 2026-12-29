@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type HTMLAttributes } from "vue";
-import { QuireButton, QuireField, QuireInputNumber, QuireSelect } from "@quirekit/ui/vue";
+import { QuireButton, QuireField, QuireInputNumber, QuireSelect, QuireToolbarSheetActions } from "@quirekit/ui/vue";
 import type { QuireKitSelectItem } from "@quirekit/ui";
 
 const props = defineProps<{
@@ -8,8 +8,8 @@ const props = defineProps<{
   modes: readonly QuireKitSelectItem[];
   /** Current grid mode. */
   mode: string;
-  /** Localized scope options. */
-  scopes: readonly QuireKitSelectItem[];
+  /** Localized scope options; omit them when the product asks for the scope itself. */
+  scopes?: readonly QuireKitSelectItem[];
   /** Draft lines per page, absent while cleared. */
   lines: number | null;
   /** Draft characters per line, absent while cleared. */
@@ -22,8 +22,8 @@ const props = defineProps<{
   unsupported: boolean;
   /** Previous submission failed. */
   error: boolean;
-  /** Product-localized copy. */
-  labels: Record<"mode" | "rows" | "characters" | "scope" | "all" | "description" | "columns" | "error" | "cancel" | "apply", string>;
+  /** Product-localized copy; the scope label goes with the scope options. */
+  labels: Record<"mode" | "rows" | "characters" | "all" | "description" | "columns" | "error" | "cancel" | "apply", string> & { readonly scope?: string };
   /** Preserve input ownership in portalled select popups. */
   contentProps?: HTMLAttributes;
 }>();
@@ -58,7 +58,7 @@ function count(field: "lines" | "characters", value: number): void {
           @value-change="count(field.key, $event.valueAsNumber)" />
       </QuireField>
     </template>
-    <QuireField v-slot="{ controlProps }" :label="labels.scope" width="100%">
+    <QuireField v-if="scopes && labels.scope" v-slot="{ controlProps }" :label="labels.scope" width="100%">
       <QuireSelect v-bind="controlProps" :label="labels.scope" :items="scopes" :model-value="scope" width="100%" size="sm"
         :layer-offset="1" :content-props="contentProps ?? {}"
         @update:model-value="($event === 'section' || $event === 'document') && (scope = $event)" />
@@ -68,8 +68,10 @@ function count(field: "lines" | "characters", value: number): void {
     <p v-if="unsupported" class="qk-layout-note" role="status">{{ labels.columns }}</p>
     <p v-else-if="error" class="qk-layout-note" role="alert">{{ labels.error }}</p>
     <footer class="qk-editor-form-actions">
-      <QuireButton size="sm" variant="ghost" @click="emit('cancel')">{{ labels.cancel }}</QuireButton>
-      <QuireButton size="sm" color="primary" variant="solid" :disabled="!valid" @click="emit('apply')">{{ labels.apply }}</QuireButton>
+      <QuireToolbarSheetActions v-slot="{ sheet }">
+        <QuireButton v-if="!sheet" size="sm" variant="ghost" @click="emit('cancel')">{{ labels.cancel }}</QuireButton>
+        <QuireButton size="sm" color="primary" variant="solid" :disabled="!valid" @click="emit('apply')">{{ labels.apply }}</QuireButton>
+      </QuireToolbarSheetActions>
     </footer>
   </div>
 </template>

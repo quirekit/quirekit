@@ -69,6 +69,7 @@ describe("document font substitution", () => {
     ["宋体", "Noto Serif SC"],
     ["SimSun", "Noto Serif SC"],
     ["方正小标宋简体", "Noto Serif SC"],
+    ["方正小标宋_GBK", "Noto Serif SC"],
     ["微软雅黑", "Noto Sans SC"],
     ["Microsoft YaHei", "Noto Sans SC"],
     ["楷体", "LXGW WenKai"],

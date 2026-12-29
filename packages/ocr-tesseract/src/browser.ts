@@ -17,7 +17,9 @@ export function createTesseractOcrProvider(options: TesseractOcrOptions): OcrPro
   /** @param signal Lifetime of this recognition sequence. @returns A reusable Tesseract worker lease. */
   async function openSession(signal: AbortSignal): Promise<OcrSession> {
     signal.throwIfAborted();
-    const { createWorker, OEM } = await import("tesseract.js");
+    // Browser bundlers can expose this CommonJS module solely as the default export.
+    const engine = await import("tesseract.js");
+    const { createWorker, OEM } = "default" in engine ? engine.default : engine;
     signal.throwIfAborted();
 
     let fail!: (reason: unknown) => void;

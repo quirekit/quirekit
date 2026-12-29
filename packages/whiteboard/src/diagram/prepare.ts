@@ -1,7 +1,9 @@
 import { prepareWhiteboardSave } from "../document";
 import { readWhiteboardDocument, readWhiteboardScene } from "../validation";
 import type { WhiteboardDocument, WhiteboardScene } from "../types";
-import { bindingId, putNode, touchElement } from "./elements";
+import { editNode, editObject } from "./objects";
+import { whiteboardNoteTapes } from "./notes";
+import { bindingId, touchElement } from "./elements";
 import { putEdge, reconcileBindings } from "./edges";
 import { readWhiteboardDiagramPatch } from "./validate";
 import type { DiagramElement, WhiteboardDiagramPatch, WhiteboardSceneRenderer } from "./types";
@@ -13,12 +15,17 @@ export function editWhiteboardScene(original: WhiteboardScene, input: Whiteboard
   const elements = new Map((scene.elements as DiagramElement[]).map(element => [element.id, element]));
   // Remove dependencies to keep arrow/text bindings valid without touching
   // unrelated native geometry, freehand strokes, groups or binary files.
+  const tapes=whiteboardNoteTapes(elements.values());
   const removed = new Set(patch.remove ?? []);
   for (const id of removed) if (!elements.has(id)) throw new Error(`白板元素 ${id} 不存在`);
   for (const element of elements.values()) if (element.type === "arrow"
     && [bindingId(element.startBinding), bindingId(element.endBinding)].some(id => id && removed.has(id))) removed.add(element.id);
   for (const element of elements.values()) if (typeof element.containerId === "string" && removed.has(element.containerId)) removed.add(element.id);
-  for (const id of removed) elements.delete(id);
+  for(const [id,tape] of tapes) if(removed.has(id)) removed.add(tape.id);
+  for (const id of removed) {
+    if(elements.get(id)?.locked) throw new Error("不能删除已锁定的白板对象");
+    elements.delete(id);
+  }
   for (const element of elements.values()) if (typeof element.frameId === "string" && removed.has(element.frameId)) {
     element.frameId = null; touchElement(element);
   }
@@ -28,10 +35,12 @@ export function editWhiteboardScene(original: WhiteboardScene, input: Whiteboard
   (patch.nodes ?? []).forEach((node, index) => {
     const previous = elements.get(node.id);
     if (!previous || (["x", "y", "width", "height"] as const).some(key => node[key] !== undefined && node[key] !== previous[key])) geometry.add(node.id);
-    putNode(elements, node, index);
+    editNode(elements,node,index,tapes.get(node.id));
   });
+  for(const object of patch.objects ?? []) editObject(elements,object);
   (patch.edges ?? []).forEach(edge => {
     const previous = elements.get(edge.id);
+    if(previous?.locked) throw new Error("不能编辑已锁定的连线");
     if (!previous || bindingId(previous.startBinding) !== edge.from || bindingId(previous.endBinding) !== edge.to) geometry.add(edge.id);
     putEdge(elements, edge);
   });

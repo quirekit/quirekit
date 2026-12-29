@@ -31,6 +31,7 @@ import { readEditorState } from "./state/read";
 import { createMindMapProperties } from "./authoring/properties";
 import { bindMindMapAnnotationRuntime } from "./annotations/runtime";
 import { captureMindMapDraft } from "./checkpoint";
+import { createMindMapSearchView } from "./search/view";
 
 /**
  * Owns one initialized vendor instance and exposes only the admitted editing contract.
@@ -90,13 +91,14 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   /** @returns Completion of releasing the instance; repeated callers share one promise. */
   function destroy(): Promise<void> {
     if (disposal) return disposal;
-    closed = true; relationPick?.abort(); handles?.dispose(); disposeMarks(); overlay.dispose(); gestures.dispose(); overview.dispose(); annotations?.dispose(); disposeTextEdit(); disposeClipboard(); disposeLayout(); input.dispose(); viewport.dispose();
+    closed = true; relationPick?.abort(); search.dispose(); handles?.dispose(); disposeMarks(); overlay.dispose(); gestures.dispose(); overview.dispose(); annotations?.dispose(); disposeTextEdit(); disposeClipboard(); disposeLayout(); input.dispose(); viewport.dispose();
     options.signal?.removeEventListener("abort", aborted);
     events?.dispose();
     disposal = disposeMindMapLayout(instance, mount, disposeSelection);
     return disposal;
   }
   const queue = createMindMapQueue(queueChanged);
+  const search = createMindMapSearchView(instance);
   /** @param action - Native mutation captured before its property preflight. @returns Ordered draft then source publication. */
   function mutate<T>(action: () => Promise<T>): Promise<T> {
     const pending = options.beforeMutation?.();
@@ -192,6 +194,10 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
       relationPick = new AbortController();
       return pickMindMapRelationTarget(instance, mount, nodes[0]!, relationPick.signal);
     },
+    /** @param ids - Topics with matches. @param id - Current match topic. @param reveal - Whether to show it. @returns Whether it is drawn. */
+    showMatches: (ids, id, reveal, insets) => queue.run(async () => { assertActive(); return search.show(ids, id, reveal, insets); }),
+    /** @returns Completion of removing search highlights and temporary expansion. */
+    clearMatches: () => closed ? Promise.resolve() : queue.run(() => search.clear()),
     /** @param mode - Empty-canvas drag behavior for later gestures. */
     setPointerMode(mode) { assertActive(); gestures.cancel(); pointerMode = mode; },
     /** Focuses the connected editor without resetting selection. */
@@ -209,7 +215,7 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
     /** @returns Snapshot of the current source; closure prevents stale publication. */
     async exportSvg() {
       const current = await getDocument();
-      assertActive(); return captureMindMapSvg(instance, current);
+      return search.without(() => { assertActive(); return captureMindMapSvg(instance, current); });
     },
 
   };

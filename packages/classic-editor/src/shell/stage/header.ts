@@ -1,13 +1,13 @@
-import type { ClassicEditorShellRegions } from "../types";
+import type { ClassicStageRegions } from "./types";
 
 /**
  * Keeps the fixed-height header in the document's horizontal scroll space.
  * @param elements - Stable shell hosts sharing one document scroll owner.
  * @returns Horizontal projection and focus lifecycle, without another scroll listener.
  */
-export function createClassicEditorHeaderProjection(elements: ClassicEditorShellRegions) {
+export function createClassicEditorHeaderProjection(elements: ClassicStageRegions) {
   const viewport = elements.workspaceViewport;
-  const hosts = [elements.ruler, elements.workspaceToolbar];
+  const hosts = [elements.ruler, elements.workspaceToolbar].filter((node): node is HTMLElement => node !== undefined);
   let projectedLeft = -1;
 
   /** Projects only changed horizontal offsets; vertical scrolling performs no style writes. */
@@ -15,7 +15,7 @@ export function createClassicEditorHeaderProjection(elements: ClassicEditorShell
     const left = viewport.scrollLeft;
     if (left === projectedLeft) return;
     projectedLeft = left;
-    elements.workspaceToolbar.style.setProperty("--qk-classic-workspace-scroll-left", `${left}px`);
+    elements.workspaceToolbar?.style.setProperty("--qk-classic-workspace-scroll-left", `${left}px`);
   }
 
   /**

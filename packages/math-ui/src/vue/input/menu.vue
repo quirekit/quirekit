@@ -3,7 +3,7 @@ import { useMathPopupTarget } from '../popup';
 import { computed, nextTick, ref, watch } from 'vue';
 import { QuireInput, QuirePopoverRoot, QuirePopoverAnchor, QuirePopoverContent } from '@quirekit/ui/vue';
 import FormulaGrid from '../palette/grid.vue';
-import { formulaChoices, featuredFormulaIds, matchesFormula } from '../palette/catalog';
+import { formulaCommands } from '../palette/catalog';
 import { moveFormulaChoice } from '../palette/navigation';
 import { useMathUiText } from '../locale';
 import './styles.css';
@@ -12,7 +12,7 @@ const text = useMathUiText();
 const content = ref<HTMLElement>();
 const query = ref('');
 const active = ref(0);
-const choices = computed(() => formulaChoices.filter(item => query.value.trim() ? matchesFormula(item, query.value) : [...featuredFormulaIds, 'integral', 'product', 'limit', 'log-base', 'matrix-bmatrix', 'parentheses', 'symbol:π', 'symbol:∞'].includes(item.value)));
+const choices = computed(() => formulaCommands(query.value));
 watch(query, () => { active.value = 0; });
 /**
  * Focuses the search after the component-owned floating content has mounted.

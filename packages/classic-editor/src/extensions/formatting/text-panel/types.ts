@@ -6,5 +6,4 @@ export type TextPanelMessage = UnderlineStyle
   | "underline" | "underlineColor" | "emphasis" | "dot" | "underDot" | "circle" | "comma"
   | "scale" | "restoreScale" | "scaleDescription" | "position" | "restorePosition" | "positionDescription"
   | "effects" | "allCaps" | "smallCaps" | "spacing" | "unit" | "outline" | "shadow" | "emboss" | "imprint" | "hidden" | "hiddenDescription"
-  | "wordArt" | "wordArtFill" | "wordArtOutline" | "wordArtShadow" | "wordArtPlain" | "wordArtCustom"
-  | "fillSunset" | "fillOcean" | "fillNone" | "outlineThin" | "outlineBold" | "shadowOffset" | "shadowSoft";
+  | "wordArt";

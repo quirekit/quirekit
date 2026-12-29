@@ -4,7 +4,7 @@ import { mathStyleVariants, mathTextVariants } from '../styles';
 import type { MathStructureParser } from '../types';
 import { parseMathAccent } from './accents';
 import { parseMathFence } from './fences';
-import { parseMathFraction, parseMathRadical } from './fractions';
+import { parseMathFraction, parseMathPrescript, parseMathRadical } from './fractions';
 import { parseMathMatrix, parseMathSubstack } from './matrices';
 import { parseMathOperator } from './operators';
 import { parseMathStyled, parseMathText } from './styles';
@@ -20,6 +20,7 @@ import { parseMathToken } from './tokens';
 export function parseMathCommand(parser: MathStructureParser, name: string, start: number): MathExpression {
   if (Object.hasOwn(mathFractionCommands, name)) return parseMathFraction(parser, name, start);
   if (name === 'sqrt') return parseMathRadical(parser, start);
+  if (name === 'prescript') return parseMathPrescript(parser, start);
   if (name === 'left') return parseMathFence(parser, start);
   if (name === 'begin') return parseMathMatrix(parser, start);
   if (name === 'substack') return parseMathSubstack(parser, start);

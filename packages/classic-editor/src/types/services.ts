@@ -21,6 +21,13 @@ export interface ClassicEditorImportContext extends ClassicEditorServiceContext 
    */
   commit(write: () => boolean): void;
   /**
+   * Prepares the converted document as an opened document, through every plugin's `openDocument`.
+   * Call it once on the final canonical JSON, before `prepareDocument` and `commit`.
+   * @param document - Canonical document produced by the service.
+   * @returns The document to commit.
+   */
+  openDocument?(document: QuireJSONContent): QuireJSONContent;
+  /**
    * Readies host resources the document needs for its first layout, such as the
    * web-font faces covering its text, so it is drawn once with final metrics.
    * Await it with the final document right before `commit`; it settles within a

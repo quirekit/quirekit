@@ -5,7 +5,8 @@ import { sortExtensions } from "./sortExtensions";
 
 /**
  * Flattens and sorts Tiptap-compatible extensions while warning about
- * duplicate extension names.
+ * duplicate extension names. Several extensions may list the same shared
+ * extension; it is installed once.
  *
  * @param extensions - Top-level extensions to resolve.
  * @returns Flattened and priority-sorted extension list.
@@ -13,7 +14,7 @@ import { sortExtensions } from "./sortExtensions";
 export function resolveExtensions(
   extensions: readonly QuireAnyExtension[]
 ): readonly QuireAnyExtension[] {
-  const resolvedExtensions = sortExtensions(flattenExtensions(extensions));
+  const resolvedExtensions = sortExtensions([...new Set(flattenExtensions(extensions))]);
   const duplicatedNames = findDuplicates(
     resolvedExtensions.map((extension) => extension.name)
   );

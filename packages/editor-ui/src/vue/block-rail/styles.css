@@ -1,4 +1,6 @@
 .qk-block-ghost { position: fixed; z-index: 100; pointer-events: none; max-width: 280px; padding: var(--qk-space-inline-tight) var(--qk-space-inline); border-radius: var(--qk-radius-control); background: var(--qk-color-surface-raised); color: var(--qk-color-text-primary); box-shadow: var(--qk-elevation-overlay); font: var(--qk-type-helper-font-size)/var(--qk-type-helper-line-height) var(--qk-type-helper-font-family); }
+.qk-block-ghost[data-block-refused] { flex-wrap: wrap; }
+.qk-block-ghost__refusal { flex-basis: 100%; color: var(--qk-color-warning-text); }
 .qk-block-ghost__count { color: var(--qk-color-text-secondary); font-variant-numeric: tabular-nums; }
 .qk-block-drop-line { position: fixed; z-index: 100; height: 2px; background: var(--qk-color-action-primary); pointer-events: none; }
 .qk-block-drop-line::before { content: ""; position: absolute; width: 6px; height: 6px; left: -3px; top: -2px; border-radius: 50%; background: inherit; }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { formulaDensity } from './catalog';
 import FormulaChoice from './choice.vue';
 import { useMathUiText } from '../locale';
 import type { FormulaGridProps } from './types';
@@ -8,15 +9,7 @@ import './styles.css';
 const props = withDefaults(defineProps<FormulaGridProps>(), { visible: true });
 const text = useMathUiText();
 const emit = defineEmits<{ /** Activates the original template or literal symbol identity. */ choose: [value: string] }>();
-const density = computed(() => {
-  const groups = new Set(props.items.map(item => item.group));
-  if ([...groups].every(group => group === 'greek' || group === 'symbols')) return 'symbols';
-  if (groups.has('common')) return 'presets';
-  if (groups.has('sequences')) return 'sequences';
-  if (groups.has('matrix')) return 'matrix';
-  if (groups.has('calculus') || groups.has('operators') || groups.has('functions')) return 'structured';
-  return 'basic';
-});
+const density = computed(() => formulaDensity(props.items));
 </script>
 
 <template>

@@ -1,3 +1,4 @@
+import { resolveSourceLocation } from "../preservation/archive/locations";
 import { resolveOFDPackageLocation, resolveOFDPackageResourceLocation } from "./path";
 import type { OFDPackageVerificationIssue } from "./types";
 
@@ -18,7 +19,7 @@ export function requireOFDPackageLocation(
   issues: OFDPackageVerificationIssue[],
   label: string
 ): string | undefined {
-  const path = resolveOFDPackageLocation(ownerPath, location);
+  const path = resolveOFDPackageLocation(ownerPath, location) ?? sharedLocation(ownerPath, location, entries);
   return requireResolvedLocation(ownerPath, location, path, entries, issues, label);
 }
 
@@ -41,8 +42,31 @@ export function requireOFDPackageResourceLocation(
   issues: OFDPackageVerificationIssue[],
   label: string
 ): string | undefined {
-  const path = resolveOFDPackageResourceLocation(ownerPath, baseLocation, location);
+  const path = resolveOFDPackageResourceLocation(ownerPath, baseLocation, location)
+    ?? sharedLocation(ownerPath, location, entries, baseLocation);
   return requireResolvedLocation(ownerPath, location, path, entries, issues, label);
+}
+
+/**
+ * A shared version page or resource may live outside its document's directory.
+ * Resolve ST_Loc only against admitted entries (the FileList for a version).
+ * ZIP entry names themselves still have to be canonical relative paths.
+ * @param ownerPath - XML member that declares the location.
+ * @param location - ST_Loc as written in the XML.
+ * @param entries - Members admitted in this verification scope.
+ * @param base - Optional resource directory.
+ * @returns Exact in-scope path, or undefined on escape, external or missing locations.
+ */
+function sharedLocation(ownerPath: string, location: string, entries: ReadonlyMap<string, Uint8Array>,
+  base?: string): string | undefined {
+  if (!location || location.includes("//") || base?.includes("//")) return undefined;
+  try {
+    const owner = base ? resolveSourceLocation(ownerPath, base + "/__asset__") : ownerPath;
+    const path = resolveSourceLocation(owner, location);
+    return entries.has(path) ? path : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

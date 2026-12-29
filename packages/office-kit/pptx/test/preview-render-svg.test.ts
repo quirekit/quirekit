@@ -120,8 +120,7 @@ describe('renderSlideToSvg', () => {
     const svg = renderSlideToSvg(pres, slide);
     expect(countTags(svg, 'pattern')).toBeGreaterThan(0);
     expect(svg).toContain('url(#');
-    // pct50 is LibreOffice's substitution for this fill: a dense 45°/135°
-    // crosshatch (two diagonal <path> line families), not a dot/checker screen.
+    // The half-coverage screen draws opposite pixels of a two-by-two tile.
     expect(pathCountInPattern(svg)).toBe(2);
   });
 
@@ -145,9 +144,7 @@ describe('renderSlideToSvg', () => {
     };
     const svg5 = await render('pct5');
     const svg50 = await render('pct50');
-    // Below ~30% density: a single sparse diagonal hatch. At/above it: a full
-    // crosshatch with a tighter pitch — both the direction count and the tile
-    // (pitch) shrink as density rises.
+    // A sparse screen needs more area than the repeating half-coverage tile.
     expect(pathCountInPattern(svg5)).toBe(1);
     expect(pathCountInPattern(svg50)).toBe(2);
     expect(tileSize(svg50)).toBeLessThan(tileSize(svg5));

@@ -1,3 +1,4 @@
+import { isAtTextblockEdge } from "@quirekit/core";
 import { TextSelection } from "@quirekit/pm";
 import { resolveQuireVerticalCaretPosition } from "@quirekit/view-engine";
 import type { QuireViewEndOfTextblockOptions } from "./types";
@@ -30,10 +31,5 @@ export function resolveQuireViewEndOfTextblock(
     );
   }
 
-  const parentOffset = selection.$from.parentOffset;
-  const parentSize = selection.$from.parent.content.size;
-
-  return options.direction === "left" || options.direction === "backward"
-    ? parentOffset === 0
-    : parentOffset === parentSize;
+  return isAtTextblockEdge(selection.$from, options.direction);
 }

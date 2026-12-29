@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ai-assistant",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -34,6 +34,14 @@
       "import": "./dist/index.mjs"
     },
     "./styles.css": "./dist/styles.css",
+    "./lazy": {
+      "types": "./dist/lazy.d.mts",
+      "import": "./dist/lazy.mjs"
+    },
+    "./headless": {
+      "types": "./dist/headless.d.mts",
+      "import": "./dist/headless.mjs"
+    },
     "./settings": {
       "types": "./dist/settings.d.mts",
       "import": "./dist/settings.mjs"
@@ -46,14 +54,20 @@
     "test": "vitest run src"
   },
   "dependencies": {
-    "@quirekit/ai-contract": "workspace:*",
     "@quirekit/ai-chat": "workspace:*",
+    "@quirekit/ai-contract": "workspace:*",
     "@quirekit/ai-orchestrator-pi": "workspace:*",
     "@quirekit/ai-runtime": "workspace:*",
+    "@quirekit/ocr": "workspace:*",
     "@quirekit/ui": "workspace:*"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "0.87.1",

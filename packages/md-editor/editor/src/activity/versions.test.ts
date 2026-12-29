@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@quirekit/cm-view";
 import type { MsfeEditor } from "@quirekit/msfe-core";
 import { createMemoryActivityStore, createMemoryVersionStore } from "@quirekit/edit-history/memory";
@@ -11,9 +11,9 @@ import { describeActivity } from "../vue/activity/describe";
 const editors: MsfeEditor[] = [];
 afterEach(() => { editors.splice(0).forEach(editor => editor.destroy()); document.body.replaceChildren(); });
 
-/** @param markdown - Initial source. @param readOnly - Source permission. @returns Editor with memory activity and version stores. */
-function fixture(markdown: string, readOnly = false) {
-  const store = createMemoryActivityStore(), versions = createMemoryVersionStore(), parent = document.body.appendChild(document.createElement("div"));
+/** @param markdown - Initial source. @param readOnly - Source permission. @param versions - Store, including overridden methods at session creation. @returns Editor with memory activity and version stores. */
+function fixture(markdown: string, readOnly = false, versions = createMemoryVersionStore()) {
+  const store = createMemoryActivityStore(), parent = document.body.appendChild(document.createElement("div"));
   const editor = createMdEditor({ parent, markdown, readOnly, extensions: [MdActivity.configure({ store, versions, documentId: "doc", epoch: "1",
     actor: { id: "u1", name: "小林", trust: "local" }, sessionId: "s1" })] });
   editors.push(editor);
@@ -58,6 +58,35 @@ describe("versions", () => {
     expect(view.state.doc.toString()).toBe(edited);
     expect(await controller.restore(listed[0]!.id)).toEqual({ ok: true, changed: true });
     expect(await controller.restore(listed[0]!.id)).toEqual({ ok: true, changed: false });
+  });
+
+  it("does not restore a substituted id or an unversioned concurrent edit", async () => {
+    const versions = createMemoryVersionStore();
+    const create = versions.create.bind(versions);
+    const read = vi.spyOn(versions,"read"), store = vi.spyOn(versions,"create");
+    const { controller, view, write } = fixture("first", false, versions);
+    const saved = await controller.save("snapshot");
+    write("second");
+    const recorded = await versions.read(saved.id);
+    read.mockResolvedValueOnce(recorded);
+    expect(await controller.restore("another")).toEqual({ok:false, reason:"missing"});
+    expect(view.state.doc.toString()).toBe("second");
+    store.mockImplementationOnce((entry, content) => {
+      write("still editing");
+      return create(entry, content);
+    });
+    expect(await controller.restore(saved.id)).toEqual({ok:false, reason:"rejected"});
+    expect(view.state.doc.toString()).toBe("still editing");
+  });
+
+  it("discards pending restores when the editor is gone", async () => {
+    const { editor, controller, versions, write } = fixture("draft");
+    const saved = await controller.save("snapshot");
+    write("more");
+    const pending = controller.restore(saved.id);
+    editor.destroy();
+    expect(await pending).toEqual({ok:false,reason:"unavailable"});
+    expect((await versions.list({documentId:"doc",limit:30})).items).toHaveLength(1);
   });
 
   it("refuses unknown versions, other documents and read-only editors", async () => {

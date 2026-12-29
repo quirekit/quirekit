@@ -35,8 +35,6 @@ export interface ClassicEditorShellOptions {
   readonly ribbon?: boolean | undefined;
   /** Whether the compact toolbar region is rendered. */
   readonly toolbar?: boolean | undefined;
-  /** How the ribbon toolbar handles a narrow window: scroll horizontally (default) or collapse trailing controls into "more". */
-  readonly ribbonOverflow?: "scroll" | "collapse" | undefined;
   /** Whether the horizontal ruler slot is rendered. */
   readonly ruler?: boolean | undefined;
   /** Whether the left sidebar starts visible. */

@@ -1,4 +1,4 @@
-import { attributeValue, childElements, directText, walkElements } from "../xml/query";
+import { attributeValue, directText, walkElements } from "../xml/query";
 import { documentOf, reportClause, type ClauseContext, type IssueSite } from "./context";
 
 /**

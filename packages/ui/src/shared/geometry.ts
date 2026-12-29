@@ -3,6 +3,11 @@ export const anchoredSurfaceStyle = Object.freeze({
   maxHeight: "min(var(--qk-anchored-surface-limit, 60dvh), var(--available-height, calc(100dvh - 16px)))"
 });
 
+/** A menu opened at the pointer fills the free space beside it, scrolling only when that is too short. */
+export const pointerSurfaceStyle = Object.freeze({
+  maxHeight: "min(var(--qk-anchored-surface-limit, 100dvh), var(--available-height, calc(100dvh - 16px)))"
+});
+
 /**
  * Observe the host in its own window. Hidden workspaces keep their last visible layout.
  * @param element - Mounted control or workspace.

@@ -1,4 +1,4 @@
-import { mdFloatingGap, mdFloatingMargin } from "../toolbar/floating-placement";
+import { mdFloatingGap, mdFloatingMargin } from "../../workspace/selection/placement";
 
 /** Caret-line geometry local to the document layer, in CSS pixels. */
 export interface MdCaretAnchor {

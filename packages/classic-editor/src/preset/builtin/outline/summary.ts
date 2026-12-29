@@ -42,7 +42,7 @@ export function createClassicEditorOutlineHeadingCollector() {
    * @returns Flat heading entries, equal to a full classification of the document.
    */
   function collect(
-    context: ClassicEditorRenderContext,
+    context: Pick<ClassicEditorRenderContext, "editor">,
     untitledLabel: string,
     resolveIdentity?: ClassicEditorOutlineIdentityResolver
   ): readonly ClassicEditorOutlineEntry[] {

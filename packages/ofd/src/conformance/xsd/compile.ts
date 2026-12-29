@@ -7,7 +7,6 @@ import type {
   XsdAttributeProjection,
   XsdBuiltin,
   XsdComplexType,
-  XsdContent,
   XsdElement,
   XsdParticle,
   XsdSchema,

@@ -29,11 +29,7 @@ export function readQuireTableSourceGrid(
   tableNode: PMNode
 ): readonly WordTableGridColumn[] {
   const grid: unknown = tableNode.attrs.grid;
-  if (Array.isArray(grid) && grid.length > 0) {
-    return grid as readonly WordTableGridColumn[];
-  }
-
-  return readLegacyGridColumns(tableNode.attrs.legacyColumns);
+  return Array.isArray(grid) ? grid as readonly WordTableGridColumn[] : [];
 }
 
 /**
@@ -527,30 +523,6 @@ function readWordTableWidth(width: unknown): WordTableWidth | null {
       ? { rawValue: candidate.rawValue }
       : {})
   };
-}
-
-/**
- * Reads legacy numeric column widths into rich grid column metadata.
- *
- * Early importers stored grid columns as plain CSS-pixel numbers. The view
- * adapter normalizes them to `WordTableGridColumn` so the rest of the table
- * pipeline can keep consuming one width contract.
- *
- * @param columns - Unknown legacy column-width payload.
- * @returns Rich grid columns, or an empty array.
- */
-function readLegacyGridColumns(
-  columns: unknown
-): readonly WordTableGridColumn[] {
-  if (!Array.isArray(columns)) {
-    return [];
-  }
-
-  return columns.map((column) => ({
-    width: typeof column === "number" && Number.isFinite(column) && column > 0
-      ? { value: column, unit: "px" }
-      : null
-  }));
 }
 
 /**

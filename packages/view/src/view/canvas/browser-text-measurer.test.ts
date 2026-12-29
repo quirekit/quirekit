@@ -23,7 +23,8 @@ describe("Canvas browser text measurer", () => {
       ascent: 9,
       descent: 3
     });
-    expect(measureText).toHaveBeenCalledTimes(1);
+    // One measurement of the text, and one of the font at its reference size.
+    expect(measureText).toHaveBeenCalledTimes(2);
   });
 
   it("measures and caches the browser normal line height for each font", () => {
@@ -46,12 +47,14 @@ describe("Canvas browser text measurer", () => {
       width: 24,
       ascent: 9,
       descent: 3,
-      lineHeight: 15
+      lineHeight: 15,
+      face: { ascent: expect.closeTo(0.108), descent: expect.closeTo(0.036), lineHeight: expect.closeTo(0.18) }
     });
     expect(measurer.measureText("def", "12px sans-serif").lineHeight).toBe(15);
     expect(measurer.measureText("中文", "12px sans-serif").lineHeight).toBe(15);
     expect(measurer.measureText("汉字", "12px sans-serif").lineHeight).toBe(15);
-    expect(normalLineHeightSamples).toEqual(["Hg", "田"]);
+    // Each sample is probed at the run's size and once more at the font's reference size.
+    expect(normalLineHeightSamples).toEqual(["Hg", "Hg", "田", "田"]);
     expect(ownerDocument.body.childElementCount).toBe(0);
   });
 
@@ -90,7 +93,8 @@ describe("Canvas browser text measurer", () => {
     expect(measurer.version).toBe(1);
     expect(onFontSetChange).toHaveBeenCalledTimes(1);
     expect(measurer.measureText("abc", "12px Carlito").width).toBe(21);
-    expect(measureText).toHaveBeenCalledTimes(2);
+    // The text and the font at its reference size, before and after the reset.
+    expect(measureText).toHaveBeenCalledTimes(4);
 
     // A late `loadingdone` with no newly loaded face keeps measurements and schedules nothing.
     fontSet.dispatch("loadingdone");
@@ -133,14 +137,14 @@ describe("Canvas browser text measurer", () => {
     measurer.measureText("abc", "12px Carlito");
     expect(measurer.version).toBe(0);
     expect(onFontSetChange).not.toHaveBeenCalled();
-    expect(measureText).toHaveBeenCalledTimes(1);
+    expect(measureText).toHaveBeenCalledTimes(2);
 
     // A face added already loaded fires no loading event.
     fontSet.faces.push({ status: "loaded", family: "Carlito" });
     measurer.invalidateIfFontSetChanged();
     expect(measurer.version).toBe(1);
     measurer.measureText("abc", "12px Carlito");
-    expect(measureText).toHaveBeenCalledTimes(2);
+    expect(measureText).toHaveBeenCalledTimes(4);
 
     fontSet.faces.push({ status: "loaded", family: "Carlito" });
     fontSet.dispatch("loadingdone");

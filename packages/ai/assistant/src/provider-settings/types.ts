@@ -1,4 +1,4 @@
-import type { AiChatProviderSettingsAction } from "@quirekit/ai-chat";
+import type { AiChatProviderSettingsAction } from "@quirekit/ai-chat/session";
 
 /** Connection family selected in AI settings. */
 export type QuireAiProviderConnectionMode = "browser" | "host" | "local";
@@ -27,6 +27,8 @@ export interface QuireAiBrowserModelConfig {
   readonly authScheme: QuireAiProviderAuthScheme;
   /** Optional credential retained only by the browser configuration store. */
   readonly apiKey: string;
+  /** Session credentials must never be persisted. */
+  sessionOnly?: boolean | undefined;
   /** Exact upstream model id. */
   readonly model: string;
   /** Provider label shown in the model picker and status surface. */
@@ -68,6 +70,8 @@ export interface QuireAiProviderSettingsDraft {
 
 /** Persisted non-secret browser-direct model profile. */
 export interface QuireAiPersistedModelProfile {
+  /** Require extension pairing even after reload, never fall back to direct requests. */
+  readonly sessionOnly?: boolean;
   /** Stable application profile id. */
   readonly id: string;
   /** Standard upstream API protocol. */

@@ -21,7 +21,7 @@ import { classicToolbarRenderers } from "../contribution/toolbar/renderers";
 import { collectClassicToolbarLocalPaths, hasExpandedClassicToolbarEntries } from "../contribution/toolbar/projection/open";
 import type { ClassicToolbarEntryMeta } from "../contribution/toolbar/types";
 
-/** Reactive inputs rendered by the default compatibility ribbon. */
+/** Reactive inputs rendered by the default ribbon. */
 interface ClassicEditorRibbonProps {
   /** Reactive private shell model. */
   readonly model: ClassicEditorShellModel;
@@ -29,7 +29,7 @@ interface ClassicEditorRibbonProps {
   readonly activeTab: string | undefined;
   /** Capability-filtered ordinary tabs. */
   readonly ribbonTabs: readonly ClassicEditorRibbonTabContribution[];
-  /** Resolved product or consumer compatibility groups. */
+  /** Resolved product or consumer groups. */
   readonly commandBarGroups: readonly ResolvedClassicEditorCommandBarGroup[];
   /** DOM id controlled by task tabs. */
   readonly commandPanelId: string;
@@ -40,7 +40,7 @@ interface ClassicEditorRibbonProps {
 }
 
 const props = defineProps<ClassicEditorRibbonProps>();
-const { message, text } = useClassicEditorShellContributions(toRef(props, "model"));
+const { message, select, text } = useClassicEditorShellContributions(toRef(props, "model"));
 const features = shallowReactive(new Map<string, ClassicToolbarFeature>());
 const menus = shallowReactive(new Map<string, ClassicEditorOverlayController>());
 const openEntries = shallowReactive(new Map<string, ReadonlySet<string>>());
@@ -50,7 +50,7 @@ const noGroups: readonly ResolvedClassicEditorCommandBarGroup[] = Object.freeze(
 const factoryIds = new WeakMap<ClassicEditorToolbarContributionFactory, number>();
 let nextFactoryId = 0;
 const factories = computed(() => props.commandBarGroups.flatMap(group => group.items.flatMap(item => {
-  if (item.kind !== "ribbon-widget" || !item.toolbar) return [];
+  if (item.kind !== "ribbon-widget") return [];
   let identity = factoryIds.get(item.toolbar);
   if (identity === undefined) { identity = ++nextFactoryId; factoryIds.set(item.toolbar, identity); }
   return [{ key: `${group.id}/${item.id}`, tabId: group.tabId, groupId: group.id, renderKey: `${group.id}/${item.id}:${identity}`, factory: item.toolbar }];
@@ -67,6 +67,9 @@ const historyItems = computed(() => props.model.compact
 function featureActive(feature: { readonly tabId: string; readonly groupId: string }): boolean {
   return props.model.compact ? mobileGroups.value.has(feature.groupId) : !!props.model.options.ribbon && feature.tabId === props.activeTab;
 }
+// A host composing its own groups has already chosen the order.
+const layouts = computed(() => new Map(props.model.compact || props.model.options.commandBar?.groups ? []
+  : select("ribbon-layout").map(layout => [layout.tabId, layout])));
 const groupsByTab = computed(() => {
   const tabs = new Map<string, ResolvedClassicEditorCommandBarGroup[]>();
   for (const group of props.commandBarGroups) {
@@ -145,7 +148,7 @@ function tabIsOpen(tabId: string): boolean { return factories.value.some(feature
     v-show="model.options.ribbon && !model.compact"
     :id="commandPanelId"
     class="qk-classic-editor__ribbon"
-    data-command-renderer="legacy"
+    data-command-renderer="ribbon"
     data-toolbar-configuration="public"
     :aria-label="message('documentRibbon')"
   >
@@ -156,9 +159,9 @@ function tabIsOpen(tabId: string): boolean { return factories.value.some(feature
         :key="tab.id"
         role="tabpanel"
       >
-        <ClassicToolbarTab :label="text(tab.label)" :groups="groupsByTab.get(tab.id) ?? noGroups"
+        <ClassicToolbarTab :tab-id="tab.id" :label="text(tab.label)" :groups="groupsByTab.get(tab.id) ?? noGroups"
           :active="!!model.options.ribbon && !model.compact && activeTab === tab.id" :open="tabIsOpen(tab.id)" :adapter="adapter"
-          :overflow="model.compact ? 'collapse' : model.options.ribbonOverflow" :mobile="model.compact"
+          :layout="layouts.get(tab.id)" :file-menu="!!model.options.menuBar" :mobile="model.compact"
           @execute="execute" @open-change="openChange" />
       </div>
     </div>

@@ -12,7 +12,7 @@ export function layoutQuireDrawingText<Layout extends QuireDrawingTextLayoutBox>
 ): Layout {
   const { measure, sizing } = options;
   const preserve = sizing === "fixed-frame" && options.preserveInlineExtent === true;
-  const unwrapped = preserve || sizing === "fit-frame" || sizing === "width-and-height";
+  const unwrapped = preserve || sizing === "fit-frame" || sizing === "width" || sizing === "width-and-height";
   const limit = sizing === "width-and-height" ? options.maxWidth ?? Infinity : Infinity;
   let width = sizing === "fit-frame" ? 1_000_000_000 : Math.min(options.width, limit);
   let story = measure(width, unwrapped);
@@ -23,6 +23,20 @@ export function layoutQuireDrawingText<Layout extends QuireDrawingTextLayoutBox>
     width = measureNaturalWidth(story);
     story = measure(width, unwrapped);
     height = Math.max(1, story.rect.height);
+  } else if (sizing === "width") {
+    // An empty story has no line to follow and keeps the authored width.
+    const natural = measureNaturalWidth(story);
+    if (natural > 1.01) {
+      width = natural;
+      story = measure(width, true);
+      // Paragraph indents, tabs and tables can end past the longest line.
+      const end = measureInlineEnd(story);
+      if (end > width + 0.01) {
+        width = end;
+        story = measure(width, true);
+      }
+    }
+    story = clipQuireDrawingTextLayout(story, story.rect.y + height);
   } else if (sizing === "fixed-frame") {
     // Explicitly unwrapped labels can extend beyond their shape. Remeasure
     // only on overflow so shorter rows retain their paragraph alignment.

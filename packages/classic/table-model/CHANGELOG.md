@@ -1,5 +1,97 @@
 # @quirekit/classic-table-model
 
+## 0.5.0
+
+### Patch Changes
+
+- The AI reading of a table now names the rows and columns with tracked insertions or deletions, and marks the cells in them, so it no longer repeats a pending change or edits a row waiting to be removed.
+
+  AI 读取表格时，会说明待审阅的新增和删除在第几行、第几列，并在对应单元格上标出，避免重复修改或去改等待删除的行。
+
+- An AI edit no longer deletes rows or columns that are already pending deletion for good, and says so; an operation on a row an earlier one of the same edit deleted fails with that reason. Deleting rows and columns takes an optional `count`. Every write of one AI request, over several edit calls, is one undo.
+
+  AI 编辑不再把已经待删的行、列真的删掉，并说明原因；同一次编辑里，前面已删掉的那一行再被指到，这一项报失败并写明原因。删行、删列可以带 `count` 一次删几行、几列。一次 AI 请求里的所有写入，即使分了几次编辑，按一次撤销就回到请求之前。
+
+- Rows and columns that several operations of one AI edit name are the ones the model read, so "delete row 2, then row 3" deletes those two rows; an operation whose row an earlier one deleted fails. In tracked mode operations on one table are written one after another, as two requests would, and one undo still takes the whole edit back.
+
+  AI 一次编辑里几项操作说的行号、列号都按读出时的表算，"删第 2 行、再删第 3 行"删的就是这两行；前面已删掉目标行的那一项报失败。修订模式下同一张表的几项操作依次分开写，结果和分两次请求相同，按一次撤销仍回到编辑之前。
+
+- Adding, deleting or moving rows in a table with cells merged horizontally in an earlier Word version no longer marks those cells as merged vertically, which made the table refuse every later structural edit.
+
+  表格里有旧版 Word 横向合并的单元格时，增、删、移动行不再把它们标成纵向合并；过去这会让表格此后的结构编辑全部失败。
+
+- Merge Cells and Split Cells are now disabled in a single ordinary cell. The commands return false there instead of reporting success without changing anything.
+
+  光标在单个普通单元格里时，“合并单元格”“拆分单元格”显示为不可用；命令在这种情况下返回 false，不再什么也没改却报告成功。
+
+- Undoing the first paragraph or table style added in a shared Classic document now preserves styles added concurrently by other authors. New documents start with the built-in paragraph styles and an empty table styles registry. Upgrade clients and the room server together after pending edits have synced.
+
+  在 Classic 协作文档中撤销首次新增的段落或表格样式时，会保留其他作者同时新增的样式。新文档使用内置段落样式和空的表格样式表。待编辑操作全部同步后，请同时升级客户端和协作服务端。
+
+- Selecting a column by clicking or tapping its handle now skips headings shared with other columns. Copying, clearing or formatting the selected cells leaves neighboring columns and shared headings intact.
+
+  点击或轻触列选择条时，会跳过与其他列共用的合并标题。复制、清空和设置单元格格式都只作用于选中格，保留相邻列和共享标题。
+
+- Tables in documents of Word 2010 and earlier reach past the text by the outer cell margins, as in Word, so the text in their cells lines up with the text around them.
+
+  Word 2010 及更早版本的文档里，表格与 Word 一样左右各伸出一个单元格边距，单元格里的文字与正文对齐。
+
+- Cells merged down a column while tracking changes now show in the review list as one merge with the text it moved in, and the AI assistant sees which merges of a table are pending review.
+
+  开着修订纵向合并的单元格，审阅列表现在显示成一条“合并单元格”，并写出并入的内容；AI 助手也能看到表格里哪些合并还待审阅。
+
+- Text after a floating table in a footnote or endnote no longer covers the table.
+
+  脚注和尾注里浮动表格后面的文字不再压在表格上。
+
+- Resizing a table column is kept when the file is opened in Word, leaves the other columns as wide as they are shown, and ends at the dragged width in tables shrunk to fit a column.
+
+  拖动或设置表格列宽后，用 Word 打开也是新的宽度；其他列保持当前显示的宽度；表格被缩小显示时，松手后的列宽与拖到的位置一致。
+
+- Tables whose columns fit their content now have the same column widths as in Word: the widths of the cells decide instead of the recorded grid, and a word that does not fit widens the table. A column inserted into a table with set widths takes the width of the column beside it instead of almost none.
+
+  由内容决定列宽的表格，列宽与 Word 一致：以单元格的宽度为准，不看文件里记的网格，放不下的长词会撑宽表格。在有列宽的表格里插入列时，新列与旁边的列同宽，不再窄得看不见。
+
+- With changes tracked, formatting a table is now recorded and can be rejected: cell shading, borders, widths, margins and alignment, row heights, column widths, and the table's own style, alignment and width. The review card names what changed. Rows moved by dragging are recorded as inserted at their new place and deleted where they were; moved columns still take effect at once, with a notice.
+
+  开着修订时，改表格格式会留下修订，可以接受或拒绝：单元格的底纹、边框、宽度、边距和对齐，行高，列宽，以及表格的样式、对齐和宽度。审阅卡片会写明改了哪几项。拖动移动行记为在新位置插入、在原处删除；移动列仍直接生效并提示。
+
+- Read and save the former properties of tables, their grids, rows and cells through the records the revision extension decides. A file's `w:tblPrChange`, `w:tblGridChange`, `w:trPrChange` and `w:tcPrChange` are now listed with their author and time, can be accepted and rejected, and are written back as they were read; changes whose former value equals the current one and cells whose former value spans columns are kept instead of dropped. Cells of an inserted or deleted column keep their own marks, and a cell's own insertion is no longer lost when its former properties hold another one. The old `wordTablePropertyRevisions` attribute is removed.
+
+  表格、网格、行和单元格的属性旧值改由修订扩展判定的记录读写：文件里的 `w:tblPrChange`、`w:tblGridChange`、`w:trPrChange`、`w:tcPrChange` 现在按作者和时间列出，可以接受和拒绝，存回时原样写出；旧值与现值相同的修订、旧值跨列的单元格不再被丢掉。插入或删除列的每个单元格各留自己的标记；单元格旧属性里另带插入标记时，它自己的插入标记不再丢失。旧的 `wordTablePropertyRevisions` 属性删除。
+
+- Tables no longer carry the `legacyColumns` attribute. Column widths live in `grid`, and a tracked column-width change records `grid` on both sides.
+
+  表格不再带 `legacyColumns` 属性。列宽只记在 `grid`，列宽修订的修改前后也都只记 `grid`。
+
+- Rejecting a tracked split of a vertical merge merges the cells again, even when the lower cell holds text, as Word does.
+
+  拒绝纵向合并的拆分时，即使下面的格里有字，也会重新合并，与 Word 一致。
+
+- The borders a table row sets apart from its table now keep their former value in a tracked change of their own, so rejecting a change of the row's height no longer clears them.
+
+  表格行单独设置的边框，现在用自己的一条修订记住原来的值；拒绝行高的修订，不再把这一行的边框一起清掉。
+
+- Tables keep the record of a tracked row or cell insertion or deletion in their own schema, so a tracked row insertion is recorded without content controls installed.
+
+  表格自己的结构里就有行、格增删的修订记录，不装内容控件时插入行也会记成修订。
+
+- Remove the old structural revision attribute of table cells: inserted and deleted rows and cells are recorded on the node's own revision.
+
+  去掉表格单元格旧的结构修订属性：行和格的插入、删除都记在节点自己的修订上。
+
+- Put in and take out single table cells as Word does, with or without tracked changes: deleting a cell moves the cells after it left and leaves the empty grid at the row's end, and inserting one moves the cells from it right into that empty grid. The `route` option is gone. With changes tracked, the cell is marked inserted or deleted, and accepting gives the same table as the untracked command.
+
+  单独插入、删除一格按 Word 的做法，开不开修订都一样：删除一格时后面的格左移，空位留在行尾；插入一格时从它起的格右移，占用行尾的空位。`route` 选项已去掉。开着修订时格标成插入或删除，接受后的结果与不开修订相同。
+
+- Mark the sorted rows a tracked table sort puts in as inserted, beside the original rows marked deleted, as Word records a sort.
+
+  开着修订排序表格时，排好的行记成插入，原来的行记成删除，和 Word 一样。
+
+- With track changes on, a deletion that runs across a table now records the rows it covers as deleted rows instead of removing them without a revision; a partly selected row keeps its structure and only the selected text is marked deleted.
+
+  开启修订时，跨过表格的删除会把整段覆盖的行记成整行删除，不再不留修订直接删掉；只选中一部分的行保留结构，只把选中的文字记成删除。
+
 ## 0.4.0
 
 ### Patch Changes

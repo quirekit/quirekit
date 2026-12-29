@@ -63,8 +63,13 @@ function compileFrame(
 ): QuireWordDrawingTextStorySourceLayout {
   const story = sliceStory(author, cursor ?? author.from);
   const { position, extent, textFrameGrowth, defaultColor, textFlow, floating, ...sourceFields } = candidate;
-  const growth = resolveFrameGrowth(textFrameGrowth, position, options);
-  const autoFit = floating && !textFlow ? growth : undefined;
+  const at = options.state.doc.resolve(position), ancestors = Array.from({ length: at.depth }, (_, index) => at.node(at.depth - index));
+  // A cell row grows with a frame's height; its width stays, since the cell decides how much room there is.
+  const tableType = options.blockInputOptions.tableModel?.tableNodeType, inTable = ancestors.some(node => node.type.name === tableType);
+  const growth = inTable && textFrameGrowth !== "height" ? undefined : textFrameGrowth;
+  // The box takes the line grid of the section it is anchored in; its story stands outside every section.
+  const lineGrid = ancestors.map(node => options.pageModel.lineGrid(node)).find(grid => grid !== undefined);
+  const autoFit = floating && !textFlow && growth !== "width" ? growth : undefined;
   const source = {
     sourceId: `${options.pageModel.storyNamespace}:${author.id}`,
     range: { from: story.contentStart, to: author.to }
@@ -103,7 +108,7 @@ function compileFrame(
         blockGap: options.blockGap,
         children: collectQuireProseMirrorContainerBlockInputs(
           story,
-          { ...options.blockInputOptions, width, containerTextColor: defaultColor,
+          { ...options.blockInputOptions, width, lineGrid, containerTextColor: defaultColor,
             ...(unwrapped ? { lineBreakMode: "none" as const } : {}) }
         ),
         viewRoot, viewRegion, viewCapabilities: capabilities,
@@ -116,31 +121,9 @@ function compileFrame(
   const size = growth && resolveQuireDrawingTextSize(layout, candidate.insets);
   const visibleRoot = cursor === undefined ? viewRoot : { ...viewRoot, source: { ...source, range: layout.range } };
   return {
-    ...sourceFields, storyId: author.id,
+    ...sourceFields, storyId: author.id, inTable,
     ...(autoFit ? { autoFit } : {}),
     ...(size && (size.frameExtent.width !== extent.width || size.frameExtent.height !== extent.height) ? size : {}),
     ...finalizeQuireStorySourceLayout({ ...layout, viewRoot: visibleRoot }, visibleRoot, viewRegion, "word-drawing-text-source-layout")
   };
-}
-
-/**
- * Preserves the existing table-owned layout until text-frame growth can negotiate cell sizing.
- *
- * @param growth - Growth axes provided by the drawing model.
- * @param anchorPosition - Document position of the anchor.
- * @param options - Story compile inputs describing the table facet.
- * @returns Frame growth allowed for this anchor.
- */
-function resolveFrameGrowth(
-  growth: QuireWordDrawingTextCandidate["textFrameGrowth"],
-  anchorPosition: number,
-  options: CompileQuireWordDrawingTextStorySourcesOptions
-) {
-  const tableType = options.blockInputOptions.tableModel?.tableNodeType;
-  if (growth === undefined || tableType == null) return growth;
-  const position = options.state.doc.resolve(anchorPosition);
-  for (let depth = position.depth; depth > 0; depth -= 1) {
-    if (position.node(depth).type.name === tableType) return undefined;
-  }
-  return growth;
 }

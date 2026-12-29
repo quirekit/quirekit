@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { QuireKitMenuEntry } from "@quirekit/ui";
+import { classicSwitch } from "../product/switches";
 import { QuireIcon, QuireIconButton, QuireMenu, QuireTooltipContent, QuireTooltipRoot, QuireTooltipTrigger } from "@quirekit/ui/vue";
 import type { ClassicEditorLocale } from "@classic/types";
 import { computed, toRef } from "vue";
@@ -16,24 +16,6 @@ interface ClassicEditorProductSwitchesProps {
   readonly locale: ClassicEditorLocale;
 }
 
-/** One selectable value of a product switch. */
-interface SwitchOption {
-  /** Localized choice label. */
-  readonly label: string;
-  /** Stable choice value. */
-  readonly value: string;
-}
-
-/** One switch projected into a single-choice menu and its trigger name. */
-interface SwitchMenu {
-  /** Menu label naming the setting. */
-  readonly label: string;
-  /** Accessible name and tooltip, including the current choice. */
-  readonly title: string;
-  /** Single radio group whose checked item is the current choice. */
-  readonly items: readonly QuireKitMenuEntry[];
-}
-
 const props = defineProps<ClassicEditorProductSwitchesProps>();
 const { message } = useClassicEditorShellContributions(toRef(props, "model"));
 const appearance = useClassicThemePreference(toRef(props, "model"));
@@ -44,20 +26,9 @@ const backendOverlay = useClassicEditorOverlay("backend-select", undefined, unde
 const localeOverlay = useClassicEditorOverlay("locale-select", undefined, undefined, undefined, dismissal);
 const themeOverlay = useClassicEditorOverlay("theme-select", undefined, undefined, undefined, dismissal);
 const backend = computed(() => props.model.context?.backend ?? props.model.backend);
-const backendOptions: readonly SwitchOption[] = [{ label: "Canvas", value: "canvas" }, { label: "SVG", value: "svg" }];
-const localeOptions: readonly SwitchOption[] = [{ label: "中文", value: "zh-CN" }, { label: "English", value: "en" }];
-const themeIcons: Readonly<Record<string, string>> = { light: "sun", dark: "moon", system: "sunMoon" };
-const signatures = new WeakMap<SwitchMenu, string>();
-const themeMenu = useSwitchMenu("theme",
-  () => (props.locale === "en" ? "Appearance" : "外观"),
-  () => appearance.preference.value,
-  () => [
-    { label: props.locale === "en" ? "Light" : "浅色", value: "light" },
-    { label: props.locale === "en" ? "Dark" : "深色", value: "dark" },
-    { label: props.locale === "en" ? "System" : "跟随系统", value: "system" }
-  ]);
-const backendMenu = useSwitchMenu("backend", () => message("renderingBackend"), () => backend.value, () => backendOptions);
-const localeMenu = useSwitchMenu("locale", () => message("interfaceLanguage"), () => props.locale, () => localeOptions);
+const themeMenu = useSwitchMenu("theme", () => appearance.preference.value);
+const backendMenu = useSwitchMenu("backend", () => backend.value, () => message("renderingBackend"));
+const localeMenu = useSwitchMenu("locale", () => props.locale, () => message("interfaceLanguage"));
 const themeContentProps = computed(() => ({ ...themeOverlay.ownerAttributes, lang: props.locale }));
 const backendContentProps = computed(() => ({ ...backendOverlay.ownerAttributes, lang: props.locale }));
 const localeContentProps = computed(() => ({ ...localeOverlay.ownerAttributes, lang: props.locale }));
@@ -69,7 +40,7 @@ const setBackendOpen = (value: boolean | undefined): void => backendOverlay.setV
 const setLocaleOpen = (value: boolean | undefined): void => localeOverlay.setVisible(value === true);
 const switches = computed(() => [{
   id: "theme",
-  icon: themeIcons[appearance.preference.value] ?? "sunMoon",
+  icon: themeMenu.value.icon,
   menu: themeMenu.value,
   contentProps: themeContentProps.value,
   overlay: themeOverlay,
@@ -77,7 +48,7 @@ const switches = computed(() => [{
   select: selectTheme
 }, {
   id: "backend",
-  icon: "appWindow",
+  icon: backendMenu.value.icon,
   menu: backendMenu.value,
   contentProps: backendContentProps.value,
   overlay: backendOverlay,
@@ -85,7 +56,7 @@ const switches = computed(() => [{
   select: selectBackend
 }, {
   id: "locale",
-  icon: "languages",
+  icon: localeMenu.value.icon,
   menu: localeMenu.value,
   contentProps: localeContentProps.value,
   overlay: localeOverlay,
@@ -94,40 +65,18 @@ const switches = computed(() => [{
 }]);
 
 /**
- * Builds a switch menu that keeps its identity while label, value and choices are unchanged,
- * so shell context refreshes do not rerender the header triggers.
- * @param id - Stable radio group value.
- * @param label - Setting name reader.
- * @param value - Current choice reader.
- * @param options - Choice reader.
- * @returns Reactive menu projection.
+ * Avoid replacing the menu on unrelated editor context updates.
+ * @param id - Stable setting identity.
+ * @param value - Current selection.
+ * @param label - Optional translated name supplied by the host.
+ * @returns A projection stable across selection and document updates.
  */
-function useSwitchMenu(
-  id: string,
-  label: () => string,
-  value: () => string,
-  options: () => readonly SwitchOption[]
-) {
-  return computed<SwitchMenu>((previous) => {
-    const name = label();
+function useSwitchMenu(id: "theme" | "backend" | "locale", value: () => string, label?: () => string) {
+  return computed<ReturnType<typeof classicSwitch>>((previous) => {
     const current = value();
-    const choices = options();
-    const signature = JSON.stringify([name, current, choices, props.locale]);
-    if (previous !== undefined && signatures.get(previous) === signature) return previous;
-    const currentLabel = choices.find(option => option.value === current)?.label;
-    const menu: SwitchMenu = {
-      label: name,
-      title: currentLabel === undefined ? name : `${name}${props.locale === "en" ? ": " : "："}${currentLabel}`,
-      items: [{
-        value: id,
-        kind: "radio-group",
-        label: name,
-        selectedValue: current,
-        children: choices.map(option => ({ value: option.value, label: option.label }))
-      }]
-    };
-    signatures.set(menu, signature);
-    return menu;
+    const name = label?.();
+    if (previous?.current === current && previous.locale === props.locale && previous.override === name) return previous;
+    return classicSwitch(id, current, props.locale, name);
   });
 }
 

@@ -1,27 +1,10 @@
-import type { QuireAiPiHostHeaderResolver } from "@quirekit/ai-orchestrator-pi";
-import type { QuireAiModelConnection, QuireAiProviderPlugin } from "@quirekit/ai-assistant";
+import type { QuireAiProviderHostOptions } from "@quirekit/ai-assistant/headless";
 import type { MdImageStorage } from "@quirekit/md-editor";
-import type { MdEditorPanel } from "@quirekit/md-editor/vue";
+import type { MdEditorPanel } from "@quirekit/md-editor/controls";
 import type { AnyExtension } from "@quirekit/msfe-core";
 
 /** Host configuration of the MD Editor assistant. */
-export interface MdEditorAiOptions {
-  /** Document that owns the settings dialog. */
-  readonly ownerDocument: Document;
-  /** Browser-local persistence for provider settings, selected model and authorization preset. */
-  readonly storage: Storage;
-  /** Application-managed models. Supplying this hides local provider settings and bypasses saved connection preferences. */
-  readonly connection?: (() => Promise<QuireAiModelConnection>) | undefined;
-  /** AI Host used until the user saves explicit provider settings. */
-  readonly defaultHostUrl?: string | undefined;
-  /** Provider plugins offered in the model settings; the built-in ones when omitted, such as to add OpenRouter sign-in. */
-  readonly providers?: readonly QuireAiProviderPlugin[] | undefined;
-  /** Applies saved provider settings; by default the open panels switch to the new models without reloading the page. */
-  readonly reconnect?: (() => void) | undefined;
-  /** Fetch implementation for tests or an application gateway. */
-  readonly fetch?: typeof globalThis.fetch | undefined;
-  /** Lazy resolver for application authentication headers sent to the Host. */
-  readonly getHeaders?: QuireAiPiHostHeaderResolver | undefined;
+export interface MdEditorAiOptions extends QuireAiProviderHostOptions {
   /** Identity the AI writes comments and changes as; default QuireKit AI. */
   readonly agent?: { readonly id: string; readonly name: string } | undefined;
   /** Open the panel when the editor mounts. */
@@ -38,9 +21,9 @@ export interface MdEditorAiOptions {
 }
 
 /** Assembled assistant for one page. */
-export interface MdEditorAi {
+export interface MdEditorAi<Panel = MdEditorPanel> {
   /** Panel to pass to `MdEditor`'s `panels`. */
-  readonly panel: MdEditorPanel;
+  readonly panel: Panel;
   /** Extensions to pass to `MdEditor`'s `extensions`, so the assistant can follow and highlight AI changes. */
   readonly extensions: readonly AnyExtension[];
   /** Removes the settings dialog; editors release their conversations themselves. */

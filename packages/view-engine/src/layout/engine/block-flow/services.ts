@@ -77,7 +77,7 @@ export function createQuireViewBlockFlowServices(
         sourceInput,
         constraints: {
           origin: { x: request.x, y: request.y },
-          inlineSize: request.width,
+          inlineSize: request.input.inlineContentWidth ?? request.width,
           fitInlineSize: sourceInput.fitInlineSize,
           blockSize: request.fragmentBlockSize === undefined
             ? { kind: "unbounded" }

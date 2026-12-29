@@ -129,6 +129,12 @@ export interface QuireAiPiRunRequest {
   readonly onReasoningEnd?: (() => void) | undefined;
   /** Raw append-only Tool-call argument observer. */
   readonly onToolCallStream?: QuireAiPiToolCallStreamObserver | undefined;
+  /** Usable context for this request, in tokens, including one model output; the coordinator default when absent. */
+  readonly autoCompactWindow?: number | undefined;
+  /** @returns Current state of earlier edits under review, one line each, for a summary written while the request runs. */
+  readonly reviews?: (() => readonly string[]) | undefined;
+  /** Automatic compactions of this conversation while the request runs. */
+  readonly onCompaction?: ((compaction: QuireAiPiCompaction) => void) | undefined;
   /** Ordered auditable trace observer. */
   readonly onTrace?: QuireAiAgentTraceObserver | undefined;
 }
@@ -159,6 +165,52 @@ export interface QuireAiPiRunResult {
   readonly entryId?: string | undefined;
 }
 
+/** Task steps a compaction carried over. */
+export interface QuireAiPiKeptPlan {
+  /** Finished steps, in order. */
+  readonly done: readonly string[];
+  /** Steps still to do, in order. */
+  readonly remaining: readonly string[];
+}
+
+/** What a compaction keeps besides the summary and the recent messages. */
+export interface QuireAiPiKeptContext {
+  /** Earlier requests in the person's own words, oldest first. */
+  readonly requests: readonly string[];
+  /** Plan of the unfinished task, also while the recent messages still report it. */
+  readonly plan?: QuireAiPiKeptPlan | undefined;
+}
+
+/** One compaction of a conversation, reported again whenever its state changes. */
+export interface QuireAiPiCompaction extends Partial<QuireAiPiKeptContext> {
+  /** Stable identity through all states. */
+  readonly id: string;
+  /** Current state. The conversation is unchanged unless it completed. */
+  readonly status: "running" | "completed" | "stopped" | "failed";
+  /** Start in milliseconds since the Unix epoch. */
+  readonly startedAt: number;
+  /** End in milliseconds since the Unix epoch. */
+  readonly endedAt?: number | undefined;
+  /** Context in use before the compaction, in tokens. */
+  readonly before: number;
+  /** Estimated context in use afterwards, in tokens. */
+  readonly after?: number | undefined;
+  /** Summary the model continues from. */
+  readonly summary?: string | undefined;
+}
+
+/** Controls of one compaction the person asked for. */
+export interface QuireAiPiCompactOptions {
+  /** Stops the compaction, leaving the conversation unchanged. */
+  readonly signal?: AbortSignal | undefined;
+  /** Usable context the refreshed estimate is measured against. */
+  readonly autoCompactWindow?: number | undefined;
+  /** @returns Current state of earlier edits under review, one line each; read when the summary is written. */
+  readonly reviews?: (() => readonly string[]) | undefined;
+  /** @param compaction - Start and outcome of this compaction. */
+  readonly onCompaction?: ((compaction: QuireAiPiCompaction) => void) | undefined;
+}
+
 /** How much of the model's context window a conversation uses. */
 export interface QuireAiPiContextUsage {
   /** Last reported usage, or the reconstructed size just after compaction. */
@@ -187,8 +239,10 @@ export interface QuireAiPiModelRuntime {
 export interface QuireAiPiCoordinatorOptions extends QuireAiPiModelRuntime {
   /** Application-owned instruction based on the actually mounted Tools. */
   readonly systemPrompt: string;
-  /** Optional smaller working window in tokens, including one model output. */
+  /** Usable context in tokens, including one model output; default 400,000, never more than the model's window. */
   readonly autoCompactWindow?: number | undefined;
+  /** Reads the person's own words from a composed prompt, so compactions can keep them verbatim; default the whole prompt. */
+  readonly requestWords?: ((prompt: string) => string) | undefined;
   /** Maximum idle interval within a provider request; human approval is excluded. */
   readonly timeoutMs?: number | undefined;
   /** Maximum model turns admitted before a still-running Tool loop fails closed. */
@@ -218,7 +272,7 @@ export interface QuireAiAgentCoordinator {
    * @returns Final visible Pi response.
    */
   run(request: QuireAiPiRunRequest): Promise<QuireAiPiRunResult>;
-  /** Aborts the active run and clears Pi queues. */
+  /** Aborts the active run or compaction and clears Pi queues. */
   abort(): void;
   /**
    * Adds a message to the running request, read by the model before its next step.
@@ -230,9 +284,10 @@ export interface QuireAiAgentCoordinator {
    * @param focus - Optional guidance for the summary.
    * @param runtime - Current model selection, including changes since the last reply.
    * @param measured - Optional receiver of the refreshed estimate.
+   * @param options - Cancellation and progress of this compaction.
    * @returns Whether a new compaction entry was committed.
    */
-  compact(focus?: string, runtime?: QuireAiPiModelRuntime, measured?: (context: QuireAiPiContextUsage) => void): Promise<boolean>;
+  compact(focus?: string, runtime?: QuireAiPiModelRuntime, measured?: (context: QuireAiPiContextUsage) => void, options?: QuireAiPiCompactOptions): Promise<boolean>;
   /** Waits until the active run and event subscribers settle. */
   waitForIdle(): Promise<void>;
   /** Starts a new conversation after cancelling and settling current work. */

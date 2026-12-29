@@ -1,15 +1,6 @@
 import type { MindMapEditor, MindMapEditorState } from "@quirekit/mind-map-simple";
 
-/** Current marker of each group, keyed by its topic content field. */
-export interface MindEditorMarkerValues {
-  /** Colour tag. */ readonly tag?: string;
-  /** Priority. */ readonly marker?: string;
-  /** Task progress. */ readonly task?: string;
-  /** Flag. */ readonly flag?: string;
-  /** Star. */ readonly star?: string;
-  /** Person. */ readonly person?: string;
-  /** Symbol. */ readonly symbol?: string;
-}
+import type { MindEditorMarkerValues } from "../../ui/formatting/types";
 
 /** Grouped XMind marker choices for the selected topics. */
 export interface MindEditorMarkerPickerProps {

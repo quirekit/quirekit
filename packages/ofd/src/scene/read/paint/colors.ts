@@ -1,23 +1,35 @@
 import { OFDSourceError } from "../../../preservation/error";
 import { sourceChild, sourceChildren } from "../../../preservation/xml/parse";
 import type { SourceElement } from "../../../preservation/xml/types";
-import type { OFDSceneShading } from "../../types";
+import type { OFDMeshColor, OFDSceneMesh, OFDSceneShading } from "../../types";
 import { sceneColorComponents, sceneNumber, sceneReference } from "../helpers";
 import { readSceneShading } from "../shading";
 import type { SceneResources } from "../types";
+import { readSceneMesh } from "./mesh";
+
+// A large lattice may address the same immutable palette at every vertex.
+const palettes = new WeakMap<SourceElement, readonly SourceElement[]>();
 
 /**
  * @param node - Colour declaration.
  * @param resources - Color spaces.
  * @param report - Preview recovery sink.
- * @returns The colour, an axial or radial gradient, or none for a shading this preview cannot draw, which is reported
- * instead of covering the page.
+ * @returns Solid colour, one-dimensional shading, mesh, or none for an unsupported paint.
  */
 export function readDrawnColor(
   node: SourceElement | undefined,
   resources: SceneResources,
   report?: (message: string) => void
-): string | OFDSceneShading {
+): string | OFDSceneShading | OFDSceneMesh {
+  if (node && node.children.some(item => ["GouraudShd", "LaGouraudShd", "LaGourandShd"].includes(item.localName))) {
+    try {
+      return readSceneMesh(node, basic => basicChannels(basic, resources, report), report);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "控制点无效。";
+      report?.(`高洛德渐变暂不能预览，已跳过该颜色层。${reason}`);
+      return "none";
+    }
+  }
   const shading = node && (sourceChild(node, "AxialShd") ?? sourceChild(node, "RadialShd"));
 
   if (shading) {
@@ -33,7 +45,7 @@ export function readDrawnColor(
 }
 
 /**
- * Resolves basic RGB, gray, CMYK and indexed colours using declared bit depth.
+ * Formats a basic colour for SVG.
  * @param node - Optional colour declaration.
  * @param resources - Color-space dictionary.
  * @param report - Optional sink for explicit preview recoveries.
@@ -44,9 +56,19 @@ function readColor(
   resources: SceneResources,
   report?: (message: string) => void
 ): string {
-  if (!node) {
-    return "#000000";
-  }
+  if (!node) return "#000000";
+  const [r, g, b, alpha] = basicChannels(node, resources, report);
+  return `rgba(${r},${g},${b},${alpha / 255})`;
+}
+
+/**
+ * Resolves RGB, gray, CMYK and indexed colours before either formatting or interpolation.
+ * @param node - Basic colour declaration.
+ * @param resources - Current colour space dictionary.
+ * @param report - Optional diagnostic sink.
+ * @returns RGB bytes and straight alpha.
+ */
+function basicChannels(node: SourceElement, resources: SceneResources, report?: (message: string) => void): OFDMeshColor {
   if (node.children.length) {
     throw new OFDSourceError("此渐变或底纹需要扩展预览能力。");
   }
@@ -75,12 +97,21 @@ function readColor(
   let raw = node.attributes.get("Value")?.value;
   const index = node.attributes.get("Index")?.value;
 
-  if (index !== undefined) {
+  if (raw === undefined && index !== undefined) {
     const palette = space && sourceChild(space, "Palette");
-    raw = palette ? sourceChildren(palette, "CV")[Number(index)]?.text.trim() : undefined;
+    if (!palette || !/^\+?\d+$/u.test(index.trim())) throw new OFDSourceError("颜色索引无效。");
+    let entries = palettes.get(palette);
+    if (!entries) {
+      entries = sourceChildren(palette, "CV");
+      palettes.set(palette, entries);
+    }
+    raw = entries[Number(index)]?.text.trim();
+    if (raw === undefined) throw new OFDSourceError("颜色索引超出调色板范围。");
   }
 
-  const channels = raw === undefined ? [] : sceneColorComponents(raw);
+  // Table 26 uses zero for every channel when neither Value nor Index is specified.
+  const count = kind === "GRAY" ? 1 : kind === "CMYK" ? 4 : 3;
+  const channels = raw === undefined ? Array<number>(count).fill(0) : sceneColorComponents(raw);
 
   if (!channels) {
     throw new OFDSourceError("颜色值无效。");
@@ -114,7 +145,7 @@ function readColor(
   if (recovered) {
     report?.(`颜色空间引用 ${reference} 不存在，已按 8 位 RGB 预览；原件保持不变。`);
   }
-  return `rgba(${rgb.join(",")},${alpha / 255})`;
+  return [rgb[0]!, rgb[1]!, rgb[2]!, alpha];
 }
 
 /**

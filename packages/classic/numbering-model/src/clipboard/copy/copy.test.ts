@@ -60,6 +60,17 @@ describe("copied list HTML", () => {
     editor.destroy();
   });
 
+  it("starts a list that counts on from another at the number it shows", () => {
+    const { value, ordered } = registry();
+    const nums = Object.fromEntries(["1", "2"].map(id => [id, { id, abstractNumId: "own" }]));
+    const definition = { ...value.abstractNums[value.nums[ordered]!.abstractNumId]!, id: "own" };
+    const editor = host([item("A", "1"), item("B", "1"), item("C", "2")],
+      { ...value, nums, abstractNums: { ...value.abstractNums, own: definition } });
+    const lists = copy(editor, 0, editor.state.doc.content.size).body.querySelectorAll(":scope > ol");
+    expect([...lists].map(list => list.getAttribute("start"))).toEqual(["3", "5"]);
+    editor.destroy();
+  });
+
   it("numbers a copied middle part on its own and starts a new list at a restart", () => {
     const { value, ordered } = registry();
     const editor = host([item("A", ordered), item("A1", ordered, 1), item("A2", ordered, 1), item("B", ordered), item("C", ordered, 0, 7)], value);

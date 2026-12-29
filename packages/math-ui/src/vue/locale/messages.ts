@@ -1,4 +1,5 @@
-import type { MathUiLocale, MathUiMessages } from './types';
+import type { MathEditorSnapshot } from '@quirekit/math';
+import type { MathUiLocale, MathUiMessages, MathUiText } from './types';
 
 /** Interface copy of the formula panel in each supported language. */
 export const mathUiMessages: Readonly<Record<MathUiLocale, MathUiMessages>> = Object.freeze({
@@ -40,3 +41,24 @@ export const mathUiMessages: Readonly<Record<MathUiLocale, MathUiMessages>> = Ob
     unrenderable: 'This formula cannot be displayed right now', unrenderableInput: 'This formula cannot be displayed right now. Adjust it and try again.'
   })
 });
+
+/**
+ * Resolves interface copy for one language.
+ * @param locale - Requested language; Chinese when absent.
+ * @returns Localized copy.
+ */
+export function resolveMathUiText(locale: MathUiLocale | undefined): MathUiText {
+  const active = locale ?? 'zh-CN';
+  return { locale: active, messages: mathUiMessages[active], name: item => active === 'en' && item.english ? item.english : item.label };
+}
+
+/** Formats diagnostics for the current host, source or commit state.
+ * @param current - Current editor snapshot.
+ * @param messages - Localized panel copy.
+ * @returns User-facing status for the live region.
+ */
+export function mathEditorStatus(current: MathEditorSnapshot, messages: MathUiMessages): string {
+  if (current.conflict) return messages.conflict;
+  if (current.diagnostic) return messages.diagnosticAt(messages.diagnostics?.[current.diagnostic.code] ?? current.diagnostic.message, current.diagnostic.offset);
+  return current.feedback ? messages.feedback[current.feedback] : '';
+}

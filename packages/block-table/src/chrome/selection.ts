@@ -1,6 +1,6 @@
 import type { Editor } from "@quirekit/core";
-import { WordTableSelection } from "@quirekit/classic-table-model";
-import type { EditorUITableAxis, EditorUITableMoveSource } from "@quirekit/editor-ui/vue";
+import { WordTableSelection, wordTableColumnSelectionCells } from "@quirekit/classic-table-model";
+import type { EditorUITableAxis, EditorUITableMoveSource } from "@quirekit/editor-ui/controls";
 import type { BlockTableTarget } from "../ui/types";
 import { tableTargetCurrent } from "./commands";
 
@@ -23,8 +23,9 @@ export function tableBarSelected(editor: Editor, target: BlockTableTarget, mode:
 export function selectTableBar(editor: Editor, target: BlockTableTarget, mode: EditorUITableAxis | "table", index?: number, extend = false): boolean {
   if (!tableTargetCurrent(editor, target)) return false;
   const current = editor.state.pm.selection;
-  const first = target.map.cellAt(mode === "row" ? index ?? 0 : 0, mode === "column" ? index ?? 0 : 0);
-  const last = target.map.cellAt(mode === "row" ? index ?? 0 : target.map.height - 1, mode === "column" ? index ?? 0 : target.map.width - 1);
+  const column = mode === "column" ? wordTableColumnSelectionCells(target.map, index ?? 0) : null;
+  const first = column ? column[0] : target.map.cellAt(mode === "row" ? index ?? 0 : 0, 0);
+  const last = column ? column.at(-1) : target.map.cellAt(mode === "row" ? index ?? 0 : target.map.height - 1, target.map.width - 1);
   if (!first || !last) return false;
   return editor.commands.setWordTableSelection({ tablePos: target.tablePos, mode,
     anchorCellPos: extend && current instanceof WordTableSelection && current.tablePos === target.tablePos && current.mode === mode ? current.anchorCellPos : first.originCellPos,

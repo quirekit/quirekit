@@ -1,3 +1,5 @@
+import { fitLabel } from './diagram-label.ts';
+import { SANS, type TextMeasurer } from './text-layout.ts';
 import { approximateDiagram, outlinePolygon } from './outline.ts';
 import {
   getSmartArtBuildIds, getSmartArtPrimitives, getShapeSmartArt, layoutSmartArt, smartArtAppearance, smartArtBranches, type SlideShapeData,
@@ -10,13 +12,14 @@ import {
  * @param transform - Host rotation and reflections.
  * @param px - Host EMU-to-pixel conversion.
  * @param escape - Host text escaping.
+ * @param measure - Text metrics in local pixels.
  * @param paint - Render a local shape without a slide identifier.
  * @returns SVG for an understood hierarchy, or null for other diagrams.
  */
 export function renderHierarchy(
   shape: SlideShapeData, bounds: { x: number; y: number; w: number; h: number }, transform: string,
   px: (emu: number) => string, escape: (value: string) => string,
-  paint: (child: SlideShapeData, textFrame: boolean) => string,
+  measure: TextMeasurer, paint: (child: SlideShapeData, textFrame: boolean) => string,
 ): string | null {
   const { x, y, w, h } = bounds;
   if (w <= 0 || h <= 0 || !Number.isFinite(x + y + w + h)) return null;
@@ -52,13 +55,25 @@ export function renderHierarchy(
   }).join('') : smartArtBranches(boxes).map(edge =>
     `M${px(edge.x)} ${px(edge.y)}l${px(edge.w)} ${px(edge.h)}`).join('');
   const nodes = boxes.map(box => {
-    const { size, fill, color } = smartArtAppearance(box);
+    const { fill, color } = smartArtAppearance(box);
     const radius = px(Math.min(box.w, box.h) / 6);
     const points = outlinePolygon(preview, box, px);
     const rect = points ? `<polygon points="${points}" fill="#${fill}"/>` : `<rect x="${px(box.x)}" y="${px(box.y)}" width="${px(box.w)}" height="${px(box.h)}" rx="${radius}" fill="#${fill}"/>`;
-    const center = `x="${px(box.x + box.w / 2)}" y="${px(box.y + box.h / 2)}"`;
+    // Reserve the narrowest width of tapered bands and chevrons. The
+    // enclosing frame owns the only transform and the native build target.
+    const inset = preview?.chevron ? Math.min(box.w/5,box.h/2) : preview?.tapered ? preview.inset : 0;
+    const width = Number(px(Math.max(1,box.w-2*inset))) * 0.87;
+    const height = Number(px(box.h)) * 0.85;
+    const {lines,size,step} = fitLabel(box.text,width,height,measure);
+    const cx = px(box.x+box.w/2);
+    const cy = Number(px(box.y+box.h/2));
+    const label = lines.length === 1 ? escape(lines[0]!) : lines.map((line,i) => {
+      const y = (cy + (i-(lines.length-1)/2)*step).toFixed(2);
+      return `<tspan x="${cx}" y="${y}">${escape(line)}</tspan>`;
+    }).join('');
     const targets = [box.id, ...(ids.nodes.get(box.id) ?? [])].join(' ');
-    return `<g data-pptx-diagram-id="${escape(targets)}">` + rect + `<text ${center} fill="#${color}" font-size="${px(size * 127)}" text-anchor="middle" dominant-baseline="central">${escape(box.text)}</text></g>`;
+    return `<g data-pptx-diagram-id="${escape(targets)}">` + rect +
+      `<text x="${cx}" y="${cy}" fill="#${color}" font-family="${SANS}, sans-serif" aria-label="${escape(box.text)}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${label}</text></g>`;
   });
   const connectors = individual ? lines : `<path d="${lines}"/>`;
   return `<g data-pptx-native="graphicFrame" data-pptx-smartart="${family}"${approximate}${transform}>` +

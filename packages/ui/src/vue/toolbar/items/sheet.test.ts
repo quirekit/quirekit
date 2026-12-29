@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
-import { createApp, h, nextTick, ref } from "vue";
+import { createApp, h, nextTick, ref, type Component } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
 import Toolbar from "../toolbar.vue";
-import { toolbarSheetClosesOn, toolbarSheetEntries } from "../../../components/toolbar/items/sheet-entries";
+import SheetActions from "./sheet-actions.vue";
+import { toolbarSheetClosesOn, toolbarSheetDismissal, toolbarSheetEntries, toolbarUsesSheet } from "../../../components/toolbar/items/sheet-entries";
 import type { QuireKitMenuEntry } from "../../../components/menu/types";
 import type { QuireKitToolbarExecuteEvent } from "../../../components/toolbar/types";
 
@@ -79,4 +80,70 @@ it("prevents unavailable submenus from reopening through a selectable sheet chil
     value: "serif", disabled: true, disabledReason: "Protected", pressed: true
   });
   expect(fonts[0]?.children?.[1]?.disabled).toBeUndefined();
+});
+
+it("shares the popup policy for menu rows, custom bodies and external disclosures", () => {
+  const item = { label: "Style", value: "style" };
+  expect(toolbarUsesSheet({ ...item, kind: "menu", items: fonts }, false, true)).toBe(false);
+  expect(toolbarUsesSheet({ ...item, kind: "split", items: fonts }, true, true)).toBe(true);
+  expect(toolbarUsesSheet({ ...item, kind: "split", contentRenderer: "presets" }, true, true)).toBe(false);
+  expect(toolbarUsesSheet({ ...item, kind: "selector", contentRenderer: "families" }, true, false)).toBe(true);
+  expect(toolbarUsesSheet({ ...item, kind: "disclosure" }, true, false)).toBe(false);
+  expect(toolbarUsesSheet({ ...item, kind: "disclosure" }, true, true)).toBe(true);
+  expect(toolbarUsesSheet({ ...item, kind: "disclosure", contentRenderer: "colors" }, true, false)).toBe(true);
+  expect(toolbarUsesSheet({ ...item, kind: "custom" }, true, true)).toBe(false);
+});
+
+it("leaves split actions immediate and presents only menu choices on a touch sheet", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const events: QuireKitToolbarExecuteEvent[] = [];
+  const app = createApp({ render: () => h(Toolbar, { label: "Format", mode: "mobile", popupPresentation: "bottom", overflow: "visible",
+    items: [{ value: "font", label: "Apply font", kind: "split", disclosureLabel: "Choose font", items: fonts }],
+    onExecute: (event: QuireKitToolbarExecuteEvent) => events.push(event) }) });
+  app.mount(host);
+  cleanups.push(() => { app.unmount(); host.remove(); });
+  await nextTick();
+  host.querySelector<HTMLButtonElement>('button[aria-label="Apply font"]')!.click();
+  expect(events[0]).toMatchObject({ source: "action", value: "font" });
+  host.querySelector<HTMLButtonElement>('[aria-label="Choose font"]')!.click();
+  await vi.waitFor(() => expect(document.querySelector('.qk-drawer__content[role="dialog"]')).not.toBeNull());
+  const sheet = document.querySelector<HTMLElement>('.qk-drawer__content[role="dialog"]')!;
+  sheet.querySelector<HTMLButtonElement>('[aria-label="Sans"]')!.click();
+  expect(events[1]).toMatchObject({ source: "menu", value: "sans", path: ["font", "sans"] });
+  await vi.waitFor(() => expect(document.querySelector('.qk-drawer__content[role="dialog"]')).toBeNull());
+});
+
+it("offers Cancel unless settings already apply while the sheet stays open", () => {
+  const item = { label: "Style", value: "style", kind: "disclosure" as const };
+  expect(toolbarSheetDismissal(item)).toBe("done");
+  expect(toolbarSheetDismissal({ ...item, dismissal: "cancel" })).toBe("cancel");
+  expect(toolbarSheetDismissal({ ...item, items: fonts })).toBe("done");
+  expect(toolbarSheetDismissal({ ...item, items: fonts.filter(row => row.value !== "ruler") })).toBe("cancel");
+  expect(toolbarSheetDismissal({ ...item, items: [{ value: "keep", label: "Keep", closeOnSelect: false }] })).toBe("done");
+});
+
+it("places a draft's own action beside Cancel in the sheet footer and in the body elsewhere", async () => {
+  const body: Component = { render: () => h("section", { "data-body": "" }, [
+    h(SheetActions, null, { default: ({ sheet }: { /** Footer placement. */ sheet: boolean }) => h("button", { "data-apply": String(sheet) }, "Apply") })
+  ]) };
+  for (const presentation of ["bottom", "anchored"] as const) {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const app = createApp({ render: () => h(Toolbar, { label: "Page", mode: "mobile", popupPresentation: presentation, overflow: "visible",
+      renderers: { draft: body }, items: [{ value: "grid", label: "Grid", kind: "disclosure", contentRenderer: "draft" }] }) });
+    app.mount(host);
+    const close = () => { app.unmount(); host.remove(); };
+    cleanups.push(close);
+    await nextTick();
+    host.querySelector<HTMLButtonElement>('[aria-label="Grid"]')!.click();
+    const bottom = presentation === "bottom";
+    await vi.waitFor(() => expect(document.querySelector(`[data-apply="${bottom}"]`)).not.toBeNull());
+    expect(!!document.querySelector("[data-body] [data-apply]")).toBe(!bottom);
+    const footer = document.querySelector(".qk-toolbar__sheet-footer");
+    if (bottom) expect([...footer!.querySelectorAll("button")].map(button => button.textContent!.trim())).toEqual(["取消", "Apply"]);
+    else expect(footer).toBeNull();
+    cleanups.pop();
+    close();
+  }
 });

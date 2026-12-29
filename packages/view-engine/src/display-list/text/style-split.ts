@@ -7,8 +7,6 @@ import type {
 } from "@quirekit/renderer";
 import type { QuireDecorationTextSpan } from "../../decorations";
 import type { QuireLayoutNode } from "../../layout";
-import type { QuireTextFragment } from "@quirekit/layout/text";
-import { resolveQuireTextFragmentRunRect } from "@quirekit/layout/text";
 import { resolveQuireTextBorderStrokes } from "@quirekit/layout/block-flow";
 import {
   createFragmentCommandId,
@@ -22,7 +20,7 @@ import {
 } from "./style-resolver";
 import { appendTextDecorationCommands } from "./text-decoration";
 import { appendTextEmphasisMarkCommands } from "./emphasis";
-import { appendLegacyGlyphEffectCommands } from "@quirekit/layout/text";
+import { appendLegacyGlyphEffectCommands, resolveQuireTextFragmentRunRect, resolveTextGradientBox, type QuireTextFragment } from "@quirekit/layout/text";
 
 /** Inputs used to append styled text fragment commands. */
 export interface StyledTextFragmentCommandsOptions {
@@ -68,8 +66,10 @@ export function appendStyledTextFragmentCommands(
   const baseFillStyle = options.fragment.textColor ?? options.defaultFillStyle;
   const baseDecoration = resolveMarkDecorationLines(options.fragment, baseFillStyle);
   const preeditRange = resolveFragmentImePreeditRange(options);
+  const fragments = options.node.textFragments ?? [options.fragment], index = options.node.textFragments === undefined ? 0 : options.fragmentIndex;
+  const gradientBox = resolveTextGradientBox(fragments, index);
   appendTextBackgroundCommand(options);
-  for (const { side, ring, from, to, strokeStyle, lineWidth, ...dash } of resolveQuireTextBorderStrokes(options.node.textFragments ?? [options.fragment], options.node.textFragments === undefined ? 0 : options.fragmentIndex)) {
+  for (const { side, ring, from, to, strokeStyle, lineWidth, ...dash } of resolveQuireTextBorderStrokes(fragments, index)) {
     options.commands.push({ id: createFragmentCommandId(options.node, options.fragmentIndex) + ":text-border:" + side + ":" + (ring ?? 0), kind: "line",
       range: options.fragment.range, from, to, strokeStyle: strokeStyle ?? options.defaultFillStyle, lineWidth, ...dash });
   }
@@ -81,7 +81,7 @@ export function appendStyledTextFragmentCommands(
       fragment: options.fragment,
       fillStyle: baseFillStyle
     });
-    appendLegacyGlyphEffectCommands(options.commands, textCommand, options.fragment);
+    appendLegacyGlyphEffectCommands(options.commands, textCommand, options.fragment, gradientBox);
 
     if (baseDecoration.length > 0) {
       appendTextDecorationCommands(
@@ -160,7 +160,7 @@ export function appendStyledTextFragmentCommands(
       glyphs: segment.glyphs,
       fillStyle: segmentStyle.fillStyle
     });
-    appendLegacyGlyphEffectCommands(options.commands, textCommand, options.fragment);
+    appendLegacyGlyphEffectCommands(options.commands, textCommand, options.fragment, gradientBox);
     if (segmentStyle.textDecoration.length > 0) {
       appendTextDecorationCommands(
         options.commands,

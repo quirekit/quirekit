@@ -8,6 +8,8 @@ export interface TableFixtureRow {
   cells?: readonly { flags: number, width: number }[]
   /** Direct row operations applied after the initial definition. */
   properties?: readonly number[]
+  /** Paragraph operations repeated on every cell paragraph and on the row marker. */
+  paragraphProperties?: readonly number[]
 }
 
 /** Source-generation options for independently encoded table fixtures. */

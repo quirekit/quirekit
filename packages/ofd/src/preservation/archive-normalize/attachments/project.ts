@@ -4,7 +4,9 @@ import type { StaticPlan } from "../static-content/types";
 import { append, editsFor, newPath } from "../static-content/xml";
 import { escapeAnnotationText as escape } from "../../structure/annotations/write";
 import type { OFDArchiveProjection } from "../types";
+import { collectAttachments } from "./roots";
 import { appendFixedPages } from "./append";
+import { collectNavigation } from "../entry/navigation";
 
 /**
  * Attachment IDs are XML identifiers. The only native consumers, GotoA actions, are removed
@@ -105,13 +107,20 @@ function insertPages(plan: StaticPlan, additions: Map<string, string[]>, appende
   }
 }
 
-/** @param plan - First document's static projection. @param documents - Later self-contained documents in entry order. */
-export function appendDocuments(plan: StaticPlan, documents: readonly import("../types").OFDArchiveStructureResult[]): void {
+/** @param plan - First document's static projection.
+ * @param documents - Later self-contained documents in entry order.
+ * @returns Page records for the primary archive's shared annotation index.
+ */
+export function appendDocuments(plan: StaticPlan, documents: readonly import("../types").OFDArchiveStructureResult[]): readonly string[] {
   const additions = new Map<string, string[]>();
   if (sourceChild(sourceChild(plan.base.xml.get(plan.documentPath)!.root, "CommonData")!, "DefaultCS")) {
     throw new Error("合并需要相同的默认颜色空间。");
   }
-  const pages = documents.map(document => appendFixedPages(plan, document.entries, additions, document.extensionImageIds));
+  const merge = { navigation: collectNavigation(plan), attachments: collectAttachments(plan), records: [] as string[] };
+  const pages = documents.map(document => appendFixedPages(plan, document.entries, additions, document.extensionImageIds, merge));
+  merge.attachments.finish();
+  merge.navigation.finish();
   insertPages(plan, additions, pages);
   plan.changes.push({ clause: "6.2.1 c", path: "OFD.xml", message: "按入口顺序合并 " + (documents.length + 1) + " 份文档，重映射标识和资源。" });
+  return merge.records;
 }

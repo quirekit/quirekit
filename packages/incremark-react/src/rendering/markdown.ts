@@ -1,10 +1,11 @@
 import { createElement as h, useId, useLayoutEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import type { MarkdownReadingError } from "@quirekit/incremark-core";
+import { QuireLocaleProvider, QuireProse, quireRichProseComponents } from "@quirekit/ui-react";
+import { MarkdownRenderer, type MarkdownReadingError } from "@quirekit/incremark-core";
 import type { QuireMarkdownProps } from "../types";
 import type { ReadingFrame } from "./types";
 import { useMarkdownSource } from "../source/hook";
-import { MarkdownRenderer } from "./render";
+import { reactAdapter } from "./adapter";
 
 /** @param props - Static, streaming or accepted-state source and trusted presentation policy.
  * @returns React semantic reading with deterministic SSR, source fallback and committed block reuse. */
@@ -16,7 +17,7 @@ export function QuireMarkdown(props: QuireMarkdownProps): ReactNode {
     try { (observer.current ?? console.error)(failure); } catch (cause) { console.error(cause); }
   }, []);
   const source = useMarkdownSource(props, report);
-  const owner = useMemo(() => ({ renderer: new MarkdownRenderer(), connections: 0 }), [source.generation]);
+  const owner = useMemo(() => ({ renderer: new MarkdownRenderer(reactAdapter), connections: 0 }), [source.generation]);
   useLayoutEffect(() => {
     owner.connections++;
     return () => {
@@ -29,11 +30,13 @@ export function QuireMarkdown(props: QuireMarkdownProps): ReactNode {
   // Recheck declared external keys and HTML restrictions on every accepted render.
   // React cannot track reads inside consumer callbacks as Vue's computed does.
   const frame: ReadingFrame = (() => {
-    const projection = source.state ? owner.renderer.prepare(source.state, locale, prefix, report, props) : undefined;
+    const components = props.components ? { ...quireRichProseComponents, ...props.components } : quireRichProseComponents;
+    const projection = source.state ? owner.renderer.prepare(source.state, locale, prefix, report, { ...props, components }) : undefined;
     const output = projection?.output ?? h("pre", { style: { whiteSpace: "pre-wrap" } }, props.content ?? "");
     return { projection, output };
   })();
   useLayoutEffect(() => { frame.projection?.commit(); }, [frame]);
-  return h("div", { key: source.generation, className: ["quire-markdown", props.className].filter(Boolean).join(" "),
-    style: props.style, "data-state": status, "aria-busy": source.pending || status === "receiving" }, frame.output);
+  const root = { key: source.generation, className: ["quire-markdown", props.className].filter(Boolean).join(" "),
+    density: "compact" as const, style: props.style, "data-state": status, "aria-busy": source.pending || status === "receiving" };
+  return h(QuireLocaleProvider, { locale }, h(QuireProse, root, frame.output));
 }

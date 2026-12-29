@@ -24,7 +24,7 @@ export function createDraftSession(options: DraftSessionOptions): DraftSession {
   function change(): void {
     if (ended) return;
     revision++;
-    if (state.status === "ready" && !state.pending) publish({ ...state, pending: true });
+    if (state.status === "ready" && !state.pending) publish({ status: "ready", ...(state.savedAt !== undefined && { savedAt: state.savedAt }), pending: true });
     schedule();
   }
   /** @param closing - Allows one final capture before the runtime disappears. @returns Completion of queued writes; capture never changes input focus. */
@@ -37,7 +37,7 @@ export function createDraftSession(options: DraftSessionOptions): DraftSession {
     try {
       const scene = options.capture();
       if (!scene) { schedule(); return queue; }
-      const record = readDraftRecord({ version: 1, token: uuidv4(), updatedAt: Date.now(), base: options.base, scene });
+      const record = readDraftRecord({ version: 1, token: uuidv4(), updatedAt: Date.now(), base: options.base, scene, view: options.captureView?.() });
       const captured = revision; queued = captured; writing = true;
       // Serialize writes within this session; the store compares the observed
       // token atomically across sessions, so a second tab cannot overwrite it.
@@ -72,6 +72,13 @@ export function createDraftSession(options: DraftSessionOptions): DraftSession {
     /** @returns Last published storage state, including after lifecycle disposal. */
     get state() { return state; },
     change, checkpoint,
+    /** @returns The stored working scene. Opening it must not advance the shared token. */
+    resume() {
+      if (ended || state.status !== "recovery" || !state.candidate) return;
+      const candidate = state.candidate;
+      publish({ status: "ready", savedAt: candidate.updatedAt, candidate });
+      return candidate.scene;
+    },
     /** @param apply - User-approved import, with no host document mutation. @returns Restore completion. */
     async restore(apply) {
       if (ended || state.status !== "recovery" || !state.candidate) throw new WhiteboardError("draftStale", "正文版本已变化，无法直接恢复该草稿");

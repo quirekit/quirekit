@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/classic-editor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -53,6 +53,22 @@
       "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs"
     },
+    "./icons": {
+      "types": "./dist/icons.d.mts",
+      "import": "./dist/icons.mjs"
+    },
+    "./media": {
+      "types": "./dist/media.d.mts",
+      "import": "./dist/media.mjs"
+    },
+    "./presentation": {
+      "types": "./dist/presentation.d.mts",
+      "import": "./dist/presentation.mjs"
+    },
+    "./shared": {
+      "types": "./dist/shared.d.mts",
+      "import": "./dist/shared.mjs"
+    },
     "./headless": {
       "types": "./dist/headless.d.mts",
       "import": "./dist/headless.mjs"
@@ -65,7 +81,7 @@
   },
   "types": "./dist/index.d.mts",
   "scripts": {
-    "build": "pnpm icons:generate && tsdown --config tsdown.config.ts && tsdown --config tsdown.image-gallery.config.ts && mkdir -p dist/shell/components/insert dist/shell/components/object-workspace dist/shell/mobile dist/shell/document-service-feedback dist/extensions/typography && node scripts/build-styles.mjs && cp src/shell/mobile/styles.css dist/shell/mobile/styles.css && cp src/shell/document-service-feedback/styles.css dist/shell/document-service-feedback/styles.css && cp src/shell/components/insert/styles.css dist/shell/components/insert/styles.css && cp src/shell/components/object-workspace/styles.css dist/shell/components/object-workspace/styles.css && cp src/extensions/typography/highlighter-cursor.css dist/extensions/typography/highlighter-cursor.css",
+    "build": "pnpm icons:generate && tsdown --config tsdown.config.ts && tsdown --config tsdown.image-gallery.config.ts && mkdir -p dist/shell/components/insert dist/shell/components/object-workspace dist/shell/mobile dist/shell/document-service-feedback dist/extensions/typography && node scripts/build-styles.mjs && cp src/shell/chrome.css dist/shell/chrome.css && cp src/shell/mobile/styles.css dist/shell/mobile/styles.css && cp src/shell/document-service-feedback/styles.css dist/shell/document-service-feedback/styles.css && cp src/shell/components/insert/styles.css dist/shell/components/insert/styles.css && cp src/shell/components/object-workspace/styles.css dist/shell/components/object-workspace/styles.css && cp src/extensions/typography/highlighter-cursor.css dist/extensions/typography/highlighter-cursor.css",
     "icons:generate": "node scripts/generate-icons.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run src && vitest run --config vitest.mount.config.ts",
@@ -76,8 +92,10 @@
     "@quirekit/clipboard": "workspace:*",
     "@quirekit/core": "workspace:*",
     "@quirekit/lit-docx-contract": "workspace:*",
+    "@quirekit/classic-revision-contract": "workspace:*",
     "@quirekit/editor-ui": "workspace:*",
     "@quirekit/extension-horizontal-rule": "workspace:*",
+    "@quirekit/extension-link": "workspace:*",
     "@quirekit/extension-search": "workspace:*",
     "@quirekit/extension-text-style": "workspace:*",
     "@quirekit/extension-underline": "workspace:*",
@@ -92,8 +110,6 @@
     "@quirekit/view": "workspace:*",
     "@quirekit/view-engine": "workspace:*",
     "@quirekit/web-fonts": "workspace:*",
-    "@zag-js/dialog": "1.43.3",
-    "@zag-js/vue": "1.43.3",
     "@quirekit/data-view": "workspace:*",
     "@quirekit/data-view-editor": "workspace:*",
     "@quirekit/extension-data-view": "workspace:*",
@@ -101,6 +117,11 @@
   },
   "peerDependencies": {
     "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@iconify-json/tabler": "^1.2.37",

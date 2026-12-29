@@ -2,6 +2,7 @@ import type { AiChatWorkspaceOptions } from "../types";
 import { hydrateFiles, storedMessages } from "../attachments/library";
 import { createChatId, publish, restoredConversation } from "../session/state";
 import { branchFromAnswer } from "../session/extras";
+import { followReviews } from "../session/reviews";
 import type { ChatModelPreferences } from "../session/models";
 import type { ChatState } from "../session/types";
 import { aiChatConversationTitle } from "./memory";
@@ -99,6 +100,7 @@ export function bindChatConversations(state: ChatState, options: AiChatWorkspace
       ? { ...restoredConversation({ ...record.conversation, messages: hydrateFiles(record.conversation.messages, options) }), outcome: undefined, draftAttachments: [], conversationTitle: record.title, sessionId: record.sessionId, context: record.context, errorCode: undefined }
       : { conversationId: createChatId("conversation"), outcome: undefined, draftAttachments: [], messages: [], reviews: [], documentEvents: [], operationMessageIds: {},
         conversationTitle: undefined, sessionId: undefined, context: undefined, errorCode: undefined });
+    followReviews(state, options.document);
   }
 
   /**

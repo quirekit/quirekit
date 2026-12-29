@@ -39,6 +39,7 @@ export const mathSymbolCommands: Readonly<Record<string, string>> = Object.freez
   clubsuit: '♣', diamondsuit: '♢', heartsuit: '♡', spadesuit: '♠', surd: '√', therefore: '∴', because: '∵',
   ldots: '…', dots: '…', cdots: '⋯', vdots: '⋮', ddots: '⋱', lbrace: '{', rbrace: '}',
   langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉', vert: '|', Vert: '‖',
+  textasciicircum: '^', textasciitilde: '~',
   // Escaped characters.
   '{': '{', '}': '}', '|': '‖', '#': '#', $: '$', '%': '%', '&': '&', _: '_',
 });

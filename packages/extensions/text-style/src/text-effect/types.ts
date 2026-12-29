@@ -8,6 +8,21 @@ export interface TextEffectStop {
   readonly opacity: number;
 }
 
+/** Insets of the first color of a gradient from the edges of the box, as shares of its size. */
+export interface TextEffectFocus {
+  /** Inset from the left edge. */
+  readonly left: number;
+  /** Inset from the top edge. */
+  readonly top: number;
+  /** Inset from the right edge. */
+  readonly right: number;
+  /** Inset from the bottom edge. */
+  readonly bottom: number;
+}
+
+/** Preset dash of an outline (`w14:prstDash`). */
+export type TextEffectDash = "solid" | "dot" | "sysDot" | "dash" | "sysDash" | "lgDash" | "dashDot" | "sysDashDot" | "lgDashDot" | "lgDashDotDot" | "sysDashDotDot";
+
 /** Glyph fill of a Word text effect. */
 export type TextEffectFill =
   | {
@@ -31,6 +46,8 @@ export type TextEffectFill =
     readonly angle: number;
     /** Whether the linear angle scales with the box. */
     readonly scaled: boolean;
+    /** Where a gradient other than a linear one starts; the middle when absent. */
+    readonly focus?: TextEffectFocus;
     /** Stops by position. */
     readonly stops: readonly TextEffectStop[];
   };
@@ -43,6 +60,8 @@ export interface TextEffectOutline {
   readonly color: string | null;
   /** Opacity from zero through one. */
   readonly opacity: number;
+  /** Preset dash; solid when absent. */
+  readonly dash?: TextEffectDash;
 }
 
 /** Outer shadow of a Word text effect. */
@@ -67,4 +86,14 @@ export interface TextEffect {
   readonly outline?: TextEffectOutline;
   /** Outer shadow. */
   readonly shadow?: TextEffectShadow;
+}
+
+/** Change of some parts of a text effect; absent parts stay as each run has them and null removes one. */
+export interface TextEffectChange {
+  /** New fill; an opaque color becomes the text color, over which nothing is then drawn. */
+  readonly fill?: TextEffectFill | null;
+  /** New outline. */
+  readonly outline?: TextEffectOutline | null;
+  /** New shadow. */
+  readonly shadow?: TextEffectShadow | null;
 }

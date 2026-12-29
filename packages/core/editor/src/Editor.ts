@@ -33,6 +33,7 @@ import {
   createCanonicalEditorOptions,
   createCoreExtensions
 } from "./editor-options";
+import { isQuireTransactionRefused } from "./transactions/refusal";
 import {
   createMappablePosition,
   getUpdatedPosition,
@@ -43,6 +44,7 @@ import {
   isNodeEmpty
 } from "./helpers";
 import { getExtensionField } from "./helpers/getExtensionField";
+import { isAtParentEdge } from "./helpers/positionAnchor";
 import { sortExtensionsByKeyboardShortcutPriority } from "./helpers/sortExtensionsByKeyboardShortcutPriority";
 import { createEmptyDoc } from "./schema";
 import { createReadOnlySnapshotOptions } from "./snapshot/options";
@@ -1013,6 +1015,7 @@ export class QuireEditor {
     this.extensionManager.dispatchTransaction(this, (nextTransaction) => {
       this.applyTransaction(nextTransaction);
     })(transaction);
+    if (isQuireTransactionRefused(transaction)) this.emit("transactionRefused", { editor: this, transaction });
   }
 
   /**
@@ -1713,7 +1716,12 @@ function createHeadlessEditorView(editor: QuireEditor): QuireMountedEditorView {
     getInteractionTargetSnapshot(): null {
       return null;
     },
-    endOfTextblock(): boolean {
+    endOfTextblock(direction: string, state?: QuireEditor["state"]["pm"]): boolean {
+      // Without layout only the logical edge is known: Backspace and Delete pass over anchors that mark a position.
+      const { selection } = state ?? editor.state.pm;
+      if (!selection.empty || !selection.$head.parent.isTextblock) return false;
+      if (direction === "backward") return isAtParentEdge(selection.$head, "start");
+      if (direction === "forward") return isAtParentEdge(selection.$head, "end");
       return false;
     },
     get isDestroyed() {

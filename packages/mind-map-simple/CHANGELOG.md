@@ -1,5 +1,29 @@
 # @quirekit/mind-map-simple
 
+## 0.5.0
+
+### Patch Changes
+
+- Keep diagram drafts editable after a save conflict in Vue and React. Mind maps restore the selected topics or annotation, including multiple visible topics through the optional selectTopics method. Both adapters use the same preview upload and revision checks for mind maps, flowcharts and whiteboards.
+
+  Vue 和 React 嵌入式图形保存发生冲突时，草稿仍可继续编辑。思维导图会恢复选中的主题或标注，宿主也可通过可选的 selectTopics 方法同时选中多个可见主题。两套框架在思维导图、流程图和白板上共用预览上传和版本校验。
+
+- Add find and replace to the mind map editor. Ctrl/⌘+F opens a floating bar over the canvas that searches topic text by default, with checkboxes for labels, notes, links, relationship text and summary or boundary titles, match case, whole word and the selected branch. Enter and Shift+Enter step through matches, which open folded branches only while the bar is open and never mark the map changed; replace all is one undo step and reports skipped values. The outline search uses the same matching, and the shared search panel accepts extra product options.
+
+  为思维导图编辑器加入查找替换。Ctrl/⌘+F 在画布右上角打开浮动查找栏，默认只查主题文字，可勾选标签、备注、链接、关联线文字和概要与外框标题，支持区分大小写、全字匹配和仅在选中分支。Enter 与 Shift+Enter 在匹配间跳转，折叠分支只在查找栏打开期间临时展开，不会把导图标为已修改；全部替换是一步撤销，并说明跳过的内容。大纲搜索使用同一套匹配规则，公共查找面板支持产品自带的额外选项。
+
+- Large mind maps open several times faster on pages with a lot of content. Topics are measured and first drawn outside the page's own tree, and text is no longer measured again each time it is positioned.
+
+  内容较多的页面里，大型思维导图的打开速度提高数倍：主题在页面主体之外测量并完成首次绘制，文字定位时不再重复测量。
+
+- XMind files with large images now open: images that exceed the size limits are skipped and listed as differences, while the rest of the map imports normally. Exporting to XMind reports relationship sides that XMind cannot store. Switching to the organization chart or timeline keeps a newer document version, so maps with types, labels or newer markers can switch. Focusing a branch inside a free topic works. Elbow connectors no longer overshoot when the two ends are at nearly the same height.
+
+  含有较大图片的 XMind 文件现在可以打开：超过大小限制的图片会被跳过并列为转换差异，其余内容照常导入。导出 XMind 时，XMind 无法保存的关联线接出边会列为差异。切换到组织结构图或时间轴时保留较高的文档版本，带类型、标签或新标记的脑图可以切换。自由主题里的分支可以“聚焦当前分支”。折线连线两端高度接近时不再多出小尖。
+
+- Keep two-finger scrolling separate from zoom across floating controls. Select individual strokes inside frames, edit connector bends and ends, organize reusable groups, and choose sticky-note and web preview styles in Vue and React. The assistant now shows loading feedback immediately, reads the selected objects, lists supported operations, and automatically renders just the selection for visual requests, or the current page when nothing is selected. Applying edits still needs confirmation. Whiteboards, mind map relationships and text warping now share Bézier geometry.
+
+  双指滚动经过悬浮工具栏时继续平移，捏合才缩放。Vue 和 React 白板支持在分区内框选线条、拖动连线端点和弯曲位置、分组整理收藏，以及切换便签和网页预览样式。AI 助手打开时立即显示加载状态，可读取选中的对象、列出支持的操作，模型看图时自动提供发送消息时的选区，仅在未选中对象时提供本页。应用修改仍需确认。白板、导图关系线和艺术字共用贝塞尔几何计算。
+
 ## 0.4.0
 
 ### Patch Changes

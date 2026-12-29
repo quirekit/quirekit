@@ -1,7 +1,7 @@
-import type { AiChatModelDescriptor, AiChatProviderStatus, AiChatResponderRequest } from "@quirekit/ai-chat";
+import type { AiChatModelDescriptor, AiChatProviderStatus, AiChatResponderRequest } from "@quirekit/ai-chat/session";
 import type { QuireAiPiHostHeaderResolver, QuireAiPiModelRuntime, QuireAiPiStreamWorker } from "@quirekit/ai-orchestrator-pi";
 import type { QuireAiModelPort } from "@quirekit/ai-runtime";
-import type { QuireAiBrowserProviderCatalog } from "../provider-settings";
+import type { CreateQuireAiProviderSettingsOptions, QuireAiBrowserProviderCatalog } from "../provider-settings/types";
 
 /** Resolves the Pi model runtime for the model selected in a request. */
 export type QuireAiRuntimeResolver = (request: AiChatResponderRequest) => QuireAiPiModelRuntime | Promise<QuireAiPiModelRuntime>;
@@ -31,8 +31,11 @@ export interface QuireAiModelConnection {
   readonly availableModels?: readonly AiChatModelDescriptor[] | undefined;
   /** Model runtime resolver; absent while no model is connected. */
   readonly resolveAgentRuntime?: QuireAiRuntimeResolver | undefined;
-  /** @param modelId - Selected configured model. @returns A completion port for a scoped function or transform. */
-  resolveModelPort?(modelId: string): QuireAiModelPort;
+  /** @param modelId - Selected configured model.
+   * @param effort - Short page tasks can use the lowest supported Host reasoning effort without changing conversation settings.
+   * @returns A completion port for a scoped function or transform.
+   */
+  resolveModelPort?(modelId: string, effort?: "minimal"): QuireAiModelPort;
   /** Safe visible connection state. */
   readonly providerStatus: AiChatProviderStatus;
 }
@@ -45,4 +48,20 @@ export interface QuireAiHostUrlSources {
   readonly environmentHostUrl?: string | undefined;
   /** Optional application gateway fallback used only when explicitly supplied. */
   readonly defaultHostUrl?: string | undefined;
+}
+
+/** One page shares a lazily resolved model catalog across document and task panels. */
+export interface QuireAiProviderHostOptions extends Pick<QuireAiModelConnectionOptions, "fetch" | "getHeaders" | "streamWorker"> {
+  /** Editor's DOM owner. */
+  readonly ownerDocument: Document;
+  /** Preferences local to this application. */
+  readonly storage: Storage;
+  /** Initial endpoint when the user has not configured a provider. */
+  readonly defaultHostUrl?: string | undefined;
+  /** Provider choices supplied by the application. */
+  readonly providers?: CreateQuireAiProviderSettingsOptions["providers"] | undefined;
+  /** External model authority. The page will not mount a second settings surface. */
+  readonly connection?: (() => Promise<QuireAiModelConnection>) | undefined;
+  /** Optional application-level reconnect, in place of refreshing mounted panels. */
+  readonly reconnect?: (() => void) | undefined;
 }

@@ -22,8 +22,7 @@ const observations = vi.hoisted(() => ({
 vi.mock("../document-fonts", () => ({
   gateClassicEditorFirstPaint: () => () => undefined,
   preloadClassicDocumentFonts: async () => undefined,
-  startClassicDocumentFontPreload: () => undefined,
-  classicMountFontPreloadTimeoutMs: 2500,
+  releaseClassicInitialRender: () => undefined,
   createClassicEditorDocumentFontReadiness: (options: CreateClassicEditorDocumentFontReadinessOptions) => {
     observations.fontCreate(options);
     return {
@@ -232,6 +231,10 @@ describe("Classic synchronous input projections", () => {
     expect(runtime.editor!.state.doc.textContent).toBe("Native JSON");
     expect(runtime.documentName).toBe("native");
     const document = runtime.editor!.state.doc;
+    for (const data of ["null", "[]", '"text"', '{"type":"paragraph"}']) {
+      await expect(runtime.importDocument("json", { data, fileName: "invalid.json" })).rejects.toThrow();
+      expect(runtime.editor!.state.doc).toBe(document);
+    }
     await expect(runtime.importDocument("json", { data: JSON.stringify({ type: "doc", content: [{ type: "unknownNode" }] }), fileName: "invalid.json" })).rejects.toThrow();
     expect(runtime.editor!.state.doc).toBe(document);
     expect(runtime.documentName).toBe("native");

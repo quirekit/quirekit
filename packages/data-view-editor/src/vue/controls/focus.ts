@@ -1,3 +1,4 @@
+import { restoreDataRecordFocus } from "../../controls/records";
 import { nextTick, watch } from "vue";
 import type { DataOperation } from "@quirekit/data-view";
 
@@ -12,13 +13,8 @@ export function useRecordActionFocus(owner: () => HTMLElement | null, busy: () =
   function restore(): void {
     void nextTick(() => {
       if (pending === undefined || busy()) return;
-      const scope = owner()?.closest(".dv-workspace"), document = scope?.ownerDocument;
-      if (!scope || !document) return;
-      const active = document.activeElement;
-      if (active && active !== document.body && !scope.contains(active) && !active.closest('[role="menu"]')) { pending = undefined; return; }
-      const buttons = [...scope.querySelectorAll<HTMLButtonElement>("button[data-dv-record-id]")];
-      const target = buttons.find(button => button.dataset.dvRecordId === pending) ?? buttons[0] ?? scope.querySelector<HTMLButtonElement>("[data-dv-add-record]");
-      target?.focus(); pending = undefined;
+      restoreDataRecordFocus(owner(),pending);
+      pending = undefined;
     });
   }
   watch(busy, waiting => { if (!waiting) restore(); });

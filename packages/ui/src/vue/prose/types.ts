@@ -118,3 +118,12 @@ export type QuireKitProseTag =
 /** Per-tag renderer overrides; compose with quireProseComponents to retain defaults. */
 export type QuireKitProseComponentMap = Readonly<Partial<Record<QuireKitProseTag, import("vue").Component | string>>>;
 import type { QuireKitImagePreviewOptions } from "../../components/image-preview/types";
+
+/** Refer to each public component by name so declarations retain its exact props and slots. */
+type NativeTags = typeof import("./headings") & typeof import("./inline") & typeof import("./blocks")
+  & typeof import("./lists") & typeof import("./table") & typeof import("./media");
+
+/** Native renderers keyed by the corresponding HTML tag. */
+export type NativeProseComponents = {
+  readonly [Tag in QuireKitProseTag]: NativeTags[`QuireProse${Capitalize<Tag>}`];
+};

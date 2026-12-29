@@ -81,8 +81,10 @@ export interface QuireAiChangeBlock {
   readonly section: string | undefined;
   /** Stable section identity: one for the whole body, a story's id, or a story title without one. */
   readonly sectionKey: string;
-  /** View line with its section, equal exactly when nothing people can see changed. */
+  /** View line with its section, equal exactly when nothing people can see changed; without the place of a container child. */
   readonly key: string;
+  /** Captions of the container children it is in, such as a table cell's coordinates; empty outside any. */
+  readonly owner: string;
   /** Plain text, one item per character; inline objects appear as their `[label]`. */
   readonly chars: readonly string[];
   /** Character format values per character. */

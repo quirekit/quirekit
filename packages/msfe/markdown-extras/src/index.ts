@@ -33,3 +33,4 @@ export type { TextFigureAgentInput } from "./ai/commands";
 export type { TextFigureRenderer } from "./ai/check";
 // Keeps the AI capability typings in the published declarations.
 export type {} from "./ai/types";
+export { propertyFormEditable, propertyDraft, propertyFormValue } from "./properties";

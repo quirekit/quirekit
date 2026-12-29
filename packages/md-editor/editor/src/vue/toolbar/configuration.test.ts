@@ -23,7 +23,9 @@ describe("shared product toolbar", () => {
   });
   it('lists only installed format exporters, independently of Word and editing permission', () => {
     const editor = { history: { canUndo: false, canRedo: false }, state: EditorState.create({ extensions: [EditorState.readOnly.of(true)] }), storage: {}, querySource: () => ({ matches: [] }) } as unknown as MsfeEditor;
-    const none = leaves(toolbarItems(editor, 'zh-CN', false).find(item => item.value === 'files')!.items!);
+    const files = toolbarItems(editor, 'zh-CN', false).find(item => item.value === 'files')!;
+    expect(files).toMatchObject({ kind: "menu", trigger: "disclosure", indicator: false });
+    const none = leaves(files.items!);
     expect(none.some(item => item.value.startsWith('export:'))).toBe(false);
     const items = leaves(toolbarItems(editor, 'zh-CN', false, 'Chosen', [{ id: 'pdf', format: 'PDF', extension: 'pdf' }, { id: 'ofd', format: 'OFD', extension: 'ofd' }]).find(item => item.value === 'files')!.items!);
     expect(items.filter(item => item.value.startsWith('export:')).map(item => [item.value, item.label, !!item.disabled]))

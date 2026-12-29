@@ -1,5 +1,7 @@
 import { ByteView } from '../../binary/bytes'
 import { requireDoc } from '../../errors'
+import type { DocReadDiagnostic } from '../../types'
+import { readOrDefault } from '../recovery'
 import type { WordHeader } from '../types'
 import type { WordStyleRecord, WordStylesSource } from './types'
 
@@ -7,9 +9,10 @@ import type { WordStyleRecord, WordStylesSource } from './types'
  * Reads stylesheet envelopes without interpreting character, table or revision payloads.
  * @param table - FIB-selected Table stream.
  * @param header - Validated style-sheet locator.
+ * @param recovery - Best-effort diagnostics; damaged definitions become empty slots instead of refusing the sheet.
  * @returns Fixed-index style slots and bounded compatibility diagnostics.
  */
-export function readWordStyles(table: Uint8Array, header: WordHeader): WordStylesSource {
+export function readWordStyles(table: Uint8Array, header: WordHeader, recovery?: DocReadDiagnostic[]): WordStylesSource {
   const range = header.records[1]!
   requireDoc(range.length > 0, 'invalid-formatting-data', 'Paragraph formatting requires a stylesheet')
   const declared = new ByteView(new ByteView(table, 'invalid-formatting-data').slice(range.offset, range.length), 'invalid-formatting-data')
@@ -31,13 +34,16 @@ export function readWordStyles(table: Uint8Array, header: WordHeader): WordStyle
   const result: (WordStyleRecord | undefined)[] = []
   let position = 2 + headerSize
   for (let index = 0; index < count; index++) {
-    const size = source.u16(position)
-    requireDoc(size <= 0x7fff, 'invalid-formatting-data', 'Negative style record size')
-    const bytes = source.slice(position + 2, size)
-    position += 2 + size + size % 2
-    source.check(position, 0)
-    if (!size) { result.push(undefined); continue }
-    result.push(readStyle(bytes, fixed, index))
+    const bytes = readOrDefault(recovery, 'style definitions', () => {
+      const size = source.u16(position)
+      requireDoc(size <= 0x7fff, 'invalid-formatting-data', 'Negative style record size')
+      source.check(position + 2 + size + size % 2, 0)
+      return source.slice(position + 2, size)
+    }, () => undefined)
+    // Without a usable length the position of every later definition is unknown.
+    if (!bytes) break
+    position += 2 + bytes.length + bytes.length % 2
+    result.push(bytes.length ? readOrDefault(recovery, 'style definitions', () => readStyle(bytes, fixed, index), () => undefined) : undefined)
   }
   return { styles: result, diagnostics: position > range.length ? [{ code: 'extended-stylesheet-range',
     message: 'Complete counted styles extend beyond the declared stylesheet length within the next source-region boundary.' }] : [] }

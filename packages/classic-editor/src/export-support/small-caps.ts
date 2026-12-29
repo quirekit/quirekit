@@ -44,8 +44,9 @@ function splitSmallCaps(command: QuireTextCommand, measurer: QuireTextMeasurer):
   const reduced = base.replace(size[0], `${Number(size[1]) * smallCapsScale}px`);
   const scale = command.horizontalScale ?? 1, spacing = command.letterSpacing ?? 0;
   // Offsets follow the canvas: the measured small-caps prefix, scaled, plus tracking after every preceding scalar.
-  const offset = (count: number) =>
-    measurer.measureText(characters.slice(0, count).join(""), command.font).width * scale + spacing * count;
+  // Without kerning every scalar keeps its own advance.
+  const offset = (count: number) => (command.kerning === false ? characters.slice(0, count) : [characters.slice(0, count).join("")])
+    .reduce((width, text) => width + measurer.measureText(text, command.font).width, 0) * scale + spacing * count;
   const exactRange = command.range !== undefined && command.range.to - command.range.from === command.text.length;
   const pieces: QuireTextCommand[] = [];
   let start = 0, unit = 0;

@@ -1,6 +1,6 @@
 export { layoutQuireInlineTextFragmentsFromQuireLayout } from "./quire-fragments";
 export { sliceQuireInlineTextRunsToRange } from "./run-slice";
-export { resolveQuireLineGridBox } from "./line/grid";
+export { measureQuireNaturalLineExtents } from "./line/metrics";
 export { resolveQuireExplicitMarkerAscent, resolveQuireFirstLineMetrics } from "./marker-metrics";
 export { resolveQuireMarkerVisualRuns } from "./marker-runs";
 export type { QuireMarkerTextRun, QuireMarkerVisualRun } from "./marker-runs";
@@ -21,9 +21,7 @@ export type {
   QuireLayoutMeasuredPhase,
   QuireLayoutTraceSink,
   QuireLineBreakMode,
-  QuireLineGridBox,
-  QuireLineGridBoxInput,
-  QuireLineGridSpacing
+  QuireNaturalLineExtentsInput
 } from "./types";
 export type {
   QuireInlineFlowExclusion,

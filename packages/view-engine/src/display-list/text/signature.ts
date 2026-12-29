@@ -151,7 +151,7 @@ function createTextFragmentCommandShiftSignatureValue(
   signature = appendSignatureField(signature, fragment.rect.width);
   signature = appendSignatureField(signature, fragment.rect.height);
   signature = appendSignatureField(signature, fragment.font);
-  signature = appendSignatureField(signature, fragment.letterSpacing ?? null);
+  signature = appendSignatureField(signature, [fragment.letterSpacing, fragment.kerning].join());
   signature = appendSignatureField(signature, fragment.horizontalScale ?? null);
   signature = appendSignatureField(signature, fragment.trailingSpacing ?? null);
   signature = appendSignatureField(signature, fragment.paintOffset ?? null);

@@ -1,4 +1,5 @@
 import type { CommandProps, CommandSpec } from "@quirekit/core";
+import { addWordTableEdit } from "@quirekit/classic-revision-contract";
 import {
   TextSelection,
   type Node as PMNode,
@@ -81,22 +82,25 @@ export function createTableTransformCommand<
     }
 
     if (result.value === located.node) {
-      return true;
+      return behavior.unchangedDoesNotApply !== true;
     }
 
     const selectionBeforeTransform = context.tr.selection;
+    const firstStep = context.tr.steps.length;
 
     if (result.value === null) {
       context.tr.delete(located.pos, located.pos + located.node.nodeSize);
       ensureDocumentHasBlock(context);
     } else {
-      replaceWordTableNode(
-        context.tr,
-        located.pos,
-        located.node,
-        result.value,
-        behavior.granularity ?? "whole-table"
-      );
+      if (behavior.write?.(context.tr, located.pos, located.node, result.value, commandOptions) !== true) {
+        replaceWordTableNode(
+          context.tr,
+          located.pos,
+          located.node,
+          result.value,
+          behavior.granularity ?? "whole-table"
+        );
+      }
       const resolvedSelection = behavior.resolveSelectionAfterTransform?.({
         tr: context.tr,
         tablePos: located.pos,
@@ -118,6 +122,9 @@ export function createTableTransformCommand<
         );
       }
     }
+
+    const edit = behavior.edit?.(commandOptions, located.node) ?? null;
+    if (edit !== null) addWordTableEdit(context.tr, { from: firstStep, to: context.tr.steps.length, edit });
 
     // Capability queries and execution must consult the same complete transaction.
     // This keeps document protection and host locks aligned with the visible UI state.

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useDataViewMessages } from "../messages";
 import { computed } from "vue";
 import { QuireSelect } from "@quirekit/ui/vue";
 import type { DataView } from "@quirekit/data-view";
+const t = useDataViewMessages();
 
 const props = defineProps<{
   /** Authored views, including their stable identities and names. */
@@ -21,6 +23,6 @@ function select(id: string | undefined): void {
 </script>
 <template>
   <div class="dv-view-select">
-    <QuireSelect :model-value="modelValue" :items="items" label="切换视图" variant="outline" width="100%" content-width="220px" :disabled="busy" @value-change="select" />
+    <QuireSelect :model-value="modelValue" :items="items" :label="t.switchView" variant="outline" width="100%" content-width="220px" :disabled="busy" @value-change="select" />
   </div>
 </template>

@@ -1,8 +1,9 @@
+import { readBlockEditorLocale } from "../localization/runtime";
 import "@quirekit/data-view-editor/styles.css";
 import { readBlockTheme } from "../ui/theme";
 import { openDataViewDialog } from "@quirekit/data-view-editor";
-import { openDataView, type DataViewOptions } from "@quirekit/extension-data-view";
-import type { QuireEditor, Range } from "@quirekit/core";
+import type { DataViewOptions } from "@quirekit/extension-data-view";
+
 
 /**
  * Opens the shared workspace with the owning editor's theme.
@@ -12,12 +13,7 @@ import type { QuireEditor, Range } from "@quirekit/core";
  */
 export const openBlockDataView: NonNullable<DataViewOptions["open"]> = (request, editor) => openDataViewDialog({
   request,
+  locale: readBlockEditorLocale(editor),
   ownerDocument: editor.view.dom.ownerDocument,
   theme: readBlockTheme(editor.view.dom)
 });
-
-/** @param editor - Mounted owner. @param insertion - Explicit insertion range. @returns Whether an insertion draft opened. */
-export function insertBlockDataView(editor: QuireEditor, insertion?: Range): boolean {
-  const feature = editor.extensions.find(extension => extension.name === "dataView");
-  return openDataView(editor, (feature?.options as DataViewOptions | undefined)?.open ?? null, undefined, insertion);
-}

@@ -1,9 +1,9 @@
 import type { MdExporter } from '../../export/types';
-import { resolveQuireKitFileIdentity, type QuireKitToolbarEntry } from "@quirekit/ui";
+import { resolveQuireKitFileIdentity, type QuireKitToolbarEntry } from "@quirekit/ui/shared";
 import type { MsfeEditor } from "@quirekit/msfe-core";
 import { getProseStructure } from "@quirekit/msfe-prose";
 import { getMdCommentsBridge } from "../comments/bridge";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import { mdEditorMessages } from "../messages";
 import { selectedAttributes } from "./context";
 import { insertionHint } from "../blocks/insertion/availability";
@@ -47,7 +47,7 @@ export function toolbarItems(editor: MsfeEditor, locale: MdEditorLocale, word = 
   // Comments are text-neutral, so they stay available on a readonly source.
   const comments = getMdCommentsBridge(editor);
   const entries: QuireKitToolbarEntry[] = [
-    { value: "files", label: text.importExport, icon: "menu", kind: "custom", renderer: "files", indicator: false,
+    { value: "files", label: text.importExport, icon: "menu", kind: "menu", trigger: "disclosure", indicator: false,
       overlayProps: { restoreFocus: false, width: "208px", maxWidth: "calc(100vw - 32px)" }, items: [
         { value: "imports", label: text.importGroup, kind: "submenu", icon: "fileInput", children: [
           { value: "markdown", label: text.fileMarkdown + "…", fileKind: "markdown", suffix: ".md", description: text.fileImportHint, disabled },

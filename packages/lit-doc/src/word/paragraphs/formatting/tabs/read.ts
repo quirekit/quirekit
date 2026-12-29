@@ -12,9 +12,10 @@ function signed(source: ByteView, offset: number): number {
 /**
  * Validates both tab operand variants before exposing ordered removals and additions.
  * @param operation - Original PChgTabs or PChgTabsPapx including its length prefix.
+ * @param recover - Whether an unusable deletion radius falls back to the exact position.
  * @returns Complete source edits with bounded, validated values.
  */
-export function readTabOperation(operation: PropertyOperation): TabOperation {
+export function readTabOperation(operation: PropertyOperation, recover = false): TabOperation {
   const { opcode, operand } = operation
   const source = new ByteView(operand, 'invalid-formatting-data')
   const extended = opcode === 0xc615
@@ -34,8 +35,9 @@ export function readTabOperation(operation: PropertyOperation): TabOperation {
     requireDoc(position >= (extended ? -32768 : -31680) && position <= 31680 && position >= prior,
       'invalid-formatting-data', 'Invalid or unordered tab deletion position')
     const distance = extended ? signed(source, 2 + removed * 2 + index * 2) : 25
-    requireDoc(distance >= -31680 && distance <= 31681, 'invalid-formatting-data', 'Invalid tab deletion radius')
-    const radius = Math.max(25, distance)
+    const usable = distance >= -31680 && distance <= 31681
+    requireDoc(recover || usable, 'invalid-formatting-data', 'Invalid tab deletion radius')
+    const radius = usable ? Math.max(25, distance) : 25
     removals.push({ position, start: position - radius, end: position + radius })
     prior = position
   }

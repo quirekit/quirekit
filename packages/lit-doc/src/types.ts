@@ -171,10 +171,10 @@ export interface DocReadDiagnostic {
     | 'legacy-style-script-hint' | 'legacy-paragraph-style-highlight' | 'character-style-highlight-ignored'
     | 'legacy-style-frame-overlap' | 'redundant-default-character-parent'
     | 'property-tail-omitted' | 'indirect-property-omitted' | 'indirect-property-compatibility'
-    | 'paragraph-properties-defaulted'
+    | 'paragraph-properties-defaulted' | 'formatting-partly-lost' | 'text-map-boundary-repaired'
     | 'table-definition-length-compatibility' | 'table-extension-omitted'
     | 'terminal-character-format-absent' | 'implicit-rtl-style-inversion' | 'legacy-zero-font-size'
-    | 'field-formatting-unresolved' | 'redundant-nested-table-frame'
+    | 'field-formatting-unresolved' | 'redundant-nested-table-frame' | 'table-frame-as-position' | 'table-frame-omitted'
     | 'bookmark-projection-unresolved' | 'bookmark-equivalent-end-index'
     | 'comment-formatting-unresolved'
     | 'revision-content-unresolved' | 'revision-unknown-author-name-variant' | 'revision-author-empty-directory'
@@ -298,6 +298,8 @@ export interface DocParagraphBaseFormat {
   shading: import('./word/formatting/shading/types').DocShading | null
   /** Paragraph border lines by side; null is an explicit nil that blocks inheritance. */
   borders: DocParagraphBorders
+  /** Text frame merged from every layer, or null when no layer wrote one. */
+  frame: import('./word/paragraphs/formatting/frame').DocParagraphFrame | null
   /** Requests that the paragraph's lines stay on one page. */
   keepLines: boolean
   /** Requests keeping the paragraph end with the next paragraph start. */
@@ -312,6 +314,10 @@ export interface DocParagraphBaseFormat {
   autoSpaceLatin: boolean
   /** Whether East Asian text and numbers receive automatic spacing; the DOC default is true. */
   autoSpaceNumber: boolean
+  /** Whether the space before the paragraph is chosen automatically, as in web pages; `spacingBeforeTwips` is then only a fallback. */
+  autoSpacingBefore: boolean
+  /** Whether the space after the paragraph is chosen automatically, as in web pages; `spacingAfterTwips` is then only a fallback. */
+  autoSpacingAfter: boolean
   /** Sorted unique operations encountered but outside this base-settings interpretation. */
   unsupportedOpcodes: readonly number[]
 }

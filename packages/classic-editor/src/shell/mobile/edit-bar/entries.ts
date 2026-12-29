@@ -5,6 +5,11 @@ import type { ResolvedClassicEditorCommandBarGroup } from "../../contribution/co
 /** Built-in task whose groups form the edit bar's Insert panel. */
 const insertTabId = "insert";
 
+/** @param panel - Current editing surface. @returns The ribbon tab responsible for producing its commands. */
+export function classicMobileTab(panel: string | null) {
+  return panel === "insert" ? "insert" : panel?.startsWith("tab:") ? panel.slice(4) : "home";
+}
+
 /** Classic registry facts and copy projected onto the edit bar. */
 export interface ClassicEditBarSource {
   /** Visible ordinary tasks in ribbon order. */
@@ -32,11 +37,24 @@ export interface ClassicEditBarSource {
  * @returns Groups of that panel with their controls in edit-bar order.
  */
 export function classicEditBarPanelGroups(panel: string, groups: readonly ResolvedClassicEditorCommandBarGroup[]): readonly ResolvedClassicEditorCommandBarGroup[] {
-  const tabId = panel === "insert" ? insertTabId : panel.startsWith("tab:") ? panel.slice(4) : undefined;
+  return selectClassicMobileGroups(panel, groups);
+}
+
+/**
+ * @param panel - Selected bottom panel, history or a contributed tab.
+ * @param groups - Live groups with their framework-specific controls.
+ * @returns The ordered subset without cloning any command or renderer.
+ */
+export function selectClassicMobileGroups<
+  Item extends {mobile?: ClassicEditorMobileGroupPlacement | undefined; mobileOrder?: number | undefined; order?: number | undefined},
+  Group extends {tabId?: string; mobile?: ClassicEditorMobileGroupPlacement | undefined; mobileOrder?: number | undefined}
+>(panel: string, groups: readonly (Group & {items:readonly Item[]})[]) {
+  const tabId = panel === insertTabId || panel.startsWith("tab:") ? classicMobileTab(panel) : undefined;
   const named = panel === "text" || panel === "paragraph" || panel === "history";
+  // Controls projected for the active tab alone may omit its id.
   // An item's own placement overrides its group's, so one group can feed two places.
-  const belongs = (group: ResolvedClassicEditorCommandBarGroup, placement: ClassicEditorMobileGroupPlacement | undefined): boolean =>
-    named ? placement === panel : tabId !== undefined && placement === undefined && group.tabId === tabId;
+  const belongs = (group: Group, placement: ClassicEditorMobileGroupPlacement | undefined): boolean =>
+    named ? placement === panel : tabId !== undefined && placement === undefined && (group.tabId ?? tabId) === tabId;
   return groups
     .map(group => ({ ...group, items: group.items.filter(item => belongs(group, item.mobile ?? group.mobile))
       .sort((left, right) => rank(left.mobileOrder ?? left.order) - rank(right.mobileOrder ?? right.order)) }))
@@ -57,18 +75,33 @@ function rank(order: number | undefined): number {
  * @returns Entries in their fixed bar order.
  */
 export function createClassicEditBarEntries(source: ClassicEditBarSource): readonly QuireKitEditBarEntry[] {
-  const entry = (value: string, label: string, extra: Partial<QuireKitEditBarEntry>): QuireKitEditBarEntry[] => {
+  return projectClassicEditBar(source.tabs.map(tab => ({value:tab.id, label:source.tabLabel(tab)})), source.labels, source.outline, value => {
     const groups = classicEditBarPanelGroups(value, source.groups);
-    if (groups.length === 0) return [];
-    return [{ value, label, ...extra, panel: value === source.active ? classicEditBarRows(source.project(groups)) : [] }];
+    if (!groups.length) return undefined;
+    return value === source.active ? classicEditBarRows(source.project(groups)) : [];
+  });
+}
+
+/**
+ * @param tabs - Product contributions in desktop order.
+ * @param labels - Translated edit-bar section names.
+ * @param outline - Whether an outline owner is mounted.
+ * @param rows - Controls for the active task, an empty array for a closed task, or undefined if absent.
+ * @returns The same navigation, disclosure paths and icon choices on both runtimes.
+ */
+export function projectClassicEditBar(tabs: readonly {value:string;label:string}[], labels: ClassicEditBarSource["labels"],
+  outline: boolean, rows: (value:string) => readonly QuireKitToolbarRow[] | undefined): readonly QuireKitEditBarEntry[] {
+  const entry = (value:string, label:string, extra:Partial<QuireKitEditBarEntry>): QuireKitEditBarEntry[] => {
+    const panel = rows(value);
+    return panel ? [{value, label, ...extra, panel}] : [];
   };
   return [
-    ...entry("text", source.labels.text, { text: "Aa" }),
-    ...entry("paragraph", source.labels.paragraph, { icon: "paragraph" }),
-    ...entry("insert", source.labels.insert, { icon: "plus" }),
-    ...(source.outline ? [{ value: "outline", label: source.labels.outline, icon: "documentOutline" }] : []),
-    ...source.tabs.filter(tab => tab.id !== insertTabId)
-      .flatMap(tab => entry(`tab:${tab.id}`, source.tabLabel(tab), { placement: "more" }))
+    ...entry("text", labels.text, { text: "Aa" }),
+    ...entry("paragraph", labels.paragraph, { icon: "paragraph" }),
+    ...entry("insert", labels.insert, { icon: "plus" }),
+    ...(outline ? [{ value: "outline", label: labels.outline, icon: "documentOutline" }] : []),
+    ...tabs.filter(tab => tab.value !== insertTabId)
+      .flatMap(tab => entry(`tab:${tab.value}`, tab.label, { placement: "more" }))
   ];
 }
 

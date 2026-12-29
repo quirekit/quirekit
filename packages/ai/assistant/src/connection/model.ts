@@ -1,10 +1,12 @@
-import type { AiChatModelDescriptor, AiChatThinkingLevel } from "@quirekit/ai-chat";
+import { quireAiSuggestedContextTokens } from "./context";
+import { connectFetch, connectMarker } from "../provider-settings/providers/connect";
+import type { AiChatModelDescriptor, AiChatThinkingLevel } from "@quirekit/ai-chat/session";
 import {
-  createQuireAiPiDirectRuntime, createQuireAiPiHostRuntime, createQuireAiPiModelPort, loadQuireAiPiHostCatalog,
+  createQuireAiPiDirectRuntime, createQuireAiPiHostRuntime, createQuireAiPiModelPort, loadQuireAiPiHostCatalog, quireAiPiHostReasoningHeader,
   type QuireAiPiDirectRuntimeOptions, type QuireAiPiStreamWorker
 } from "@quirekit/ai-orchestrator-pi";
 import { createQuireAiPiStreamWorker } from "@quirekit/ai-orchestrator-pi/worker-client";
-import type { QuireAiBrowserModelConfig, QuireAiBrowserProviderCatalog } from "../provider-settings";
+import type { QuireAiBrowserModelConfig, QuireAiBrowserProviderCatalog } from "../provider-settings/types";
 import { quireAiDisconnectedModel } from "../responder/disconnected";
 import type { QuireAiModelConnection, QuireAiModelConnectionOptions } from "./types";
 import { quireAiModelVision } from "./vision";
@@ -70,7 +72,8 @@ function browserConnection(options: QuireAiModelConnectionOptions, catalog: Quir
     contextWindow: config.contextWindowTokens, maxTokens: config.maxOutputTokens, reasoning: config.thinkingLevel !== "off",
     input: quireAiModelVision(config) ? ["text", "image"] : ["text"],
     auth: createModelAuth(config), timeoutMs: 120_000, maxRetries: 2,
-    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    ...(config.sessionOnly && config.apiKey === connectMarker ? { fetch: connectFetch(config.baseUrl) }
+      : options.fetch === undefined ? {} : { fetch: options.fetch }),
     ...(streamWorker === undefined ? {} : { streamWorker })
   })]));
   /** @param id - Selected browser profile. @param thinkingLevel - Optional per-conversation override.
@@ -105,6 +108,8 @@ async function hostConnection(options: QuireAiModelConnectionOptions, hostUrl: s
   const models = catalog.profiles.map(profile => Object.freeze({
     id: profile.id, label: profile.label, provider: profile.provider,
     ...(profile.maxOutputTokens === undefined ? {} : { maxOutputTokens: profile.maxOutputTokens }),
+    ...(profile.contextWindowTokens === undefined ? {} : { contextWindowTokens: profile.contextWindowTokens }),
+    ...suggestedContext(profile.model),
     capabilities: Object.freeze({
       vision: profile.capabilities.vision ?? false,
       ...(profile.capabilities.files === undefined ? {} : { files: profile.capabilities.files }),
@@ -114,9 +119,8 @@ async function hostConnection(options: QuireAiModelConnectionOptions, hostUrl: s
   const primaryModel = models.find(({ id }) => id === catalog.defaultProfileId);
   if (primaryModel === undefined) throw new TypeError("The AI Host catalog has no default profile.");
   const streamWorker = streamWorkerOf(options.streamWorker);
-  const runtimes = new Map(catalog.profiles.map(profile => [profile.id, createQuireAiPiHostRuntime({
-    hostUrl, profile, ...transport, ...(streamWorker === undefined ? {} : { streamWorker })
-  })]));
+  const connection = {hostUrl, ...transport, ...(streamWorker === undefined ? {} : { streamWorker })};
+  const runtimes = new Map(catalog.profiles.map(profile => [profile.id, createQuireAiPiHostRuntime({ ...connection, profile })]));
   /** @param id - Selected server model profile. @returns Runtime authorized by this connection. */
   function runtimeFor(id: string) {
     const runtime = runtimes.get(id);
@@ -127,9 +131,30 @@ async function hostConnection(options: QuireAiModelConnectionOptions, hostUrl: s
     primaryModel,
     availableModels: models.filter(({ id }) => id !== primaryModel.id),
     resolveAgentRuntime: ({ model }) => runtimeFor(model.id),
-    resolveModelPort: id => createQuireAiPiModelPort(runtimeFor(id)),
+    resolveModelPort(id, effort) {
+      const runtime = runtimeFor(id);
+      if (effort !== "minimal") return createQuireAiPiModelPort(runtime);
+      const profile = catalog.profiles.find(entry => entry.id === id)!;
+      if (!profile.capabilities.reasoningOff)
+        return createQuireAiPiModelPort(runtime, { thinkingLevel:profile.capabilities.reasoning ? "low" : "off" });
+      // The opt-out belongs only to this completion. Preserve authentication and the shared chat runtime.
+      return createQuireAiPiModelPort(createQuireAiPiHostRuntime({
+        ...connection, profile,
+        async getHeaders() {
+          const headers = new Headers(await transport.getHeaders?.());
+          headers.set(quireAiPiHostReasoningHeader, "off");
+          return headers;
+        }
+      }), { thinkingLevel:"off" });
+    },
     providerStatus: { state: "connected", label: { "zh-CN": "已连接模型 Host", en: "Model Host connected" } }
   };
+}
+
+/** @param model - Provider model id. @returns Descriptor field for a model with a suggested usable context. */
+function suggestedContext(model: string): Pick<AiChatModelDescriptor, "suggestedContextTokens"> {
+  const suggestedContextTokens = quireAiSuggestedContextTokens(model);
+  return suggestedContextTokens === undefined ? {} : { suggestedContextTokens };
 }
 
 /** @param config - Browser-direct model profile. @returns Provider-neutral model descriptor. */
@@ -137,6 +162,7 @@ function createModelDescriptor(config: QuireAiBrowserModelConfig): AiChatModelDe
   return Object.freeze({
     id: config.id, label: config.model, provider: config.providerLabel,
     maxOutputTokens: config.maxOutputTokens, contextWindowTokens: config.contextWindowTokens, thinkingLevel: config.thinkingLevel,
+    ...suggestedContext(config.model),
     capabilities: Object.freeze({ vision: quireAiModelVision(config), files: true, reasoning: config.thinkingLevel !== "off" })
   });
 }

@@ -42,7 +42,7 @@ function setOpen(family: FormulaFamily, open: boolean): void {
     <QuireToolbarAction :label="text.messages.undo" :disabled="!canUndo" @activate="emit('undo')"><QuireIcon :data="quireKitEditorIconData.undo" /></QuireToolbarAction>
     <QuireToolbarAction :label="text.messages.redo" :disabled="!canRedo" @activate="emit('redo')"><QuireIcon :data="quireKitEditorIconData.redo" /></QuireToolbarAction>
     <QuireToolbarSeparator />
-    <TemplatePalette v-for="category in formulaGroups" :key="category.value" :label="text.name(category)" :trigger="category.glyph" :indicator="category.value !== 'common'" :initial-group="category.value" :disabled="disabled"
+    <TemplatePalette v-for="category in formulaGroups" :key="category.value" :label="text.name(category)" :indicator="category.value !== 'common'" :initial-group="category.value" :disabled="disabled"
       @insert="emit('insert', $event)" @symbol="emit('symbol', $event)" @open-change="setOpen(category.value, $event)" @cancel="emit('cancel')">
       <QuireIcon :data="formulaCategoryIcons[category.value]" />
     </TemplatePalette>

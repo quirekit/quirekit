@@ -11,6 +11,8 @@ export {
   hasQuirePageMeasuredSourceFlowBand,
   intersectQuireSourceFlowClips
 } from "./clip";
-export { createQuireColumnWidthExclusions, hasQuireUnequalColumns, resolveQuireColumnWidthDeficits } from "./column-deficits";
+export { createQuireOrderedLineClips, createQuireProjectionLineClip, doesQuireRectFitProjectionFlow } from "./line-clips";
+export type { QuireOrderedLineClip } from "./line-clips";
+export { createQuireColumnWidthExclusions, hasQuireUnequalColumns, resolveQuireColumnWidthDeficits, resolveQuireColumnWidthSlots } from "./column-deficits";
 export type { QuireColumnWidthDeficit, QuireColumnWidthExclusion } from "./column-deficits";
 export type { QuireSourceFlowClip, QuireSourceFlowPageBand, QuireSourceFlowProjection } from "./types";

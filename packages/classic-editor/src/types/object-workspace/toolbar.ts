@@ -1,4 +1,4 @@
-import type { MaybeRefOrGetter } from "vue";
+import type { ClassicEditorInput } from "../base";
 import type { QuireKitToolbarRow } from "@quirekit/ui";
 import type { ClassicEditorToolbarContribution, ClassicEditorToolbarContributionState } from "../contributions/toolbar";
 import type { ClassicEditorObjectWorkspaceController, ClassicEditorObjectWorkspaceLayout, ClassicEditorObjectWorkspaceSnapshot } from "./controller";
@@ -16,9 +16,9 @@ export interface ClassicEditorObjectToolbarState extends ClassicEditorToolbarCon
 /** Public Toolbar configuration with semantic rows, not nested toolbars. */
 export interface ClassicEditorObjectToolbarContribution extends ClassicEditorToolbarContribution {
   /** Accessible label for the complete toolbar. */
-  readonly label: MaybeRefOrGetter<string>;
+  readonly label: ClassicEditorInput<string>;
   /** Public multirow controls; each row remains a surface-free group. */
-  readonly rows: MaybeRefOrGetter<readonly QuireKitToolbarRow[]>;
+  readonly rows: ClassicEditorInput<readonly QuireKitToolbarRow[]>;
 }
 
 /**

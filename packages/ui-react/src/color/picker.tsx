@@ -38,7 +38,7 @@ export const QuireColorPickerRoot = /* @__PURE__ */ withRef(function QuireColorP
 /** @param props - Preset and precision settings. @returns A resettable color picker with a nested editor. */
 export const QuireColorPicker = /* @__PURE__ */ withRef(function QuireColorPicker({ value, defaultValue = quireColorPickerFallbackValue, resetActive, onResetActiveChange,
   open, defaultOpen = false, onOpenChange, onValueChange, onValueChangeEnd, onCommit, onReset, label, size = defaultControlSize,
-  contentAttributes, portalled, portalTarget, renderTrigger, colors, recentColors, resetLabel, allowReset, showMore,
+  contentAttributes, portalled, portalTarget, renderTrigger, boundTrigger, colors, recentColors, resetLabel, allowReset, showMore,
   showAlpha, showEyedropper, inputFormats, defaultInputFormat, formatContentAttributes, ...root }: QuireColorPickerProps) {
   const text = useQuireKitMessages("colorPicker");
   const modal = useContext(ModalOwner);
@@ -83,12 +83,12 @@ export const QuireColorPicker = /* @__PURE__ */ withRef(function QuireColorPicke
     inline={sheetMounted && visible} open={surface.ready && visible} onOpenChange={changeOpen} onValueChange={v => { reset(false); change(v); }}
     onValueChangeEnd={v => { onValueChangeEnd?.(v); onCommit?.(v); }}>
     <ColorPicker.Control ref={control}>
-      {renderTrigger ? <ColorPicker.Trigger asChild>{renderTrigger({ reset: none, value: color })}</ColorPicker.Trigger>
+      {boundTrigger ?? (renderTrigger ? <ColorPicker.Trigger asChild>{renderTrigger({ reset: none, value: color })}</ColorPicker.Trigger>
         : <ColorPicker.Trigger aria-label={title} className={"qk-color-picker__trigger qk-color-picker__trigger--" + size}>
           {none ? <span className="qk-color-picker__trigger-none" /> : <>
             <ColorPicker.TransparencyGrid className="qk-color-picker__trigger-grid" />
             <ColorPicker.ValueSwatch respectAlpha className="qk-color-picker__trigger-swatch" /></>}
-        </ColorPicker.Trigger>}
+        </ColorPicker.Trigger>)}
       <ColorPicker.HiddenInput />
     </ColorPicker.Control>
     {sheetMounted ? <QuireColorPickerSheet open={visible} editor={editor} title={title} anchorEl={anchorEl}

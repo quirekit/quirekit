@@ -1,5 +1,13 @@
 # @quirekit/extension-proofing
 
+## 0.5.0
+
+### Patch Changes
+
+- Adding, moving or removing a bookmark or an editable range now lands in the right place when the same transaction, such as one AI request, changed earlier text first; removing one no longer deletes characters of the body and fails when its anchors are not where it was found. Notes, floating-object moves and proofing replacements chained after earlier changes are placed correctly too, and `mapTransactionPositionsFromHere` maps positions through only the steps a command adds.
+
+  在同一事务里（例如 AI 的一次调用）先改了前面的文字时，添加、移动、删除书签和可编辑区域现在放在正确的位置；删除时不再误删正文的字，标记不在原处时命令直接失败。接在前面改动之后的脚注插入、浮动对象移动和拼写替换也放得正确；新增 `mapTransactionPositionsFromHere`，只换算命令自己新加的步骤。
+
 ## 0.4.0
 
 ## 0.3.3

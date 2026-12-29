@@ -11,8 +11,6 @@ describe("Word paragraph style defaults", () => {
     const registry = createDefaultWordParagraphStyleRegistry();
     const next = { ...registry, styles: { ...registry.styles, Heading1: { ...registry.styles.Heading1!, text: {} } } };
     expect(resolveWordStylesNodeTextStyle(next, { styleId: "Heading1" })).toMatchObject({ fontScale: 1, lineHeightScale: 1, fontWeight: "normal" });
-    const { textPropertiesVersion: _version, ...legacy } = next;
-    expect(resolveWordStylesNodeTextStyle(legacy, { styleId: "Heading1" })).toMatchObject({ fontScale: 2, fontWeight: "bold" });
   });
   it("keeps nine canonical headings but exposes only six in the compact selector", () => {
     const registry = createDefaultWordParagraphStyleRegistry();
@@ -36,5 +34,15 @@ describe("Word paragraph style defaults", () => {
       "Heading5",
       "Heading6"
     ]);
+  });
+  it("offers every visible quick style of the document", () => {
+    const registry = createDefaultWordParagraphStyleRegistry(), base = registry.styles.Normal!;
+    const custom = (id: string, change: object) => ({ ...base, id, name: id, default: false, role: "custom" as const, uiPriority: 100, ...change });
+    const selector = createWordParagraphStyleSelectorItems({ ...registry, styles: { ...registry.styles,
+      Quote: custom("Quote", { uiPriority: 1 }), Plain: custom("Plain", { quickFormat: false }),
+      Hidden: custom("Hidden", { hidden: true }), Later: custom("Later", { semiHidden: true }),
+      Heading7: { ...registry.styles.Heading7!, quickFormat: true } } });
+    expect(selector.map(item => item.styleId)).toContain("Heading7");
+    expect(selector.filter(item => item.role === "custom")).toEqual([expect.objectContaining({ styleId: "Quote", name: "Quote" })]);
   });
 });

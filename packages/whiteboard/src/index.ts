@@ -1,8 +1,11 @@
+export { whiteboardWebAddress } from "./address";
 export { WhiteboardError } from "./error";
 export { createWhiteboardDocument, parseWhiteboard, prepareWhiteboardSave, serializeWhiteboard } from "./document";
 export { readWhiteboardDocument, readWhiteboardScene, whiteboardMaximumBytes, whiteboardRecord } from "./validation";
 export { whiteboardPreviewSource } from "./preview-source";
-export type { WhiteboardDocument, WhiteboardScene, WhiteboardPreview, WhiteboardInlinePreview, WhiteboardLinkedPreview, WhiteboardJson, WhiteboardCommitResult, WhiteboardEditRequest } from "./types";
+export type { WhiteboardWebAddress, WhiteboardDocument, WhiteboardScene, WhiteboardPreview, WhiteboardInlinePreview, WhiteboardLinkedPreview, WhiteboardJson, WhiteboardCommitResult, WhiteboardEditRequest } from "./types";
 export * from "./diagram";
 export type { WhiteboardPreviewActions, WhiteboardActionsHandle, WhiteboardActionsMount } from "./actions/types";
 export { whiteboardPreviewSize, whiteboardPreviewMessages } from "./preview";
+export type { WhiteboardPageInfo, WhiteboardPage, WhiteboardPageCollection } from "./types";
+export { joinWhiteboardPages, whiteboardPages, whiteboardPageLimit, whiteboardExtension } from "./pages";

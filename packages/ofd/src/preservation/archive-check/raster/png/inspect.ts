@@ -1,6 +1,7 @@
 import { pngChunkCrc } from "../../../../scene/raster/png";
 import type { ArchiveRasterEvidence } from "../types";
 import { indexedPixelCheck } from "./palette";
+import { checkedPngProfile } from "./profile";
 import { hasPngScanlines } from "./scanlines";
 
 const evidenceByteLimit = 64 * 1024 * 1024;
@@ -8,7 +9,7 @@ const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 /** Channel count indexed by PNG colour type. */
 const sampleCounts = [1, 0, 3, 1, 2, 0, 4];
 /** Colour information must appear before both PLTE and IDAT. */
-const colourChunks = new Set(["cHRM", "gAMA", "sRGB"]);
+const colourChunks = new Set(["cHRM", "gAMA", "sRGB", "iCCP"]);
 /** Chromaticities for the standard colour space, in PNG's 1/100000 units. */
 const srgbChromaticities = [31270, 32900, 64000, 33000, 30000, 60000, 15000, 6000];
 /** PNG 3 standardized these APNG names with the private bit set, for web compatibility. */
@@ -66,8 +67,10 @@ export function inspectArchivePng(data: Uint8Array): ArchiveRasterEvidence | str
       default:
         if (hasCheckedPngChunk(name)) {
           const content = data.subarray(payload, crcAt);
-          if (knownChunks.has(name) || started || (colourChunks.has(name) && palette !== 0)
-            || !isCheckedPngChunk(name, content, colour, palette, depth)) return broken;
+          if (knownChunks.has(name) || started || (colourChunks.has(name) && palette !== 0)) return broken;
+          if (name === "iCCP") {
+            if (!checkedPngProfile(content, colour)) unknownChunk ??= name;
+          } else if (!isCheckedPngChunk(name, content, colour, palette, depth)) return broken;
           knownChunks.set(name, content);
         } else if (animationChunks.has(name)) {
           unknownFormat ??= "动画 PNG 的分帧结构尚未验证。";
@@ -151,6 +154,7 @@ function hasPngChromaticities(data: Uint8Array): boolean {
 /** @param chunks - Checked public chunks. @returns Whether optional sRGB fallbacks use the specified values. */
 function hasConsistentSrgb(chunks: ReadonlyMap<string, Uint8Array>): boolean {
   if (!chunks.has("sRGB")) return true;
+  if (chunks.has("iCCP")) return false;
   const gamma = chunks.get("gAMA"), chromaticities = chunks.get("cHRM");
   if (gamma && new DataView(gamma.buffer, gamma.byteOffset, gamma.byteLength).getUint32(0) !== 45455) return false;
   if (!chromaticities) return true;

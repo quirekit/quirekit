@@ -1,3 +1,4 @@
+import { missingFontSettings } from "@quirekit/editor-ui/controls";
 import { computed, ref, watch, type ComputedRef } from "vue";
 import type { ClassicEditorFontLibrary, ClassicEditorWebFontSource } from "@classic/types";
 import type { ClassicFontHubMessageResolver } from "../types";
@@ -89,9 +90,7 @@ export function useFontSourceSettings(
    */
   function save(): boolean {
     if (!source.value || !library.value) return false;
-    invalidKeys.value = source.value.settingFields
-      .filter((field) => field.required && !settings.value[field.key]?.trim())
-      .map((field) => field.key);
+    invalidKeys.value = missingFontSettings(source.value.settingFields, settings.value);
     if (invalidKeys.value.length) return false;
     try {
       library.value.configureSource(source.value.id, settings.value);

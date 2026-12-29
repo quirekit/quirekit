@@ -1,18 +1,16 @@
+import type { EditorToolbarPlugin } from "@quirekit/editor-ui/workspace";
 import type { MindMapDocument, MindMapSnapshot } from "@quirekit/mind-map";
 import type { MindMapEditor, MindMapTopicKindOption } from "@quirekit/mind-map-simple";
 import type { QuireKitTheme } from "@quirekit/ui";
 import type { MindEditorRecoveryOptions } from "../../recovery/types";
 
-/** Host command on the topic context menu, such as copying a link to the topic. */
-export interface MindEditorTopicAction {
-  /** Stable identity within this editor. */ readonly id: string;
-  /** Visible and accessible name. */ readonly label: string;
-  /** Icon name resolved by the current QuireIconProvider. */ readonly icon?: string;
-  /** @param topicId - Identity of the single selected topic. */ readonly run: (topicId: string) => void;
-}
+import type { MindEditorTopicAction } from "../../ui/types";
+export type { MindEditorTopicAction } from "../../ui/types";
 
 /** Public Vue editor props; source replacement is an explicit host operation. */
 export interface MindEditorProps {
+  /** Host commands shared with the native React workspace, including read-only permission. */
+  readonly toolbarPlugins?: readonly EditorToolbarPlugin<MindMapEditor>[] | undefined;
   /** Explicit host-owned local draft identity; omitted disables storage and page listeners. */ readonly recovery?: MindEditorRecoveryOptions | undefined;
   /** Initial immutable document; replace its identity to open another document. */ readonly document: MindMapDocument;
   /** Host-controlled document title beside the product name; defaults to the live main-root text. */ readonly title?: string | undefined;

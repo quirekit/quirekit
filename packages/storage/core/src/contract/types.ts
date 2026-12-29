@@ -65,6 +65,11 @@ export interface StoragePlugin {
   /** Settings from which the host builds a form. */
   readonly fields: readonly StorageField[];
   /**
+   * Secrets the plugin obtains and renews itself, such as tokens of an authorization, stored through
+   * {@link StorageConnectRequest.storeSecret}. Hosts keep them together with the secrets of `fields`.
+   */
+  readonly storedSecrets?: readonly string[];
+  /**
    * Reports whether this environment can use the storage. Absent means always.
    *
    * @returns Whether the storage can be offered.
@@ -98,6 +103,13 @@ export interface StorageConnectRequest {
    * @returns The secret, or undefined when none is stored.
    */
   secret(name: string): Promise<string | undefined>;
+  /**
+   * Keeps a secret the plugin obtained, such as a token from an authorization or its renewal.
+   *
+   * @param name - One of the plugin's `storedSecrets`.
+   * @param value - New secret.
+   */
+  storeSecret(name: string, value: string): Promise<void>;
   /** The only way out to the network; hosts replace it with a relay or a native client. */
   readonly fetch: typeof fetch;
   /** Whether a user gesture started this call, so that permission prompts may open. */

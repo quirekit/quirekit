@@ -3,8 +3,8 @@ import type { SourceElement } from "../../xml/types";
 import { clipNumber, clipNumbers, clipUnit as u } from "./numbers";
 import type { ArchiveClipVertex } from "./types";
 
-/** @param node - Area or graphic. @returns A nonsingular affine transform in integer units. */
-function matrix(node: SourceElement) {
+/** @param node - Area or graphic. @returns Its nonsingular CTM, producing points at clipUnit times the input scale. */
+export function archivePointTransform(node: SourceElement) {
   const value = node.attributes.get("CTM")?.value;
   const [a, b, c, d, e, f] = value === undefined ? [u, 0n, 0n, u, 0n, 0n] : clipNumbers(value, 6);
   if (a! * d! === b! * c!) return;
@@ -35,7 +35,7 @@ export function convexClip(drawing: SourceElement, clips: SourceElement, width: 
   const { path, area, data } = filled;
   if (path.attributes.has("CTM") || clips.children[0]!.text.trim() || path.text.trim() || area.text.trim()
     || !["NonZero", "Even-Odd"].includes(path.attributes.get("Rule")?.value ?? "NonZero")) return;
-  const object = matrix(drawing), placement = matrix(area);
+  const object = archivePointTransform(drawing), placement = archivePointTransform(area);
   if (!object || !placement) return;
   const [x, y, w, h] = clipNumbers(path.attributes.get("Boundary")?.value, 4);
   if (w! <= 0n || h! <= 0n) return;

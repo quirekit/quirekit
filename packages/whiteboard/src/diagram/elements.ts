@@ -45,7 +45,8 @@ export function placeLabel(label: DiagramElement, parent: DiagramElement): void 
   label.width = Math.max(size, ...lines.map(line => [...line].reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? size : size * 0.6), 0)));
   label.height = lines.length * size * Number(label.lineHeight ?? 1.25);
   if (label === parent) return;
-  label.x = parent.x + (parent.width - label.width) / 2; label.y = parent.y + (parent.height - label.height) / 2;
+  const inset = whiteboardRecord(parent.customData) && parent.customData.noteStyle==="window" ? Math.min(16,parent.height*.12) : 0;
+  label.x = parent.x + (parent.width - label.width) / 2; label.y = parent.y + inset + (parent.height - label.height) / 2;
 }
 
 /** @param value - Native arrow binding. @returns Referenced element, when present. */

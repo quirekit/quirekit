@@ -84,6 +84,17 @@ function resetColor(): void {
 }
 
 /**
+ * 选中外圈使用的颜色。
+ *
+ * @param value - 色块颜色。
+ * @returns 外圈颜色；纯白色块改用强边框色。
+ */
+function selectionRingColor(value: string): string {
+  // 白色外圈在浅色面板上看不见，改用强边框色。
+  return isWhiteColor(value) ? "var(--qk-color-border-strong)" : value;
+}
+
+/**
  * 判断颜色是否需要白色色块的可见性描边。
  *
  * @param value - 待渲染的 CSS 颜色字符串。
@@ -128,7 +139,7 @@ function isWhiteColor(value: string): boolean {
           :aria-label="swatchLabel?.(color) ?? color"
           v-bind="swatchStateBindings"
           class="qk-color-picker__swatch-trigger"
-          :style="{ color }"
+          :style="{ color: selectionRingColor(color) }"
           @click="commitColor(color)"
         >
           <ColorPicker.Swatch
@@ -155,7 +166,7 @@ function isWhiteColor(value: string): boolean {
             :aria-label="swatchLabel?.(color) ?? color"
             v-bind="swatchStateBindings"
             class="qk-color-picker__swatch-trigger"
-            :style="{ color }"
+            :style="{ color: selectionRingColor(color) }"
             @click="commitColor(color)"
           >
             <ColorPicker.Swatch

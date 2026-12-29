@@ -48,25 +48,6 @@ export const Blockquote = Node.create<BlockquoteOptions>({
     return wordRevisionNodeAttributes;
   },
 
-  /** @returns Shared insertion policy and honest unsupported topology lane. */
-  addWordRevisions() {
-    return [{
-      id: "extension.blockquote.revision",
-      nodePolicies: [{
-        nodeType: this.name,
-        insertion: "node" as const,
-        docx: "unsupported" as const
-      }],
-      nodeCapabilities: [{
-        nodeType: this.name,
-        lane: "topology" as const,
-        classification: "explicit-reject" as const,
-        evidenceId: "extension.blockquote.revision.topology-rejected",
-        docx: "unsupported" as const
-      }]
-    }];
-  },
-
   parseHTML() {
     return [{ tag: "blockquote" }];
   },

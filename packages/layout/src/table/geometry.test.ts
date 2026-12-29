@@ -152,6 +152,16 @@ describe("normalized table geometry", () => {
     });
   });
 
+  it("widens a row to its cells when fixed columns run past the container", () => {
+    const source = createSource();
+    const wide = { ...source, columns: source.columns.map(column => ({ ...column, width: { value: 200, unit: "px" } as const })), layoutMode: "fixed" as const };
+    const geometry = layoutQuireTableGeometry(createInput(wide));
+    const right = Math.max(...geometry.cells.map(cell => cell.rect.x + cell.rect.width));
+
+    expect(geometry.rows.map(row => row.rect.x + row.rect.width)).toEqual([right, right]);
+    expect(layoutQuireTableGeometry(createInput(source)).rows.map(row => row.rect.width)).toEqual([300, 300]);
+  });
+
   it("places the first column at the right edge of a right-to-left table", () => {
     const geometry = layoutQuireTableGeometry(createInput({ ...createSource(), direction: "rtl" }));
 
@@ -210,6 +220,21 @@ describe("normalized table geometry", () => {
     });
   });
 
+  it("extends a centered table wider than the body past both edges equally", () => {
+    const source = createSource();
+    const geometry = layoutQuireTableGeometry(createInput({
+      ...source,
+      alignment: "center",
+      preferredWidth: { value: 400, unit: "px" },
+      columns: [
+        { ...source.columns[0]!, width: { value: 200, unit: "px" } },
+        { ...source.columns[1]!, width: { value: 200, unit: "px" } }
+      ]
+    }));
+
+    expect(geometry.rect).toMatchObject({ x: -40, width: 400 });
+  });
+
   it("centers an auto-width table from its concrete grid tracks", () => {
     const source = createSource();
     const geometry = layoutQuireTableGeometry(createInput({
@@ -254,6 +279,18 @@ describe("normalized table geometry", () => {
 
     expect(geometry.rect.x).toBe(-9.5);
     expect(geometry.rect.width).toBe(200);
+  });
+
+  it("lines the cell text of an in-flow table up with the text around it", () => {
+    const outset = { start: 7, end: 5 };
+    const place = (extra: Partial<QuireTableSource>) =>
+      layoutQuireTableGeometry(createInput({ ...createSource(), textEdgeOutset: outset, ...extra })).rect;
+    const body = createInput(createSource()).constraints.rect;
+
+    expect(place({ preferredWidth: { value: 1, unit: "percent" } })).toMatchObject({ x: body.x - 7, width: body.width + 12 });
+    expect(place({ preferredWidth: { value: 200, unit: "px" }, tableIndent: { value: 20, unit: "px" } }).x).toBe(body.x + 13);
+    expect(place({ preferredWidth: { value: 200, unit: "px" }, alignment: "right" }).x).toBe(body.x + body.width + 7 - 200);
+    expect(place({ preferredWidth: { value: 200, unit: "px" }, alignment: "center" }).x).toBe(body.x + (body.width - 200) / 2);
   });
 
   it("expands the final covered row for spanning content", () => {

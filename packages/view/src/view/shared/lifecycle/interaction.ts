@@ -182,6 +182,13 @@ export function createMountedViewInteractionLifecycle(
     storyInputSuspended = true;
   };
 
+  /** @param target - Story that takes over input, or null for main text. */
+  const claimStory = (target: QuireInteractionSelectionTarget | null): void => {
+    interactionTarget = target;
+    selectionGeometryContext = target === null ? undefined : createMountedSelectionGeometryContext(target);
+    storyInputSuspended = false;
+  };
+
   const headerFooterSession = createMountedHeaderFooterSessionLifecycle({
     editor: options.editor,
     root: options.root,
@@ -190,6 +197,8 @@ export function createMountedViewInteractionLifecycle(
     render: options.render,
     readInputBinding: () => inputBinding,
     clearRouting: clearHeaderFooterRouting,
+    isDrawingTextActive: () => drawingTextSession !== null,
+    claimRouting: claimStory,
     resumeInput: () => { storyInputSuspended = false; }
   });
   const headerFooterEditing = headerFooterSession.controller;
@@ -261,11 +270,7 @@ export function createMountedViewInteractionLifecycle(
       resolveDrawingText: (position) => drawingInteraction.runtime.resolveTextStoryAt(position),
       enterDrawingText: activateDrawingTextSession,
       cancelDrawing: () => { cancelDrawingCreation(); drawingTextSession = null; },
-      claim: (storyTarget) => {
-        interactionTarget = storyTarget;
-        selectionGeometryContext = storyTarget === null ? undefined : createMountedSelectionGeometryContext(storyTarget);
-        storyInputSuspended = false;
-      },
+      claim: claimStory,
       render: () => options.render("selection")
     }, target, activation),
     getDrawingTextEditingSession: () => drawingTextSession,
@@ -290,9 +295,7 @@ export function createMountedViewInteractionLifecycle(
       drawingContextualCommands.refresh();
     },
     getHeaderFooterEditingSession: () => headerFooterEditing.getSession(),
-    refreshHeaderFooterEditingChrome(): void {
-      headerFooterEditing.refreshChrome();
-    },
+    refreshHeaderFooterEditingChrome: headerFooterSession.refresh,
     prepareHeaderFooterPointerSelection(target, clickCount) {
       const previousSession = headerFooterEditing.getSession();
       const hadSession = previousSession !== null;

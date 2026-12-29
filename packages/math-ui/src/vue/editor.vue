@@ -4,7 +4,7 @@ import type { MathTemplate } from '@quirekit/math';
 import { useQuireNarrowLayout, QuireButton, QuireCollapsible, QuireTextarea } from '@quirekit/ui/vue';
 import type { MathEditorViewProps } from './types';
 import { mathPopupTargetKey } from './popup';
-import { provideMathUiText } from './locale';
+import { provideMathUiText, mathEditorStatus } from './locale';
 import { useMathEditorSnapshot } from './use-editor';
 import FormulaToolbar from './palette/toolbar.vue';
 import MathVisualInput from './input/input.vue';
@@ -24,12 +24,7 @@ function move(direction: 'previous' | 'next'): void {
 const state = useMathEditorSnapshot(() => props.editor);
 const historyReady = computed(() => !(state.value.busy || state.value.conflict || state.value.disabled || state.value.disposed || state.value.composing));
 const text = provideMathUiText(() => props.locale);
-const status = computed(() => {
-  const messages = text.value.messages, current = state.value;
-  if (current.conflict) return messages.conflict;
-  if (current.diagnostic) return messages.diagnosticAt(messages.diagnostics?.[current.diagnostic.code] ?? current.diagnostic.message, current.diagnostic.offset);
-  return current.feedback ? messages.feedback[current.feedback] : '';
-});
+const status = computed(() => mathEditorStatus(state.value, text.value.messages));
 let alive = true; onBeforeUnmount(() => { alive = false; });
 onMounted(() => { if (props.autofocus) visual.value?.focus(); });
 provide(mathPopupTargetKey, () => props.popupTarget);

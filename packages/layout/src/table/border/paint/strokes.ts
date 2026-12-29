@@ -1,6 +1,6 @@
 import type { QuireTableBorder } from "../../types";
-import { resolveQuireTableBorderBand } from "../occupancy/width";
-import { normalizeQuireTableBorderStyleName } from "../style";
+import { resolveQuireBorderLineBand, resolveQuireBorderLines } from "../../../border-line/lines";
+import { resolveQuireTableBorderWidth } from "../style";
 import type { QuireTableBorderPaint } from "../../types";
 
 const borderStrokeEpsilon = 0.001;
@@ -16,39 +16,27 @@ export function expandQuireTableBorderPaintStrokes(
   border: QuireTableBorder,
   paint: QuireTableBorderPaint
 ): readonly QuireTableBorderPaint[] {
-  const strokeCount = resolveMultiStrokeCount(border);
+  // A style painted as one line stays centred in its band, which may be wider than the line.
+  const width = resolveQuireTableBorderWidth(border);
+  const lines = resolveQuireBorderLines(border.style, width);
+  if (lines.length === 1) return [paint];
 
-  if (strokeCount === null) {
-    return [paint];
-  }
-
-  // Word gives each line of a compound border the nominal width, so the band is wider than the nominal width.
-  const totalWidth = resolveQuireTableBorderBand(border);
-  const lineWidth = totalWidth / ((strokeCount * 2) - 1);
-  const offsets = Array.from({ length: strokeCount }, (_, index) =>
-    ((index * 2) - (strokeCount - 1)) * lineWidth
-  );
-
-  return offsets.map((offset, index) =>
-    createOffsetBorderPaint(paint, offset, lineWidth, index)
-  );
+  // Styles name their lines from the bottom and the right, while offsets grow along the line's normal.
+  const half = resolveQuireBorderLineBand(border.style, width) / 2;
+  const centers = lines.map(line => ({ offset: line.start + line.width / 2 - half, width: line.width }));
+  const ordered = normalFollowsStyleName(paint) ? centers : centers.reverse().map(line => ({ ...line, offset: -line.offset }));
+  return ordered.map((line, index) => createOffsetBorderPaint(paint, line.offset, line.width, index));
 }
 
 /**
- * Resolves the stroke count for currently supported multi-line styles.
+ * Tells whether a line's normal, `(-dy, dx)`, points up, or left for a vertical line, as its style names its strokes.
  *
- * @param border - Normalized border metadata.
- * @returns Number of parallel strokes, or null for single-stroke styles.
+ * @param paint - Base border paint.
+ * @returns Whether strokes in name order have growing offsets.
  */
-function resolveMultiStrokeCount(border: QuireTableBorder): number | null {
-  switch (normalizeQuireTableBorderStyleName(border.style)) {
-    case "double":
-      return 2;
-    case "triple":
-      return 3;
-    default:
-      return null;
-  }
+function normalFollowsStyleName(paint: QuireTableBorderPaint): boolean {
+  const across = paint.to.x - paint.from.x;
+  return Math.abs(across) <= borderStrokeEpsilon ? paint.to.y > paint.from.y : across < 0;
 }
 
 /**

@@ -254,6 +254,8 @@ export interface DocxNodeCodec<ModelNode = unknown, ModelMark = unknown>
 export interface DocxMarkImportContext<ModelMark> {
   /** Claimed source LitAST mark. */
   readonly mark: LitAstMark;
+  /** All marks of the same text, including the claimed one; a document conversion always supplies them. */
+  readonly marks?: readonly LitAstMark[] | undefined;
   /** Structural source path. */
   readonly path: string;
   /** Whether malformed or unsupported input must throw or may degrade. */
@@ -508,6 +510,11 @@ export interface DocxCompilerInput<ModelDocument> {
    * skipped with an error diagnostic (best-effort) or rethrown (strict, default).
    */
   readonly lossPolicy?: DocxConversionLossPolicy | undefined;
+  /**
+   * Under best-effort, also skips failing contributions that declare no `failurePolicy`. For a host
+   * that has tried everything else and checks that the finished package opens.
+   */
+  readonly skipFailures?: boolean | undefined;
 }
 
 /**

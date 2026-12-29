@@ -1,24 +1,23 @@
 <script setup lang="ts">
-import { createTextDiagram, textDiagramMarkdown, type TextDiagramEmbed, type TextDiagramLanguage } from "@quirekit/text-diagram";
+import { type TextDiagramLanguage } from "@quirekit/text-diagram";
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, useId } from "vue";
 import { QuireField, QuireTextarea, QuireButton } from "@quirekit/ui/vue";
-import { isSafeDestination, type MsfeEditor } from "@quirekit/msfe-core";
+import type { MsfeEditor } from "@quirekit/msfe-core";
 import type { MathDocument } from "@quirekit/math";
 import type { EditorState } from "@quirekit/cm-state";
-import { editMdDestination, mdDestinationSource } from "../../commands/destination";
-import { insertMarkdownBlock } from "../../commands/insert";
-import { replaceMdPreview } from "../../commands/preview";
+import { restoreMdInput } from "../../workspace/view";
+import { mdDestinationStatus, saveMdDestination, saveMdFormula } from "../../workspace/draft";
+import { commitMdPreview } from "./intent";
 import DestinationFields from "./destination-fields.vue";
 import LinkEditor from "./link.vue";
 import TaskSurface from "./surface.vue";
 import type { MdDialogIntent } from "./types";
 import type { MdEditorLocale } from "../types";
 import { mdEditorMessages } from "../messages";
-import { mdMermaidEnabled, mdTextDiagramsEnabled } from "../../presentation/capabilities";
-import { mdImageAlt, mdUploadImageTypes } from "../../images/source";
+import { mdDiagramLanguages, mdDiagramRequest } from "../../workspace/diagram";
+import { uploadMdDialogImage, mdUploadImageTypes } from "../../images/source";
 import type { MdImageStorage } from "../../images/types";
 import type { MdDocumentLinkSource } from "../../commands/types";
-import { v4 as uuidv4 } from "uuid";
 
 const DiagramPanel = defineAsyncComponent(async () => {
   await import("@quirekit/text-diagram-editor/styles.css");
@@ -43,16 +42,14 @@ const body = ref(props.intent.body), url = ref(props.intent.url), label = ref(pr
 const error = ref(""), surface = ref<HTMLElement>(), formId = useId();
 const math = props.intent.kind === "inlineMath" || props.intent.kind === "displayMath";
 const diagram = props.intent.kind === "mermaid" || props.intent.kind === "textDiagram";
-const languages = computed<TextDiagramLanguage[]>(() => [
-  ...(props.state.facet(mdMermaidEnabled) ? ["mermaid" as const] : []),
-  ...(props.state.facet(mdTextDiagramsEnabled) ? ["plantuml" as const, "dot" as const] : []),
-]);
-const diagramRequest = diagram ? { document: createTextDiagram(uuidv4(), props.intent.language ?? "mermaid", props.intent.body),
-  commit: commitDiagram,
-  /** The dialog owns the source anchor and releases it on unmount. */
-  release() {} } : undefined;
+const languages = computed(() => mdDiagramLanguages(props.state));
+const diagramRequest = diagram ? mdDiagramRequest(props.editor, props.intent) : undefined;
 const destination = props.intent.kind === "image" || props.intent.kind === "link";
 const invalid = computed(() => { void props.state; return props.editor.state.readOnly || !props.intent.anchor.target(); });
+const canSubmit = computed(() => {
+  void props.state;
+  return destination ? mdDestinationStatus(props.editor,props.intent,url.value,label.value,title.value).canSubmit : !invalid.value;
+});
 const dialogTitle = computed(() => text.value[props.intent.kind]);
 const uploading = ref(false), fileInput = ref<HTMLInputElement>();
 const uploads = new AbortController();
@@ -65,42 +62,28 @@ async function upload(event: Event): Promise<void> {
   if (!file || !props.images || uploading.value) return;
   uploading.value = true; error.value = "";
   try {
-    url.value = await props.images.upload(file, { signal: uploads.signal, source: "dialog", name: file.name });
-    if (!label.value.trim()) label.value = mdImageAlt(file.name);
+    const result = await uploadMdDialogImage(props.images, file, uploads.signal);
+    if (uploads.signal.aborted) return;
+    url.value = result.url;
+    if (!label.value.trim()) label.value = result.label;
   } catch { if (!uploads.signal.aborted) error.value = text.value.uploadImageFailed; }
   finally { uploading.value = false; }
 }
 
 /** Preserve native document focus after the public overlay has closed. */
-function close(): void { emit("close"); requestAnimationFrame(() => props.editor.focus()); }
+function close(): void { emit("close"); restoreMdInput(props.editor); }
 /** @param source - Validated formula/diagram draft. @param language - Explicit diagram grammar. @returns Whether one host transaction was accepted. */
 function saveBody(source: string, language: TextDiagramLanguage = "mermaid"): boolean {
-  const target = props.intent.anchor.target();
-  if (!target || props.editor.state.readOnly) { error.value = text.value.conflict; return false; }
-  if (props.intent.insert) {
-    const payload = props.intent.kind === "inlineMath" ? `$${source}$` : props.intent.kind === "displayMath" ? `$$\n${source}\n$$` : textDiagramMarkdown(language, source);
-    const accepted = props.intent.insert(payload);
-    if (!accepted) error.value = text.value.rejected;
-    return accepted;
-  }
-  const command = props.intent.existing ? replaceMdPreview(source, diagram ? language : undefined)
-    : props.intent.kind === "inlineMath" ? () => ({ changes: { from: target.selection.main.from, to: target.selection.main.to, insert: `$${source}$` } })
-      : insertMarkdownBlock(props.intent.kind === "displayMath" ? `$$\n${source}\n$$`
-        : diagram ? textDiagramMarkdown(language, source) : source);
-  const accepted = props.editor.run(command, target).ok;
+  if (!props.intent.anchor.target() || props.editor.state.readOnly) { error.value = text.value.conflict; return false; }
+  const accepted = commitMdPreview(props.editor, props.intent, source, language);
   if (!accepted) error.value = text.value.rejected;
   return accepted;
 }
-/** @param document - Exact source whose preview has succeeded. @returns Final source-anchor acceptance. */
-function commitDiagram(document: TextDiagramEmbed): "saved" | "conflict" | "readonly" {
-  if (props.editor.state.readOnly) return "readonly";
-  if (!props.editor.state.facet(document.document.language === "mermaid" ? mdMermaidEnabled : mdTextDiagramsEnabled)) return "conflict";
-  return saveBody(document.document.source, document.document.language) ? "saved" : "conflict";
-}
 /** @param document - Formula editor's validated exact LaTeX. @returns True only after the Markdown transaction succeeds. */
 function commitMath(document: MathDocument): boolean {
-  if (props.intent.kind === "inlineMath" && /\n|(?<!\\)\$/u.test(document.latex)) { error.value = text.value.inlineMathSingleLine; return false; }
-  return saveBody(document.latex);
+  const reason = saveMdFormula(props.editor, props.intent, document.latex);
+  error.value = reason ? text.value[reason] : "";
+  return !reason;
 }
 /** Commit destination or source fields without allowing a stale dialog to overwrite newer text. */
 function submit(): void {
@@ -110,14 +93,8 @@ function submit(): void {
     if (saveBody(body.value)) close();
     return;
   }
-  const target = props.intent.anchor.target(), image = props.intent.kind === "image";
-  if (!target) { error.value = text.value.conflict; return; }
-  if (!url.value.trim() || !isSafeDestination(url.value.trim(), image)) { error.value = text.value.invalidUrl; return; }
-  const patch = { url: url.value.trim(), ...(label.value !== props.intent.label || !props.intent.existing ? { label: label.value } : {}),
-    ...(title.value !== props.intent.title ? { title: title.value } : {}) };
-  const payload = props.intent.insert ? mdDestinationSource(image, patch) : null;
-  if (props.intent.insert ? payload && props.intent.insert(payload) : props.editor.run(editMdDestination(image, patch), target).ok) close();
-  else error.value = text.value.rejected;
+  const reason = saveMdDestination(props.editor, props.intent, url.value, label.value, title.value);
+  if (reason) error.value = text.value[reason]; else close();
 }
 </script>
 <template>
@@ -144,7 +121,7 @@ function submit(): void {
       </div>
       <template v-if="!math && !diagram" #footer>
         <QuireButton variant="text" @click="close">{{ text.cancel }}</QuireButton>
-        <QuireButton :type="destination ? 'submit' : 'button'" :form="destination ? formId : undefined" :disabled="invalid || uploading" color="primary" @click="!destination && submit()">{{ text.confirm }}</QuireButton>
+        <QuireButton :type="destination ? 'submit' : 'button'" :form="destination ? formId : undefined" :disabled="!canSubmit || uploading" color="primary" @click="!destination && submit()">{{ text.confirm }}</QuireButton>
       </template>
   </TaskSurface>
 </template>

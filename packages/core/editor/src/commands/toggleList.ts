@@ -14,7 +14,6 @@ import { clearNodes } from "./clearNodes";
 import { liftListItem } from "./liftListItem";
 import { toNodeAttrs } from "./node-attrs";
 import { wrapInList } from "./wrapInList";
-import { setListContainerSemanticOperation } from "./list-semantic-operation";
 import type {
   CommandProps,
   CommandSpec
@@ -71,10 +70,7 @@ export const toggleList: CommandSpec = (
       context.tr.setNodeMarkup(parentList.pos, listType);
       joinListBackwards(context.tr, listType);
       joinListForwards(context.tr, listType);
-      context.dispatch?.(setListContainerSemanticOperation(
-        context.tr,
-        "kind-change"
-      ));
+      context.dispatch?.(context.tr);
 
       return true;
     }

@@ -1,7 +1,9 @@
 import type { CommandProps } from "@quirekit/core";
 import {
+  resolveWordNumberingListId,
   resolveWordNumberingRegistry,
-  resolveWordParagraphNumbering
+  resolveWordParagraphNumbering,
+  splitWordNumberingInstance
 } from "../model";
 import { resolveWordNumberingLevel } from "../resolver";
 
@@ -31,9 +33,12 @@ export function relinkWordNumberingSequenceTail(
   options: RelinkWordNumberingSequenceTailOptions
 ): void {
   const allowed = new Set(options.paragraphTypes);
-  const registry = resolveWordNumberingRegistry(
-    options.context.state.doc.attrs.wordNumberingRegistry
-  );
+  const { tr } = options.context;
+  const doc = tr.doc;
+  const registry = resolveWordNumberingRegistry(doc.attrs.wordNumberingRegistry);
+  const list = resolveWordNumberingListId(registry, options.sourceNumId);
+  let joined = registry;
+  const parts = new Map([[options.sourceNumId, options.continuationNumId]]);
   const definition = resolveWordNumberingLevel(
     registry,
     options.sourceNumId,
@@ -51,7 +56,7 @@ export function relinkWordNumberingSequenceTail(
 
   // Canonical document order defines the tail. Plain paragraphs do not break
   // a sequence, while a competing list identity or shallower source level does.
-  options.context.state.doc.descendants((candidate, candidatePosition) => {
+  doc.descendants((candidate, candidatePosition) => {
     if (stopped || candidatePosition < options.position) return !stopped;
     if (!candidate.isTextblock || !allowed.has(candidate.type.name)) return true;
     const numbering = resolveWordParagraphNumbering(candidate.attrs.wordNumbering);
@@ -59,23 +64,32 @@ export function relinkWordNumberingSequenceTail(
     if (!started) return false;
     if (numbering === null) return false;
     if (numbering.numId !== options.sourceNumId) {
-      stopped = true;
-      return false;
+      // A deeper level that starts again belongs to the list and keeps its start.
+      if (numbering.level <= options.level || resolveWordNumberingListId(registry, numbering.numId) !== list) {
+        stopped = true;
+        return false;
+      }
+      if (!parts.has(numbering.numId)) {
+        const part = splitWordNumberingInstance(joined, options.continuationNumId);
+        joined = part.registry;
+        parts.set(numbering.numId, part.numId);
+      }
     }
     if (!relatedLevels && numbering.level < options.level) {
       stopped = true;
       return false;
     }
     if (relatedLevels || numbering.level === options.level) {
-      options.context.tr.setNodeMarkup(candidatePosition, undefined, {
+      tr.setNodeMarkup(candidatePosition, undefined, {
         ...candidate.attrs,
         wordNumbering: {
           ...numbering,
-          numId: options.continuationNumId,
-          startOverride: null
+          numId: parts.get(numbering.numId)!,
+          startOverride: numbering.numId === options.sourceNumId ? null : numbering.startOverride
         }
       });
     }
     return false;
   });
+  if (joined !== registry) tr.setDocAttribute("wordNumberingRegistry", joined);
 }

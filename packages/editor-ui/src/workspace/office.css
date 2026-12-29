@@ -1,0 +1,202 @@
+/* A single file rail and pane geometry for fixed-page documents. */
+.qk-office-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  padding: 6px;
+  background: var(--qk-color-surface-raised);
+  border-inline-end: 1px solid var(--qk-color-border-subtle);
+}
+.pdf-nav, .qk-office-navigation {
+  flex: 0 0 228px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid var(--qk-color-border-subtle);
+  background: var(--qk-color-surface-raised);
+}
+.pdf-nav-heading, .qk-office-navigation__header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--qk-space-inline);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--qk-color-border-subtle);
+}
+.pdf-nav-heading > :first-child, .qk-office-navigation__header > :first-child { flex: 1; }
+
+[data-office] .qk-editor-workspace__toolbar [role="toolbar"] { min-width: 0; width: 100%; min-height: 44px; }
+[data-office="sheet"][data-compact] { display: contents; }
+[data-office="sheet"][data-compact] .qk-editor-workspace__toolbar { order: 3; }
+[data-office="sheet"][data-compact] ~ .qk-editor-workspace__actions { order: 2; padding: 0; }
+.pdf-outline, .pdf-thumb-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.pdf-thumb-window { position: relative; }
+.pdf-thumb { position: absolute; inset-inline: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 4px; border: 0; color: var(--qk-color-text-secondary); font: inherit; cursor: pointer; background: transparent; }
+.pdf-thumb-paper { display: block; background: white; outline: 1px solid var(--qk-color-border-strong); box-shadow: 0 1px 3px #0002; }
+.pdf-thumb canvas { display: block; width: 100%; height: 100%; }
+.pdf-thumb[aria-current="page"] { color: var(--qk-color-action-primary); font-weight: 600; }
+.pdf-thumb[aria-current="page"] .pdf-thumb-paper, .pdf-thumb:focus-visible .pdf-thumb-paper { outline: 2px solid var(--qk-color-action-primary); outline-offset: 2px; }
+.pdf-page-stack { position: relative; }
+.qk-office-outline { padding: var(--qk-space-inline); }
+.qk-office-outline button { flex: none; max-width: 100%; justify-content: flex-start; }
+.qk-office-outline .qk-layout-row > button:last-child { flex: 1; min-width: 0; }
+.qk-office-outline button.qk-office-thumbnail {
+  flex-direction: column;
+  align-items: center;
+  block-size: auto;
+  padding-block: var(--qk-space-inline);
+}
+.qk-office-thumbnail svg { display: block; width: 100%; height: 100%; }
+.qk-editor-status-bar.qk-office-compact-status { gap: 2px; padding-inline: 4px; flex-wrap: nowrap; }
+.qk-office-compact-status .qk-pagination { flex: none; flex-wrap: nowrap; gap: 0; }
+.qk-editor-surface.qk-office-ofd-stage {
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--qk-color-surface-workspace);
+}
+/* Speaker notes sit in a band under the slide, one line until they hold text, as online editors keep them. */
+.pptx-notes {
+  flex: none;
+  padding: 6px 20px;
+}
+
+.pptx-inspector {
+  min-height: 0;
+  overflow: auto;
+  background: var(--qk-color-surface-raised);
+  border-radius: var(--qk-radius-overlay);
+}
+/* The object and slide branches stay mounted and take no box of their own; the hidden one is set to display: none. */
+.pptx-inspector-branch { display: contents; }
+.pptx-inspector-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.pptx-property-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qk-space-inline);
+  padding: 4px 14px 16px;
+}
+.pptx-section-label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--qk-color-text-secondary);
+  font-size: 12px;
+}
+.pptx-property-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--qk-space-inline);
+}
+.pptx-property-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  font-size: 12px;
+}
+.pptx-property-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.qe-formula {
+  --qe-formula-field-height: 29px;
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  gap: 8px;
+  border-bottom: 1px solid var(--qk-color-border-subtle);
+}
+.qe-location, .qe-formula-input {
+  border: 1px solid var(--qk-color-border-subtle);
+  border-radius: 5px;
+  background: var(--qk-color-surface-raised);
+  color: var(--qk-color-text-primary);
+  height: var(--qe-formula-field-height);
+  min-width: 0;
+  padding: 0 8px;
+  box-sizing: border-box;
+  outline-offset: 0;
+}
+.qe-location {
+  width: 87px;
+  flex: none;
+  text-align: center;
+  font: 500 12px "IBM Plex Mono", ui-monospace, monospace;
+}
+.qe-fx {
+  width: 23px;
+  font-family: var(--qk-type-compact-font-family);
+  font-size: var(--qk-type-compact-font-size);
+  font-weight: var(--qk-type-body-font-weight);
+  text-align: center;
+  color: var(--qk-color-text-secondary);
+  user-select: none;
+}
+.qe-formula-input {
+  flex: 1;
+  /* One complete line fits between the borders, including when the caret scrolls to a later line. */
+  font: 13px/calc(var(--qe-formula-field-height) - 2px) "IBM Plex Mono", ui-monospace, monospace;
+  resize: none;
+  white-space: pre;
+  scrollbar-width: none;
+}
+.qe-location:focus-visible, .qe-formula-input:focus-visible { outline: 2px solid var(--qk-color-border-focus); }
+.qe-footer {
+  z-index: 1;
+  min-height: 39px;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 12px;
+  border-top: 1px solid var(--qk-color-border-subtle);
+  background: var(--qk-color-surface-page);
+}
+.qe-worksheets { display: flex; align-items: center; min-width: 0; gap: 4px; }
+.qe-sheet-tabs { min-width: 0; overflow-x: auto; }
+.qe-status { gap: 12px; font-size: 12px; color: var(--qk-color-text-secondary); white-space: nowrap; }
+.qe-status-range { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+.qe-formula, .qe-footer, .qe-status { display:flex; align-items:center; }
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-footer {
+  order: 1;
+  flex: none;
+  min-height: 42px;
+  border-bottom: 1px solid var(--qk-color-border-subtle);
+  padding: 0 6px;
+}
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-worksheets { flex: 1; }
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-sheet-tabs { flex: 1; scrollbar-width: none; }
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-status { gap: 0; }
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-status > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-formula {
+  --qe-formula-field-height: 36px;
+  order: 2;
+  box-sizing: border-box;
+  height: 46px;
+  gap: 2px;
+  padding-inline: 6px;
+}
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) :is(.qe-location, .qe-formula-input) {
+  padding-inline: 7px;
+  border-color: transparent;
+  font-family: var(--qk-type-compact-font-family);
+  font-size: 16px;
+  font-weight: var(--qk-type-body-font-weight);
+}
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-location { width: 68px; background: var(--qk-color-surface-page); }
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-formula-input { border-inline-start-color: var(--qk-color-border-subtle); border-radius: 0; }
+:is(.qe-workbench[data-mobile], .qk-editor-workspace:has(> [data-office="sheet"][data-compact])) .qe-fx { font-size: 17px; }
+.qe-entry-actions { display: flex; align-items: center; gap: 2px; }
+.qk-editor-workspace__actions:has(> .qe-formula) { padding: 0; }

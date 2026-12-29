@@ -1,3 +1,4 @@
+import { isMindMapTextTarget } from "@quirekit/mind-map-simple";
 import { formatQuireKitShortcut, type QuireKitMenuEntry, type QuireKitToolbarEntry } from "@quirekit/ui";
 
 /**
@@ -14,4 +15,17 @@ export function platformShortcuts<T extends QuireKitToolbarEntry | QuireKitMenuE
     for (const key of ["items", "children"]) if (Array.isArray(next[key])) next[key] = platformShortcuts(next[key] as T[]);
     return next as T;
   });
+}
+
+/**
+ * @param event - Native key captured before canvas-local routing.
+ * @param composing - The workspace is committing a text composition.
+ * @returns Pointer mode or outline intent, preserving native field and composition keyboard behavior.
+ */
+export function mindCanvasShortcut(event: KeyboardEvent, composing: boolean) {
+  if (composing || event.isComposing || event.altKey || event.shiftKey) return;
+  const key = event.key.toLowerCase();
+  if (event.ctrlKey || event.metaKey) return key === "f" && !isMindMapTextTarget(event.target) ? "find" : undefined;
+  if (key !== "h" && key !== "v" || (event.target as Element).closest("[contenteditable],input,textarea")) return;
+  return key === "h" ? "pan" : "select";
 }

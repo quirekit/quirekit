@@ -94,6 +94,15 @@ function handleOpenChange(details: DialogOpenChangeDetails): void {
   emit("openChange", details.open);
   if (!details.open) releasePointer();
 }
+
+/**
+ * Keeps a modal open when the layer below it closes, such as the menu whose item opened it.
+ *
+ * @param event - Dismissal request forwarded from the closing parent layer.
+ */
+function handleRequestDismiss(event: Event): void {
+  if (props.modal) event.preventDefault();
+}
 </script>
 
 <template>
@@ -102,6 +111,7 @@ function handleOpenChange(details: DialogOpenChangeDetails): void {
     @open-change="handleOpenChange"
     @escape-key-down="emit('escapeKeyDown', $event)"
     @interact-outside="emit('interactOutside', $event)"
+    @request-dismiss="handleRequestDismiss"
     @exit-complete="emit('exitComplete')"
   >
     <slot />

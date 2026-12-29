@@ -49,6 +49,21 @@ describe("Word paragraph indentation", () => {
     expect(editor.state.doc.child(1).attrs.level).toBe(2);
   });
 
+  it("writes only the named fields, so differing paragraphs keep their other indents", () => {
+    const editor = createEditor();
+    const end = createWordParagraphDxaMeasurement(480);
+    editor.view.dispatch(editor.state.pm.tr.setSelection(TextSelection.create(editor.state.doc, editor.state.doc.child(0).nodeSize + 1)));
+    expect(editor.commands.setWordParagraphIndentation({ indentation: { start: null, end, firstLine: null } })).toBe(true);
+    const secondParagraphEnd = editor.state.doc.child(0).nodeSize + editor.state.doc.child(1).nodeSize - 1;
+    editor.view.dispatch(editor.state.pm.tr.setSelection(TextSelection.create(editor.state.doc, 1, secondParagraphEnd)));
+    const start = createWordParagraphDxaMeasurement(240);
+    expect(editor.commands.setWordParagraphIndentation({ indentation: { start, end: null, firstLine: null }, fields: ["start"] })).toBe(true);
+    const read = (index: number) => resolveWordParagraphFormatting(editor.state.doc.child(index).attrs.wordParagraph).indentation;
+    expect(read(0)).toMatchObject({ start, end: null });
+    expect(read(1)).toMatchObject({ start, end });
+    expect(editor.commands.setWordParagraphIndentation({ indentation: { start, end: null, firstLine: null }, fields: ["size" as "start"] })).toBe(false);
+  });
+
   it("reports mixed selection context and rejects invalid or unchanged values", () => {
     const editor = createEditor();
     const indentation = {

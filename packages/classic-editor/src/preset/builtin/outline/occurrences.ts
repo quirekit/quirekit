@@ -50,7 +50,7 @@ export function createClassicEditorOutlineOccurrences(initialDocument: ProseMirr
    * @param untitledLabel - Localized fallback for empty headings.
    * @returns Stable visual nodes and current navigation positions.
    */
-  function project(context: ClassicEditorRenderContext, untitledLabel: string): ClassicEditorOutlineTree {
+  function project(context: Pick<ClassicEditorRenderContext, "editor">, untitledLabel: string): ClassicEditorOutlineTree {
     if (document !== context.editor.state.doc) {
       document = context.editor.state.doc;
       occurrences = [];

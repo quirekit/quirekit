@@ -3,7 +3,7 @@ import type { ClassicEditorControlContribution } from "@classic/types";
 /**
  * Resolves control semantics independently of the current active value.
  *
- * @param control - Contribution carrying its typed action or legacy behavior.
+ * @param control - Contribution carrying its typed action or behavior.
  * @returns Action, formatting toggle, or explicit panel disclosure semantics.
  */
 export function resolveClassicEditorControlInteraction(

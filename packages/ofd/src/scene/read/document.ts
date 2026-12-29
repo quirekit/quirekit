@@ -38,8 +38,9 @@ export function readSceneSnapshot(
   let graphicCount = 0;
 
   for (const page of source.pages) {
-    if (!documents.has(page.documentPath)) {
-      documents.set(page.documentPath, documentPaintSignature(loadXml(page.documentPath)));
+    const firstInDocument = !documents.has(page.documentPath);
+    if (firstInDocument) {
+      documents.set(page.documentPath, documentPaintSignature(loadXml(page.documentPath), page.path));
     }
 
     const prior = previous?.pages.get(page.path);
@@ -77,7 +78,7 @@ export function readSceneSnapshot(
           return readEntry(path);
         }
       };
-      const output = readScenePage(page, context);
+      const output = readScenePage(page, context, firstInDocument);
       snapshot = {
         id: page.id,
         documentPath: page.documentPath,
@@ -219,13 +220,17 @@ export function readSceneSnapshot(
 /**
  * Identifies every document declaration consumed by page drawing and area inheritance.
  * @param document - Current Document root.
+ * @param first - Physical owner of any DO declaration.
  * @returns Drawing-only signature, independent of lexical source offsets.
  */
-function documentPaintSignature(document: SourceElement): string {
+function documentPaintSignature(document: SourceElement, first: string): string {
   const common = sourceChild(document, "CommonData");
   const annotations = sourceChild(document, "Annotations");
+  const actions = sourceChild(document, "Actions"), bookmarks = sourceChild(document, "Bookmarks");
   return JSON.stringify([
     common && elementSignature(common, true),
+    actions && [first, elementSignature(actions)],
+    bookmarks && elementSignature(bookmarks),
     annotations && elementSignature(annotations)
   ]);
 }

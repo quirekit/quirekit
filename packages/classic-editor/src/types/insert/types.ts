@@ -126,3 +126,9 @@ export interface ClassicEditorInsertQuery {
   /** Optional group restriction used by narrow drill-in navigation. */
   readonly group?: ClassicEditorInsertGroupId | undefined;
 }
+
+/** Localized Insert discovery without the renderer or mounted command dispatch. */
+export type ClassicEditorInsertSearchSource = Pick<ClassicEditorInsertItemDefinition, "description" | "keywords"> & {
+  /** Canonical localized command label, including both installed languages. */
+  readonly action: Pick<ClassicEditorActionDefinition, "label">;
+};

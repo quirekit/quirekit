@@ -1,8 +1,4 @@
 import type { NodeSpec } from "@quirekit/pm";
-import type {
-  WordNodePropertyRevisionAttrs,
-  WordStructuralRevisionAttrs
-} from "@quirekit/classic-revision-contract";
 
 /** Word-compatible table node names owned by this package. */
 export type WordTableNodeName = "wordTable" | "wordTableRow" | "wordTableCell";
@@ -253,10 +249,10 @@ export interface WordTableStyleProperties {
 
 /** Attributes on the `wordTable` node. */
 export interface WordTableAttrs {
-  /** Reversible direct table-property and grid endpoints owned by this node. */
-  readonly wordTablePropertyRevisions:
-    | readonly WordNodePropertyRevisionAttrs[]
-    | null;
+  /** The record of the table's former properties, such as its borders (§17.13.5.34), which the revision extension writes. */
+  readonly wordTablePropertyRevision: unknown;
+  /** The record of the grid's former column widths (§17.13.5.33), which the revision extension writes. */
+  readonly wordTableGridRevision: unknown;
   /** Word table style id, or null when no direct style is declared. */
   readonly tableStyle: string | null;
   /** Style-derived layout snapshot kept separate from direct OOXML properties. */
@@ -275,8 +271,6 @@ export interface WordTableAttrs {
   readonly bidiVisual: boolean | null;
   /** Declared table grid columns. */
   readonly grid: readonly WordTableGridColumn[] | null;
-  /** Legacy grid column widths retained for importers that do not emit rich grid columns yet. */
-  readonly legacyColumns: readonly number[] | null;
   /** Table-level borders. */
   readonly borders: WordTableBorders | null;
   /** Table-level shading. */
@@ -295,12 +289,12 @@ export interface WordTableAttrs {
 
 /** Attributes on the `wordTableRow` node. */
 export interface WordTableRowAttrs {
-  /** Reversible direct row-property endpoints owned by this node. */
-  readonly wordTablePropertyRevisions:
-    | readonly WordNodePropertyRevisionAttrs[]
-    | null;
-  /** Pending structural insertion/deletion owned by this complete row. */
-  readonly wordTableStructuralRevision: WordStructuralRevisionAttrs | null;
+  /** The record of the row's own insertion or deletion (§17.13.5.18, .14), which the revision extension writes. */
+  readonly wordNodeRevision: unknown;
+  /** The record of the row's former properties, such as its height (§17.13.5.37), which the revision extension writes. */
+  readonly wordTableRowPropertyRevision: unknown;
+  /** The record of the former table properties of this row alone, such as its borders (§17.13.5.35), which the revision extension writes. */
+  readonly wordTableRowExceptionRevision: unknown;
   /** Whether the row repeats as a header row on paginated continuation pages. */
   readonly isHeader: boolean;
   /** Preferred or exact row height. */
@@ -325,12 +319,12 @@ export interface WordTableRowAttrs {
 
 /** Attributes on the `wordTableCell` node. */
 export interface WordTableCellAttrs {
-  /** Reversible direct cell-property endpoints owned by this node. */
-  readonly wordTablePropertyRevisions:
-    | readonly WordNodePropertyRevisionAttrs[]
-    | null;
-  /** Pending isolated-cell or coordinated-column structural action. */
-  readonly wordTableStructuralRevision: WordStructuralRevisionAttrs | null;
+  /** The record of the cell's former properties, such as its span (§17.13.5.36), which the revision extension writes. */
+  readonly wordTableCellPropertyRevision: unknown;
+  /** The record of the cell's former vertical merge (§17.13.5.3), which the revision extension writes. */
+  readonly wordTableCellMergeRevision: unknown;
+  /** The record of the cell's own insertion or deletion (§17.13.5.5, .6), which the revision extension writes. */
+  readonly wordNodeRevision: unknown;
   /** Preferred cell width. */
   readonly width: WordTableWidth | null;
   /** ProseMirror-style horizontal span used by table helpers. */

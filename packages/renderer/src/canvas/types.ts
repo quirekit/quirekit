@@ -66,6 +66,15 @@ export interface Canvas2DRenderTarget {
   miterLimit?: number;
   /** CSS character spacing used by subsequent native text operations. */
   letterSpacing?: string;
+  /** Kerning of native text; absent where the browser cannot turn it off. */
+  fontKerning?: CanvasFontKerning;
+  /**
+   * Measures text in the current font.
+   *
+   * @param text - Text to measure.
+   * @returns Advance width in CSS pixels.
+   */
+  measureText?(text: string): { readonly width: number };
   /**
    * Clears a rectangle from the target.
    *

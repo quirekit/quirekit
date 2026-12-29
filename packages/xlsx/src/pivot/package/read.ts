@@ -6,7 +6,7 @@ import type { PackageRelationship } from "../../opc/types";
 import { child, parsePart, readIndex, relationshipNs, rootOf, spreadNs } from "../../opc/xml";
 import { readXlsxPivotCache } from "../cache/read";
 import { readXlsxPivotDefinition } from "../definition/read";
-import type { XlsxPivotCache, XlsxPivotGraph } from "../types";
+import type { XlsxPivotGraph } from "../types";
 import { pivotContentTypes, pivotMembers, pivotRoles } from "../xml";
 import { verifyXlsxPartOwnership } from "../../opc/ownership";
 import type { XlsxDrawingGraph } from "../../drawing/types";

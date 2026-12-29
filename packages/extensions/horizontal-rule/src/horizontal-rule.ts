@@ -76,25 +76,6 @@ export const HorizontalRule = Node.create<HorizontalRuleOptions>({
     };
   },
 
-  /** @returns Shared insertion policy and fail-closed style revision lane. */
-  addWordRevisions() {
-    return [{
-      id: "extension.horizontal-rule.revision",
-      nodePolicies: [{
-        nodeType: this.name,
-        insertion: "node" as const,
-        docx: "unsupported" as const
-      }],
-      nodeCapabilities: [{
-        nodeType: this.name,
-        lane: "property" as const,
-        classification: "explicit-reject" as const,
-        evidenceId: "extension.horizontal-rule.revision.style-rejected",
-        docx: "unsupported" as const
-      }]
-    }];
-  },
-
   parseHTML() {
     return [{
       tag: "hr",

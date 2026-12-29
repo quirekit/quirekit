@@ -9,6 +9,12 @@ export interface ClassicDocumentImportOwner {
   /** @returns Monotonic accepted-document revision, including silent updates and undo. */
   readonly readRevision: () => number;
   /**
+   * Prepares an imported document through the session's `openDocument` plugins.
+   * @param document - Canonical document produced by the import service.
+   * @returns The document to commit.
+   */
+  readonly openDocument?: (document: QuireJSONContent) => QuireJSONContent;
+  /**
    * Readies host resources for a document about to be committed.
    * @param document - Canonical document.
    * @param signal - Import cancellation.

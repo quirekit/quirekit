@@ -1,4 +1,4 @@
-import { formatDrawingPaintColor as createPaintColor, type DrawingAppearance, type DrawingStroke } from "@quirekit/drawing-geometry";
+import { drawingStrokeDashPresets, formatDrawingPaintColor as createPaintColor, resolveDrawingDash, type DrawingAppearance } from "@quirekit/drawing-geometry";
 import type { QuireWidgetBoxStyle } from "@quirekit/renderer";
 
 /**
@@ -20,10 +20,7 @@ export function createWordDrawingBoxStyle(
     };
   }
 
-  const lineDash = createStrokeDash(
-    appearance.stroke.dash,
-    appearance.stroke.width
-  );
+  const lineDash = resolveDrawingDash(drawingStrokeDashPresets[appearance.stroke.dash], Math.max(1, appearance.stroke.width));
   return {
     fill: createPaintColor(appearance.fill.color, appearance.fill.opacity),
     stroke: {
@@ -35,28 +32,4 @@ export function createWordDrawingBoxStyle(
       ...(lineDash === undefined ? {} : { lineDash })
     }
   };
-}
-
-/**
- * Converts one canonical Word dash preset into width-scaled path lengths.
- *
- * @param dash - Canonical outline dash preset.
- * @param width - Accepted outline width in layout units.
- * @returns Alternating dash/gap lengths, or undefined for a solid outline.
- */
-function createStrokeDash(
-  dash: DrawingStroke["dash"],
-  width: number
-): readonly number[] | undefined {
-  if (dash === "solid") {
-    return undefined;
-  }
-  const unit = Math.max(1, width);
-  if (dash === "dash") {
-    return [unit * 4, unit * 2];
-  }
-  if (dash === "dot") {
-    return [unit, unit * 2];
-  }
-  return [unit * 4, unit * 2, unit, unit * 2];
 }

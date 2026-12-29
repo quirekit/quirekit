@@ -13,6 +13,12 @@ const blockSeparator: ClassicWordCountSummary = Object.freeze({
   characters: 0, runs: 0, empty: false, leadingWord: false, trailingWord: false
 });
 
+/** Story kinds that Word's word count leaves out; text boxes, footnotes and endnotes count. */
+const uncountedStoryKinds: ReadonlySet<unknown> = new Set(["header", "footer", "comment"]);
+
+/** Leaf nodes whose plain text is a visible result, such as a field's cached value. */
+const resultTextLeaves: ReadonlySet<string> = new Set(["wordField"]);
+
 /** Summaries of non-text nodes; nodes are immutable and shared between documents. */
 const summaries = new WeakMap<ProseMirrorNode, ClassicWordCountSummary>();
 /** Plain-text serializers declared by each schema's node specs. */
@@ -21,7 +27,9 @@ const serializersBySchema = new WeakMap<Schema, Record<string, QuireTextSerializ
 let summarizedNodes = 0;
 
 /**
- * Summarizes a document's plain text exactly as `editor.getText()` would count it.
+ * Summarizes a document's plain text as `editor.getText()` would count it, leaving out headers,
+ * footers, comments and the placeholder text of pictures, formulas and other objects, as Word's
+ * word count does.
  *
  * Each non-text node keeps the summary of its own subtree, so after an edit only the nodes on the
  * changed path are summarized again. This relies on text serializers depending only on the node
@@ -65,11 +73,12 @@ function summarizeChildren(
   summarizedNodes += 1;
   const summary = { characters: 0, runs: 0, empty: true, leadingWord: false, trailingWord: false };
   node.forEach((child, offset, index) => {
+    if (child.type.name === "wordStory" && uncountedStoryKinds.has(child.attrs.kind)) return;
     const childPos = pos + 1 + offset;
     if (child.isBlock) append(summary, blockSeparator);
     const serializer = serializers[child.type.name];
     append(summary, serializer !== undefined
-      ? summarizeText(serializer({ node: child, pos: childPos, parent: node, index, range }))
+      ? summarizeLeafAware(child, serializer({ node: child, pos: childPos, parent: node, index, range }))
       : child.isText
         ? summarizeText(child.text ?? "")
         : child.isLeaf ? emptySummary : summarizeChildren(child, childPos, serializers, range));
@@ -77,6 +86,20 @@ function summarizeChildren(
   const frozen = Object.freeze(summary);
   summaries.set(node, frozen);
   return frozen;
+}
+
+/**
+ * Summarizes a node's serialized text. Leaves such as pictures, formulas and note references
+ * serialize a placeholder or source that is not document text; only their separating whitespace
+ * and field results count.
+ *
+ * @param node - Serialized node.
+ * @param text - Its plain text.
+ * @returns Its counting facts.
+ */
+function summarizeLeafAware(node: ProseMirrorNode, text: string): ClassicWordCountSummary {
+  if (!node.isLeaf || resultTextLeaves.has(node.type.name)) return summarizeText(text);
+  return text.trim() === "" ? summarizeText(text) : emptySummary;
 }
 
 /**

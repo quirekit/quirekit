@@ -2,6 +2,7 @@ import type { QuireJSONContent } from '@quirekit/core'
 import { Schema } from '@quirekit/pm'
 import { describe, expect, it } from 'vitest'
 import { wordTableNodeSpecs } from '../schema'
+import { addWordTableRow } from '../commands/row'
 import { splitWordTableCell } from '../commands/split'
 import { createWordTableMap } from './build'
 
@@ -74,6 +75,16 @@ describe('legacy horizontal merge semantic ownership', () => {
     expect(orphan.diagnostics.map(value => value.code)).toContain('hmerge-orphan-continue')
     const mixed = createWordTableMap(table([[cell({ hMerge: 'restart', vMerge: 'restart' }), cell({ hMerge: 'continue' })]], 2))
     expect(mixed.diagnostics.map(value => value.code)).toContain('hmerge-vertical-role-mismatch')
+  })
+
+  it('keeps a horizontal group consistent when row commands resynchronize vertical merges', () => {
+    const source = table([[cell({ hMerge: 'restart' }, 'A'), cell({ hMerge: 'continue' })], [cell(), cell()]], 2)
+    expect(createWordTableMap(source).diagnostics).toEqual([])
+    const result = addWordTableRow(source, { rowIndex: 1, side: 'after' })
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error('Expected a row insertion beside a horizontal group')
+    expect(result.value.child(0).children.map(value => value.attrs.vMerge)).toEqual([null, null])
+    expect(createWordTableMap(result.value).diagnostics).toEqual([])
   })
 
   it('splits all owned physical cells and removes legacy markers from the new endpoint', () => {

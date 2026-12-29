@@ -2,12 +2,12 @@
 import { computed, ref, toRef, watch } from "vue";
 import { QuireMenu } from "@quirekit/ui/vue";
 import { EditorUIBlockActions, EditorUIBlockDragPreview, EditorUIBlockRail } from "@quirekit/editor-ui/vue/block-rail";
-import { placeEditorUIBlockRail } from "@quirekit/editor-ui/block-rail";
-import { ClassicEditorAnchoredOverlay, projectClassicEditorAnchoredOverlayAnchor, resolveClassicEditorDocumentOverlayHost } from "@classic/ui/anchored-overlay";
+import { classicBlockPosition } from "../../../runtime/block-interaction/presentation";
+import { ClassicEditorAnchoredOverlay, resolveClassicEditorDocumentOverlayHost } from "@classic/ui/anchored-overlay";
 import type { ClassicEditorShellModel } from "../../types";
 import { useBlockRail } from "./use-block-rail";
 import { useBlockTypes } from "./use-block-types";
-import { railHeight, railInset, railInsertWidth, railWidth, useBlockPresentation } from "./presentation";
+import { useBlockPresentation } from "./presentation";
 import BlockFormatting from "./menu/formatting.vue";
 import InsertPanel from "./insert/panel.vue";
 import InsertSubmenu from "./menu/insert-submenu.vue";
@@ -22,34 +22,17 @@ interface Props {
   readonly root: HTMLElement | undefined;
 }
 const props = defineProps<Props>();
-const { hover, menu, preview, editor, press, open, openInsert, move, insertionTarget } = useBlockRail(toRef(props, "model"), toRef(props, "root"));
+const { copy: copySelection, hover, menu, preview, editor, press, open, openInsert, move, insertionTarget } = useBlockRail(toRef(props, "model"), toRef(props, "root"));
 const { types, typeItems, convert } = useBlockTypes(toRef(props, "model"), menu);
 const english = computed(() => props.model.locale.startsWith("en"));
 const presentation = useBlockPresentation(toRef(props, "model"), computed(() => hover.value?.block.node));
-const anchor = computed(() => {
-  if (!hover.value) return null;
-  const rect = hover.value.fragment.rect;
-  const corridor = railWidth + (presentation.value?.empty ? railInsertWidth : 0);
-  // Anchor to the launcher corridor so the menu never covers its own handle.
-  return { x: rect.x - corridor, y: rect.y, rects: [{ x: rect.x - corridor, y: rect.y, width: corridor, height: rect.height }] };
-});
-/** @returns The block's first line box, or null when the block is not text or that line is not in the hovered fragment. */
-function firstLine(): { y: number; height: number } | null {
-  const current = hover.value, view = editor()?.view;
-  if (!current || !view || !current.block.node.isTextblock) return null;
-  const line = view.coordsAtPos(current.block.from + 1), { y, height } = current.fragment.rect;
-  return line.top >= y && line.bottom <= y + height ? { y: line.top, height: line.bottom - line.top } : null;
-}
 const railPlacement = computed(() => {
   const host = props.root && resolveClassicEditorDocumentOverlayHost(props.root)?.parentElement;
-  if (!host || !hover.value) return null;
-  // Keep the rail in the unzoomed scroll content, below active selection chrome.
-  // The optional insert button grows to the left away from the text.
-  const rect = hover.value.fragment.rect, rail = placeEditorUIBlockRail({ block: rect, firstLine: firstLine(), contentLeft: rect.x,
-    kind: hover.value.block.node.isTextblock ? "text" : "object", railHeight, inset: railInset });
-  const point = projectClassicEditorAnchoredOverlayAnchor({ x: rail.right, y: rail.top }, host);
-  return { host, style: { left: `${point.x}px`, top: `${point.y}px` } };
+  const owner = editor();
+  return owner && host && hover.value
+    ? classicBlockPosition(owner, hover.value, host, !!presentation.value?.empty) : null;
 });
+const anchor = computed(() => railPlacement.value?.anchor ?? null);
 const clipboardError = ref(false);
 const trigger = computed<ClassicEditorSelectionPopupTrigger | null>(() => {
   const selection = props.model.context?.editor.state.pm.selection;
@@ -65,17 +48,7 @@ const text = (zh: string, en: string): string => english.value ? en : zh;
 const execute = (action: () => unknown): void => { action(); menu.value = null; editor()?.view.focus(); };
 /** @param cut - Routes copy or cut through the mounted rich clipboard controller. */
 function copy(cut = false): void {
-  const e = editor();
-  const ownerDocument = props.root?.ownerDocument;
-  if (!e || !ownerDocument) return;
-  clipboardError.value = false;
-  // Match the table toolbar's native route: the controller owns every MIME,
-  // resource hook and protected cut, including selections containing no text.
-  e.view.focus();
-  try {
-    clipboardError.value = !ownerDocument.execCommand(cut ? "cut" : "copy");
-    if (!clipboardError.value) menu.value = null;
-  } catch { clipboardError.value = true; }
+  clipboardError.value = !copySelection(cut);
 }
 watch(menu, () => { clipboardError.value = false; });
 </script>
@@ -86,7 +59,7 @@ watch(menu, () => { clipboardError.value = false; });
       @insert="openInsert('before')" @press="press" @open="open" />
   </Teleport>
   <Teleport v-if="root" :to="root">
-    <EditorUIBlockDragPreview v-if="preview" :preview="preview" :fallback="text('所选块', 'Selected block')" />
+    <EditorUIBlockDragPreview v-if="preview" :preview="preview" :fallback="text('所选块', 'Selected block')" :english="english" />
   </Teleport>
   <ClassicEditorAnchoredOverlay v-if="root" :editor-root="root" :show="menu !== null" :anchor="anchor" placement="left-start" overlay-family="block-menu" @update:show="!$event && (menu = null)">
     <template #default="{ ownerAttributes, style, portalTarget }">

@@ -72,9 +72,9 @@ export function createButtonTokens(theme: QuireKitTheme): QuireKitButtonTokens {
         solidBackground: color.surface.inverse,
         solidHoverBackground: theme.scales.neutral[10],
         solidPressedBackground: theme.scales.neutral[theme.scheme === "light" ? 11 : 9],
-        softBackground: theme.scheme === "light" ? color.surface.hover : color.surface.subtle,
-        softHoverBackground: theme.color.surface.selected,
-        softPressedBackground: color.surface.pressed,
+        ...(theme.scheme === "light"
+          ? { softBackground: color.surface.hover, softHoverBackground: color.surface.selected, softPressedBackground: color.surface.pressed }
+          : darkSoftBackgrounds(theme.scales.neutral, 4)),
         borderColor: color.border.control
       }),
       primary: Object.freeze({
@@ -84,9 +84,11 @@ export function createButtonTokens(theme: QuireKitTheme): QuireKitButtonTokens {
         ...(color.action.primary === theme.scales.neutral[11]
           ? { solidHoverBackground: color.action.hover, solidPressedBackground: color.action.pressed }
           : solidBackgrounds(color.action.foreground, theme, theme.scales.primary)),
-        softBackground: color.action.soft,
-        softHoverBackground: color.action.softHover,
-        softPressedBackground: color.action.softPressed,
+        ...(theme.scheme === "light"
+          ? { softBackground: color.action.soft, softHoverBackground: color.action.softHover, softPressedBackground: color.action.softPressed }
+          : color.action.primary === theme.scales.neutral[11]
+            ? darkSoftBackgrounds(theme.scales.neutral, 4)
+            : darkSoftBackgrounds(theme.scales.primary, 2)),
         borderColor: color.action.primary
       }),
       info: feedbackColor(color.info, theme, theme.scales.info),
@@ -106,6 +108,19 @@ export function createButtonTokens(theme: QuireKitTheme): QuireKitButtonTokens {
     feedbackDuration: theme.motion.feedbackDuration,
     feedbackEasing: theme.motion.standardEasing
   });
+}
+
+/**
+ * Lifts dark-scheme soft buttons one step above the overlay surface, whose own step they would otherwise share.
+ * Pressed stays on the step after rest, the brightest one that keeps labels readable.
+ *
+ * @param scale - Eleven-step family palette.
+ * @param step - Scale step of the resting background.
+ * @returns Soft background channels for the dark scheme.
+ */
+function darkSoftBackgrounds(scale: QuireKitThemeColorScales["primary"], step: 2 | 4) {
+  const next = scale[(step + 1) as 3 | 5];
+  return { softBackground: scale[step], softHoverBackground: next, softPressedBackground: next };
 }
 
 /**

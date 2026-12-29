@@ -36,15 +36,17 @@ export function resolveQuireTableTrackLayout(
   const rowCellSpacings = input.source.rows.map((row) =>
     resolveQuireTableCellSpacingOverride(row.cellSpacing) ?? cellSpacing
   );
-  const cellConstraints = createQuireTableGridCellConstraints(
+  const cellConstraints = input.source.layoutMode !== "auto-fit" ? [] : createQuireTableGridCellConstraints(
     input,
     placement.width
   );
+  const autoFit = cellConstraints.length === 0 ? undefined
+    : { declaredWidth: placement.declaredWidth, room: placement.availableWidth };
   // Cache the resolved solver inputs so cell property edits cannot reuse
   // stale tracks when the measured text itself has not changed.
   const inlineMetricsSignature = cellConstraints.length === 0
     ? input.inlineMetricsSignature ?? null
-    : JSON.stringify([input.inlineMetricsSignature, cellConstraints]);
+    : JSON.stringify([input.inlineMetricsSignature, cellConstraints, autoFit]);
   // Rows differ only in cell spacing, and most share one value, so each
   // distinct spacing resolves its tracks once instead of once per row.
   const tracksBySpacing = new Map<number | undefined, readonly QuireTableGridTrack[]>();
@@ -58,6 +60,7 @@ export function resolveQuireTableTrackLayout(
       cellSpacing: spacing,
       layoutMode: input.source.layoutMode,
       cellConstraints,
+      autoFit,
       fitToWidth: input.constraints.fitToWidth
     }, inlineMetricsSignature);
     const ordered = input.source.direction === "rtl" ? mirrorQuireTableTracks(resolved) : resolved;
@@ -106,6 +109,7 @@ function resolveTableGridTracks(
     cellSpacing: request.cellSpacing ?? 0,
     layoutMode: request.layoutMode ?? null,
     cellConstraints: request.cellConstraints ?? [],
+    autoFit: request.autoFit,
     inlineMetricsSignature,
     fitToWidth: request.fitToWidth
   }) ?? resolveQuireTableGridTracks(request);
@@ -118,19 +122,15 @@ function resolveTableGridTracks(
  * @param tableWidth - Resolved table width used as the percentage inset base.
  * @returns Semantic cell constraints in source order.
  */
-function createQuireTableGridCellConstraints(
-  input: QuireTableLayoutInput,
+export function createQuireTableGridCellConstraints(
+  input: Pick<QuireTableLayoutInput, "source" | "constraints" | "cellInlineMetrics">,
   tableWidth: number
 ): readonly QuireTableGridCellConstraint[] {
-  if (input.source.layoutMode !== "auto-fit" || !input.cellInlineMetrics) {
-    return [];
-  }
-
   const rect = { x: 0, y: 0, width: tableWidth, height: 0 };
   const constraints: QuireTableGridCellConstraint[] = [];
 
   for (const cell of input.source.semanticCells) {
-    const metrics = input.cellInlineMetrics.get(cell.id);
+    const metrics = input.cellInlineMetrics?.get(cell.id);
     if (!metrics) {
       continue;
     }
@@ -141,16 +141,21 @@ function createQuireTableGridCellConstraints(
       metrics.minContentWidth,
       metrics.maxContentWidth
     );
-    const preferredWidth = resolveQuireTableWidthToCssPixels(cell.preferredWidth, tableWidth) ?? undefined;
+    const declared = resolveQuireTableWidthToCssPixels(cell.preferredWidth, 1) ?? undefined;
+    const isShare = cell.preferredWidth?.unit === "percent";
+    // Vertical text takes the width it is given, and text of a declared width
+    // wraps whatever the cell says.
+    const content = cell.writingMode === undefined
+      ? { min: cell.noWrap && declared === undefined ? maxContentWidth : metrics.minContentWidth, max: maxContentWidth }
+      : { min: 0, max: 0 };
 
     constraints.push({
       id: cell.id,
       startColumn: cell.gridRect.startColumn,
       columnSpan: cell.gridRect.columnSpan,
-      minWidth: (cell.noWrap ? maxContentWidth : metrics.minContentWidth)
-        + horizontalInsets,
-      maxWidth: maxContentWidth + horizontalInsets,
-      preferredWidth
+      minWidth: content.min + horizontalInsets,
+      maxWidth: content.max + horizontalInsets,
+      ...(declared === undefined ? {} : isShare ? { preferredShare: declared } : { preferredWidth: declared })
     });
   }
 

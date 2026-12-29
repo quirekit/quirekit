@@ -5,6 +5,7 @@ import { UndoRedo } from "../undo-redo";
 import { BlockInteraction } from "./extension";
 import { readBlockCatalog } from "./identity";
 import { BlockSelection } from "./selection";
+import { explainBlockMove } from "./commands/plan";
 import { TrailingNode } from "../trailing-node";
 
 const Doc = Node.create({ name: "doc", topNode: true, content: "block+" });
@@ -84,6 +85,23 @@ describe("structural block behavior", () => {
     e.view.dispatch(e.state.pm.tr.insertText("x", 1));
     expect(e.commands.moveBlockRange(stale)).toBe(false);
     e.destroy();
+  });
+  it("says why a move is refused, without changing the document", () => {
+    const e = setup();
+    expect(explainBlockMove(e, request(e, 0, 0, 1, "before"))).toBe("self");
+    expect(explainBlockMove(e, request(e))).toBeNull();
+    const stale = request(e);
+    e.view.dispatch(e.state.pm.tr.insertText("x", 1));
+    expect(explainBlockMove(e, stale)).toBe("stale");
+    e.destroy();
+    let id = 0;
+    const locked = createEditor({ extensions: [Doc, Paragraph, Text, BlockInteraction.configure({ createId: () => `b${++id}`, admit: () => "locked" })],
+      content: { type: "doc", content: ["A", "B"].map(text => ({ type: "paragraph", content: [{ type: "text", text }] })) } });
+    const before = locked.state.doc;
+    expect(explainBlockMove(locked, request(locked, 0, 0, 1))).toBe("locked");
+    expect(locked.state.doc).toBe(before);
+    locked.destroy();
+    expect(explainBlockMove(setup(false), request(setup(false)))).toBe("read-only");
   });
   it("collapses old ranges without changing the document or adding undo history", () => {
     const e = setup(), doc = e.state.doc;

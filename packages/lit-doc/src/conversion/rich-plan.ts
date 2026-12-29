@@ -1,3 +1,4 @@
+import type { DocxXmlElementPlan } from '@quirekit/lit-docx-contract'
 import { projectSourceDiagnostics } from './source/diagnostics'
 import { finishDocumentBookmarks } from './bookmarks/complete'
 import { projectHeaderFooters, readHeaderFooterInput } from './header-footer'
@@ -18,6 +19,7 @@ import type { ConversionSource } from './source/types'
 import type { ProjectionContext } from './xml/types'
 import { readTextboxInput } from './textboxes/read'
 import { createTextboxProjection } from './textboxes/projection'
+import { projectCompatibility } from './settings/compatibility'
 import { projectDefaultTabInterval } from './settings/tabs'
 
 /**
@@ -50,10 +52,10 @@ export function projectRichDocxSource(source: ConversionSource, context: Project
   const headers = projectHeaderFooters(headerInput, styles, numbering, pictures, context)
   const notes = projectNotes(source, noteInput, styles, numbering, pictures, context)
   const comments = projectComments(source, commentInput, styles, numbering, pictures, context)
-  const sectionRecords = readSectionRecords(source, source.context.reader)
+  const sectionRecords = readSectionRecords(source, source.context.reader, source.context.recoverProperties ? source.context.diagnostics : undefined)
   const noteSettings = projectNoteSettings(source, sectionRecords, noteInput.entries, context)
   const sections = projectSections(sectionRecords, context, noteSettings).map((section, index) => ({ ...section,
-    properties: { ...section.properties, children: [...(headers.references.get(index) ?? []), ...section.properties.children] } }))
+    properties: { ...section.properties, children: [...(headers.references.get(sectionRecords[index]!.slot) ?? []), ...section.properties.children] } }))
   const document = comments.finish(projectDocument(source, styles, sections, context, numbering, pictures, notes, comments))
   notes.finish()
   textboxes.finish()
@@ -71,7 +73,7 @@ export function projectRichDocxSource(source: ConversionSource, context: Project
     return notes.parts.some(part => part.name === path)
   })
   const settings = [...(parity === undefined || parity === null ? [] : [context.element('evenAndOddHeaders', { val: parity ? '1' : '0' })]),
-    ...[projectDefaultTabInterval(source, context)].filter((value): value is NonNullable<typeof value> => value !== undefined), ...activeNoteSettings]
+    ...present(projectDefaultTabInterval(source, context)), ...activeNoteSettings, ...present(projectCompatibility(source, context))]
   if (settings.length) {
     parts.push(wordPart('/word/settings.xml', 'settings', context.element('settings', {}, settings)))
     plan.relationships.push({ key: 'settings', sourcePart: '/word/document.xml', relationshipType: `${officeRelationships}settings`,
@@ -83,13 +85,17 @@ export function projectRichDocxSource(source: ConversionSource, context: Project
       target: '/word/numbering.xml', targetMode: 'internal' })
   }
   for (const diagnostic of source.context.diagnostics) context.diagnose({ ...diagnostic,
-    kind: ['property-tail-omitted', 'indirect-property-omitted', 'paragraph-properties-defaulted', 'table-extension-omitted'].includes(diagnostic.code) ? 'loss' : 'compatibility',
+    kind: ['formatting-partly-lost', 'property-tail-omitted', 'indirect-property-omitted', 'paragraph-properties-defaulted', 'table-extension-omitted',
+      'table-frame-as-position', 'table-frame-omitted'].includes(diagnostic.code) ? 'loss' : 'compatibility',
     source: diagnostic.code.startsWith('cfb-') ? 'container'
       : ['property-tail-omitted', 'indirect-property-omitted', 'indirect-property-compatibility', 'paragraph-properties-defaulted',
         'table-definition-length-compatibility'].includes(diagnostic.code) ? 'properties'
       : diagnostic.code === 'bookmark-equivalent-end-index' ? 'bookmarks'
-      : ['implicit-table-depth', 'redundant-nested-table-frame', 'table-extension-omitted'].includes(diagnostic.code) ? 'tables'
+      : ['implicit-table-depth', 'redundant-nested-table-frame', 'table-extension-omitted', 'table-frame-as-position', 'table-frame-omitted'].includes(diagnostic.code) ? 'tables'
       : ['terminal-character-format-absent', 'implicit-rtl-style-inversion', 'legacy-zero-font-size'].includes(diagnostic.code) ? 'characters' : 'styles' })
   if (context.report.lossPolicy === 'strict' && context.report.lossy) throw new DocConversionError(context.report)
   return { plan, report: context.report }
 }
+
+/** @param value - Optional settings element. @returns The element as a list, empty when absent. */
+function present(value: DocxXmlElementPlan | undefined): DocxXmlElementPlan[] { return value ? [value] : [] }

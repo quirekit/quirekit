@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { QuireButton, QuireField, QuireInputNumber, QuirePresetGallery } from "@quirekit/ui/vue";
+import { QuireButton, QuireField, QuireInputNumber, QuirePresetGallery, QuireToolbarSheetActions } from "@quirekit/ui/vue";
 
 const props = defineProps<{
   /** Localized gallery name. */
@@ -61,7 +61,9 @@ function previewStyle(value: string) {
       </QuireField>
       <footer>
         <slot name="footer" />
-        <QuireButton color="primary" variant="solid" size="sm" :disabled="!canApply" @click="emit('apply')">{{ applyLabel }}</QuireButton>
+        <QuireToolbarSheetActions>
+          <QuireButton color="primary" variant="solid" size="sm" :disabled="!canApply" @click="emit('apply')">{{ applyLabel }}</QuireButton>
+        </QuireToolbarSheetActions>
       </footer>
     </section>
     <slot name="status" />

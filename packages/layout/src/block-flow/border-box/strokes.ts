@@ -1,16 +1,7 @@
 import type { QuireRect } from "@quirekit/renderer";
+import { resolveQuireBorderLineBand, resolveQuireBorderLines } from "../../border-line/lines";
+import type { QuireBorderLine } from "../../border-line/types";
 import type { QuireBorderBoxEdge, QuireBorderBoxEdges, QuireBorderBoxSide, QuireBorderBoxStroke } from "./types";
-
-/** Word's fixed thin line and small gap of compound borders: 0.75 pt in CSS pixels. */
-const thin = 1;
-
-/** One line of a border, measured outwards from the border's inner edge. */
-interface BorderLine {
-  /** Distance from the border's inner edge to the line's inner edge. */
-  readonly start: number;
-  /** Line width. */
-  readonly width: number;
-}
 
 /**
  * Resolves the strokes of a box's borders. Each border keeps its distance from the box, and each of its lines reaches
@@ -42,9 +33,7 @@ export function resolveQuireBorderBoxStrokes(edges: QuireBorderBoxEdges, rect: Q
  * @returns Width of all its lines and gaps.
  */
 export function resolveQuireBorderBoxEdgeWidth(edge: Pick<QuireBorderBoxEdge, "lineWidth"> & { readonly style?: string | undefined }): number {
-  const lines = borderLines(edge, "top");
-  const last = lines[lines.length - 1]!;
-  return last.start + last.width;
+  return resolveQuireBorderLineBand(edge.style, edge.lineWidth);
 }
 
 /**
@@ -60,31 +49,18 @@ export function resolveQuireBorderBoxOuterExtent(
 }
 
 /**
- * Lays out a border's lines as Word draws them: every line of a double or triple border and every gap between them
- * takes the nominal width; thin-thick styles add a 0.75 pt line and gap to the nominal thick line. Style names list
- * the lines from the box outwards on the top and left sides and inwards on the bottom and right sides.
+ * Orders a border's lines from the box outwards: style names list them that way on the top and left sides, and inwards
+ * on the bottom and right sides.
  *
  * @param edge - Border.
  * @param side - Side the border is on.
  * @returns Lines from the box outwards.
  */
-function borderLines(edge: Pick<QuireBorderBoxEdge, "lineWidth"> & { readonly style?: string | undefined }, side: QuireBorderBoxSide): BorderLine[] {
-  const w = edge.lineWidth;
-  // Line widths in name order; gaps sit between consecutive lines.
-  const pattern: readonly (readonly [line: number, gap: number])[] = edge.style === "double" ? [[w, w], [w, 0]]
-    : edge.style === "triple" ? [[w, w], [w, w], [w, 0]]
-    : edge.style === "thinThickSmallGap" ? [[thin, thin], [w, 0]]
-    : edge.style === "thickThinSmallGap" ? [[w, thin], [thin, 0]]
-    : edge.style === "thinThickThinSmallGap" ? [[thin, thin], [w, thin], [thin, 0]]
-    : [[w, 0]];
-  const lines: BorderLine[] = [];
-  let start = 0;
-  for (const [width, gap] of pattern) {
-    lines.push({ start, width });
-    start += width + gap;
-  }
-  if (side === "top" || side === "left") return lines;
-  return lines.map(line => ({ start: start - line.start - line.width, width: line.width })).reverse();
+function borderLines(edge: Pick<QuireBorderBoxEdge, "lineWidth"> & { readonly style?: string | undefined }, side: QuireBorderBoxSide): readonly QuireBorderLine[] {
+  const lines = resolveQuireBorderLines(edge.style, edge.lineWidth);
+  if (lines.length === 1 || side === "top" || side === "left") return lines;
+  const band = resolveQuireBorderLineBand(edge.style, edge.lineWidth);
+  return lines.map(line => ({ start: band - line.start - line.width, width: line.width })).reverse();
 }
 
 /**
@@ -95,7 +71,7 @@ function borderLines(edge: Pick<QuireBorderBoxEdge, "lineWidth"> & { readonly st
  * @returns Centerline endpoints.
  */
 function centerline(side: QuireBorderBoxSide, edges: QuireBorderBoxEdges, rect: QuireRect, edge: QuireBorderBoxEdge,
-  line: BorderLine, index: number): Pick<QuireBorderBoxStroke, "from" | "to"> {
+  line: QuireBorderLine, index: number): Pick<QuireBorderBoxStroke, "from" | "to"> {
   const offset = edge.space + line.start + line.width / 2;
   // Missing neighbours leave the box's own interval.
   const left = rect.x - extent(edges.left, "left", index);

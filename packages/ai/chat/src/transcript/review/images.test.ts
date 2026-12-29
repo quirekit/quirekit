@@ -1,0 +1,31 @@
+import { expect, it, vi } from "vitest";
+import type { QuireDocumentObjectChange } from "@quirekit/ai-runtime";
+import type { AiChatImage } from "../../types";
+import { bindChatReviewImages, chatReviewImages } from "./images";
+
+it("keeps the original order when images arrive out of order and releases late entries", async () => {
+  const image = { source:"id" } as NonNullable<QuireDocumentObjectChange["before"]>;
+  const objects = [{ kind:"edited",label:"Chart",before:image,after:image }] as const;
+  const release = vi.fn();
+  const pending: ((image: AiChatImage) => void)[] = [];
+  const resolve = () => new Promise<AiChatImage>(finish => pending.push(finish));
+  const notify = vi.fn();
+  const end = bindChatReviewImages(objects, resolve, notify);
+  pending[1]!({ url:"new", release });
+  await Promise.resolve();
+  const gallery = chatReviewImages(objects, notify.mock.lastCall![0], "en");
+  expect(gallery.rows[0]?.sides.map(side => side.position)).toEqual([-1, 0]);
+  expect(gallery.items[0]?.title).toBe("Chart · After");
+  pending[0]!({ url:"old", release });
+  await Promise.resolve();
+  expect(chatReviewImages(objects, notify.mock.lastCall![0], "zh-CN").items.map(item => item.src)).toEqual(["old", "new"]);
+  end();
+  expect(release).toHaveBeenCalledTimes(2);
+  const close = bindChatReviewImages(objects, resolve, notify);
+  close();
+  pending[2]!({ url:"late", release });
+  pending[3]!({ url:"later", release });
+  await Promise.resolve();
+  expect(release).toHaveBeenCalledTimes(4);
+  expect(notify).toHaveBeenCalledTimes(2);
+});

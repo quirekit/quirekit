@@ -1,18 +1,12 @@
-import {
-  normalizeQuireDocumentFontTheme,
-  quireDefaultDocumentFontTheme
-} from "@quirekit/core";
+import { commitClassicFont } from "../toolbar/font-family/commit";
+import { applyClassicDocumentFont, classicDocumentFontFamily, classicDocumentFontOptions } from "./model";
 import { useLocalFonts } from "../local-fonts/access";
-import { groupFontChoices, localFontAction } from "../local-fonts/choices";
+import { localFontAction } from "../local-fonts/choices";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import type {
   ClassicEditorGlobalSettingsPanelState
 } from "../../../preset/builtin/global-settings";
-import {
-  projectClassicFontOptionSources,
-  resolveClassicDocumentFontFamilies,
-  type ClassicFontTarget
-} from "../../../shell/components/font-library/model";
+import type { ClassicFontTarget } from "../../../shell/components/font-library/model";
 
 /**
  * Owns document-level Chinese and Western font settings for the global panel.
@@ -40,44 +34,19 @@ export function useDocumentFontSettings(
 
   const locale = computed(() => context.value.locale);
   const themeSource = computed(() => context.value.editor.state.doc.attrs.fontTheme);
-  const theme = computed(() => normalizeQuireDocumentFontTheme(themeSource.value) ?? quireDefaultDocumentFontTheme);
   const importedFamilies = computed(() => {
     libraryRevision.value;
     return [...(library.value?.importedFamilies ?? [])];
   });
-  const latinFamily = computed(() => theme.value.body.latin
-    ?? quireDefaultDocumentFontTheme.body.latin
-    ?? "Calibri");
-  const eastAsiaFamily = computed(() => theme.value.body.eastAsia
-    ?? quireDefaultDocumentFontTheme.body.eastAsia
-    ?? "宋体");
+  const latinFamily = computed(() => classicDocumentFontFamily(themeSource.value, "latin"));
+  const eastAsiaFamily = computed(() => classicDocumentFontFamily(themeSource.value, "eastAsia"));
   const latinOpen = ref(false);
   const eastAsiaOpen = ref(false);
   const local = useLocalFonts(() => context.value.ownerDocument, computed(() => latinOpen.value || eastAsiaOpen.value));
-  const latinItems = computed(() => createItems("latin", latinFamily.value, latinOpen.value));
-  const eastAsiaItems = computed(() => createItems("eastAsia", eastAsiaFamily.value, eastAsiaOpen.value));
-
-  /**
-   * @param target - Document script slot.
-   * @param current - Logical family stored on this slot.
-   * @param open - Whether the field needs its full catalog.
-   * @returns Searchable choices with raw family names as document-level values.
-   */
-  function createItems(target: "latin" | "eastAsia", current: string, open: boolean) {
-    const defaults = resolveClassicDocumentFontFamilies(themeSource.value, target);
-    const base = projectClassicFontOptionSources(current, defaults, importedFamilies.value).map(source => ({
-      value: source.family,
-      label: source.imported?.displayName ?? source.family,
-      family: source.family,
-      current: source.current,
-      disabled: false,
-      availabilityMessage: "",
-      keywords: [source.family, source.imported?.displayName ?? ""]
-    }));
-    if (!open) return base;
-    return groupFontChoices(base, local.catalog.value, library.value?.recentFamilies ?? [],
-      locale.value, name => name, local.localFirst.value);
-  }
+  const latinItems = computed(() => classicDocumentFontOptions(themeSource.value, "latin", locale.value, importedFamilies.value,
+    latinOpen.value ? local.catalog.value : undefined, library.value?.recentFamilies, local.localFirst.value));
+  const eastAsiaItems = computed(() => classicDocumentFontOptions(themeSource.value, "eastAsia", locale.value, importedFamilies.value,
+    eastAsiaOpen.value ? local.catalog.value : undefined, library.value?.recentFamilies, local.localFirst.value));
 
   /**
    * Installs one imported family when needed, then updates exactly one script slot.
@@ -96,27 +65,12 @@ export function useDocumentFontSettings(
     }
     const requestedContext = context.value;
     const requestedLibrary = library.value;
-    const imported = importedFamilies.value.find(entry => entry.family === value);
     busyTarget.value = target;
     errorMessage.value = "";
     try {
-      const phase = requestedLibrary?.getStatus(value).phase;
-      if (
-        imported !== undefined
-        && requestedLibrary !== undefined
-        && !["installed", "local", "registered"].includes(phase ?? "")
-      ) await requestedLibrary.install(value);
-      // Async font loading must not write into a replaced editor or library.
-      if (
-        disposed
-        || context.value.editor !== requestedContext.editor
-        || library.value !== requestedLibrary
-        || !requestedContext.editor.isEditable
-      ) return;
-      const applied = target === "latin"
-        ? requestedContext.editor.commands.setDocumentLatinFontFamily(value)
-        : requestedContext.editor.commands.setDocumentEastAsiaFontFamily(value);
-      if (applied) requestedLibrary?.rememberRecentFamily(value);
+      await commitClassicFont(requestedLibrary,value,
+        () => !disposed && context.value.editor === requestedContext.editor && library.value === requestedLibrary,
+        () => applyClassicDocumentFont(requestedContext.editor,target,value));
     } catch (error) {
       if (!disposed) {
         errorMessage.value = error instanceof Error ? error.message : String(error);

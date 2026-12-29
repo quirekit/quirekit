@@ -24,11 +24,12 @@ export async function verifySubLicense(key: string, context: QuireKitLicenseCont
   if (normalizeApplication(context.application) !== normalizeApplication(cert.application)) return { status: "invalid", reason: "application" };
 
   // Products and update window come from the certificate, domains from the sub-license.
-  const failure = entitlementFailure({ products: cert.products, domains: sub.domains, updatesUntil: cert.updatesUntil }, context);
+  const term = cert.permanent ? { permanent: true as const } : { updatesUntil: cert.updatesUntil };
+  const failure = entitlementFailure({ products: cert.products, domains: sub.domains, ...term }, context);
   if (failure) return { status: "invalid", reason: failure };
   return {
     status: "licensed", plan: "oem", licensee: sub.licensee, id: sub.id,
-    updatesUntil: cert.updatesUntil, vendor: cert.vendor, application: cert.application
+    ...term, vendor: cert.vendor, application: cert.application
   };
 }
 

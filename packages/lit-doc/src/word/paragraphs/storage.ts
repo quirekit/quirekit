@@ -16,7 +16,8 @@ import type { ParagraphPropertyIndex, ParagraphPropertyRecord } from './types'
 export function readParagraphPropertyIndex(word: Uint8Array, table: Uint8Array, header: WordHeader,
   limits: DocReadLimits, recoveryDiagnostics?: DocReadDiagnostic[]): ParagraphPropertyIndex {
   const index = readFormattingIndex(word, table, header, limits, {
-    field: 13, label: 'Paragraph', code: 'invalid-paragraph-data', readPage: readParagraphPage,
+    field: 13, label: 'Paragraph', code: 'invalid-paragraph-data', ...(recoveryDiagnostics ? { recovery: recoveryDiagnostics } : {}),
+    readPage: bytes => readParagraphPage(bytes, recoveryDiagnostics),
   })
 
   /**
@@ -29,8 +30,7 @@ export function readParagraphPropertyIndex(word: Uint8Array, table: Uint8Array, 
     if (!recoveryDiagnostics) return index.locate(byteOffset, width).record
     const match = index.find(byteOffset, width)
     if (match) return match.record
-    // Only absence reaches this point. A bad page or a character split across a
-    // physical boundary still throws before defaults can acquire any authority.
+    // Damaged pages are already reported by the index; this covers the paragraph itself.
     if (!recoveryDiagnostics.some(diagnostic => diagnostic.code === 'paragraph-properties-defaulted')) recoveryDiagnostics.push({
       code: 'paragraph-properties-defaulted', message: 'A validated paragraph mark has no covering PAPX; style zero and empty direct properties were used for that paragraph.',
     })

@@ -1,5 +1,81 @@
 # @quirekit/classic-paragraph-model
 
+## 0.5.0
+
+### Patch Changes
+
+- Cutting or copying all of a bookmark's text now takes the bookmark along, also when it was selected with the keyboard or a double click.
+
+  剪切或复制书签的全部文字时，书签会一起带走；用键盘或双击选中文字时也一样。
+
+- Heading shortcuts, the `#` Markdown shortcut and AI heading edits now apply the document's own heading styles, so headings added to a Chinese Word document match its existing headings and export with the same style.
+
+  标题快捷键、`#` Markdown 快捷输入和 AI 设标题现在使用文档自带的标题样式；在中文 Word 文档里新加的标题与原有标题一致，导出时也是同一个样式。
+
+- Paragraph and page borders with a medium or large gap between thin and thick lines are now drawn as two or three lines instead of one.
+
+  段落边框和页面边框的六种中间距、大间距粗细线现在画成两条或三条线，不再合成一条。
+
+- Footnotes, text boxes, comments, lists and prompts are copied, pasted and removed by one mechanism, which extensions join with `addWordResources()`. In a protected document, footnotes, text boxes and comments can now be pasted into an editable range. An extension listed by several others is installed once.
+
+  脚注、文本框、批注、列表和占位提示的复制、粘贴、清理改由同一套机制处理，扩展用 `addWordResources()` 登记。限制编辑的文档里，可编辑区域现在能粘贴脚注、文本框和批注。多个扩展列出同一个扩展时只安装一次。
+
+- A pasted copy of a footnote, endnote or comment that holds a text box now gets the text of the box, as saving to DOCX does, instead of the box. An extension can change what comes with pasted content before it is read, with the editor prop `quireClipboardPastedResources`.
+
+  复制里面有文本框的脚注、尾注或批注，粘贴后新的一份只留框里的文字，和存成 DOCX 的结果一致。扩展可以用编辑器属性 `quireClipboardPastedResources`，在粘贴内容带来的数据被读取之前先改写它。
+
+- Copied and cut charts can be pasted, with the text beside them. Each copy has data of its own, also when the chart came from a file. A chart whose data did not come along is left out with a message, and the rest is pasted.
+
+  图表复制、剪切后可以粘贴，旁边的文字也一起贴上。每个副本有自己的数据，从文件读入的图表也一样。没带来数据的图表会略过并提示，其余内容照贴。
+
+- With track changes on, changing the data or look of a chart one has just inserted goes into that insertion, for people and AI alike: people no longer see a notice that the change was not recorded, and AI no longer asks for approval and writes the chart directly. Accepting leaves the changed chart; rejecting leaves neither the chart nor its data. Existing charts and charts someone else inserted keep the present rule.
+
+  开着修订改自己刚插入的图表（数据或样式），改动并入那次插入，人和 AI 一样：人不再看到“没有记修订”的提示，AI 也不再先问再直接写。接受后留下改过的图表，拒绝后图表和它的数据都没有。改已有的图表、别人插入还没处理的图表，规则不变。
+
+- Legacy .doc files keep the text frames of their paragraphs: page numbers at the outside edge of the page, envelope addresses, drop caps and side notes are converted with their position, size and wrapping. Tables placed by a frame no longer have its horizontal and vertical distances swapped.
+
+  旧版 .doc 保留段落的图文框：放在页面外侧的页码、信封地址、首字下沉和侧栏文字，转换后带着位置、大小和环绕方式。由图文框定位的表格，左右间距和上下间距不再弄反。
+
+- Keep linked text boxes a whole chain when one is deleted: the text goes to the next box, the order closes up, and a box left alone becomes an ordinary one. This also holds when a tracked deletion is accepted, on undo, and when two people delete different boxes at the same time.
+
+  删掉链接文本框中的一个时保持整条链：正文交给下一个框，次序接上，只剩一个框时变成普通文本框。接受删除修订、撤销，以及两人同时删除不同的框时也一样。
+
+- Changing one indent in the Paragraph panel for several selected paragraphs now changes only that indent; their other indents stay as they were. `setWordParagraphIndentation` accepts `fields` to write only the named indents.
+
+  选中多个缩进不同的段落、在“段落”面板只改一项缩进时，只改这一项，其余缩进保持各段原值；`setWordParagraphIndentation` 新增 `fields`，只写入列出的缩进项。
+
+- A whole document copied with Select All now pastes with its formatting instead of as plain text: its fields in notes and text boxes get new identities, its sections go in as sections of their own with their headers and footers, and a section pasted where its header is still the same keeps sharing it.
+
+  全选复制整篇文档后粘贴不再只剩纯文字：脚注和文本框里的域换新编号，各节作为独立的节放入并带上页眉页脚；粘贴回页眉未变的文档时，节继续共用原来的页眉页脚。
+
+- Captions, headings and bookmarked text with a comment or an editable region in them can be used again by cross-references, tables of figures, style references and calculations. Copying only one end of a bookmark, comment or field copies its text without the broken half.
+
+  题注、标题和书签文字里有批注或可编辑区域时，交叉引用、图表目录、样式引用和计算能正常读到文字。只复制到书签、批注或域的一端时，只带走文字，不再带走半截标记。
+
+- Extensions register what tracked changes need to know of their data: a property socket names the key its former value is kept under, `kept` lists keys that hold what a file wrote, and `paragraphMarkFormat` says where paragraphs keep the formatting of their mark. Paragraphs, numbering and the DOCX layer register theirs, and core exports `QUIRE_BLOCK_ID_ATTRIBUTE`.
+
+  扩展自己登记修订需要知道的数据：属性插座写明旧值存在哪个键下，`kept` 列出存文件原样内容的键，`paragraphMarkFormat` 说明段落标记的格式存在哪里。段落、编号和 DOCX 读写层各自登记，core 导出 `QUIRE_BLOCK_ID_ATTRIBUTE`。
+
+- The tables of notes, comments and content-control placeholders (`wordNoteRegistry`, `wordCommentRegistry`, `wordContentControlGlossary`) are empty rather than `null` when nothing is in them, also after the last entry goes. When one person deletes or undoes the only footnote, comment or placeholder while another adds one, the new one is no longer refused or left without its text. Saved DOCX files are unchanged.
+
+  脚注尾注、批注、内容控件占位文字的登记表（`wordNoteRegistry`、`wordCommentRegistry`、`wordContentControlGlossary`）没有条目时是空表，不再是 `null`，删掉最后一条后也一样。一人删除或撤销唯一的脚注、批注或占位文字，另一人同时新加一条时，新加的不再被拒绝，也不再丢内容。存出的 DOCX 不变。
+
+- Indents set in characters are as wide as in Word: left and right indents count in the size of the default paragraph style, the first line and hanging amount in the size of the first text. Paragraphs that only say "zero characters" keep the indent of their list or style instead of losing it.
+
+  按“字符”设置的缩进与 Word 一样宽：左右缩进按默认段落样式的字号算，首行与悬挂按段首文字的字号算。只写了“0 字符”的段落沿用编号或样式的缩进，不再被清掉。
+
+- Letters are kerned only where the document turns kerning on, adjacent full-width punctuation is squeezed only in kerned text, a line gives up at most 0.59 of a character to keep its last mark, and spaces beside Chinese text are half a character wide when the document balances full-width and half-width characters. Line breaks in imported Word documents move accordingly.
+
+  只有文档开启了字距调整的文字才调整西文字距、挤压相邻全角标点；一行最多让出 0.59 个字宽来收进行末标点；文档开启“平衡全角半角字符宽度”时，中文旁的空格为半个汉字宽。导入的 Word 文档换行位置随之变化。
+
+- Lines in Word documents are as tall as in Word, and text sits at Word's height in them: Western line heights are no longer rounded to whole pixels, the extra space of multiple line spacing goes below the text and that of a minimum above it, only the lines of a paragraph that hold larger text take more grid lines, and documents that leave out the fonts' line gap are laid out without it.
+
+  Word 文档的行高和文字在行里的高低与 Word 一致：西文行高不再取整到像素；倍数行距多出的空间放在字下，最小值行距多出的空间放在字上；有行网格时，一段里只有含大字的那几行多占格；文档设置“行高不含行间空隙”时按该设置排版。
+
+- Follow Word in three places where styles are used. The style box lists every visible quick style of the document, including custom ones. A style can no longer be renamed to the name of another. Enter at the end of a heading starts the paragraph in the heading's next style instead of always in body text. `defaultWordStyleSelectorHeadingLevels` is removed.
+
+  样式的三处做法改为与 Word 一致。样式框列出文档里全部可见的快速样式，包括自定义样式；样式不能再改成与别的样式同名；在标题末尾按回车，新段落用该标题的后续段落样式，不再一律变成正文。`defaultWordStyleSelectorHeadingLevels` 已移除。
+
 ## 0.4.0
 
 ### Patch Changes

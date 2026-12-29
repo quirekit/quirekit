@@ -134,6 +134,10 @@ export function createDocumentSdkShell(options: QuireDocumentSdkShellOptions,
     decidePreview: previews.decide,
     /** @param requestId - Finished request. @returns Whether a review of its changes was opened. */
     reviewRequest(requestId) { assertOpen(); return previews.present(requestId); },
+    /** @param requestId - Request of any session. @returns Whether its tracked changes await a decision, when the document can tell. */
+    requestPending(requestId) { return disposed ? undefined : previews.awaiting?.(requestId); },
+    /** @param requestId - Request of any session. @param known - Stored progress. @returns Progress, followed from now on. */
+    followRequest(requestId, known) { return disposed ? undefined : previews.follow?.(requestId, known); },
     /** @param text - Assistant text. @param language - Reply language, or detected from the text. @returns Text without internal ids. */
     presentReply(text, language) {
       if (disposed || options.presentReply === undefined) return text;

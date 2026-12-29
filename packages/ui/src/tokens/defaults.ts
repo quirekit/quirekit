@@ -111,7 +111,8 @@ export const defaultBaseTokens: Readonly<QuireKitBaseTokens> = Object.freeze({
     dark: Object.freeze({
       0: "none",
       1: "0 2px 4px rgb(0 0 0 / 0.32), inset 0 2px 6px -3px rgb(255 255 255 / 0.06)",
-      2: "0 16px 40px rgb(0 0 0 / 0.48), inset 0 2px 6px -3px rgb(255 255 255 / 0.08)",
+      // Overlays share their surface color with dialogs, so a faint outline marks where one floats over another.
+      2: "0 0 0 1px rgb(255 255 255 / 0.10), 0 16px 40px rgb(0 0 0 / 0.48), inset 0 2px 6px -3px rgb(255 255 255 / 0.08)",
       3: "0 28px 72px rgb(0 0 0 / 0.60), inset 0 2px 6px -3px rgb(255 255 255 / 0.10)"
     })
   }),

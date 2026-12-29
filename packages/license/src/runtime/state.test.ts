@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { issueQuireKitLicenseKey } from "../issue/issue";
+import { createQuireKitLicenseNotice } from "./visibility";
 import { isDevelopmentLocation } from "./environment";
 import { checkQuireKitLicense, setQuireKitLicense, setQuireKitOemCertificate, subscribeQuireKitLicense } from "./state";
 
@@ -23,6 +24,26 @@ describe("page license state", () => {
     expect((await checkQuireKitLicense("classic")).status).toBe("evaluation");
     expect(await checkQuireKitLicense("classic")).toEqual({ status: "evaluation", reason: "missing" });
     expect(info).toHaveBeenCalledTimes(1);
+  });
+  it("tracks workspace notice visibility by product and detaches on unmount", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const source = createQuireKitLicenseNotice("pdf");
+    const notify = vi.fn();
+    const dispose = source.subscribe(notify);
+    try {
+      expect(await source.read()).toBe(true);
+      const issued = await issueQuireKitLicenseKey((await issuer).privateKey,
+        { licensee: "Example", plan: "commercial", products: ["pdf"], expiresAt: Date.now() + 60000 });
+      setQuireKitLicense(issued.token);
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(await source.read()).toBe(false);
+      expect(await createQuireKitLicenseNotice("sheets").read()).toBe(true);
+    } finally {
+      dispose();
+    }
+    setQuireKitLicense(null);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(await source.read()).toBe(true);
   });
   it("rechecks after a key change and notifies subscribers", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {});

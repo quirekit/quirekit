@@ -50,17 +50,17 @@ export interface OFDMoveObjectsChange {
   readonly afterKey?: string;
 }
 
-/** Copies native text or path drawings onto a page of the same document under new IDs. */
+/** Copies native drawings under new IDs. Images and composites must retain their original parent. */
 export interface OFDCopyObjectsChange {
   /** Standard drawing-ownership operation. */
   readonly type: "copy-objects";
-  /** Existing text or path objects, in the drawing order their copies take. */
+  /** Existing objects, in the drawing order their copies take. */
   readonly keys: readonly string[];
   /** New numeric object IDs, one per copied object, not lower than the document's next ID. */
   readonly ids: readonly string[];
   /** Existing target page entry; it may be the page of the originals. */
   readonly targetPagePath: string;
-  /** Existing target-page object after which the copies are inserted; omitted appends to the body layer. */
+  /** Optional preceding drawing. Defaults to the original parent for resource instances, otherwise the body layer. */
   readonly afterKey?: string;
 }
 

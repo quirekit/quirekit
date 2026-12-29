@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createEditor } from "@quirekit/core";
+import { createEditor, Node } from "@quirekit/core";
 import { pasteQuireClipboardHtml, pasteQuireClipboardText } from "@quirekit/clipboard";
 import { StarterKit } from "@quirekit/starter-kit";
 import { describe, expect, it } from "vitest";
@@ -38,6 +38,19 @@ describe("external HTML lists", () => {
     expect(refs[2]).toMatchObject({ level: 1 });
     expect(refs[3]).toMatchObject({ numId: refs[0]!.numId, startOverride: 5 });
     expect(refs[2]!.numId).not.toBe(refs[0]!.numId);
+    editor.destroy();
+  });
+
+  it("keeps a table after a list whole instead of joining its last cell with the text after it", () => {
+    const part = (name: string, content: string, tag: string, group = "") => Node.create({ name, group, content, isolating: true,
+      parseHTML: () => [{ tag }], renderHTML: () => [tag, 0] });
+    const editor = createEditor({ extensions: [StarterKit.configure({ bulletList: false, orderedList: false, listItem: false, listKeymap: false }),
+      WordNumbering, part("table", "row+", "table", "block"), part("row", "cell+", "tr"), part("cell", "block+", "td")], content: "<p>before after</p>" });
+    editor.commands.setTextSelection(8);
+    pasteQuireClipboardHtml(editor, "<ul><li>item</li></ul><table><tr><td><p>cell</p></td></tr></table>");
+    const blocks: string[] = [];
+    editor.state.doc.forEach(node => blocks.push(`${node.type.name}:${node.textContent}`));
+    expect(blocks).toEqual(["paragraph:before ", "paragraph:item", "table:cell", "paragraph:after"]);
     editor.destroy();
   });
 

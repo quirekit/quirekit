@@ -60,8 +60,9 @@ export function splitWordTableCell(
     return wordTableCommandFailure("unsupported-merge");
   }
 
+  // Splitting into one cell changes nothing; the untouched input lets the command report no change.
   if (rowCount === 1 && columnCount === 1) {
-    return wordTableCommandSuccess(sourceTable, prepared.value.repair);
+    return wordTableCommandSuccess(tableNode);
   }
 
   if (!semanticCellContainsOnlyCells(map, semanticCell)) {

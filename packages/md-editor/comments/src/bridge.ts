@@ -1,7 +1,7 @@
 import type { EditorState } from "@quirekit/cm-state";
 import { Extension, type MsfeEditor } from "@quirekit/msfe-core";
 import { commentsState, getComments, type CommentPerson } from "@quirekit/msfe-comments";
-import { mdCommentsStorage, type MdActivityLocation, type MdCommentsBridge, type MdCommentsBridgeStorage } from "@quirekit/md-editor/vue";
+import { mdCommentsStorage, type MdActivityLocation, type MdCommentsBridge, type MdCommentsBridgeStorage } from "@quirekit/md-editor/controls";
 import { criticMarkupFor, readCriticMarkup, withCriticMarkup } from "./critic-markup";
 
 /** Author of imported comment marks that carry no signature and no current user. */

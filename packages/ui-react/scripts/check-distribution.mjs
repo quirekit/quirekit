@@ -20,6 +20,11 @@ const components = adapter => Object.keys(adapter).filter(name => /^Quire[A-Z]/.
 assert.deepEqual(components(react), expected.paired);
 assert.deepEqual(components(vue), expected.paired);
 assert.deepEqual(missingInputs(vue), [], "Vue props and events must remain available to React consumers");
+// Leaving the controlled value in place must not mask a missing change handler.
+assert.deepEqual(missingInputs(
+  { QuireSelect: { props: { modelValue: String }, emits: ["update:modelValue"] } },
+  new Map([["QuireSelect", ["value"]]])
+), ["QuireSelect.update:modelValue -> onValueChange"]);
 // Vue's two setup()-only provide functions map to React providers. Every other runtime helper must ship in both builds.
 assert.deepEqual(Object.keys(vue).filter(name => !(name in react)).sort(),
   ["provideQuireInheritedThemePortals", "provideQuireOverlayHost"]);
@@ -33,21 +38,26 @@ for (const file of readdirSync(dist).filter(name => /\.(mjs|mts)$/.test(name))) 
   assert.doesNotMatch(source, /["'](?:vue|@vue\/[^"']+|@ark-ui\/vue[^"']*|@quirekit\/ui(?:\/[^"']*)?)["']/, file);
 }
 
+/** @param html - Rendered Save button. @param props - Expected interaction state, with native form submission off. */
+function checkButton(html, props) {
+  const root = html.slice(0, html.indexOf(">"));
+  assert.match(root, /\stype="button"/);
+  assert.equal(root.includes('aria-busy="true"'), !!props.busy);
+  assert.equal(root.includes("aria-busy="), !!props.busy);
+  assert.equal(/\sdisabled(?:=|\s|$)/.test(root), !!(props.disabled || props.busy));
+  assert.equal(html.includes("qk-button__spinner"), !!props.busy);
+  assert.match(html.replace(/<!--.*?-->/g, ""), /data-slot="label"[^>]*>Save/);
+}
+
 // The same accessible contract must hold even if both renderers change together.
+assert.throws(() => checkButton('<button type="submit"><span data-slot="label">Save</span></button>', {}),
+  { code: "ERR_ASSERTION", operator: "match" });
 for (const props of [{}, { disabled: true }, { busy: true }, { block: true, variant: "link" }]) {
   const markup = [
     renderReact(createElement(react.QuireButton, props, "Save")),
     await renderVue(h(vue.QuireButton, props, () => "Save"))
   ];
-  for (const html of markup) {
-    const root = html.slice(0, html.indexOf(">"));
-    assert.match(root, /type="button"/);
-    assert.equal(root.includes('aria-busy="true"'), !!props.busy);
-    assert.equal(root.includes("aria-busy="), !!props.busy);
-    assert.equal(/\sdisabled(?:=|\s|$)/.test(root), !!(props.disabled || props.busy));
-    assert.equal(html.includes("qk-button__spinner"), !!props.busy);
-    assert.match(html.replace(/<!--.*?-->/g, ""), /data-slot="label"[^>]*>Save/);
-  }
+  for (const html of markup) checkButton(html, props);
   assert.equal(markup[0].match(/class="([^"]+)"/)?.[1], markup[1].match(/class="([^"]+)"/)?.[1]);
 }
 

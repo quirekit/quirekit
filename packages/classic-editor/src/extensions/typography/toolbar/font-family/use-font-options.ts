@@ -1,17 +1,15 @@
 import { computed, ref, type Ref } from "vue";
+import { classicFontRow, classicFontSources } from "./catalog";
 import { useLocalFonts } from "../../local-fonts/access";
 import { groupFontChoices } from "../../local-fonts/choices";
 import type { ClassicEditorDocumentFontStatus, ClassicEditorImportedWebFontFamily, ClassicEditorMountedFontFamily, ClassicEditorRenderContext } from "@classic/types";
-import { resolveBuiltinClassicEditorMessage } from "@classic/localization";
 import {
-  classicCommonWordFontFamilies,
   createClassicFontOptionKey,
-  projectClassicFontOptionSources,
   resolveClassicDocumentFontFamilies,
   type ClassicFontTarget
 } from "@classic/shell/components/font-library/model";
 import { expandClassicMountedFontWeights } from "@classic/shell/components/font-library/weights";
-import { createLogicalClassicFontOptionKey, resolveFontOptionAvailabilityMessage } from "./options";
+import { createLogicalClassicFontOptionKey, resolveFontOptionAvailabilityMessage, classicHostFontMessage } from "./options";
 
 /**
  * Projects picker choices from font facts instead of the complete refresh context.
@@ -40,12 +38,11 @@ export function useClassicFontOptions(
   const fontTheme = computed(() => context.value.editor.state.doc.attrs.fontTheme);
   const defaults = computed(() => resolveClassicDocumentFontFamilies(fontTheme.value, target.value));
   const mountedFaces = computed(() => expandClassicMountedFontWeights(mountedFamilies.value, locale.value));
-  const sources = computed(() => projectClassicFontOptionSources(
+  const sources = computed(() => classicFontSources(
     currentFamily.value,
     defaults.value,
     importedFamilies.value,
-    mountedFaces.value,
-    classicCommonWordFontFamilies
+    mountedFaces.value
   ));
   // The runtime can publish a fresh diagnostic record with unchanged facts.
   // Scalar boundaries still notice genuine changes, including mutable providers.
@@ -92,29 +89,9 @@ export function useClassicFontOptions(
    */
   function projectOption(item: (typeof sources.value)[number]) {
     if (item.imported === undefined && item.mounted === undefined) requestHostStatus(item.family);
-    const displayName = item.mounted?.displayName ?? item.imported?.displayName;
-    return {
-      value: item.imported === undefined
-        ? createLogicalClassicFontOptionKey(item.family)
-        : createClassicFontOptionKey(item.imported),
-      label: displayName ?? item.family,
-      family: item.family,
-      keywords: [item.family, displayName ?? ""],
-      current: item.current,
-      availabilityMessage: resolveFontOptionAvailabilityMessage(item.family, diagnostic.value, locale.value)
-        || resolveHostFontMessage(hostStatuses.value.get(normalizeFamily(item.family))),
-      disabled: busyFamily.value !== ""
-    };
-  }
-  /**
-   * @param status - Host resolution of a logical family, if probed.
-   * @returns "Substitute" label naming the rendered family, or an empty string when the family itself renders.
-   */
-  function resolveHostFontMessage(status: ClassicEditorDocumentFontStatus | undefined): string {
-    if (status?.status === "substituted" && status.renderedFamily !== null) {
-      return resolveBuiltinClassicEditorMessage(locale.value, "fontOptionSubstituted", { rendered: status.renderedFamily });
-    }
-    return status?.status === "unresolved" ? resolveBuiltinClassicEditorMessage(locale.value, "fontOptionUnresolved") : "";
+    const notice = resolveFontOptionAvailabilityMessage(item.family, diagnostic.value, locale.value)
+      || classicHostFontMessage(hostStatuses.value.get(normalizeFamily(item.family)),locale.value);
+    return classicFontRow(item,notice,busyFamily.value !== "");
   }
   return { locale, currentFamilyOptionKey, fontPickerOptions, requestLocalFonts: local.request };
 }

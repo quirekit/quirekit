@@ -46,7 +46,7 @@ it.each(['nested-cell', 'row-end'] as const)('keeps complete source topology for
     .toEqual(kind === 'nested-cell' ? [{ level: 1, cells: [1] }, { level: 2, cells: [1] }] : [{ level: 1, cells: [1] }])
 })
 
-it.each(['index-split', 'page-split', 'index-start-split', 'page-start-split', 'bad-page'] as const)('keeps %s errors outside absent-PAPX defaults', kind => {
+it.each(['index-split', 'page-split', 'index-start-split', 'page-start-split', 'bad-page'] as const)('refuses %s records unless a conversion may default them', kind => {
   const streams = withParagraphRecords(wordStreams([{ units: [65, 13, 66, 13], unicode: true }]), [{ cuts: [2048, 2056] }])
   const limits = resolveLimits({}), header = readWordHeader(streams.WordDocument!, limits)
   const table = new DataView(streams['1Table']!.buffer), range = header.records[13]!
@@ -57,8 +57,13 @@ it.each(['index-split', 'page-split', 'index-start-split', 'page-start-split', '
   if (kind === 'page-start-split') new DataView(streams.WordDocument!.buffer).setUint32(page, 2051, true)
   if (kind === 'bad-page') streams.WordDocument![page + 511] = 0
   const storage = readTextStorage(streams.WordDocument!, streams['1Table']!, header, limits)
-  expect(() => readParagraphRecords(streams.WordDocument!, streams['1Table']!, header, storage, limits, undefined, undefined, []))
+  expect(() => readParagraphRecords(streams.WordDocument!, streams['1Table']!, header, storage, limits))
     .toThrow(expect.objectContaining({ code: 'invalid-paragraph-data' }))
+  const diagnostics: DocReadDiagnostic[] = []
+  const records = readParagraphRecords(streams.WordDocument!, streams['1Table']!, header, storage, limits, undefined, undefined, diagnostics)
+  expect(records.map(record => [record.start, record.end])).toEqual([[0, 2], [2, 4]])
+  expect(records.some(record => record.formatting.defaulted)).toBe(true)
+  expect(diagnostics.map(item => item.code)).toContain('paragraph-properties-defaulted')
 })
 
 it('defaults a genuine page gap without mutating source bytes or consuming a false endpoint', () => {

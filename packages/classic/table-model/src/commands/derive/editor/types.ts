@@ -1,5 +1,6 @@
 import type { CommandProps } from "@quirekit/core";
-import type { Node as PMNode, Selection } from "@quirekit/pm";
+import type { Node as PMNode, Selection, Transaction } from "@quirekit/pm";
+import type { WordTableEdit } from "@quirekit/classic-revision-contract";
 import type { WordTableEditorLocateOptions } from "../../types";
 import type { WordTableStepGranularity } from "../steps/types";
 
@@ -13,6 +14,12 @@ export interface TableTransformCommandOptions<
   readonly scrollIntoView?: boolean;
   /** How the result is written: minimal identity-preserving steps or one table replacement. Defaults to whole-table. */
   readonly granularity?: WordTableStepGranularity;
+  /** Whether a transform that leaves the table unchanged does not apply; formatting that repeats a value still applies. */
+  readonly unchangedDoesNotApply?: boolean;
+  /** Which rows or cells the operation inserted or deleted, registered with its steps so tracked changes can record it. */
+  readonly edit?: ((options: Options, previous: PMNode) => WordTableEdit | null) | undefined;
+  /** Writes the result in steps of its own and registers them; when it returns false, the result is written as `granularity` says. */
+  readonly write?: ((tr: Transaction, tablePos: number, previous: PMNode, next: PMNode, options: Options) => boolean) | undefined;
   /** Resolves an explicit canonical selection after the replacement is applied. */
   readonly resolveSelectionAfterTransform?: ((
     context: TableTransformSelectionContext<Options>

@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { QuireButton, QuireIcon, QuirePopoverContent, QuirePopoverRoot, QuirePopoverTrigger } from "@quirekit/ui/vue";
+import { reserveConversationEscape } from "../../conversations/groups";
 import type { AiChatConversationSummary } from "../../conversations/types";
 import ConversationList from "./list.vue";
 
 const props = defineProps<{
-  /** Use a compact title beside phone navigation. */
-  readonly phone?: boolean;
+  /** Accessible name of the current switcher. */
+  readonly switchLabel: string;
   /** The document's conversations, pinned first and most recent first. */
   readonly conversations: readonly AiChatConversationSummary[];
   /** Displayed conversation. */
   readonly currentId: string;
-  /** Title of the displayed conversation; absent until its first request. */
-  readonly title: string | undefined;
+  /** Title after resolving phone and empty-state labels. */
+  readonly title: string;
   /** Switching waits while a conversation is opening. */
   readonly disabled: boolean;
   /** Product language. */
@@ -29,9 +30,7 @@ const emit = defineEmits<{
   remove: [id: string];
 }>();
 
-const zh = computed(() => props.locale === "zh-CN");
 const open = ref(false);
-const newTitle = computed(() => zh.value ? "新对话" : props.phone ? "New chat" : "New conversation");
 /** @param id - Conversation to show. */
 function choose(id: string): void {
   open.value = false;
@@ -40,11 +39,11 @@ function choose(id: string): void {
 </script>
 
 <template>
-  <QuirePopoverRoot :open="open" placement="bottom-start" @update:open="open = $event">
+  <QuirePopoverRoot :open="open" placement="bottom-start" @escape-key-down="reserveConversationEscape" @update:open="open = $event">
     <QuirePopoverTrigger as-child>
       <QuireButton class="qk-ai-chat__conversation-trigger" size="sm" variant="ghost" :disabled="disabled"
-        :aria-label="`${zh ? '切换对话' : 'Switch conversation'}: ${title || newTitle}`" data-ai-conversation-trigger>
-        <span class="qk-ai-chat__conversation-title">{{ title || newTitle }}</span>
+        :aria-label="switchLabel" data-ai-conversation-trigger>
+        <span class="qk-ai-chat__conversation-title">{{ title }}</span>
         <template #trailing><QuireIcon name="chevronDown" :size="12" /></template>
       </QuireButton>
     </QuirePopoverTrigger>

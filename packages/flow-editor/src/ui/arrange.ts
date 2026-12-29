@@ -1,3 +1,4 @@
+import type { FlowFormattingContext } from "./formatting/types";
 import type { QuireKitMenuEntry, QuireKitToolbarRow } from "@quirekit/ui";
 import type { FlowchartEditorState } from "@quirekit/flowchart-x6";
 import { canTransformFlowchartShape, isFlowchartContainer, isSequenceParticipant } from "@quirekit/flowchart";
@@ -61,4 +62,25 @@ export function flowArrangeItems(state: FlowchartEditorState): readonly QuireKit
     ...(canUngroup ? [{ value: "ungroup", label: "取消组合", icon: "ungroup" }] : canGroup ? [{ value: "group", label: "组合", icon: "group" }] : []),
     { value: state.selectionLocked ? "unlock" : "lock", label: state.selectionLocked ? "解锁" : "锁定", icon: state.selectionLocked ? "lockOpen" : "lock" },
   ];
+}
+
+/** @param opened - Graph and selection at the moment the alignment panel opened.
+ * @returns Guards for a transient menu that must never affect a different selection. */
+export function captureFlowAlignment(opened: FlowFormattingContext) {
+  const { editor, contentVersion } = opened;
+  const ids = [...opened.state.selectedIds];
+  /** @param live - Current graph. @param disabled - Parent toolbar permissions.
+   * @returns Whether the active menu still owns this ordered selection. */
+  function current(live: FlowFormattingContext, disabled: boolean) {
+    const selection = live.state.selectedIds;
+    return !disabled && editor === live.editor && contentVersion === live.contentVersion
+      && ids.length === selection.length && ids.every((id, index) => id === selection[index]);
+  }
+  /** @param live - Current graph. @param disabled - Parent toolbar permissions. @param action - Requested geometry change.
+   * @returns Whether the current row still offers the command for this selection. */
+  function allows(live: FlowFormattingContext, disabled: boolean, action: string) {
+    return current(live, disabled) && flowAlignmentRows(live.state).some(row =>
+      !row.disabled && row.items.some(item => item.value === action && !item.disabled));
+  }
+  return { current, allows };
 }

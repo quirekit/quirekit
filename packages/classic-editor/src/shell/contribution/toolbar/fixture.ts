@@ -20,7 +20,7 @@ export async function mountClassicToolbar(items: readonly ClassicEditorRibbonIte
   const canExecuteContribution = vi.fn<ClassicEditorRenderContext["instance"]["canExecuteContribution"]>(() => true);
   const context = {
     root: host, ownerDocument: document, locale: "en",
-    instance: { canExecuteContribution, executeContribution }
+    editor: { isEditable: true, state: {} }, instance: { registry: { plugins: [], contributions: [] }, canExecuteContribution, executeContribution }
   } as unknown as ClassicEditorRenderContext;
   const model = shallowReactive({ context, locale: "en", theme: defaultTheme, backend: "canvas", options: { ribbon: true } } as ClassicEditorShellModel);
   const groups = shallowReactive<{ value: readonly ResolvedClassicEditorCommandBarGroup[] }>({ value: [{ id: "format", tabId: "home", label: "Format", presentation, items }] });

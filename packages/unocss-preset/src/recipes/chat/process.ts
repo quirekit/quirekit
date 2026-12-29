@@ -4,7 +4,7 @@ import type { StaticShortcut } from '@unocss/core';
 export const processShortcuts: StaticShortcut[] = [
   ['qk-chat-process', 'min-w-0 [outline:none] focus-visible:bg-qk-surface-hover', { layer: 'qk-recipes' }],
   ['qk-chat-process__summary', 'flex min-w-0 items-center gap-qk-inline font-normal text-qk-helper leading-qk-helper text-inherit data-[state=failed]:text-qk-danger-text data-[state=error]:text-qk-danger-text data-[state=waiting]:text-qk-warning-text', { layer: 'qk-recipes' }],
-  ['qk-chat-process__title', 'min-w-0 truncate', { layer: 'qk-recipes' }],
+  ['qk-chat-process__title', 'min-w-0 max-w-full shrink-0 truncate', { layer: 'qk-recipes' }],
   ['qk-chat-process__preview', 'min-w-0 max-w-[24rem] truncate', { layer: 'qk-recipes' }],
   ['qk-chat-process__state', 'min-w-0 max-w-[12rem] truncate', { layer: 'qk-recipes' }],
   ['qk-chat-process__meta', 'min-w-0 max-w-[12rem] truncate tabular-nums text-center', { layer: 'qk-recipes' }],

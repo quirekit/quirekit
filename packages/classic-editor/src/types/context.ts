@@ -18,14 +18,37 @@ export interface ClassicEditorPaperSheet extends QuireRect {
   readonly pageIndex: number;
 }
 
+/** Positions of the document that a sheet shows. */
+export interface ClassicEditorPaperRange {
+  /** First position. */
+  readonly from: number;
+  /** Last position; the next sheet may begin at it, or before it where a table row goes on. */
+  readonly to: number;
+}
+
+/** One sheet with the text on it. */
+export interface ClassicEditorPaperPage extends ClassicEditorPaperSheet {
+  /** Body text on the sheet. */
+  readonly range: ClassicEditorPaperRange;
+  /** Text of the footnotes and endnotes on it. */
+  readonly noteRanges: readonly ClassicEditorPaperRange[];
+}
+
 /** Sheets of the mounted document at the current reading zoom, including those not painted. */
 export interface ClassicEditorPaperGeometry {
+  /** @param x - Client abscissa. @param y - Client ordinate. @returns Whether the point is on paper, including margins. */
+  containsPagePoint?: (x: number, y: number) => boolean;
   /**
    * Reads the sheet at a height of the window.
    * @param clientY - Ordinate in client CSS pixels; offscreen positions are allowed.
    * @returns Sheet in client CSS pixels, or undefined between sheets and before the first layout.
    */
   readPageRect(clientY: number): ClassicEditorPaperSheet | undefined;
+  /**
+   * Reads all sheets from the last layout, without realizing their contents.
+   * @returns Sheets from the top down in client CSS pixels; empty before the first layout and without pagination.
+   */
+  readPages?: () => readonly ClassicEditorPaperPage[];
   /**
    * Reports that sheets or positions on them moved relative to the scrolled content. Zoom changes no
    * element size that a ResizeObserver could see, so companions measure again from here. Scrolling is not reported.
@@ -51,8 +74,8 @@ export interface ClassicEditorRenderContext {
   readonly paper?: ClassicEditorPaperGeometry | undefined;
   /** Document used to create contribution DOM. */
   readonly ownerDocument: Document;
-  /** Immutable current instance theme; optional for older hand-authored contexts. */
-  readonly theme?: QuireKitTheme | undefined;
+  /** Immutable current instance theme. */
+  readonly theme: QuireKitTheme;
   /** Resolved product feature switches. */
   readonly features: ClassicEditorResolvedFeatures;
   /** Resolved product-interface locale. */

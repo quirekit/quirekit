@@ -1,4 +1,4 @@
 export { standaloneOFDFontFace } from "./collection";
 export { subsetOFDFont } from "./subset";
-export { subsetOFDArchiveFont, subsetOFDArchiveTrueType } from "./archive";
-export type { OFDFontSubsetOptions } from "./types";
+export { buildOFDArchiveFontSubset, subsetOFDArchiveFont, subsetOFDArchiveTrueType } from "./archive";
+export type { OFDArchiveFontSubset, OFDFontSubsetOptions } from "./types";

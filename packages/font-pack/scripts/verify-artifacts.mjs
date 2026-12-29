@@ -94,18 +94,8 @@ assert(
   ].every((entry) => carlitoStyles.includes(`@fontsource/carlito/${entry}`)),
   "Carlito family CSS must expose every declared Latin face."
 );
-assert(
-  [100, 200, 300, 400, 500, 600, 700, 800, 900].every((weight) => (
-    notoSansScStyles.includes(`@fontsource/noto-sans-sc/${weight}.css`)
-  )),
-  "Noto Sans SC family CSS must expose every declared Unicode-range weight."
-);
-assert(
-  [200, 300, 400, 500, 600, 700, 800, 900].every((weight) => (
-    notoSerifScStyles.includes(`@fontsource/noto-serif-sc/${weight}.css`)
-  )),
-  "Noto Serif SC family CSS must expose every declared Unicode-range weight."
-);
+verifyWebFonts("noto-sans-sc", notoSansScStyles);
+verifyWebFonts("noto-serif-sc", notoSerifScStyles);
 assert(
   notoSansScDependencyStyles.includes("font-family: 'Noto Sans SC';")
     && notoSerifScDependencyStyles.includes("font-family: 'Noto Serif SC';")
@@ -290,4 +280,24 @@ function readDependency(path) {
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
+}
+
+/**
+ * Check every weight against the upstream browser face, including Unicode ranges and subset order.
+ * @param id - Fontsource family identifier.
+ * @param styles - Our web distribution CSS.
+ */
+function verifyWebFonts(id, styles) {
+  const root = "@fontsource/" + id;
+  const {weights} = JSON.parse(readDependency(root + "/metadata.json"));
+  const expected = weights.flatMap(weight => {
+    const css = readDependency(root + "/" + weight + ".css");
+    return [...css.matchAll(/url\(\.\/files\/([^)]+\.woff2)\)[^;]+;\s*unicode-range:\s*([^;]+);/gu)]
+      .map(([, file, range]) => [String(weight), root + "/files/" + file, range]);
+  });
+  const actual = [...styles.matchAll(/font-weight:\s*(\d+);\s*src:\s*url\(([^)]+)\)[^;]+;\s*unicode-range:\s*([^;]+);/gu)]
+    .map(([, weight, file, range]) => [weight, file, range]);
+  assert(expected.length > 0 && JSON.stringify(actual) === JSON.stringify(expected),
+    id + " must keep every WOFF2 face, weight and Unicode range in order.");
+  assert(!styles.includes(".woff)"), id + " must not emit duplicate legacy subsets.");
 }

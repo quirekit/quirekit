@@ -1,5 +1,21 @@
 # @quirekit/mind-map
 
+## 0.5.0
+
+### Patch Changes
+
+- Add renderer-independent find and replace for mind maps: topic text by default, with optional labels, notes, links, relationship captions and summary or boundary captions, case and whole-word options, branch limits, and replacements that never split a character and skip values that would become invalid. XMind relationship captions are now shortened at a whole character.
+
+  为思维导图新增与界面无关的查找替换：默认只查主题文字，可选标签、备注、链接、关联线文字与概要、外框标题，支持区分大小写、全字匹配和限定分支；替换不会切断字符，替换后不合法的内容会跳过。导入 XMind 时，过长的关联线文字也改为按完整字符截断。
+
+- XMind files with large images now open: images that exceed the size limits are skipped and listed as differences, while the rest of the map imports normally. Exporting to XMind reports relationship sides that XMind cannot store. Switching to the organization chart or timeline keeps a newer document version, so maps with types, labels or newer markers can switch. Focusing a branch inside a free topic works. Elbow connectors no longer overshoot when the two ends are at nearly the same height.
+
+  含有较大图片的 XMind 文件现在可以打开：超过大小限制的图片会被跳过并列为转换差异，其余内容照常导入。导出 XMind 时，XMind 无法保存的关联线接出边会列为差异。切换到组织结构图或时间轴时保留较高的文档版本，带类型、标签或新标记的脑图可以切换。自由主题里的分支可以“聚焦当前分支”。折线连线两端高度接近时不再多出小尖。
+
+- XMind import shortens overlong labels at a whole character, so a file exported afterwards stays valid JSON. When images exceed the resource limits, the ones earlier in the map are kept first.
+
+  导入 XMind 时，过长的标签按完整字符截短，之后导出的文件仍是合规 JSON。图片超过资源限额时，优先保留脑图里靠前的图片。
+
 ## 0.4.0
 
 ### Patch Changes

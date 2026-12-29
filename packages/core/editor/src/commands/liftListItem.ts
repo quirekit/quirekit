@@ -4,7 +4,6 @@ import {
 } from "@quirekit/pm";
 import { getNodeType } from "../helpers";
 import { runProseMirrorCommand } from "./pm-command";
-import { setListContainerSemanticOperation } from "./list-semantic-operation";
 import type { CommandSpec } from "../types";
 
 /**
@@ -21,12 +20,5 @@ export const liftListItem: CommandSpec = (typeOrName) => (context) => {
 
   const type = getNodeType(typeOrName as NodeType | string, context.state.schema);
 
-  return runProseMirrorCommand({
-    ...context,
-    dispatch: context.dispatch
-      ? transaction => transaction && context.dispatch?.(
-          setListContainerSemanticOperation(transaction, "lift")
-        )
-      : undefined
-  }, pmLiftListItem(type));
+  return runProseMirrorCommand(context, pmLiftListItem(type));
 };

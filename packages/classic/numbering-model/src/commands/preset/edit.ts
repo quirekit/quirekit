@@ -1,18 +1,23 @@
 import type { CommandSpec } from "@quirekit/core";
+import { defaultWordNumberingParagraphTypes } from "../../selection";
 import { resolveWordNumberingRegistry, resolveWordParagraphNumbering } from "../../model";
 import { isWordNumberingLevel } from "../../model/validation";
 import { allocateWordNumberingPresetAbstractId, areWordNumberingLevelsEqual } from "../../presets/materialize";
 import { cloneWordNumberingPresetLevel } from "../../presets/ownership";
 import { mergeCanonicalLevel } from "../../templates/merge";
 import type { UpdateWordNumberingDefinitionOptions } from "../../templates/types";
+import { startWordNumberingSequence } from "../sequence-start";
 import { installWordNumberingDefinition } from "./install";
 
 /**
  * Edits a captured concrete definition without coercing it into an installed preset.
  *
+ * @param paragraphTypes - Registered paragraph-like node names.
  * @returns Atomic copy-on-write command guarded against stale document definitions.
  */
-export function createUpdateWordNumberingDefinitionCommand(): CommandSpec {
+export function createUpdateWordNumberingDefinitionCommand(
+  paragraphTypes: readonly string[] = defaultWordNumberingParagraphTypes
+): CommandSpec {
   return value => context => {
     const input = value as UpdateWordNumberingDefinitionOptions | undefined;
     if (!input?.target || !Array.isArray(input.levels)) return false;
@@ -46,10 +51,7 @@ export function createUpdateWordNumberingDefinitionCommand(): CommandSpec {
       installWordNumberingDefinition(context, { ...definition, id, levels }, instance!.id);
     }
     if (referenceChanged) {
-      const current = context.tr.doc.nodeAt(target.position)!;
-      context.tr.setNodeMarkup(target.position, undefined, {
-        ...current.attrs, wordNumbering: { ...current.attrs.wordNumbering, startOverride: input.startOverride }
-      });
+      startWordNumberingSequence(context.tr, { position: target.position, start: input.startOverride!, paragraphTypes });
     }
     context.dispatch?.(context.tr);
     return true;

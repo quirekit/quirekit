@@ -7,6 +7,7 @@ import type { NoteSectionProjection } from '../notes/settings/types'
 import { isSectionPageBorderOperation, projectSectionPageBorders } from './borders'
 import { recognizeLegacySectionOutline } from './legacy-outline'
 import { isSectionGridOperation, projectSectionGrid } from './grid'
+import { numberingFormat } from '../numbering/format'
 import { outsideWordPropertyRange } from '../../word/properties/ranges'
 
 /**
@@ -27,6 +28,7 @@ export function sectionProperties(operations: readonly PropertyOperation[], cont
   const booleans = new Map<string, boolean>()
   let breakType = 'nextPage'
   let vertical = 'top'
+  const pageNumbers: { format?: string; start?: number; restart: boolean } = { restart: false }
   const unsupported: number[] = []
   const borders = projectSectionPageBorders(operations, context, source)
   for (const { opcode, operand } of operations) {
@@ -61,6 +63,13 @@ export function sectionProperties(operations: readonly PropertyOperation[], cont
       requireDoc(value.u8(0) <= 1, 'invalid-formatting-data', 'Invalid section Boolean')
       if (opcode === 0x3005 || opcode === 0x3019) columns[opcode === 0x3005 ? 'equalWidth' : 'sep'] = String(value.u8(0))
       else booleans.set(opcode === 0x300a ? 'titlePg' : opcode === 0x3228 ? 'bidi' : 'rtlGutter', value.u8(0) === 1)
+    } else if (opcode === 0x300e) {
+      if (value.u8(0) > 59 && value.u8(0) !== 255) unsupported.push(opcode)
+      else pageNumbers.format = numberingFormat(value.u8(0), 'note')
+    } else if (opcode === 0x3011) {
+      pageNumbers.restart = value.u8(0) !== 0
+    } else if (opcode === 0x501c) {
+      pageNumbers.start = unsigned()
     } else if (opcode === 0x301a) {
       requireDoc(value.u8(0) <= 3, 'invalid-formatting-data', 'Invalid section vertical alignment')
       vertical = ['top', 'center', 'both', 'bottom'][value.u8(0)]!
@@ -85,8 +94,11 @@ export function sectionProperties(operations: readonly PropertyOperation[], cont
     message: 'Unequal column geometry is not projected; best-effort emits equal-width columns with the source count.' })
   if (unsupported.length) context.diagnose({ code: 'section-properties-unprojected', kind: 'loss', source,
     message: `Section operations ${unsupported.map(code => `0x${code.toString(16)}`).join(', ')} are omitted.` })
+  // A stored starting number is inactive until the section actually restarts.
+  const pageNumberType = { ...(pageNumbers.format === undefined ? {} : { fmt: pageNumbers.format }),
+    ...(pageNumbers.restart ? { start: pageNumbers.start ?? 1 } : {}) }
   return e('sectPr', {}, [...(notes?.elements ?? []), e('type', { val: breakType }), e('pgSz', page), e('pgMar', margins),
-    ...(borders === undefined ? [] : [borders]),
+    ...(borders === undefined ? [] : [borders]), ...(Object.keys(pageNumberType).length ? [e('pgNumType', pageNumberType)] : []),
     e('cols', { ...columns, ...(columns.equalWidth === '0' ? { equalWidth: '1' } : {}) }), e('vAlign', { val: vertical }),
     ...(notes?.suppressEndnotes === undefined ? [] : [e('noEndnote', { val: notes.suppressEndnotes ? '1' : '0' })]),
     ...[...booleans].map(([name, active]) => e(name, { val: active ? '1' : '0' })), e('docGrid', grid)])

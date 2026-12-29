@@ -29,7 +29,7 @@ for (const host of ["#react", "#vue"]) {
       await area.getByRole("button", { name: "Actions" }).click();
       const menu = page.locator("[data-qk-menu-content]");
       await expect(menu).toHaveCSS("animation-name", "qk-popup-enter");
-      await expect(menu.locator("kbd [aria-hidden=true]")).toHaveText("⌘ + X");
+      await expect(menu.locator("kbd [aria-hidden=true]")).toHaveText("⌘X");
       const scroll = await menu.evaluate(element => {
         element.style.maxHeight = "46px";
         element.scrollTop = 24;
@@ -178,6 +178,24 @@ for (const host of ["#react", "#vue"]) {
       await expect(dropper).toHaveCSS("width", "44px");
       await expect(dropper).toHaveCSS("height", "44px");
       await expect(back).toHaveCSS("height", "44px");
+    });
+
+    test("pointer-opened submenus accept Enter on the first enabled item after reopening", async ({ page }) => {
+      const area = page.locator(host);
+      await area.getByRole("button", { name: "Actions" }).click();
+      const parent = page.locator("[data-qk-menu-content]");
+      const child = page.locator("[data-qk-submenu-content]");
+      for (const key of ["Escape", "Enter"]) {
+        await parent.getByRole("menuitem", { name: "More" }).click();
+        await expect(child).toBeFocused();
+        await expect(child.locator("[role=menuitem][data-highlighted]")).toHaveText("Copy");
+        await page.keyboard.press(key);
+        await expect(child).toBeHidden();
+        if (key === "Escape") await expect(parent).toBeFocused();
+      }
+      await expect(parent).toBeHidden();
+      await expect(area.locator("output")).toHaveText("copy");
+      await expect(area.getByLabel("Editor")).toBeFocused();
     });
 
     test("Escape leaves a single submenu and selection hands back focus once", async ({ page }) => {

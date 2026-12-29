@@ -1,3 +1,7 @@
+import "./plugin/vue-bindings";
+
+export { defineClassicSessionPlugin } from "./plugin/define";
+export type { ClassicSessionContext, ClassicSessionPlugin } from "./types";
 export { defineClassicEditorPlugin } from "./plugin";
 export {
   ClassicEditorBold,
@@ -29,6 +33,7 @@ export {
   ClassicEditorUndoRedo,
   getClassicSearchSession
 } from "./extensions";
+export { ClassicStarterKit } from "./extensions/document";
 export { collectClassicHiddenTextRanges, resolveClassicEffectiveFontFamily, resolveClassicEffectiveFontSize } from "./extensions/typography/effective-format";
 export type { ClassicEffectiveFormatState, ClassicHiddenTextRange } from "./extensions/typography/effective-format";
 export type {
@@ -49,6 +54,7 @@ export {
   type ClassicEditorDocumentServiceDiagnostic,
   type ClassicEditorDocumentServiceErrorDetail,
   type ClassicEditorDocumentServiceImpact,
+  type ClassicEditorSettledRevisionKind,
   type ClassicEditorDocumentServiceReportDetail,
   type ClassicEditorDocumentServiceStartDetail,
   type ClassicEditorDocumentServiceSuccessDetail,
@@ -248,13 +254,12 @@ export type {
   ClassicEditorKeyboardShortcut,
   ClassicEditorLocale,
   ClassicEditorMediaServices,
-  ClassicEditorActionMenuItemContribution,
-  ClassicEditorLegacyMenuItemContribution,
   ClassicEditorMenuItemContribution,
-  ClassicEditorMenuItemPlacement,
   ClassicEditorMountedRenderable,
   ClassicEditorNodeTarget,
   ClassicEditorOptions,
+  ClassicEditorOpenDocumentContext,
+  ClassicEditorOpenDocumentHook,
   ClassicEditorPlugin,
   ClassicEditorPopmenuContribution,
   ClassicEditorPopmenuItem,
@@ -263,6 +268,8 @@ export type {
   ClassicEditorPresetPresentationContext,
   ClassicEditorRegistrySnapshot,
   ClassicEditorPaperGeometry,
+  ClassicEditorPaperPage,
+  ClassicEditorPaperRange,
   ClassicEditorPaperSheet,
   ClassicEditorRenderContext,
   ClassicEditorResolvedFeatures,
@@ -271,13 +278,10 @@ export type {
   ClassicEditorRulerMountContext,
   ClassicEditorRibbonControlContribution,
   ClassicEditorRibbonGroupContribution,
+  ClassicEditorRibbonLayoutContribution,
   ClassicEditorRibbonItemContribution,
   ClassicEditorRibbonTabContribution,
   ClassicEditorRibbonWidgetContribution,
-  ClassicEditorDomRibbonWidgetContribution,
-  ClassicEditorVueRibbonWidgetContribution,
-  ClassicEditorConfiguredRibbonWidgetContribution,
-  ClassicEditorRibbonWidgetController,
   ClassicEditorToolbarContributionState,
   ClassicEditorToolbarContribution,
   ClassicEditorToolbarContributionFactory,
@@ -303,7 +307,6 @@ export type {
   ClassicEditorTargetBookmark,
   ClassicEditorTargetFreshnessInput,
   ClassicEditorTargetFreshnessResult,
-  ClassicEditorToolbarControlContribution,
   ClassicEditorUiController,
   ClassicEditorUiProfileOptions,
   ClassicEditorUiState,
@@ -429,4 +432,7 @@ export { composeClassicEditorToolbar } from "./extensions/toolbar/composition";
 export { createClassicEditorTextFormattingToolbar } from "./extensions/toolbar/text-formatting";
 export { runClassicEditorInsertion } from "./runtime/insert/block-target";
 export { classicEditorSelectionPopupSuppressMeta } from "./shell/components/selection-popup/suppression";
+export { revealClassicEditorRibbonTab } from "./shell/contribution/reveal-tab";
 export { ClassicDataView } from "./data-view/extension";
+export { dataViewDocxRevisionServiceKey } from "./data-view/docx/types";
+export type { DataViewDocxRevisionService } from "./data-view/docx/types";

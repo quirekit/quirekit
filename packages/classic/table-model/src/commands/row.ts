@@ -6,6 +6,7 @@ import {
   createRowFromAdjacentShape
 } from "./derive/row/create";
 import { cloneTableWithRows } from "./derive/node/clone";
+import { dropGridLinesOfRemovedRows } from "./repair/grid";
 import {
   getMoveRangeInsertionIndex,
   isMoveRangeNoop
@@ -97,7 +98,7 @@ export function deleteWordTableRows(
 
   return withWordTableRepairReport(
     repairWordTableVerticalMerges(
-      cloneTableWithRows(sourceTable, {}, rows)
+      dropGridLinesOfRemovedRows(sourceTable, cloneTableWithRows(sourceTable, {}, rows))
     ),
     prepared.value.repair
   );

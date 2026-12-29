@@ -4,7 +4,7 @@ English | [简体中文](https://github.com/quirekit/quirekit/blob/main/packages
 
 [QuireKit](https://quirekit.com) · [Documentation](https://docs.quirekit.com/en/) · [LaTeX ↔ Word OMML (`@quirekit/math-omml`)](https://www.npmjs.com/package/@quirekit/math-omml) · [GitHub](https://github.com/quirekit/quirekit)
 
-Headless, framework-agnostic math and formula editor core in TypeScript. Keeps exact LaTeX source, structural cursor and selection inside formulas, 147 built-in math templates, bilingual search, and local undo/redo history — with zero Vue, React, or QuireKit editor dependency.
+Headless, framework-agnostic math and formula editor core in TypeScript. Keeps exact LaTeX source, structural cursor and selection inside formulas, more than 160 built-in math templates, bilingual search, and local undo/redo history — with zero Vue, React, or QuireKit editor dependency.
 
 ## Installation
 

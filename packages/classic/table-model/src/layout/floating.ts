@@ -19,26 +19,20 @@ export function normalizeQuireWordTableFloating(
   }
 
   const source = value as Readonly<Record<string, unknown>>;
-  const verticalReference = readReference(
-    source.verticalAnchor === undefined ? source.vertAnchor : source.verticalAnchor
-  );
+  const verticalReference = readReference(source.verticalAnchor);
 
   return {
     horizontal: {
-      reference: readReference(
-        source.horizontalAnchor === undefined ? source.horzAnchor : source.horizontalAnchor
-      ),
-      offset: readTwipLength(source.x === undefined ? source.tblpX : source.x),
-      alignment: readHorizontalAlignment(
-        source.xSpec === undefined ? source.tblpXSpec : source.xSpec
-      )
+      reference: readReference(source.horizontalAnchor),
+      offset: readTwipLength(source.x),
+      alignment: readHorizontalAlignment(source.xSpec)
     },
     vertical: {
       reference: verticalReference,
-      offset: readTwipLength(source.y === undefined ? source.tblpY : source.y),
+      offset: readTwipLength(source.y),
       alignment: verticalReference === "text"
         ? null
-        : readVerticalAlignment(source.ySpec === undefined ? source.tblpYSpec : source.ySpec)
+        : readVerticalAlignment(source.ySpec)
     },
     clearances: {
       top: readTwipLength(source.topFromText) ?? 0,
@@ -52,7 +46,7 @@ export function normalizeQuireWordTableFloating(
 }
 
 /**
- * Reads a canonical floating-table reference, retaining the legacy model fallback.
+ * Reads a floating-table reference; an omitted one is the surrounding text.
  * Producer-specific omitted anchors are resolved at the OOXML import boundary.
  *
  * @param value - Candidate source reference.

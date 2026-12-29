@@ -14,7 +14,7 @@ export interface ResolvedClassicEditorCommandStripGroup {
   readonly label: ClassicEditorText;
   /** Width-budget priority. */
   readonly priority: ClassicEditorCommandGroupPriority;
-  /** Ordered direct typed actions; legacy behaviors and widgets never enter this list. */
+  /** Ordered direct typed actions; behaviors and widgets never enter this list. */
   readonly items: readonly ClassicEditorActionRibbonControlContribution[];
 }
 

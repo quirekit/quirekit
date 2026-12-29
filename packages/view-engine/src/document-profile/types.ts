@@ -47,8 +47,10 @@ export interface QuirePageSection {
   readonly stableId: string | null;
   /** Whether the section starts on the previous section's last page instead of a new page. */
   readonly continuesPreviousPage?: boolean | undefined;
-  /** Required physical sheet parity after a preceding section; absent means the next sheet. */
+  /** Required parity of the first page after a preceding section; absent means the next sheet. */
   readonly startPageParity?: "odd" | "even" | undefined;
+  /** Whether its first folio may not repeat the parity of the folio before; `startPageParity` implies it. */
+  readonly alternatesPageNumbers?: boolean | undefined;
   /** Model-owned section semantics. */
   readonly token: unknown;
 }
@@ -79,6 +81,8 @@ export interface QuirePageNoteSeparator {
   readonly length: number;
   /** Stroke width. */
   readonly lineWidth: number;
+  /** Centre of the rule as a share of its band's height, from the top; absent is the middle. */
+  readonly linePosition?: number | undefined;
   /** Rule length above an area continuing notes from an earlier page; absent spans the area. */
   readonly continuationLength?: number | undefined;
 }
@@ -268,6 +272,8 @@ export interface QuirePageModelProfile {
   readonly listFootnotes: (doc: ProseMirrorNode) => readonly QuirePageFootnote[];
   /** Separator rule drawn above a page or column's first footnote, in CSS pixels. */
   readonly footnoteSeparator: QuirePageNoteSeparator;
+  /** @param doc - Document. @returns Detached story container whose height is that of the band above notes, or null. */
+  readonly noteSeparatorBand?: ((doc: ProseMirrorNode) => ProseMirrorNode | null) | undefined;
   /** @param doc - Document. @returns Detached story container shown below a footnote part that continues, or null. */
   readonly footnoteContinuationNotice?: ((doc: ProseMirrorNode) => ProseMirrorNode | null) | undefined;
   /** Lists end notes placed after the last body content, in display order; their separator matches the footnotes'. */

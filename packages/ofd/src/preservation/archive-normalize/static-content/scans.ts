@@ -1,4 +1,4 @@
-import { parseSourceBoundary, sameSourceBoundary } from "../../model/boundary";
+import { parseSourceBoundary } from "../../model/boundary";
 import { readSourcePageArea } from "../../page/read";
 import { editSourceAttribute } from "../../xml/edits";
 import { sourceChild, sourceChildren } from "../../xml/parse";
@@ -18,14 +18,20 @@ export function placePageScans(plan: StaticPlan): void {
     const layers = sourceChildren(content, "Layer");
     const first = layers[0];
     if (!first || first.children[0]?.localName !== "ImageObject" || layers.some(layer => (layer.attributes.get("Type")?.value ?? "Body") !== "Body")) continue;
-    const image = sourceChild(first, "ImageObject");
+    // A layer can contain any number of image objects. Only its first painting can
+    // be lifted to the background without changing the relative drawing order.
+    const image = sourceChildren(first, "ImageObject")[0];
     const boundary = image?.attributes.get("Boundary")?.value;
     if (!image || !boundary || sourceChild(image, "Clips")) continue;
     const paper = readSourcePageArea(plan.base, path)?.physicalBox;
-    if (!paper || !sameSourceBoundary(parseSourceBoundary(boundary), paper)) continue;
+    // Boundary clips the image. CTM separately maps its unit square. Both must
+    // cover the paper, even when a producer rounds the frame outwards.
+    const frame = parseSourceBoundary(boundary);
+    if (!paper || frame.x !== paper.x || frame.y !== paper.y || frame.width < paper.width || frame.height < paper.height) continue;
     const matrix = image.attributes.get("CTM")?.value.trim().split(/\s+/u).map(Number);
-    const expected = [paper.width, 0, 0, paper.height, 0, 0];
-    if (!matrix || matrix.length !== expected.length || matrix.some((value, index) => value !== expected[index])) continue;
+    if (!matrix || matrix.length !== 6 || !matrix.every(Number.isFinite)
+      || matrix[0]! < paper.width || matrix[3]! < paper.height
+      || matrix[1] !== 0 || matrix[2] !== 0 || matrix[4] !== 0 || matrix[5] !== 0) continue;
     const edits = editsFor(plan, path);
     if (first.children.length > 1) {
       // Keep the original ID on Body, including its name and references. Preserve the namespace

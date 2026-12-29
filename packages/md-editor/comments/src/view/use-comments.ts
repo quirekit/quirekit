@@ -3,10 +3,9 @@ import { EditorSelection, type EditorState } from "@quirekit/cm-state";
 import { EditorView } from "@quirekit/cm-view";
 import type { MsfeEditor, SourceAnchor } from "@quirekit/msfe-core";
 import { commentsState, getComments, type CommentMention, type CommentsController, type CommentsState, type CommentThreadView } from "@quirekit/msfe-comments";
-import { projectQuireCommentAnchor } from "@quirekit/ui";
 import type { QuireKitCommentPosition } from "@quirekit/ui/vue";
-import { anchorsChanged } from "./anchors";
-import { commentCardModel, commentListPresentation, commentRailFits } from "./model";
+import { anchorsChanged, measureCommentAnchors } from "./anchors";
+import { adjacentComment, commentSequence, commentCardModel, commentListPresentation, commentRailFits, documentCommentCards } from "./model";
 import type { MdCommentsLayout } from "@quirekit/md-editor/vue";
 import type { MdCommentCardModel, MdCommentsOptions } from "../types";
 
@@ -53,13 +52,12 @@ export function useMdComments(input: MdCommentsInput) {
 
   const options = computed(() => input.options());
   const cards = computed<readonly MdCommentCardModel[]>(() => options.value ? views.value.map(view => commentCardModel(view, options.value!, input.documentLabel?.(), position => input.editor()!.state.doc.lineAt(position).number)) : []);
-  /** Comments on the whole document, in creation order. */
-  const documentCards = computed(() => cards.value.filter(card => card.view.status === "document"));
+  const documentCards = computed(() => documentCommentCards(cards.value));
   /** Whether a draft for a comment on the whole document is open. */
   const documentDraft = shallowRef(false);
   const railCards = computed(() => cards.value.filter(card => !card.resolved && card.view.range));
   /** Unresolved placed threads in source order: the rail's content and the previous / next sequence. */
-  const sequence = computed(() => railCards.value.map(card => ({ id: card.id, from: card.view.range!.from })).sort((left, right) => left.from - right.from));
+  const sequence = computed(() => commentSequence(cards.value));
   const active = computed(() => snapshot.value?.active ?? null);
   const draftQuote = computed(() => {
     void input.state();
@@ -101,12 +99,7 @@ export function useMdComments(input: MdCommentsInput) {
     if (layout.value !== "side" || listDocked.value || !view) return;
     // The rail mounts with the side layout; measure again once it exists.
     if (!element) { schedule(); return; }
-    const railTop = element.getBoundingClientRect().top, length = view.state.doc.length, next = new Map<string, number>();
-    /** @param pos - Source offset. @returns Client top of its text, falling back to the height map offscreen. */
-    const top = (pos: number): number => view.coordsAtPos(Math.min(pos, length))?.top ?? view.documentTop + view.lineBlockAt(Math.min(pos, length)).top;
-    for (const card of railCards.value) next.set(card.id, projectQuireCommentAnchor({ anchorClientY: top(card.view.range!.from), railClientY: railTop }));
-    const pending = draft.value?.getRange();
-    if (pending) next.set("draft", projectQuireCommentAnchor({ anchorClientY: top(pending.from), railClientY: railTop }));
+    const next = measureCommentAnchors(view, element, railSlots.value);
     const previous = anchors.value;
     if (anchorsChanged(previous, next)) anchors.value = next;
   }
@@ -178,11 +171,9 @@ export function useMdComments(input: MdCommentsInput) {
   function step(direction: 1 | -1): boolean {
     const editor = input.editor(), ordered = sequence.value;
     if (!editor || !ordered.length) return false;
-    const current = ordered.findIndex(item => item.id === active.value), head = editor.state.selection.main.head;
-    const after = ordered.findIndex(item => item.from > head), before = (after < 0 ? ordered.length : after) - 1;
-    const index = current >= 0 ? (current + direction + ordered.length) % ordered.length
-      : direction > 0 ? Math.max(0, after) : (before + ordered.length) % ordered.length;
-    activate(ordered[index]!.id, true);
+    const id = adjacentComment(ordered, active.value, editor.state.selection.main.head, direction);
+    if (!id) return false;
+    activate(id, true);
     return true;
   }
 
@@ -190,7 +181,7 @@ export function useMdComments(input: MdCommentsInput) {
   function openDocumentDraft(): boolean {
     if (!controller.value?.writable()) return false;
     documentDraft.value = true;
-    if (!input.documentSection?.()) panelOpen.value = true;
+    panelOpen.value = !input.documentSection?.();
     return true;
   }
 

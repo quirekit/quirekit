@@ -13,7 +13,7 @@ import QuireIcon from "../icon/icon.vue";
 import QuireMenu from "../menu/menu.vue";
 import { useQuireKitLocale, useQuireKitMessages } from "../locale-provider/context";
 import CommentField from "./field.vue";
-import { formatCommentTime } from "../../components/comment/presentation";
+import { commentMessageActions, formatCommentTime } from "../../components/comment/presentation";
 import type { QuireKitCommentMention, QuireKitCommentMentionSource, QuireKitCommentMessage } from "../../components/comment/types";
 
 const props = defineProps<{
@@ -44,10 +44,8 @@ defineSlots<{
   editor?: (props: { readonly message: QuireKitCommentMessage }) => unknown;
 }>();
 const text = useQuireKitMessages("comment"), locale = useQuireKitLocale();
-const actions = computed<readonly QuireKitMenuEntry[]>(() => [
-  ...(props.message.editable ? [{ value: "edit", label: text.value.edit, icon: "edit", disabled: props.busy }] : []),
-  ...(props.message.deletable ? [{ value: "delete", label: text.value.delete, icon: "trash", tone: "danger" as const, disabled: props.busy }] : []),
-]);
+const actions = computed<readonly QuireKitMenuEntry[]>(() =>
+  commentMessageActions(props.message, text.value, props.busy));
 
 /** @param value - Chosen menu entry. */
 function select(value: string): void {

@@ -1,17 +1,13 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { normalizeLetterSpacing } from "@quirekit/extension-text-style";
-import { underlineStyles } from "@quirekit/extension-underline";
+import { classicTextFields } from "./fields";
 import { QuireButton, QuireCheckbox, QuireColorPicker, QuireCombobox, QuireField, QuireIcon,
   QuireInputNumberUnit, QuireInspectorSection, QuireSelect, QuireToolbar, QuireToolbarToggle } from "@quirekit/ui/vue";
 import type { ClassicEditorRenderContext } from "@classic/types";
-import { classicHighlightPaletteRows, resolveClassicHighlightHex } from "@classic/extensions/typography/highlight-palette";
-import { highlightColorName } from "./copy";
+import { classicHighlightPaletteRows } from "@classic/extensions/typography/highlight-palette";
 import { useTextPanel } from "./use";
-import { textEffects } from "./effects/projection";
-import { hasTextEffectCommand } from "./effects/commands";
 import FontField from "./font.vue";
-import { EditorUIUnderlineGallery as UnderlineGallery } from "@quirekit/editor-ui/vue";
+import { EditorUISettingPopover, EditorUIUnderlineGallery as UnderlineGallery, EditorUIUnderlineSample } from "@quirekit/editor-ui/vue";
 import CharacterGridPanel from "./grid/panel.vue";
 import WordArtEffects from "./effects/word-art.vue";
 import "./panel.css";
@@ -19,47 +15,11 @@ const props = defineProps<{
   /** Retained product context. */
   context: ClassicEditorRenderContext;
 }>();
-const { context, editor, disabled, message, value, size, scale, setScale, position, setPosition, run, setSize, setColor, setHighlight, setUnderlineColor, setUnderline, setEmphasis, effects, setEffect, hidden, setHidden, characterGrid, canSetCharacterGrid, setCharacterGrid } = useTextPanel(() => props.context);
-const formats = [
-  { key: 'bold', icon: 'bold', command: () => editor.commands.toggleBold() },
-  { key: 'italic', icon: 'italic', command: () => editor.commands.toggleItalic() },
-  { key: 'strike', icon: 'strike', command: () => editor.commands.toggleStrike() },
-  { key: 'doubleStrike', icon: 'doubleStrike', command: () => editor.commands.toggleDoubleStrike() },
-  { key: 'superscript', icon: 'superscript', command: () => editor.commands.toggleSuperscript() },
-  { key: 'subscript', icon: 'subscript', command: () => editor.commands.toggleSubscript() }
-] as const;
-const underlineItems = computed(() => underlineStyles.map(style => ({ value: style, label: message(style) })));
-const underlineValue = computed(() => { const style = value('underline', 'underlineType', 'none'); return typeof style === 'string' ? [style] : []; });
-const emphasisItems = computed(() => (['none', 'underDot', 'dot', 'circle', 'comma'] as const).map(style => ({ value: style, label: message(style) })));
-const sizes = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72].map(points => ({ value: String(points), label: String(points) }));
-/** @param key - Color field. @returns RGB string or automatic fallback. */
-function color(key: 'color' | 'underline'): string { const result = value(key === 'underline' ? 'underline' : 'textStyle', 'color'); return typeof result === 'string' ? result : '#000000'; }
-/** @param key - Color field. @returns Visible automatic, mixed or RGB state. */
-function colorLabel(key: 'color' | 'underline'): string {
-  const result = value(key === 'underline' ? 'underline' : 'textStyle', 'color');
-  return result === undefined ? message('mixed') : result === null ? message('automatic') : String(result);
-}
-/** Current highlight: palette color, null for none, undefined for a mixed selection. */
-const highlight = computed(() => {
-  const token = value('highlight', 'color');
-  return token === undefined ? undefined : resolveClassicHighlightHex(token);
-});
-const highlightLabel = computed(() => {
-  const token = value('highlight', 'color');
-  return token === undefined ? message('mixed') : highlight.value === null ? message('none') : highlightColorName(context.value.locale, String(token));
-});
-const spacing = computed(() => {
-  const result = value('textStyle', 'letterSpacing', '0pt');
-  const normalized = normalizeLetterSpacing(result);
-  return normalized === null ? null : Number.parseFloat(normalized);
-});
-/** @param key - Effect field. @param enabled - Requested switch. */
-function setCase(key: 'allCaps' | 'smallCaps', enabled: boolean): void {
-  run(() => key === 'allCaps' ? enabled ? editor.commands.setAllCaps() : editor.commands.unsetAllCaps()
-    : enabled ? editor.commands.setSmallCaps() : editor.commands.unsetSmallCaps());
-}
-/** @param input - Signed point value. */
-function setSpacing(input: string): void { if (input.trim() && Number.isFinite(Number(input))) run(() => editor.commands.setLetterSpacing(`${Number(input)}pt`)); }
+const controller = useTextPanel(() => props.context);
+const { context, editor, disabled, message, value, size, setSize, setColor, setHighlight,
+  setUnderlineColor, setUnderline, setEmphasis, setEffect, hidden, setHidden, characterGrid, canSetCharacterGrid,
+  setCharacterGrid, setCase, wordArt, themeAccents, changeWordArt } = controller;
+const fields = computed(() => classicTextFields(controller,controller.current.value,context.value.locale));
 </script>
 <template>
   <div class="qk-classic-text" :aria-label="message('title')">
@@ -67,60 +27,56 @@ function setSpacing(input: string): void { if (input.trim() && Number.isFinite(N
       <div class="qk-classic-text__fields qk-layout-form">
         <FontField :context="context" target="eastAsia" /><FontField :context="context" target="latin" />
           <QuireField v-slot="{ controlProps }" width="100%" :label="message('size')" :disabled="disabled"><QuireCombobox v-bind="controlProps" :label="message('size')" size="sm" width="100%" :clearable="false" allow-custom-value
-            :show-search-icon="false" :model-value="size === null ? null : String(size)" :placeholder="message('mixed')" :items="sizes" @update:model-value="setSize" /></QuireField>
-          <div class="qk-classic-text__color-row qk-layout-row"><span>{{ message('color') }}</span><span class="qk-classic-text__color-value">{{ colorLabel('color') }}
-            <QuireColorPicker :label="message('color')" :model-value="color('color')" :reset-label="message('automatic')" :reset-active="value('textStyle', 'color') === null"
+            :show-search-icon="false" :model-value="size === null ? null : String(size)" :placeholder="message('mixed')" :items="fields.sizes" @update:model-value="setSize" /></QuireField>
+          <div class="qk-editor-setting-row qk-layout-row"><span>{{ message('color') }}</span><span class="qk-editor-setting-row__value">{{ fields.foreground.label }}
+            <QuireColorPicker :label="message('color')" :model-value="fields.foreground.color" :reset-label="message('automatic')" :reset-active="fields.foreground.reset"
               :disabled="disabled" :show-alpha="false" :show-eyedropper="false" @commit="setColor" @reset="setColor(null)" /></span></div>
-          <div v-if="editor.schema.marks.highlight" class="qk-classic-text__color-row qk-layout-row"><span>{{ message('highlight') }}</span><span class="qk-classic-text__color-value">{{ highlightLabel }}
-            <QuireColorPicker :label="message('highlight')" :model-value="highlight ?? '#FFFF00'" :colors="classicHighlightPaletteRows" :show-more="false"
-              :reset-label="message('noColor')" :reset-active="highlight === null" :disabled="disabled" :show-alpha="false" :show-eyedropper="false"
+          <div v-if="editor.schema.marks.highlight" class="qk-editor-setting-row qk-layout-row"><span>{{ message('highlight') }}</span><span class="qk-editor-setting-row__value">{{ fields.highlightLabel }}
+            <QuireColorPicker :label="message('highlight')" :model-value="fields.highlight ?? '#FFFF00'" :colors="classicHighlightPaletteRows" :show-more="false"
+              :reset-label="message('noColor')" :reset-active="fields.highlight === null" :disabled="disabled" :show-alpha="false" :show-eyedropper="false"
               @commit="setHighlight" @reset="setHighlight(null)" /></span></div>
+          <EditorUISettingPopover v-if="editor.schema.marks.underline" :label="message('underline')" :text="fields.underlineLabel" :disabled="disabled"
+            v-bind="fields.underlineStyle === 'none' ? { swatch: null } : {}">
+            <template #swatch><EditorUIUnderlineSample v-if="fields.underlineStyle" :value="fields.underlineStyle" view-box="16 -2 24 24"
+              :style="fields.underlineColor.reset ? undefined : { color: fields.underlineColor.color }" /></template>
+            <div class="qk-layout-form">
+              <UnderlineGallery :locale="context.locale" :model-value="fields.underlineStyle ? [fields.underlineStyle] : []" :disabled="disabled" @select="setUnderline" />
+              <div class="qk-editor-setting-row qk-layout-row"><span>{{ message('underlineColor') }}</span>
+                <span class="qk-editor-setting-row__value">{{ fields.underlineColor.label }}<QuireColorPicker :label="message('underlineColor')" :model-value="fields.underlineColor.color" :disabled="disabled || fields.underlineStyle === 'none'" :reset-label="message('automatic')"
+                  :reset-active="fields.underlineColor.reset" :show-alpha="false" :show-eyedropper="false" @commit="setUnderlineColor" @reset="setUnderlineColor(null)" /></span></div>
+            </div>
+          </EditorUISettingPopover>
+          <div v-if="typeof editor.commands.setEmphasisMark === 'function'" class="qk-editor-setting-row qk-layout-row"><span>{{ message('emphasis') }}</span>
+            <QuireSelect :label="message('emphasis')" size="sm" width="120px" :disabled="disabled" :model-value="fields.emphasis"
+              :placeholder="message('mixed')" :items="fields.emphasisItems" @update:model-value="setEmphasis" /></div>
         <QuireToolbar :label="message('formatting')" align="start" preserve-focus>
-          <QuireToolbarToggle v-for="format in formats" :key="format.key" :label="message(format.key)" :disabled="disabled || !editor.commands[('toggle' + format.key[0]!.toUpperCase() + format.key.slice(1)) as 'toggleBold']"
-            :model-value="value(format.key) === undefined || value(format.key) === 'mixed' ? 'mixed' : value(format.key) === true" @update:model-value="run(format.command)"><span v-if="format.key === 'doubleStrike'" class="qk-classic-text__double-strike">ab</span><QuireIcon v-else :name="format.icon" /></QuireToolbarToggle>
+          <QuireToolbarToggle v-for="format in fields.formats" :key="format.key" :label="format.label" :disabled="disabled || format.disabled"
+            :model-value="format.pressed" @update:model-value="format.toggle"><span v-if="format.key === 'doubleStrike'" class="qk-classic-text__double-strike">ab</span><QuireIcon v-else :name="format.key" /></QuireToolbarToggle>
         </QuireToolbar>
       </div>
     </QuireInspectorSection>
-    <QuireInspectorSection v-if="editor.schema.marks.underline" :title="message('underline')" :status-text="underlineItems.find(item => underlineValue.includes(item.value))?.label ?? message('mixed')">
-      <div class="qk-classic-text__fields qk-layout-form">
-        <UnderlineGallery :locale="context.locale" :model-value="underlineValue" :disabled="disabled" @select="setUnderline" />
-        <div class="qk-classic-text__color-row qk-layout-row"><span>{{ message('underlineColor') }}</span>
-          <span class="qk-classic-text__color-value">{{ colorLabel('underline') }}<QuireColorPicker :label="message('underlineColor')" :model-value="color('underline')" :disabled="disabled || underlineValue.includes('none')" :reset-label="message('automatic')"
-            :reset-active="value('underline', 'color') === null" :show-alpha="false" :show-eyedropper="false" @commit="setUnderlineColor" @reset="setUnderlineColor(null)" /></span></div>
-      </div>
-    </QuireInspectorSection>
-    <QuireInspectorSection v-if="typeof editor.commands.setEmphasisMark === 'function'" :title="message('emphasis')">
-      <QuireSelect :label="message('emphasis')" size="sm" width="100%" :disabled="disabled" :model-value="value('textStyle', 'emphasisMark', 'none') as string ?? ''"
-        :placeholder="message('mixed')" :items="emphasisItems" @update:model-value="setEmphasis" />
-    </QuireInspectorSection>
-    <QuireInspectorSection v-if="editor.schema.marks.textStyle?.spec.attrs?.textEffect" :title="message('wordArt')">
-      <div class="qk-classic-text__fields qk-layout-form"><WordArtEffects :editor="editor" :disabled="disabled" :effect="value('textStyle', 'textEffect')" :message="message" /></div>
-    </QuireInspectorSection>
+    <WordArtEffects v-if="editor.schema.marks.textStyle?.spec.attrs?.textEffect" :locale="context.locale" :disabled="disabled"
+      :value="wordArt" :theme="themeAccents" :message="message" @change="changeWordArt" />
     <QuireInspectorSection :title="message('effects')">
       <div class="qk-classic-text__fields qk-layout-form">
         <div class="qk-classic-text__effects qk-layout-form">
-          <QuireCheckbox v-for="key in textEffects" :key="key" :label="message(key)" :disabled="disabled || !hasTextEffectCommand(editor, key)"
-            :checked="effects[key] === undefined ? 'indeterminate' : effects[key]" @update:checked="setEffect(key, $event === true)" />
+          <QuireCheckbox v-for="choice in fields.effects" :key="choice.key" :label="choice.label" :disabled="disabled || choice.disabled"
+            :checked="choice.checked" @update:checked="setEffect(choice.key, $event === true)" />
         </div>
-        <QuireCheckbox v-for="key in ['allCaps', 'smallCaps'] as const" :key="key" :label="message(key)" :disabled="disabled"
-          :checked="value('textStyle', key, false) === undefined ? 'indeterminate' : value('textStyle', key, false) === true" @update:checked="setCase(key, $event === true)" />
+        <QuireCheckbox v-for="choice in fields.capitals" :key="choice.key" :label="choice.label" :disabled="disabled"
+          :checked="choice.checked" @update:checked="setCase(choice.key, $event === true)" />
         <QuireCheckbox v-if="typeof editor.commands.setHiddenText === 'function'" :label="message('hidden')" :description="message('hiddenDescription')" :disabled="disabled"
           :checked="hidden === undefined ? 'indeterminate' : hidden" @update:checked="setHidden($event === true)" />
-        <QuireField v-if="typeof editor.commands.setTextScale === 'function'" v-slot="{ controlProps }" width="100%" :label="message('scale')" :description="message('scaleDescription')" :disabled="disabled" :mixed="scale === null" :mixed-text="message('mixed')">
-          <QuireInputNumberUnit v-bind="controlProps" :label="message('scale')" :unit-label="message('unit')"
-            :model-value="scale" unit="percent" :units="[{ value: 'percent', label: '%' }]" :min="1" :max="600" :precision="0" :step="1"
-            @update:model-value="$event !== null && setScale($event)" />
-        </QuireField>
-        <QuireButton v-if="typeof editor.commands.unsetTextScale === 'function'" size="sm" variant="ghost" :disabled="disabled" @click="setScale(null)">{{ message('restoreScale') }}</QuireButton>
-        <QuireField v-if="typeof editor.commands.setTextPosition === 'function'" v-slot="{ controlProps }" width="100%" :label="message('position')" :description="message('positionDescription')" :disabled="disabled" :mixed="position === null" :mixed-text="message('mixed')">
-          <QuireInputNumberUnit v-bind="controlProps" :label="message('position')" :unit-label="message('unit')"
-            :model-value="position" unit="pt" :units="[{ value: 'pt', label: context.locale === 'zh-CN' ? '磅' : 'pt' }]" :min="-1584" :max="1584" :precision="1" :step="0.5"
-            @update:model-value="$event !== null && setPosition(Math.round($event * 2) / 2)" />
-        </QuireField>
-        <QuireButton v-if="typeof editor.commands.unsetTextPosition === 'function'" size="sm" variant="ghost" :disabled="disabled" @click="setPosition(null)">{{ message('restorePosition') }}</QuireButton>
-        <QuireField v-slot="{ controlProps }" width="100%" :label="message('spacing')" :disabled="disabled" :mixed="spacing === null" :mixed-text="message('mixed')"><QuireInputNumberUnit v-bind="controlProps" :label="message('spacing')" :unit-label="message('unit')"
-          :model-value="spacing" unit="pt" :units="[{ value: 'pt', label: context.locale === 'zh-CN' ? '磅' : 'pt' }]" :step="0.1"
-          @update:model-value="$event !== null && setSpacing(String($event))" /></QuireField>
+        <template v-for="field in fields.dimensions" :key="field.key">
+          <QuireField v-slot="{ controlProps }" width="100%" :label="field.label" :description="field.description" :disabled="disabled"
+            :mixed="field.value === null" :mixed-text="message('mixed')">
+            <QuireInputNumberUnit v-bind="{...controlProps,...field.control}" :label="field.label" :unit-label="message('unit')"
+              :model-value="field.value" @update:model-value="$event !== null && field.commit($event)" />
+          </QuireField>
+          <QuireButton v-if="field.restore" size="sm" variant="ghost" :disabled="disabled" @click="field.restore.apply()">
+            {{ field.restore.label }}
+          </QuireButton>
+        </template>
       </div>
     </QuireInspectorSection>
     <CharacterGridPanel v-if="editor.schema.marks.textStyle?.spec.attrs?.characterGrid" :locale="context.locale"

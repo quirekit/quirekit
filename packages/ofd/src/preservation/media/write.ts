@@ -37,7 +37,7 @@ export function setSourceDocumentMedia(
     throw new OFDSourceError("Document requires CommonData.");
   }
   if (change.image === null) {
-    removeMedia(base, change, common, entries);
+    removeMedia(change, common, entries);
   } else {
     addMedia(base, change, common, entries);
   }

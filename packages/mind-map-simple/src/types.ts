@@ -1,6 +1,7 @@
 import type { MindMapBounds, MindMapOverview } from "./runtime/overview/types";
 import type { MindMapDocument, MindMapSnapshot, MindMapLayout, MindMapStructureCommand, MindMapStylePatch, MindMapFormatting, MindMapAnnotation, MindMapAnchorSide, MindMapTopicDetails, MindMapDetailsPatch, MindMapContentUpdate, MindMapPoint } from "@quirekit/mind-map";
 import type { MindMapOutlineEntry } from "./runtime/outline/types";
+import type { MindMapViewInsets } from "./runtime/search/types";
 export type { MindMapOutlineEntry } from "./runtime/outline/types";
 
 export type { MindMapBounds, MindMapOverviewTopic, MindMapOverview } from "./runtime/overview/types";
@@ -137,6 +138,18 @@ export interface MindMapEditor {
   format(patch: MindMapStylePatch | null): Promise<void>;
   /** @returns Cached plain-text outline, built only on explicit demand after source changes; never commits active text. */
   getOutline(): readonly MindMapOutlineEntry[];
+  /**
+   * Highlights search matches and shows the current one: folded branches above it open in the view only,
+   * never in the document or its history, and it is selected and moved into view without taking focus.
+   * Allowed in read-only mode.
+   * @param ids - Topics holding matches. @param id - Topic of the current match, or null.
+   * @param reveal - False only repaints highlights, leaving folding, selection and the viewport alone.
+   * @param insets - Canvas edges covered by host chrome, such as the find bar, kept clear of the current topic.
+   * @returns Whether the current topic is drawn.
+   */
+  showMatches(ids: readonly string[], id: string | null, reveal?: boolean, insets?: MindMapViewInsets): Promise<boolean>;
+  /** @returns Completion of removing highlights and folding again the branches opened for matches. */
+  clearMatches(): Promise<void>;
   /** @param id - Stable target, including folded descendants. @param focus - Whether canvas focus follows.
    * @returns Whether the target was revealed; hidden readonly targets are left unchanged. */
   reveal(id: string, focus?: boolean): Promise<boolean>;
@@ -199,6 +212,13 @@ export interface MindMapEditor {
    * @returns Whether the node was found among rendered nodes.
    */
   select(id: string, focus?: boolean): boolean;
+  /**
+   * Selects visible topics in one operation, leaving the current selection intact if any target is missing.
+   * @param ids - Topic identities, with duplicates coalesced. An empty set clears the topic selection.
+   * @param focus - Whether the canvas receives focus. Defaults to true.
+   * @returns Whether every requested topic is visible and the selection is available.
+   */
+  selectTopics?(ids: readonly string[], focus?: boolean): boolean;
   /**
    * Runs one admitted command against the current selection.
    * @param command - QuireKit command name.

@@ -1,10 +1,10 @@
 export * from "./font-size";
 export type * from "./types";
-export * from "./underline-copy";
+export * from "./underline";
 export * from "./line-spacing";
 export * from "./symbols";
 export { projectFontSizeField } from "./font-size-field";
-export { indexListPresets } from "./lists/gallery";
+export { indexListPresets, projectListPreview } from "./lists/gallery";
 export type * from "./lists/types";
 export type * from "./link/types";
-export { projectLinkTargets } from "./link/form";
+export { projectLinkFields, projectLinkTargets } from "./link/form";

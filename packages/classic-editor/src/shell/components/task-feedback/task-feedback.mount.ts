@@ -60,6 +60,28 @@ describe("Classic task feedback mount", () => {
     expect(fixture.instance.tasks.snapshot.tasks[0]?.attempt).toBe(1);
   });
 
+  it("shows a task completed with diagnostics as a warning until it is closed", async () => {
+    const fixture = await mountFixture();
+    const handle = fixture.instance.tasks.startTask({ taskId: "paste", kind: "import", phase: "processing", label: "粘贴" });
+    fixture.instance.tasks.update(handle, {
+      phase: "completed",
+      label: "粘贴完成，部分内容未保留",
+      diagnostics: [{ code: "clipboard-paste-omitted", retryable: false, message: "有 1 项未能粘贴。" }]
+    });
+
+    await vi.waitFor(() => {
+      const notice = fixture.host.querySelector<HTMLElement>("[data-qk-task-feedback]");
+      expect(notice?.getAttribute("data-tone")).toBe("warning");
+      expect(notice?.textContent).toContain("粘贴完成，部分内容未保留");
+      expect(notice?.textContent).toContain("有 1 项未能粘贴。");
+      expect(notice?.textContent).not.toContain("未完成");
+    });
+    fixture.host.querySelector<HTMLButtonElement>('[data-qk-task-feedback] button[aria-label="关闭"]')?.click();
+    await nextTick();
+    expect(fixture.host.querySelector("[data-qk-task-feedback]")).toBeNull();
+    expect(fixture.instance.tasks.snapshot.tasks).toHaveLength(0);
+  });
+
   it("isolates unresolved tasks across two editor roots", async () => {
     const first = await mountFixture();
     const second = await mountFixture({ locale: "en", backend: "svg" });

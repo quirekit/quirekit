@@ -1,5 +1,7 @@
 import { WhiteboardError } from "@quirekit/whiteboard";
 import { readWhiteboardScene, whiteboardMaximumBytes, whiteboardRecord, type WhiteboardDocument } from "@quirekit/whiteboard";
+import { readBookmark } from "../board/pages/bookmark";
+import type { WhiteboardBookmark } from "../board/pages/types";
 import type { DraftIdentity, WhiteboardDraftOptions, WhiteboardDraftRecord } from "./types";
 
 /** @param document - Canonical source at opening. @param options - Explicit host identity. @returns Scoped slot and semantic baseline. */
@@ -20,7 +22,27 @@ export function readDraftRecord(value: unknown): WhiteboardDraftRecord {
     || typeof value.updatedAt !== "number" || !Number.isSafeInteger(value.updatedAt) || value.updatedAt < 0 || value.updatedAt > 8_640_000_000_000_000
     || typeof value.base !== "string" || !/^[a-f0-9]{64}$/u.test(value.base)) throw new WhiteboardError("draftFormat", "本机草稿格式不受支持，原数据已保留");
   readWhiteboardScene(value.scene);
-  const source = JSON.stringify({ version: 1, token: value.token, updatedAt: value.updatedAt, base: value.base, scene: value.scene });
+  const source = JSON.stringify({ version: 1, token: value.token, updatedAt: value.updatedAt, base: value.base, scene: value.scene, view: readBookmark(value.view) });
   if (source.length > whiteboardMaximumBytes || new TextEncoder().encode(source).byteLength > whiteboardMaximumBytes) throw new WhiteboardError("draftTooLarge", "本机草稿超过 16 MB，请导出文件保存");
   return JSON.parse(source) as WhiteboardDraftRecord;
+}
+
+/**
+ * @param owner - Current tab, if storage is available.
+ * @param scope - Identity and accepted revision of the saved page collection.
+ * @param view - Write only after a successful save.
+ * @returns The same tab's last saved location for this exact baseline.
+ */
+export function savedPosition(owner: Window | null, scope: DraftIdentity, view?: WhiteboardBookmark): WhiteboardBookmark | undefined {
+  const key = "quirekit:whiteboard:view:" + scope.key;
+  try {
+    if (view) {
+      owner?.sessionStorage.setItem(key, JSON.stringify({ base: scope.base, view }));
+      return;
+    }
+    const raw = owner?.sessionStorage.getItem(key);
+    if (!raw || raw.length > 4096) return;
+    const record: unknown = JSON.parse(raw);
+    if (whiteboardRecord(record) && record.base === scope.base) return readBookmark(record.view);
+  } catch { /* A disabled or damaged view cache must not prevent opening or saving a drawing. */ }
 }

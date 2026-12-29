@@ -13,9 +13,12 @@ function useCheck(props: QuireCheckboxProps | QuireSwitchProps) {
   const id = useId();
   const description = props.description == null ? undefined : id + "-description";
   const help = cx(input?.["aria-describedby"], description) || undefined;
+  // Group items can carry extra domain fields. Forward only host metadata
+  // to the visible label, leaving the hidden input to its form owner.
+  const metadata = Object.fromEntries(Object.entries(props).filter(([key]) => key.startsWith("data-")));
   return {
     description, help, error: input?.["aria-errormessage"],
-    root: { name: props.name, value: props.value, form: props.form,
+    root: { ...metadata, style: props.style, name: props.name, value: props.value, form: props.form,
       disabled: props.disabled ?? field?.disabled ?? false, readOnly: props.readOnly ?? field?.readOnly ?? false,
       invalid: props.invalid ?? field?.invalid ?? false, required: props.required ?? field?.required ?? false }
   };
@@ -26,6 +29,7 @@ export function QuireCheckbox(props: QuireCheckboxProps) {
   const { size = defaultControlSize, checked, defaultChecked = false, onCheckedChange, label, children, className } = props;
   const { root, description, help, error } = useCheck(props);
   return <Checkbox.Root {...root} checked={checked} defaultChecked={defaultChecked}
+    inert={props.inert} aria-hidden={props["aria-hidden"]} title={props.title} onDoubleClick={props.onDoubleClick}
     onCheckedChange={details => onCheckedChange?.(details.checked)}
     className={cx("qk-checkbox", "qk-checkbox--" + size, root.invalid && "qk-checkbox--invalid",
       root.disabled && "qk-checkbox--disabled", className)}>

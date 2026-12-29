@@ -2,7 +2,7 @@
 import { StrictMode, act, createRef, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { QuireButton, QuireSelect, QuireToolbar, QuireToolbarAction, QuireToolbarToggle, useQuireNarrowLayout } from "../src";
+import { QuireButton, QuireSelect, QuireToolbar, QuireToolbarAction, QuireToolbarSheetActions, QuireToolbarToggle, useQuireNarrowLayout } from "../src";
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -112,4 +112,55 @@ test("configured toolbar reuses untouched entries while executing the latest cal
   container.querySelector<HTMLButtonElement>('[aria-label="Replace"]')!.click();
   expect(first).not.toHaveBeenCalled();
   expect(latest).toHaveBeenCalledOnce();
+});
+
+test("keeps dividers distinct from commands across repeated toolbar tab changes", async () => {
+  const separator = {kind:"separator" as const,value:"arrange",label:""};
+  const action = {value:"arrange",label:"Arrange"};
+  const group = {kind:"group" as const,value:"table",label:"Table",children:[separator,action]};
+  const onSelect=vi.fn();
+  const tools=<QuireToolbar label="Home" onSelect={onSelect} overflow="collapse"
+    items={[{...action,value:"first"},separator,action,separator,group]}/>;
+  for (let pass=0;pass<2;pass++) {
+    await render(tools);
+    const keys=Array.from(container.querySelectorAll<HTMLElement>("[data-qk-toolbar-unit]"),node=>node.dataset.qkToolbarUnit);
+    expect(new Set(keys).size).toBe(6);
+    expect(container.querySelectorAll(".qk-toolbar__separator")).toHaveLength(3);
+    await act(()=>container.querySelectorAll<HTMLButtonElement>('button[aria-label="Arrange"]')[1]!.click());
+    expect(onSelect.mock.calls.at(-1)?.[0]).toBe("arrange");
+    await render(<QuireToolbar label="Other" overflow="visible" items={[{value:"other",label:"Other"}]}/>);
+    expect(container.querySelectorAll(".qk-toolbar__separator")).toHaveLength(0);
+  }
+});
+
+test("a toolbar sheet keeps its trigger directly in the same measured slot as a desktop menu", async () => {
+  const entries = [{
+    kind: "menu" as const, trigger: "disclosure" as const, value: "wrap", icon: "image", label: "Wrap",
+    items: [{value:"inline",label:"Inline"}]
+  }];
+  for (const mode of ["desktop", "mobile"] as const) {
+    await render(<QuireToolbar label="Picture" mode={mode} sizing="units" overflow="scroll" items={entries}
+      popupPresentation={mode === "mobile" ? "bottom" : "anchored"} />);
+    const trigger = container.querySelector('button[aria-label="Wrap"]');
+    expect(trigger?.parentElement?.classList.contains("qk-toolbar__slot"),mode).toBe(true);
+  }
+});
+
+test("a bottom sheet offers Done for live settings and Cancel beside a draft's own action", async () => {
+  const renderers = {
+    live: () => <section data-body="">Live</section>,
+    draft: () => <section data-body=""><QuireToolbarSheetActions>{sheet => <button data-apply={sheet}>Apply</button>}</QuireToolbarSheetActions></section>
+  };
+  for (const [body, presentation, labels] of [
+    ["live", "bottom", ["完成"]], ["draft", "bottom", ["取消", "Apply"]], ["draft", "anchored", null]
+  ] as const) {
+    await render(<QuireToolbar key={body + presentation} label="Page" mode="mobile" overflow="visible" popupPresentation={presentation}
+      renderers={renderers} items={[{value:"grid",label:"Grid",kind:"disclosure",contentRenderer:body}]}/>);
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Grid"]')!.click());
+    await vi.waitFor(() => expect(document.querySelector("[data-body]")).not.toBeNull());
+    const footer = document.querySelector(".qk-toolbar__sheet-footer");
+    expect(footer && [...footer.querySelectorAll("button")].map(button => button.textContent)).toEqual(labels);
+    expect(!!document.querySelector("[data-body] [data-apply]")).toBe(presentation === "anchored");
+    await act(() => root.render(null));
+  }
 });

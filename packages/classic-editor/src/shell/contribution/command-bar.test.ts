@@ -1,3 +1,4 @@
+import { computed } from "vue";
 import { describe, expect, it } from "vitest";
 import type {
   ClassicEditorActionRibbonControlContribution,
@@ -47,11 +48,7 @@ const widget: ClassicEditorRibbonWidgetContribution = {
   kind: "ribbon-widget",
   id: "font-widget",
   groupId: "history",
-  mount: () => ({
-    element: null,
-    update: () => undefined,
-    destroy: () => undefined
-  })
+  toolbar: () => ({ items: computed(() => []) })
 };
 const directAction: ClassicEditorActionRibbonControlContribution = {
   kind: "ribbon-action-control",

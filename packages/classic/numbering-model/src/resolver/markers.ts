@@ -1,4 +1,5 @@
 import { createQuireSubtreePredicate, visitQuireMatchingDescendants } from "@quirekit/core";
+import { createNumberingCounter } from "@quirekit/numbering";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
 import { resolveWordDefaultTabInterval } from "@quirekit/classic-paragraph-model";
 import { resolveWordParagraphStyleRegistry } from "@quirekit/classic-styles-model";
@@ -7,12 +8,12 @@ import type {
   WordNumberingLevel,
   WordNumberingRegistry
 } from "../types";
-import { resolveWordNumberingRegistry } from "../model";
+import { resolveWordNumberingCounterKey, resolveWordNumberingRegistry } from "../model";
 import { resolveWordEffectiveParagraphNumbering } from "./effective";
 import { resolveEffectiveWordListIndentation } from "./indentation";
 import { resolveWordNumberingTabs } from "./tabs";
-import { formatWordNumberingMarker } from "./template";
-import { advanceWordNumberingCounters } from "./counters";
+import { readNumberingLevels } from "./template";
+import { resolveWordNumberingCounted } from "./revisions";
 
 /**
  * Resolves all generated Word list markers in document order.
@@ -80,7 +81,7 @@ function resolveDocumentMarkers(
   const styleRegistry = resolveWordParagraphStyleRegistry(
     document.attrs.wordStyleRegistry
   );
-  const counters = new Map<string, Array<number | undefined>>();
+  const counters = createNumberingCounter();
   const markers = new Map<number, ResolvedWordNumberingMarker>();
 
   // Numbering is a document-order state machine. This traversal is the sole
@@ -96,19 +97,24 @@ function resolveDocumentMarkers(
       reference.level
     );
     if (resolved === undefined) return false;
-    const { level } = resolved;
-    const kind = reference.task !== null ? "task" : level.format === "bullet" ? "bullet" : "ordered";
+    const { definition, level } = resolved;
     const checked = reference.task?.checked ?? null;
-    const generated = resolveOrderedMarkerText(
-      reference.numId, reference.level, reference.startOverride, level, registry, counters
-    );
-    const text = checked === null ? generated : checked ? "☑" : "☐";
+    const counterKey = resolveWordNumberingCounterKey(registry, reference.numId);
+    // A paragraph without a number keeps its marker, empty, so that the text still starts after it.
+    const marker = counters.next({
+      key: counterKey,
+      levels: readNumberingLevels(definition.levels),
+      level: reference.level,
+      startOverride: reference.startOverride,
+      counted: resolveWordNumberingCounted(node),
+      checked
+    });
     markers.set(position, {
       position,
-      text,
-      counter: counters.get(reference.numId)![reference.level]!,
-      counterValues: Object.freeze([...counters.get(reference.numId)!]),
-      kind,
+      text: marker.text,
+      ...(marker.value === undefined ? {} : { counter: marker.value, counterValues: marker.counters }),
+      counterKey,
+      kind: marker.kind,
       numId: reference.numId,
       level: reference.level,
       suffix: level.suffix,
@@ -124,7 +130,7 @@ function resolveDocumentMarkers(
       ),
       checked,
       ...(level.markerStyle === undefined ? {} : { markerStyle: level.markerStyle }),
-      ...(level.pictureBullet === undefined || checked !== null ? {} : { pictureBullet: level.pictureBullet })
+      ...(level.pictureBullet === undefined || checked !== null || marker.value === undefined ? {} : { pictureBullet: level.pictureBullet })
     });
     return false;
   });
@@ -158,30 +164,4 @@ export function resolveWordNumberingLevel(
   return definition === undefined || level === undefined
     ? undefined
     : { definition, level };
-}
-
-/**
- * Advances one concrete counter and expands its marker template.
- *
- * @param numId - Concrete numbering instance id.
- * @param levelIndex - Current paragraph level.
- * @param startOverride - Optional paragraph-local restart value.
- * @param level - Effective current level.
- * @param registry - Document numbering registry.
- * @param counters - Mutable counters scoped to this resolver traversal.
- * @returns Expanded marker label.
- */
-function resolveOrderedMarkerText(
-  numId: string,
-  levelIndex: number,
-  startOverride: number | null,
-  level: WordNumberingLevel,
-  registry: WordNumberingRegistry,
-  counters: Map<string, Array<number | undefined>>
-): string {
-  const values = counters.get(numId) ?? [];
-  counters.set(numId, values);
-  const definition = resolveWordNumberingLevel(registry, numId, levelIndex)!.definition;
-  advanceWordNumberingCounters(values, level, startOverride, definition.levels);
-  return formatWordNumberingMarker(level, definition.levels, values);
 }

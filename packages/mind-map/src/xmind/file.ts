@@ -19,7 +19,10 @@ export async function importXmindFile(bytes: Uint8Array): Promise<XmindImportRes
     if (++count > 100000) throw new RangeError("XMind: content object budget exceeded");
     const path = xmindResourcePath((value as Record<string, unknown>).src);
     if (path?.toLowerCase().endsWith(".png")) paths.add(path);
-    for (const child of Object.values(value)) pending.push(child);
+    // Push in reverse so popping visits values in source order, a topic's image
+    // before its children: the archive admits resources in this reading order.
+    const record = value as Record<string, unknown>, children = Object.keys(record).sort((a, b) => Number(b === "image") - Number(a === "image"));
+    for (const key of children.reverse()) pending.push(record[key]);
   }
   const images = archive.readResources([...paths]);
   return parseXmindContent(input, { readResource: path => images.get(path) });

@@ -1,32 +1,20 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { QuireSelect, QuireSlider, QuireToolbar } from "@quirekit/ui/vue";
-import type { QuireKitToolbarEntry } from "@quirekit/ui";
+import { runFlowPlayback, flowPlaybackAdvancing, flowPlaybackControls, flowPlaybackRates as rates } from "../../ui/playback/controls";
 import { useFlowMessages } from "../messages";
-import type { PlaybackControlsProps } from "./types";
+import type { PlaybackControlsProps } from "../../ui/playback/types";
 
 const props = defineProps<PlaybackControlsProps>(), emit = defineEmits<{ start: []; error: [error: unknown] }>();
-const { t } = useFlowMessages();
-const advancing = computed(() => props.state?.status === "playing" || props.state?.status === "waiting");
+const { t, locale } = useFlowMessages();
+const advancing = computed(() => flowPlaybackAdvancing(props.state));
 const count = computed(() => props.state?.active ? props.state.count : props.trace.steps.length);
 const progress = computed(() => { if (!props.state?.current) return [0]; return [Math.round(props.editor.playback.getProgress() * 100)]; });
-const items = computed<readonly QuireKitToolbarEntry[]>(() => [
-  { value: "play", label: t(advancing.value ? "暂停演示" : "播放演示"), icon: advancing.value ? "pause" : "play", disabled: !count.value && props.state?.mode !== "live", tooltip: t("空格：播放 / 暂停") },
-  { value: "previous", label: t("上一步"), icon: "skipBack", disabled: !props.state?.index },
-  { value: "next", label: t("下一步"), icon: "skipForward", disabled: !count.value || (!!props.state?.active && props.state.index >= count.value) },
-  { value: "replay", label: t("重播演示"), icon: "rotateCcw", disabled: !count.value },
-]);
-const rates = [0.25, 0.5, 1, 1.5, 2, 4].map(rate => ({ value: String(rate), label: `${rate}×` }));
+const items = computed(() => flowPlaybackControls(props.state, count.value, locale.value));
 /** @param value - Neutral playback intent. */
 function execute(value: string): void {
   try {
-    const player = props.editor.playback;
-    if (value === "play") { if (advancing.value) player.pause(); else emit("start"); }
-    else if (value === "previous") player.seek(Math.max(0, (props.state?.index ?? 0) - 1));
-    else {
-      if (!props.state?.active) player.load(props.trace);
-      if (value === "next") player.step(); else player.replay();
-    }
+    runFlowPlayback(props,value,() => emit("start"));
   } catch (error) { emit("error", error); }
 }
 /** @param rate - Shared Select's string value. */

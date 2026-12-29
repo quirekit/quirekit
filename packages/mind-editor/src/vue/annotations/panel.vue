@@ -4,7 +4,7 @@ import { computed, ref, shallowRef, watch } from "vue";
 import { QuireColorPickerRoot, QuireColorPalette, QuireButton, QuireColorPicker, QuireIcon, QuireIconButton, QuireInput } from "@quirekit/ui/vue";
 import { mindMapAnnotationTopics, type MindMapAnnotation } from "@quirekit/mind-map";
 import type { MindEditorAnnotationProps } from "./types";
-import { mindEditorAnnotationColors } from "../../ui/annotations";
+import { mindAnnotationColorName, mindAnnotationDefaultColor, mindAnnotationSwatches as swatches, mindEditorAnnotationKinds as kinds } from "../../ui/selection/annotations";
 
 const { t } = useMindEditorMessages();
 const props = defineProps<MindEditorAnnotationProps>();
@@ -14,15 +14,6 @@ const currentId = ref(""), text = ref(""), color = ref<string>();
 const selected = computed(() => entries.value.find(item => item.id === currentId.value));
 const unavailable = computed(() => props.state.busy || props.state.composing);
 const disabled = computed(() => unavailable.value || props.state.readOnly);
-const labels = computed(() => ({ relation: t("relationship"), summary: t("summary"), boundary: t("boundary") }));
-const icons = { relation: "mindRelation", summary: "mindSummary", boundary: "mindBoundary" } as const;
-const swatches = mindEditorAnnotationColors.flatMap(item => item.value ? [item.value] : []);
-/** @param value - Palette color. @returns Its localized annotation name. */
-function swatchLabel(value: string): string {
-  const item = mindEditorAnnotationColors.find(option => option.value === value);
-  return item ? t(item.label) : value;
-}
-
 watch([() => props.editor, () => props.version, () => props.draftVersion, () => props.state.busy, () => props.state.composing], () => {
   if (unavailable.value) return;
   try {
@@ -79,7 +70,7 @@ function keydown(event: KeyboardEvent): void {
 <template>
   <aside class="qk-mind-editor__formatting" :aria-label="t('annotations')" @keydown="keydown">
     <header class="qk-mind-editor__outline-header">
-      <strong>{{ selected ? labels[selected.kind] : t('annotations') }}</strong>
+      <strong>{{ selected ? t(kinds[selected.kind].label) : t('annotations') }}</strong>
       <QuireIconButton inline class="qk-panel-close" :label="t('closeAnnotations')" @click="emit('close')"><QuireIcon name="close" /></QuireIconButton>
     </header>
     <div v-if="selected" class="qk-mind-editor__formatting-fields">
@@ -90,11 +81,11 @@ function keydown(event: KeyboardEvent): void {
       <div class="qk-mind-editor__annotation-field"><span>{{ t('color') }}</span>
         <div class="qk-mind-editor__swatches" role="group" :aria-label="t('annotationColor')">
           <QuireButton size="xs" variant="text" :aria-pressed="!color" :disabled="disabled" @click="pickColor(undefined)">{{ t('colorDefault') }}</QuireButton>
-          <QuireColorPickerRoot inline :model-value="color ?? '#4855ec'" :disabled="disabled">
-            <QuireColorPalette swatches-only :colors="[swatches]" :swatch-label="swatchLabel" :reset-active="!color"
+          <QuireColorPickerRoot inline :model-value="color ?? mindAnnotationDefaultColor" :disabled="disabled">
+            <QuireColorPalette swatches-only :colors="[swatches]" :swatch-label="value => mindAnnotationColorName(value,t)" :reset-active="!color"
               :close-on-commit="false" @commit="pickColor($event.toLowerCase())" />
           </QuireColorPickerRoot>
-          <QuireColorPicker :label="t('customColor')" :model-value="color ?? '#4855ec'" :show-alpha="false" :disabled="disabled"
+          <QuireColorPicker :label="t('customColor')" :model-value="color ?? mindAnnotationDefaultColor" :show-alpha="false" :disabled="disabled"
             :reset-label="t('resetBlue')" :reset-active="!color" @commit="pickColor($event)" @reset="pickColor(undefined)" />
         </div>
       </div>
@@ -108,7 +99,7 @@ function keydown(event: KeyboardEvent): void {
         <ul class="qk-mind-editor__results">
           <li v-for="entry in entries" :key="entry.id">
             <QuireButton variant="ghost" color="neutral" class="qk-mind-editor__annotation-entry" :disabled="unavailable" @click="choose(entry)">
-              <template #leading><QuireIcon :name="icons[entry.kind]" /></template><span class="qk-mind-editor__annotation-text">{{ entry.text || t('untitled') }}</span><template #trailing><small>{{ labels[entry.kind] }}</small></template>
+              <template #leading><QuireIcon :name="kinds[entry.kind].icon" /></template><span class="qk-mind-editor__annotation-text">{{ entry.text || t('untitled') }}</span><template #trailing><small>{{ t(kinds[entry.kind].label) }}</small></template>
             </QuireButton>
           </li>
         </ul>

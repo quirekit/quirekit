@@ -8,11 +8,21 @@ import {
 } from "@quirekit/classic-styles-model";
 import { WordNumbering } from "../extension";
 import { resolveWordNumberingMarkers } from "./markers";
+import { formatWordNumberingMarker } from "./template";
 import { resolveWordNumberingRegistry } from "../model";
 import type { WordNumberingRegistry } from "../types";
 import { isWordListKindActive } from "../selection";
 
 describe("Word numbering marker resolution", () => {
+  it("shows nothing for referenced levels that are bullets or have no number", () => {
+    /** @param index - Level index. @param format - Counter format. @param text - Marker template. @returns Complete level. */
+    const level = (index: number, format: "decimal" | "bullet" | "none", text: string) => ({ level: index, format, text, start: 1,
+      suffix: "tab" as const, justification: "start" as const, paragraphIndentation: { start: null, end: null, firstLine: null } });
+    const levels = { 0: level(0, "decimal", "%1"), 1: level(1, "none", "%1.%2"), 2: level(2, "bullet", "\uf0b7"), 3: level(3, "decimal", "%1.%2.%3.%4") };
+    expect([0, 1, 2, 3].map(index => formatWordNumberingMarker(levels[index as 0], levels, { 0: 1, 1: 1, 2: 1, 3: 1 })))
+      .toEqual(["1", "1.", "\uf0b7", "1...1"]);
+  });
+
   it("leaves unchanged plain paragraphs untouched when another paragraph is edited", () => {
     const plain = (text: string): QuireJSONContent => ({ type: "paragraph", content: [{ type: "text", text }] });
     const editor = new QuireEditor({
@@ -32,6 +42,37 @@ describe("Word numbering marker resolution", () => {
     expect(reads.length).toBeGreaterThan(20);
     expect(reads.every(read => read.mock.calls.length === 0)).toBe(true);
     editor.destroy();
+  });
+
+  it("counts instances of one document definition on from each other", () => {
+    const level = (index: number, text: string) => ({ level: index, format: "decimal" as const, text, start: 1,
+      suffix: "tab" as const, justification: "start" as const,
+      paragraphIndentation: { start: null, end: null, firstLine: null } });
+    const definition = (id: string, texts: readonly string[]) => ({ id, kind: "ordered" as const,
+      levels: Object.fromEntries(texts.map((text, index) => [String(index), level(index, text)])) });
+    const resolve = (nums: WordNumberingRegistry["nums"], items: readonly (readonly [string, number, number?])[]): string[] => {
+      const editor = createEditor({
+        wordNumberingRegistry: { nextInstanceId: 1, nums, abstractNums: {
+          ...createRegistry({}).abstractNums, a: definition("a", ["%1.", "%1.%2"]), b: definition("b", ["%1)", "%1)%2"])
+        } },
+        content: items.map(([numId, index, startOverride = null]) => {
+          const paragraph = numberedParagraph("x", numId, index);
+          return { ...paragraph, attrs: { wordNumbering: { numId, level: index, startOverride, task: null } } };
+        })
+      });
+      const texts = [...resolveWordNumberingMarkers(editor.state.doc).values()].map(marker => marker.text);
+      editor.destroy();
+      return texts;
+    };
+    const shared = { 1: { id: "1", abstractNumId: "a" }, 2: { id: "2", abstractNumId: "a" }, 3: { id: "3", abstractNumId: "a" } };
+    expect(resolve(shared, [["1", 0], ["2", 1], ["2", 0], ["1", 1], ["3", 0, 1], ["1", 0]]))
+      .toEqual(["1.", "1.1", "2.", "2.1", "1.", "2."]);
+    // An instance with levels of its own still counts with the definition it overrides.
+    expect(resolve({ 1: { id: "1", abstractNumId: "a" }, 2: { id: "2", abstractNumId: "b", countsWith: "a" } },
+      [["1", 0], ["2", 0, 1], ["2", 0], ["1", 0]])).toEqual(["1.", "1)", "2)", "3."]);
+    // Lists created in the editor use the built-in definition without being one list.
+    expect(resolve({ 1: { id: "1", abstractNumId: "quirekit-decimal" }, 2: { id: "2", abstractNumId: "quirekit-decimal" } },
+      [["1", 0], ["2", 0], ["1", 0]])).toEqual(["1.", "1.", "2."]);
   });
 
   it("numbers through styles, honors direct suppression and ranks style indentation over the level", () => {

@@ -19,12 +19,14 @@ export const defaultWordParagraphNodeNames = Object.freeze([
  * @param state - Current editor state and selection.
  * @param characterPitchTwips - Effective character pitch used for projection.
  * @param nodeNames - Registered paragraph-like node names.
+ * @param sideCharacterPitchTwips - Character pitch of the start and end indents.
  * @returns Active paragraph context, or undefined for non-text selections.
  */
 export function readWordParagraphSelectionContext(
   state: QuireEditorState,
   characterPitchTwips: number,
-  nodeNames: readonly string[] = defaultWordParagraphNodeNames
+  nodeNames: readonly string[] = defaultWordParagraphNodeNames,
+  sideCharacterPitchTwips = characterPitchTwips
 ): WordParagraphSelectionContext | undefined {
   const paragraphs = collectSelectedWordParagraphs(state, nodeNames);
   const head = paragraphs.find(({ position, node }) => (
@@ -55,7 +57,8 @@ export function readWordParagraphSelectionContext(
     formattingValues,
     indentation: resolveWordParagraphIndentation(
       formatting.indentation,
-      characterPitchTwips
+      characterPitchTwips,
+      sideCharacterPitchTwips
     ),
     mixed,
     paragraphCount: paragraphs.length,

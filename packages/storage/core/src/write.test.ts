@@ -9,7 +9,7 @@ const lost = (): StorageError => new StorageError("unreachable", "The answer was
 
 /** @returns Open memory storage. */
 async function open(): Promise<StorageConnection> {
-  return memoryStorage().connect({ values: {}, secret: async () => undefined, fetch, interactive: false, verify: false });
+  return memoryStorage().connect({ values: {}, secret: async () => undefined, storeSecret: async () => {}, fetch, interactive: false, verify: false });
 }
 
 describe("writeStorageFile", () => {

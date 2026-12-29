@@ -18,13 +18,14 @@ export function focusMindMapBranch(document: MindMapDocument, id: string): MindM
   if (![source.root, ...(source.floatingTopics ?? []).map(topic => topic.root)].some(find)) throw new TypeError("focus: target topic no longer exists");
   const ancestors = new Set(path); let changed = false;
   /** @param node - Complete source node. @param inside - Whether it is inside the selected branch.
+   * @param central - Whether it is the central topic, which must stay expanded.
    * @returns Same-identity topic with only its folding state modified. */
-  function visit(node: MindMapNode, inside = false): MindMapNode {
+  function visit(node: MindMapNode, inside = false, central = false): MindMapNode {
     const branch = inside || node.id === id;
-    const collapsed = ancestors.has(node.id) ? false : !branch && node.children.length > 0 ? true : node.collapsed;
+    const collapsed = central || ancestors.has(node.id) ? false : !branch && node.children.length > 0 ? true : node.collapsed;
     changed ||= collapsed !== node.collapsed;
     return { ...node, collapsed, children: node.children.map(child => visit(child, branch)) };
   }
-  const root = visit(source.root), floatingTopics = source.floatingTopics?.map(topic => ({ ...topic, root: visit(topic.root) }));
+  const root = visit(source.root, false, true), floatingTopics = source.floatingTopics?.map(topic => ({ ...topic, root: visit(topic.root) }));
   return changed ? readMindMapDocument({ ...source, root, ...(floatingTopics ? { floatingTopics } : {}) }) : document;
 }

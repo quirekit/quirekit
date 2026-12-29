@@ -25,6 +25,8 @@ export interface QuireTableMeasurementEnvironment {
   readonly lineBreakMode: string;
   /** Optional line-breaker implementation identity. */
   readonly lineBreakerName?: string | undefined;
+  /** Measured sizes of frames anchored in cells, which their stored sizes do not tell. */
+  readonly frameSizes?: string | undefined;
 }
 
 /** Geometry and normalized-column identity for one grid-track product. */

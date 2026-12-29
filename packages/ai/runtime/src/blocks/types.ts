@@ -13,6 +13,26 @@ export interface QuireAiTextBlock {
   readonly role?: string | undefined;
   /** Whether this block can ever be edited through the plain-text operation. */
   readonly writable: boolean;
+  /** The host has verified this is the only blank body paragraph, including non-text content checks. */
+  readonly draftable?: boolean;
+}
+
+/** One ordered paragraph in an explicitly requested draft. */
+export interface QuireAiDraftParagraph {
+  /** Semantic intent, mapped to native paragraph styles by the host. */
+  readonly role: "title" | "recipient" | "body" | "issuer" | "date";
+  /** Plain text of this paragraph, without paragraph separators. */
+  readonly text: string;
+}
+
+/** One atomic insertion into a verified blank document. */
+export interface QuireAiBlockDraft {
+  /** Identity of the single blank paragraph observed by the model. */
+  readonly key: string;
+  /** Revision against which the user reviewed the draft. */
+  readonly revision: string;
+  /** Exact paragraphs in preview order. */
+  readonly paragraphs: readonly QuireAiDraftParagraph[];
 }
 
 /** A directed edge in one native block. */
@@ -65,6 +85,9 @@ export interface QuireAiBlockDocument {
   captureSelection(): QuireAiBlockSelection | null;
   /** @param edit - Exact validated request. @returns Whether the native transaction committed. */
   replace(edit: QuireAiBlockReplacement): boolean;
+  /** @param draft - Validated draft to insert after rechecking the blank body.
+   * @returns Whether the complete draft committed in one native transaction. */
+  readonly insertDraft?: (draft: QuireAiBlockDraft) => boolean;
 }
 
 /** Host policy for a single document binding. */

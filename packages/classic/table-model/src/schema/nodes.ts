@@ -9,6 +9,7 @@ import { createWordTableEditorCommands } from "../commands/editor";
 import { wordTableSelectionContribution } from "../selection/adapter";
 import { createWordTableTripleClickPlugin } from "../interaction";
 import { createWordTableClipboardPlugin } from "../clipboard/plugin";
+import { emptyWordTableStyleRegistry } from "../style/catalog/registry";
 import { createWordTableStyleHtmlPlugin } from "../style/dom";
 import type {
   WordTableNodeSpecMap,
@@ -16,6 +17,8 @@ import type {
   WordTableRoleNodeSpec
 } from "../types";
 import { wordTableAiCapabilities } from "../ai/facts/capabilities";
+import { wordTablePropertySockets } from "./property-sockets";
+import { wordTableRevisionSocket } from "./revision-socket";
 
 /**
  * Creates a ProseMirror schema field object carrying a table role.
@@ -78,12 +81,17 @@ export const WordTable = Node.create({
     return [{
       types: ["doc"],
       attributes: {
-        wordTableStyleRegistry: { default: null, rendered: false }
+        // Keep the table shape stable so undo only removes the definitions this author added.
+        wordTableStyleRegistry: { default: emptyWordTableStyleRegistry, rendered: false }
       }
     }];
   },
   extendNodeSchema(extension) {
     return extension.name === "wordTable" ? createTableRoleFields("table") : null;
+  },
+  /** @returns The table socket of tracked changes, and the properties that keep a former value. */
+  addWordRevisionSockets() {
+    return { table: wordTableRevisionSocket, properties: wordTablePropertySockets, tables: ["wordTableStyleRegistry"] };
   },
   parseHTML() {
     return [{ tag: "table" }];

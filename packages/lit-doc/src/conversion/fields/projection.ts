@@ -4,6 +4,7 @@ import type { StoryProjectionRange } from '../body/types'
 import { findSourceInterval } from '../source/lookup'
 import type { ConversionSource } from '../source/types'
 import type { ProjectionContext } from '../xml/types'
+import { readEmbeddedEquation } from '../objects/source'
 import { conversionFieldIndex, fieldParagraphCells } from './source'
 import { resourceFieldType } from './resources'
 import type { FieldProjection, FieldProjectionFrame } from './types'
@@ -32,20 +33,23 @@ export function createFieldProjection(source: ConversionSource, range: StoryProj
     if (!run.baseFormat.special) context.diagnose({ code: 'field-control-flag-missing', kind: 'compatibility', source: 'field', start: position, end: position + 1,
       message: 'A source field control lacks CFSpec; its explicit control and balanced field structure identify the marker.' })
     handledRuns.add(runIndex)
-    // Read source flags before emitting a begin marker. Private caches never
-    // enter a visible result; indexed and raw-text work have separate ceilings.
+    // Read source flags before emitting a begin marker. Private text never
+    // enters a visible result; indexed and raw-text work have separate ceilings.
     if (code === 19) {
       requireDoc(source.fieldState.projected.remaining > 0 && frames.length < source.limits.maxFieldDepth,
         'limit-exceeded', 'Field count or nesting limit exceeded')
       source.fieldState.projected.remaining--
       const entry = index.begins.get(position)
       requireDoc(!entry || entry.end <= range.end, 'unsupported-field', 'Indexed field crosses an independently owned Story')
-      requireDoc(!entry?.flags.privateResult || entry.separator === null || entry.separator + 1 === entry.end - 1,
+      // Linked pictures (INCLUDEPICTURE) carry the private flag while Word displays them; private text stays refused.
+      const privatePicture = !!entry?.flags.privateResult && entry.separator !== null && /^\u0001+$/u.test(source.storage.text.slice(entry.separator + 1, entry.end - 1))
+      requireDoc(!entry?.flags.privateResult || privatePicture || entry.separator === null || entry.separator + 1 === entry.end - 1,
         'unsupported-field', 'Private field results require hidden-content preservation')
       if (entry) {
         const flags = entry.flags
         if (flags.privateResult) context.diagnose({ code: 'field-private-state-unprojected', kind: 'loss', source: 'field', start: position, end: entry.end,
-          message: 'This private field has no cached data; its empty result shape is retained but the private state requires a dedicated field-data owner.' })
+          message: privatePicture ? 'The picture shown by this private field is retained; the private state requires a dedicated field-data owner.'
+            : 'This private field has no cached data; its empty result shape is retained but the private state requires a dedicated field-data owner.' })
         if (flags.differ || flags.zombieEmbed || flags.resultsDirty || flags.resultsEdited) context.diagnose({
           code: 'field-state-unprojected', kind: 'loss', source: 'field', start: position, end: entry.end,
           message: `DOC field display/OLE/edit flags 0x${(flags.raw & 15).toString(16)} have no admitted OOXML mapping; they are not interpreted as dirty.` })
@@ -56,12 +60,13 @@ export function createFieldProjection(source: ConversionSource, range: StoryProj
       const resource = resourceFieldType(source.storage.text, position, entry?.separator ?? range.end)
       const preserveStructure = resource === undefined && omittedInstructionDepth === 0
       const omitWholeField = !preserveStructure && instructionDepth > 0
-      if (resource) context.diagnose({ code: resource === 'SHAPE' ? 'legacy-shape-field-normalized' : 'field-resource-unprojected',
+      const object = resource === 'EMBED' && entry?.separator ? readEmbeddedEquation(source, position, entry.separator) : undefined
+      if (resource && !object) context.diagnose({ code: resource === 'SHAPE' ? 'legacy-shape-field-normalized' : 'field-resource-unprojected',
         kind: 'loss', source: 'field', start: position, end: entry?.end ?? position + 1,
         message: resource === 'SHAPE'
           ? 'Legacy SHAPE field markers and instruction are omitted; displayed drawings retain their independently editable object and text owners.'
           : `${resource} requires a binary field-data/object owner; its markers and instruction are omitted while displayed results retain their ordinary content/resource admission.` })
-      frames.push({ start: position, separator: null, entry, cell, preserveStructure, omitWholeField })
+      frames.push({ start: position, separator: null, entry, object, cell, preserveStructure, omitWholeField })
       instructionDepth++
       if (!preserveStructure) omittedInstructionDepth++
       return preserveStructure ? context.element('fldChar', { fldCharType: 'begin', ...(entry ? { fldLock: entry.flags.locked ? '1' : '0' } : {}) }) : undefined
@@ -103,6 +108,8 @@ export function createFieldProjection(source: ConversionSource, range: StoryProj
   return { handledRuns,
     /** @returns Whether an open field owns this source boundary. */
     get inField() { return frames.length > 0 },
+    /** @returns Embedded object shown by the innermost open field. */
+    get object() { return frames[frames.length - 1]?.object },
     /** @returns Whether any active ancestor still owns an instruction region. */
     get inInstruction() { return instructionDepth > 0 },
     /** @returns Whether a resource owner suppresses the current instruction region. */

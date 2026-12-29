@@ -1,8 +1,9 @@
 import type { QuireMarkCanvasStyleResolver, QuireNodeCanvasTextStyleResolver } from "@quirekit/core";
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
-import type {
-  QuireInlineSourceAnchor,
-  QuireInlineTextRun
+import {
+  measureQuireNaturalLineExtents,
+  type QuireInlineSourceAnchor,
+  type QuireInlineTextRun
 } from "@quirekit/layout/inline";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
 import type { QuireTextLineMetricContribution } from "@quirekit/renderer";
@@ -22,7 +23,6 @@ import {
   resolveQuireLineGridParticipation
 } from "./document-grid";
 import {
-  resolveQuireNaturalRunGlyphMetrics,
   resolveQuireParagraphMarkMetricSample
 } from "./natural-line-metrics";
 import type { QuireHiddenTextViewMode } from "../../types";
@@ -156,69 +156,54 @@ export function resolveQuireTextblockShapingSource(
   const paragraphMarkMetricSample = resolveQuireParagraphMarkMetricSample(
     paragraphFormatting.markTypography?.fontFamily
   );
-  const naturalGlyphMetrics = options.textMeasurer === undefined
+  const { textMeasurer } = options;
+  const natural = textMeasurer === undefined
     || (!paragraphFormatting.naturalLineMetrics && gridParticipation === null)
     ? null
-    : resolveQuireNaturalRunGlyphMetrics(
-      inlineSources.textRuns,
-      markerInheritance.font,
-      options.textMeasurer,
-      paragraphMarkMetricSample,
-      paragraphFormatting.fontLineExtents
-    );
+    : measureQuireNaturalLineExtents({
+      runs: inlineSources.textRuns,
+      fallbackFont: markerInheritance.font,
+      fallbackText: paragraphMarkMetricSample,
+      textMeasurer,
+      fontLineExtents: paragraphFormatting.fontLineExtents,
+      onGrid: gridParticipation !== null
+    });
   const hasVisibleRun = inlineSources.textRuns.some(
     (run) => run.hiddenText !== "collapsed"
   );
-  const paragraphMarkMetrics = options.textMeasurer === undefined
+  const paragraphMarkMetrics = textMeasurer === undefined
     || !hasVisibleRun
     || paragraphFormatting.markTypography === null
     ? null
-    : resolveQuireNaturalRunGlyphMetrics(
-        [],
-        markerInheritance.font,
-        options.textMeasurer,
-        paragraphMarkMetricSample,
-        paragraphFormatting.fontLineExtents
-      );
+    : measureQuireNaturalLineExtents({
+        runs: [],
+        fallbackFont: markerInheritance.font,
+        fallbackText: paragraphMarkMetricSample,
+        textMeasurer,
+        fontLineExtents: paragraphFormatting.fontLineExtents,
+        onGrid: gridParticipation !== null
+      });
   const paragraphLineMetrics = model.lineMetrics(
     paragraphFormatting,
-    naturalGlyphMetrics === null
-      ? naturalMetrics.lineHeight
-      : naturalGlyphMetrics.lineHeight,
-    naturalGlyphMetrics === null
-      ? naturalMetrics.baselineOffset
-      : naturalGlyphMetrics.baselineOffset
+    natural === null ? naturalMetrics.lineHeight : natural.ascent + natural.descent,
+    natural === null ? naturalMetrics.baselineOffset : natural.ascent
   );
-  const metrics: QuireNodeTextMetrics = gridParticipation === null
-    || options.textMeasurer === undefined
+  const metrics: QuireNodeTextMetrics = gridParticipation === null || natural === null
     ? {
         font: naturalMetrics.font,
         lineHeight: paragraphLineMetrics.lineHeight,
         baselineOffset: paragraphLineMetrics.baselineOffset,
         lineHeightMode: paragraphLineMetrics.mode,
-        ...(naturalGlyphMetrics === null ? {} : {
+        ...(natural === null ? {} : {
           lineSpacing: {
-            fallbackMetrics: {
-              ascent: naturalGlyphMetrics.baselineOffset,
-              descent: naturalGlyphMetrics.lineHeight - naturalGlyphMetrics.baselineOffset
-            },
+            fallbackMetrics: natural,
             mode: paragraphFormatting.lineSpacing?.mode ?? "multiple",
             value: paragraphFormatting.lineSpacing?.value ?? 1,
             exactBaselineRatio: paragraphFormatting.lineSpacing?.exactBaselineRatio
           }
         })
       }
-    : resolveQuireLineGridMetrics({
-        naturalMetrics,
-        runs: inlineSources.textRuns,
-        textMeasurer: options.textMeasurer,
-        ...(naturalGlyphMetrics === null
-          ? {}
-          : { naturalGlyphMetrics }),
-        fontLineExtents: paragraphFormatting.fontLineExtents,
-        participation: gridParticipation,
-        lineSpacing: paragraphFormatting.lineSpacing
-      });
+    : resolveQuireLineGridMetrics(naturalMetrics.font, natural, gridParticipation, paragraphFormatting.lineSpacing);
   const legacyDirection: unknown = options.node.attrs.dir;
   const direction = paragraphFormatting.direction
     ?? (
@@ -241,11 +226,7 @@ export function resolveQuireTextblockShapingSource(
     ...(paragraphMarkMetrics === null
       ? {}
       : {
-          finalLineMetricContribution: {
-            ascent: paragraphMarkMetrics.baselineOffset,
-            descent: paragraphMarkMetrics.lineHeight
-              - paragraphMarkMetrics.baselineOffset
-          }
+          finalLineMetricContribution: paragraphMarkMetrics
         }),
     numberingMarkerInheritance: markerInheritance,
     blockSpacing: model.blockSpacing(paragraphFormatting, options.lineGrid?.linePitch),

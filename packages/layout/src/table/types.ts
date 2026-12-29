@@ -5,6 +5,7 @@ import type {
   QuirePoint,
   QuireRect
 } from "@quirekit/renderer";
+import type { QuireTableAutoFitExtent } from "./grid/columns";
 import type { QuireVerticalWritingMode, QuireWritingMode } from "../writing-mode/types";
 
 /** Units accepted by the normalized table geometry kernel. */
@@ -239,8 +240,10 @@ export interface QuireTableGridCellConstraint {
   readonly minWidth: number;
   /** Unwrapped content width including effective horizontal cell insets. */
   readonly maxWidth: number;
-  /** Explicit positive outer width resolved against the table, when declared. */
+  /** Positive outer width the cell declares, when it is a length. */
   readonly preferredWidth?: number | undefined;
+  /** Positive share of the table the cell declares, when it is a percentage. */
+  readonly preferredShare?: number | undefined;
 }
 
 /** Input consumed by the table layout engine for one table pass. */
@@ -292,6 +295,8 @@ export interface QuireTableGridTrackRequest {
   readonly layoutMode: QuireTableLayoutMode | null;
   /** Intrinsic outer-width constraints in semantic cell source order. */
   readonly cellConstraints: readonly QuireTableGridCellConstraint[];
+  /** Width the table declares and has room for, when its content sizes the columns. */
+  readonly autoFit?: QuireTableAutoFitExtent | undefined;
   /** Signature of the width constraints, or null outside auto-fit sizing. */
   readonly inlineMetricsSignature: string | null;
   /** Whether declared tracks wider than the available width shrink to fit it. */
@@ -363,6 +368,8 @@ export interface QuireTableSource {
   readonly alignment: QuireTableAlignment | null;
   /** Table indent from the containing block start edge. */
   readonly tableIndent: QuireTableLength | null;
+  /** How far an in-flow table reaches past the containing block, so that its cell text lines up with the text around it. */
+  readonly textEdgeOutset?: QuireTableFloatingReferenceExpansion | undefined;
   /** Table-level default margins inherited by cells when no direct margin exists. */
   readonly defaultCellMargins: QuireTableCellMargins | null;
   /** Table-level cell spacing preserved for later separated-border layout. */

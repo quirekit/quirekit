@@ -1,8 +1,24 @@
 import type {
   ClassicEditorContribution,
   ClassicEditorImportExportService,
-  ClassicEditorPlugin
+  ClassicEditorPlugin,
+  ClassicEditorSurfaceMode
 } from "../../types";
+
+import { filterClassicEditorPluginsByAudience, resolveClassicEditorSurfaceMode } from "./audience";
+
+/**
+ * @param declarations - Preset plugins followed by instance plugins.
+ * @param mode - Product audience, fixed for the lifetime of the session.
+ * @returns Validated declarations and the ordered subset owning tools and lifecycle.
+ */
+export function resolveClassicSessionPlugins<Plugin extends ClassicEditorPlugin>(
+  declarations: readonly Plugin[], mode?: ClassicEditorSurfaceMode
+) {
+  const surfaceMode = resolveClassicEditorSurfaceMode(mode);
+  const allPlugins = validateClassicEditorPluginIds(declarations);
+  return { surfaceMode, allPlugins, plugins: filterClassicEditorPluginsByAudience(allPlugins, surfaceMode) };
+}
 
 /**
  * Rejects duplicate plugin ids and freezes deterministic plugin order.
@@ -10,9 +26,9 @@ import type {
  * @param plugins - Product plugins to validate.
  * @returns Frozen plugin list.
  */
-export function validateClassicEditorPluginIds(
-  plugins: readonly ClassicEditorPlugin[]
-): readonly ClassicEditorPlugin[] {
+export function validateClassicEditorPluginIds<Plugin extends ClassicEditorPlugin>(
+  plugins: readonly Plugin[]
+): readonly Plugin[] {
   const ids = new Set<string>();
   for (const plugin of plugins) {
     assertClassicEditorUniqueId(ids, plugin.id, "plugin");
@@ -38,7 +54,7 @@ export function validateClassicEditorContributionReferences(
   );
 
   for (const contribution of contributions) {
-    if (contribution.kind === "ribbon-group") {
+    if (contribution.kind === "ribbon-group" || contribution.kind === "ribbon-layout") {
       assertClassicEditorReference(tabs.has(contribution.tabId), "ribbon tab", contribution.tabId);
     }
     if (

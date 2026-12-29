@@ -37,7 +37,7 @@ describe("Select visibility and portal attributes", () => {
   it("contains its native select so a scrolling ancestor does not grow", async () => {
     const { host } = await mountSelect(false);
     const native = host.querySelector("select")!;
-    expect(native.closest<HTMLElement>("[data-scope=select][data-part=root]")?.style.position).toBe("relative");
+    expect(native.closest<HTMLElement>("[data-scope=select][data-part=root]")?.classList.contains("qk-layout-relative")).toBe(true);
   });
   it("raises a nested popup relative to its owning layer without changing the theme", async () => {
     const { host, state } = await mountSelect(true);

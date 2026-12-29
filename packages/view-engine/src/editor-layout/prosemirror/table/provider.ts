@@ -1,6 +1,12 @@
 import type { Node as ProseMirrorNode } from "@quirekit/pm";
+import {
+  measureQuireTableIntrinsicContent,
+  measureQuireTableIntrinsicWidth,
+  quireTableIntrinsicInlineSize
+} from "@quirekit/layout/table";
 import type {
   QuireTableCellBlockFlowCollectionOptions,
+  QuireTableCellInlineMetrics,
   QuireTableSource,
   QuireTableSourceCell
 } from "@quirekit/layout/table";
@@ -9,11 +15,10 @@ import type {
   QuireTableCellContentInput
 } from "../../../layout/engine/table/types";
 import type { QuireTableMapCell, QuireTableModelProfile, QuireTableStyleContext } from "../../../document-profile/types";
-import { measureQuireTableCellInlineMetrics } from "./intrinsic-width";
+import type { QuireBlockLayoutInput } from "../../../layout/engine/block-types";
+import { createQuireTableLayoutSource } from "../../../layout/engine/table/block-layout";
 import type { QuireLayoutProviderContext } from "../../../layout/providers";
 import type { QuireTableProductCache } from "../../../layout/cache/table";
-
-const intrinsicMeasurementWidth = 1_000_000;
 
 /** Options used to adapt one grid table source node for provider layout. */
 export interface CreateQuireWordTableProviderInputOptions {
@@ -141,11 +146,12 @@ function createWordTableCellContentInput(
           semanticCellId: cell.id,
           sourceIdentity: cellNode
         },
-        build: (textMeasurer) => measureQuireTableCellInlineMetrics(
+        build: (textMeasurer) => measureQuireTableIntrinsicContent(
           collectChildren({
-            contentRect: { x: 0, y: 0, width: intrinsicMeasurementWidth, height: 0 }
+            contentRect: { x: 0, y: 0, width: quireTableIntrinsicInlineSize, height: 0 }
           }),
-          textMeasurer
+          textMeasurer,
+          (block) => measureNestedTable(options, block)
         )
       })
     : undefined;
@@ -156,6 +162,33 @@ function createWordTableCellContentInput(
     ...(inlineMetrics === undefined ? {} : { inlineMetrics }),
     collectChildren
   };
+}
+
+/**
+ * Measures what a nested table asks of the cell holding it.
+ *
+ * @param options - Provider input options of the outer table.
+ * @param block - Cell block collected at the intrinsic inline size.
+ * @returns Nested table widths, or undefined for any other block.
+ */
+function measureNestedTable(
+  options: CreateQuireWordTableProviderInputOptions,
+  block: QuireBlockLayoutInput
+): QuireTableCellInlineMetrics | undefined {
+  const nested = block.layoutProvider;
+  if (nested === undefined || nested.sourceKind !== options.tableModel.tableNodeType) return undefined;
+  const { context } = options;
+  return measureQuireTableIntrinsicWidth(createQuireTableLayoutSource(createQuireWordTableProviderInput({
+    ...options,
+    id: block.id,
+    context: {
+      ...context,
+      sourceIdentity: nested.sourceIdentity,
+      sourcePath: nested.sourcePath,
+      source: { ...context.source, range: block.range },
+      services: { ...context.services, collectBlockInputs: nested.collectBlockInputs }
+    }
+  }), { x: 0, y: 0, width: quireTableIntrinsicInlineSize, height: 0 }));
 }
 
 /**

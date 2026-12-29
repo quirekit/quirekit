@@ -1,6 +1,7 @@
 import type { Slice } from "@quirekit/pm";
 import { resolveQuireClipboardView, transformQuirePastedSlice } from "./hooks";
 import { parseQuireInternalClipboardSlice } from "./internal";
+import { closeQuireCopiedIsolatingEnds } from "./isolating";
 import { readQuireClipboardInternalData, stripQuireEmbeddedClipboardPayload } from "./embedded";
 import { parseQuireClipboardHtmlData } from "./html";
 import type { QuireClipboardParsedData, QuireClipboardSliceReadOptions } from "./types";
@@ -12,7 +13,7 @@ import type { QuireClipboardParsedData, QuireClipboardSliceReadOptions } from ".
  */
 export function readQuireClipboardPasteData(options: QuireClipboardSliceReadOptions): QuireClipboardParsedData | null {
   const internal = parseQuireInternalClipboardSlice(readQuireClipboardInternalData(options.clipboardData), options.editor);
-  if (internal && internal.size > 0) return { slice: internal };
+  if (internal && internal.size > 0) return { slice: closeQuireCopiedIsolatingEnds(internal) };
   const html = stripQuireEmbeddedClipboardPayload(options.clipboardData.getData("text/html"));
   return html.trim().length ? parseQuireClipboardHtmlData(html, options.editor) : null;
 }

@@ -11,6 +11,8 @@ import { shownToolbarEntries, shownToolbarRows } from "../../components/toolbar/
 import { useToolbarScroll } from "./scrolling/use-scroll";
 import { useToolbarCollapse } from "./collapse/use-collapse";
 import ToolbarMore from "./collapse/more.vue";
+import ToolbarMoreMenu from "./menu/more.vue";
+import { partitionToolbarMore, toolbarMoreEntries } from "../../components/toolbar/more/partition";
 import QuireIcon from "../icon/icon.vue";
 import ToolbarTooltip from "./presentation/tooltip.vue";
 import { toolbarScrollLeftIcon, toolbarScrollRightIcon } from "./scrolling/icons";
@@ -79,10 +81,16 @@ const scrolling = useToolbarScroll({
   direction: () => dir
 });
 
+/** Entries of a `menu` toolbar; other modes keep every entry in the row. */
+const partition = computed(() => effectiveOverflow.value === "menu" ? partitionToolbarMore(shownItems.value ?? []) : { row: shownItems.value ?? [], fixed: [] });
+const menu = computed(() => effectiveOverflow.value === "menu" && !mobile.value);
+
 // Collapse applies to configured single-row items; slots and explicit rows keep their own layout.
-const collapsing = computed(() => (effectiveOverflow.value === "collapse" || overflowOpen.value || overflowSurface.value !== null) && resolvedOrientation.value === "horizontal" && !slots.default && rows === undefined && items !== undefined);
-const collapse = useToolbarCollapse({ root: root.element, enabled: () => collapsing.value, items: () => shownItems.value ?? [],
-  paused: () => overflowOpen.value || overflowSurface.value !== null, metrics: () => mobile.value });
+const collapsing = computed(() => (effectiveOverflow.value === "collapse" || effectiveOverflow.value === "menu" || overflowOpen.value || overflowSurface.value !== null) && resolvedOrientation.value === "horizontal" && !slots.default && rows === undefined && items !== undefined);
+const collapse = useToolbarCollapse({ root: root.element, enabled: () => collapsing.value, items: () => partition.value.row,
+  fixed: () => partition.value.fixed.length > 0,
+  paused: () => overflowOpen.value || overflowSurface.value !== null, metrics: () => [mobile.value, menu.value] });
+const more = computed(() => toolbarMoreEntries(collapse.collapsed.value, partition.value.fixed));
 
 /** @param open - Accepted overflow task state. @param trigger - Original operation entry. */
 function overflowChanged(open: boolean, trigger: HTMLElement | null): void { overflowOpen.value = open; emit("overflowOpenChange", open, trigger); }
@@ -141,7 +149,12 @@ function preserveHostFocus(event: PointerEvent): void {
         <template v-if="$slots.item" #item="scope"><slot name="item" v-bind="scope" /></template>
         <template v-if="$slots.content" #content="scope"><slot name="content" v-bind="scope" /></template>
       </ToolbarBody>
-      <ToolbarMore v-if="collapse.collapsed.value.length > 0" :label="text.more" :items="collapse.collapsed.value" :context="context" :renderers="renderers" :mobile="mobile" :portal-target="overflowPortalTarget" :restore-focus="overflowRestoreFocus"
+      <ToolbarMoreMenu v-if="menu && more.length > 0" :label="text.more" :collapsed="collapse.collapsed.value" :fixed="partition.fixed" :separated="collapse.visible.value.length > 0" :context="context" :renderers="renderers"
+        @execute="execute" @open-change="emit('openChange', $event)" @panel-open-change="overflowChanged">
+        <template v-if="$slots.item" #item="scope"><slot name="item" v-bind="scope" /></template>
+        <template v-if="$slots.content" #content="scope"><slot name="content" v-bind="scope" /></template>
+      </ToolbarMoreMenu>
+      <ToolbarMore v-else-if="more.length > 0" :label="text.more" :items="more" :context="context" :renderers="renderers" :mobile="mobile" :portal-target="overflowPortalTarget" :restore-focus="overflowRestoreFocus"
         @execute="execute" @open-change="emit('openChange', $event)" @panel-open-change="overflowChanged" @surface-change="overflowMounted">
         <template v-if="$slots.item" #item="scope"><slot name="item" v-bind="scope" /></template>
         <template v-if="$slots.content" #content="scope"><slot name="content" v-bind="scope" /></template>

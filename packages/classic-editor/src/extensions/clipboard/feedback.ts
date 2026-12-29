@@ -1,11 +1,12 @@
+import { formatQuireKitShortcut } from "@quirekit/ui";
 import type { ClassicEditorRenderContext } from "@classic/types";
 import type { ClassicEditorClipboardOperation } from "./types";
 
 const messages: Record<ClassicEditorClipboardOperation, readonly [zh: string, en: string]> = {
-  copy: ["浏览器未允许从菜单写入剪贴板，请按 {mod}+C 复制。", "The browser blocked menu access to the clipboard. Press {mod}+C to copy."],
-  cut: ["浏览器未允许从菜单写入剪贴板，内容未剪切。请按 {mod}+X 剪切。", "The browser blocked menu access to the clipboard; nothing was cut. Press {mod}+X to cut."],
-  paste: ["浏览器未允许从菜单读取剪贴板，请按 {mod}+V 粘贴（{mod}+Shift+V 只粘贴文本）。", "The browser blocked menu access to the clipboard. Press {mod}+V to paste ({mod}+Shift+V for text only)."],
-  "paste-text": ["浏览器未允许从菜单读取剪贴板，请按 {mod}+Shift+V 只粘贴文本。", "The browser blocked menu access to the clipboard. Press {mod}+Shift+V to paste text only."]
+  copy: ["浏览器未允许从菜单写入剪贴板，请按 Ctrl/⌘+C 复制。", "The browser blocked menu access to the clipboard. Press Ctrl/⌘+C to copy."],
+  cut: ["浏览器未允许从菜单写入剪贴板，内容未剪切。请按 Ctrl/⌘+X 剪切。", "The browser blocked menu access to the clipboard; nothing was cut. Press Ctrl/⌘+X to cut."],
+  paste: ["浏览器未允许从菜单读取剪贴板，请按 Ctrl/⌘+V 粘贴（Ctrl/⌘+Shift+V 只粘贴文本）。", "The browser blocked menu access to the clipboard. Press Ctrl/⌘+V to paste (Ctrl/⌘+Shift+V for text only)."],
+  "paste-text": ["浏览器未允许从菜单读取剪贴板，请按 Ctrl/⌘+Shift+V 只粘贴文本。", "The browser blocked menu access to the clipboard. Press Ctrl/⌘+Shift+V to paste text only."]
 };
 
 /**
@@ -19,9 +20,7 @@ export function reportClassicEditorClipboardBlocked(
   operation: ClassicEditorClipboardOperation
 ): void {
   const zh = context.locale === "zh-CN";
-  const platform = context.root.ownerDocument.defaultView?.navigator.platform ?? "";
-  const mod = /Mac|iPhone|iPad/.test(platform) ? "⌘" : "Ctrl";
-  const message = messages[operation][zh ? 0 : 1].replaceAll("{mod}", mod);
+  const message = classicClipboardFailure(zh, operation);
   const reading = operation === "paste" || operation === "paste-text";
   const handle = context.instance.tasks.startTask({
     taskId: "classic-clipboard-menu",
@@ -33,4 +32,10 @@ export function reportClassicEditorClipboardBlocked(
     phase: "error",
     diagnostics: [{ code: "clipboard-permission-denied", message, retryable: false }]
   });
+}
+
+/** @param zh - Chinese copy. @param operation - Rejected operation.
+ * @returns Localized fallback shortcut for this platform. */
+export function classicClipboardFailure(zh: boolean, operation: ClassicEditorClipboardOperation) {
+  return formatQuireKitShortcut(messages[operation][zh ? 0 : 1]);
 }

@@ -22,6 +22,9 @@ function currentView(document: QuireDocumentSdk, requestId: string, limit: numbe
   }
 }
 
+/** Introduces the skill references at the end of a summary. */
+export const skillHeading = "\nRecent skill references, re-read when needed: ";
+
 /**
  * @param messages - Messages displaced by this checkpoint.
  * @returns Recent successful skill references, without copying an entire skill library into the summary.
@@ -42,7 +45,7 @@ export function skillReferences(messages: AgentMessage[]): string {
       if (references.size === 4) break;
     }
   }
-  return references.size ? "\nRecent skill references, re-read when needed: " + [...references].join(", ") : "";
+  return references.size ? skillHeading + [...references].join(", ") : "";
 }
 
 /**

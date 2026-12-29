@@ -1,6 +1,6 @@
 import type { ShapedRunData } from "./shaping";
 import type { QuireTextBaseDirection } from "./bidi";
-import type { BreakUnit, RunGrapheme } from "./units";
+import type { BreakUnit } from "./units";
 import type { QuireTextLayoutOptions } from "./types";
 import type { LineRun, WrapGroupRange } from "./wrap/types";
 import { createTextWrapState } from "./wrap/state";
@@ -169,7 +169,10 @@ export function wrapUnitsIntoLines(
       const required = group.width;
       const mark = measureRunGraphemes([hanging], measureText, shapedData);
       const available = state.slot.width - state.width;
-      if (required > available + 1e-6 && required - mark <= available + 1e-6) {
+      // One row may both compress its marks and hang the last one, when compression alone cannot admit the group.
+      const compressed = candidate !== undefined && required > available + state.reducible(candidate) + 1e-6
+        ? state.reducible(candidate.slice(0, -1)) : 0;
+      if (required > available + 1e-6 && required - mark <= available + compressed + 1e-6) {
         appendUnitRange(group.startIndex, group.endIndex);
         state.hang(hanging);
         index = group.endIndex;

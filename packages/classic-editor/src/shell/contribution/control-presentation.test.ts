@@ -18,7 +18,9 @@ function control(
   icon: string | undefined
 ): ClassicEditorControlContribution {
   return {
+    kind: "ribbon-control",
     id: "test-control",
+    groupId: "test-group",
     label: "Test control",
     behavior: { execute: () => true },
     icon,

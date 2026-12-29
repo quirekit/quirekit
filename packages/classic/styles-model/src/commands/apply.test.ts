@@ -85,6 +85,7 @@ describe("Word paragraph style commands", () => {
 
   it("updates an existing unlocked style without changing its stable id", () => {
     const editor = createEditor();
+    const originalStyles = editor.state.doc.attrs.wordStyleRegistry;
     const heading2 = createDefaultWordParagraphStyleRegistry()
       .styles.Heading2!;
     const updated: WordNamedParagraphStyle = {
@@ -105,7 +106,7 @@ describe("Word paragraph style commands", () => {
         paragraph: { alignment: "center" }
       });
     expect(editor.commands.undo()).toBe(true);
-    expect(editor.state.doc.attrs.wordStyleRegistry).toBeNull();
+    expect(editor.state.doc.attrs.wordStyleRegistry).toEqual(originalStyles);
   });
 
   it("rejects updates for missing and locked styles", () => {

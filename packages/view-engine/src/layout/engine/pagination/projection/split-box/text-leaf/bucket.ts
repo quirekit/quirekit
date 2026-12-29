@@ -1,12 +1,12 @@
 import type { QuireTextFragment } from "@quirekit/layout/text";
 import type { QuireLayoutTraceSink } from "@quirekit/layout/inline";
+import type { QuireOrderedLineClip } from "@quirekit/layout/pagination";
 import { markQuireTextFragmentsSortedByLineTop } from "@quirekit/layout/text";
 import { translateQuireTextFragment } from "../../translate";
 import type { QuirePageBodyProjection } from "../../types";
 import { findFirstTextFragmentAtOrAfterFlowTop } from "./geometry";
 import type {
   MutableQuireTextLeafPageBucket,
-  QuireOrderedMeasuredProjectionClip,
   QuireTextLeafPageBucket
 } from "./types";
 
@@ -32,7 +32,7 @@ interface QuireOrderedTextLeafBucketTimingStats {
  */
 export function splitOrderedMeasuredTextFragmentsIntoBuckets(
   fragments: readonly QuireTextFragment[],
-  measuredClips: readonly QuireOrderedMeasuredProjectionClip[],
+  measuredClips: readonly QuireOrderedLineClip<QuirePageBodyProjection>[],
   trace?: QuireLayoutTraceSink | undefined
 ): readonly QuireTextLeafPageBucket[] {
   const buckets: QuireTextLeafPageBucket[] = [];

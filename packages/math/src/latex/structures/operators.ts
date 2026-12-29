@@ -32,12 +32,13 @@ export function parseMathOperator(parser: MathStructureParser, name: string, sta
   const { reader } = parser;
   if (Object.hasOwn(mathOperatorCommands, name)) {
     const operator = name as MathOperatorName;
+    const symbol = operator === 'mathop' ? parser.argument() : undefined;
     let placement = mathOperatorCommands[operator][1];
     reader.whitespace();
     if (reader.stops(['\\limits', '\\nolimits'])) placement = reader.command() === 'limits' ? 'above-below' : 'side';
     const { subscript: lower, superscript: upper } = parseMathScripts(parser);
     const body = boundGroup(parser);
-    return { kind: 'operator', name: operator, placement, ...(lower ? { lower } : {}), ...(upper ? { upper } : {}), ...(body ? { body } : {}), source: { start, end: reader.offset } };
+    return { kind: 'operator', name: operator, ...(symbol ? { symbol } : {}), placement, ...(lower ? { lower } : {}), ...(upper ? { upper } : {}), ...(body ? { body } : {}), source: { start, end: reader.offset } };
   }
   const scripts = parseMathScripts(parser);
   const argument = boundGroup(parser);

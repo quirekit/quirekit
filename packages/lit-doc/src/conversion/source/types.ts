@@ -40,7 +40,7 @@ export interface ConversionDocumentSource extends WordDocumentSource {
   /** Shared immutable styles, font slots and property work budget. */
   context: WordFormattingContext
   /** Complete source font descriptors. */
-  fonts: readonly WordFontRecord[]
+  fonts: readonly (WordFontRecord | undefined)[]
   /** Shared source style resolver, retaining each definition's own numbering writes. */
   paragraphStyles: ParagraphStyleResolver
 }

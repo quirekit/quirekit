@@ -2,7 +2,8 @@ import type { QuireEditor } from "@quirekit/core";
 import { holdQuireDragCursor } from "@quirekit/ui";
 import { DragSession } from "../drag";
 import { NodeRangeSelection } from "../node-range-selection";
-import { readBlockCatalog, resolveBlockRange, type BlockRangeRef, type BlockSlotRef } from "@quirekit/extensions";
+import { explainBlockMove, readBlockCatalog, resolveBlockRange, type BlockRangeRef, type BlockRejection, type BlockSlotRef } from "@quirekit/extensions";
+import { filterEditorBlockColumn } from "./column";
 import { queryEditorBlockOccurrences } from "./query";
 import type { EditorBlockDragPreview, EditorBlockOccurrence } from "./types";
 
@@ -29,8 +30,9 @@ export function startEditorBlockDrag(editor: QuireEditor, root: HTMLElement, eve
   if (selection.status !== "ready") return null;
   let latest: readonly EditorBlockOccurrence[] = [];
   let line: EditorBlockDragPreview["line"] = null;
+  let refusal: BlockRejection | null = null;
   let version = initial.fragment.geometryVersion;
-  const admission = new Map<string, boolean>();
+  const admission = new Map<string, BlockRejection | null>();
   let releaseCursor: (() => void) | null = null;
   /** Restores hover cursors once the block is no longer being carried. */
   const endCursor = (): void => { releaseCursor?.(); releaseCursor = null; };
@@ -38,23 +40,33 @@ export function startEditorBlockDrag(editor: QuireEditor, root: HTMLElement, eve
     threshold: 5,
     resolveTarget: ({ update }) => {
       let best: { occurrence: EditorBlockOccurrence; side: "before" | "after"; y: number; distance: number } | null = null;
-      for (const occurrence of latest) {
-        if (occurrence.block.scopeId !== source.anchor.scopeId) continue;
+      const { x, y: pointerY } = update.clientPoint;
+      const candidates = latest.filter(occurrence => occurrence.block.scopeId === source.anchor.scopeId);
+      line = null;
+      refusal = null;
+      // Over a block of another scope and none of its own, as a paragraph of one cell taken into another, is no target.
+      const over = (occurrence: EditorBlockOccurrence): boolean => { const { rect } = occurrence.fragment; return x >= rect.x && x <= rect.x + rect.width && pointerY >= rect.y && pointerY <= rect.y + rect.height; };
+      if (!candidates.some(over) && latest.some(occurrence => occurrence.block.scopeId !== source.anchor.scopeId && over(occurrence))) {
+        refusal = "cross-scope";
+        return { status: "rejected", reason: "permission-denied" };
+      }
+      for (const occurrence of filterEditorBlockColumn(candidates, x, pointerY)) {
         const { rect, first, last } = occurrence.fragment;
         for (const side of ["before", "after"] as const) {
           if ((side === "before" && !first) || (side === "after" && !last)) continue;
           const y = rect.y + (side === "after" ? rect.height : 0);
-          const distance = Math.abs(update.clientPoint.y - y);
+          const distance = Math.abs(pointerY - y);
           if (!best || distance < best.distance) best = { occurrence, side, y, distance };
         }
       }
-      line = null;
       if (!best) return { status: "rejected", reason: "no-target" };
       const destination: BlockSlotRef = { target: best.occurrence.block, side: best.side, expectedDocumentRevision: catalog.revision };
       const key = `${destination.target.blockId}:${destination.side}`;
-      let allowed = admission.get(key);
-      if (allowed === undefined) { allowed = editor.can().moveBlockRange({ source, destination }); admission.set(key, allowed); }
-      if (!allowed) return { status: "rejected", reason: "permission-denied" };
+      if (!admission.has(key)) admission.set(key, explainBlockMove(editor, { source, destination }));
+      refusal = admission.get(key) ?? null;
+      // Dropping where it is changes nothing and needs no reason.
+      if (refusal === "self") refusal = null;
+      if (admission.get(key)) return { status: "rejected", reason: "permission-denied" };
       const fragment = best.occurrence.fragment;
       line = { x: fragment.rect.x, y: best.y, width: fragment.rect.width };
       return { status: "ready", snapshotVersion: version, identity: { rootId: destination.target.rootId, nodeId: destination.target.blockId }, placement: best.side, payload: destination,
@@ -72,7 +84,7 @@ export function startEditorBlockDrag(editor: QuireEditor, root: HTMLElement, eve
       const result = session.update({ pointerId: event.pointerId, clientPoint: { x: point.clientX, y: point.clientY }, snapshotVersion: version, insideDropZone: inside, autoScroll: { kind: "idle" } });
       if (result.status === "targeting") {
         releaseCursor ??= holdQuireDragCursor(root.ownerDocument);
-        preview({ pointer: { x: point.clientX, y: point.clientY }, x: point.clientX + 14, y: point.clientY + 12, count: blocks.length, text, line });
+        preview({ pointer: { x: point.clientX, y: point.clientY }, x: point.clientX + 14, y: point.clientY + 12, count: blocks.length, text, line, refusal });
       } else { endCursor(); preview(null); }
       return result.status === "cancelled" || result.status === "ignored" ? null : result.status === "targeting";
     },

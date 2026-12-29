@@ -134,6 +134,10 @@ export interface QuireKitMenuEntry {
   readonly shortcut?: string | readonly string[] | undefined;
   /** Icon name resolved by the current QuireIconProvider. */
   readonly icon?: string | undefined;
+  /** Icon data, taking precedence over an icon name. */
+  readonly iconData?: import("../icon/types").QuireKitIconData | undefined;
+  /** An ordinary action that leads to a panel or dialog shows the same mark as a submenu. */
+  readonly disclosure?: boolean | undefined;
   /** File identity for a format action. Takes precedence over the ordinary action icon. */
   readonly fileKind?: QuireKitFileKind | undefined;
   /** Supporting copy below an ordinary item, such as a replacement warning. */

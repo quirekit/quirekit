@@ -46,7 +46,7 @@ export function applyWordNumberingPreset(
   const references = targets.map(({ node }) =>
     resolveWordParagraphNumbering(node.attrs.wordNumbering)
   );
-  const sharedNumId = resolveSharedNumId(references);
+  const sharedNumId = resolveSharedNumId(registry, references);
   const destinationLevel = resolveDestinationLevel(preset, references);
   const currentDefinition = sharedNumId === undefined
     ? undefined
@@ -82,7 +82,7 @@ export function applyWordNumberingPreset(
   );
   const numId = installed.numId;
 
-  // Definition changes intentionally affect one complete concrete sequence.
+  // Definition changes intentionally affect one complete list.
   // Task metadata follows that same ownership so no paragraph renders as a task
   // without an interactive checked-state authority.
   if (sharedNumId !== undefined) {
@@ -99,7 +99,7 @@ export function applyWordNumberingPreset(
       ? destinationLevel
       : previous?.level ?? 0;
     const numbering: WordParagraphNumbering = {
-      numId,
+      numId: installed.numIds.get(previous?.numId ?? "") ?? numId,
       level,
       startOverride: previous?.level === level && sharedNumId !== undefined
         ? previous.startOverride

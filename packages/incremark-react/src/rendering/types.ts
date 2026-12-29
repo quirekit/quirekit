@@ -1,16 +1,9 @@
 import type { ReactNode } from "react";
-import type { MarkdownLocale, MarkdownPreview, MarkdownRenderFrame, ReadingInput } from "@quirekit/incremark-core";
+import type { MarkdownPreview, MarkdownRenderFrame, ReadingInput } from "@quirekit/incremark-core";
 
 /** Framework-owned preview inputs; they never carry an editor mutation target. */
 export interface PreviewComponentProps {
   /** Confirmed preview source and renderer family. */ readonly inputs: MarkdownPreview;
-}
-
-/** Static source presentation and client-only copy control. */
-export interface SourceProps {
-  /** Literal code body. */ readonly code: string;
-  /** Plain source language. */ readonly language: string;
-  /** Control language. */ readonly locale?: MarkdownLocale | undefined;
 }
 
 /** React render attempt and commit-only error queue. */

@@ -19,18 +19,30 @@ function input(fixture: ReturnType<typeof numberingRecordsFixture>): Uint8Array 
 }
 
 describe('optional numbering graph refusal isolation', () => {
-  it.each([{ linkedId: 202 }, { format: 60 }, { template: '%1 literal', placeholder: 0 }])
-  ('keeps stored text while omitting the complete refused graph in best-effort mode: %o', options => {
+  /** @param options - Source record variation. @returns Best-effort plan parts and report of the damaged list. */
+  function convert(options: Parameters<typeof numberingRecordsFixture>[0]) {
     const { plan, report } = createDocxSourcePlan(input(numberingRecordsFixture(options)), { lossPolicy: 'best-effort' })
-    expect(plan.parts.some(part => part.name === '/word/numbering.xml')).toBe(false)
-    expect(plan.relationships.some(relationship => relationship.target === '/word/numbering.xml')).toBe(false)
     const document = JSON.stringify(plan.parts.find(part => part.name === '/word/document.xml')!.root)
-    expect(document).not.toContain('"localName":"numPr"')
-    expect(document).toContain('编号甲 Alpha')
-    expect(document).toContain('编号乙 中文')
-    expect(document).toContain('编号丙 Gamma')
+    for (const text of ['编号甲 Alpha', '编号乙 中文', '编号丙 Gamma']) expect(document).toContain(text)
     expect(report.lossy).toBe(true)
-    expect(report.diagnostics.filter(value => value.code === 'numbering-graph-unprojected')).toHaveLength(1)
+    expect(report.diagnostics.some(value => value.code === 'numbering-record-repaired')).toBe(true)
+    return { numbering: JSON.stringify(plan.parts.find(part => part.name === '/word/numbering.xml')?.root ?? null), document }
+  }
+
+  it('cancels references to a list whose definition is missing', () => {
+    const { numbering, document } = convert({ linkedId: 202 })
+    expect(numbering).toBe('null')
+    expect(document).toContain('"localName":"numId","prefix":"w","attributes":[{"namespaceUri":"http://schemas.openxmlformats.org/wordprocessingml/2006/main","localName":"val","prefix":"w","value":"0"}]')
+  })
+
+  it('numbers with decimals when a level uses an unknown format, and drops only ambiguous text', () => {
+    expect(convert({ format: 60 }).numbering).toContain('"value":"decimal"')
+    expect(convert({ template: '%1 literal', placeholder: 0 }).numbering).toContain('"localName":"lvl"')
+  })
+
+  it('rebuilds a damaged placeholder list from the template and skips an override of a missing level', () => {
+    expect(convert({ placeholder: 3 }).numbering).toContain('"value":"%1."')
+    expect(convert({ overrideLevel: 4 }).numbering).not.toContain('lvlOverride')
   })
 
   it('retains the strict source refusal rather than changing its route', () => {

@@ -5,6 +5,7 @@ export { default as QuireToolbarColorPickerDisclosure } from "./toolbar-color-pi
 export { default as QuireToolbarDisclosure } from "./toolbar-disclosure.vue";
 export { default as QuireToolbarGroup } from "./toolbar-group.vue";
 export { default as QuireToolbarSeparator } from "./toolbar-separator.vue";
+export { default as QuireToolbarSheetActions } from "./items/sheet-actions.vue";
 export { default as QuireToolbarSelector } from "./toolbar-selector.vue";
 export { default as QuireToolbarSplitButton } from "./toolbar-split-button.vue";
 export { default as QuireToolbarToggle } from "./toolbar-toggle.vue";

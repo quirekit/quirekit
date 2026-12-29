@@ -6,7 +6,7 @@ import type { QuireAiEditOperationSchema } from "./edit/schema";
 import type { QuireAiManager } from "./types";
 
 const helpParameters = Type.Object({
-  names: Type.Array(Type.String({ minLength: 1 }), { minItems: 1, maxItems: 20, description: "Operation, action, format or block kind names as document_edit lists them." })
+  names: Type.Array(Type.String({ minLength: 1 }), { maxItems: 20, description: "Operation, action, format or block kind names as document_edit lists them. An empty array lists available names." })
 }, { additionalProperties: false });
 
 /** Core tool name for the editing reference. */
@@ -37,6 +37,11 @@ export function createQuireAiHelpTool(
      * @returns The references, with unknown names and the known ones listed.
      */
     async execute(input) {
+      if (!input.names.length) {
+        const catalog = listQuireAiEditReferenceNames(manager.registry, operation);
+        const text = [...catalog, ...(pictures ? ["pictures"] : [])].join(", ");
+        return { value: text, summary: text };
+      }
       const found: string[] = [];
       const unknown: string[] = [];
       for (const name of new Set(input.names)) {

@@ -3,16 +3,15 @@ import type { Mark } from "@quirekit/pm";
 import { styleDeltas, readNonEmptyStyleValue } from "./shared";
 
 /**
- * Resolves the last declared glyph color; transient highlights are separate layers.
+ * Resolves the glyph color: the last solid effect fill covers the last declared text color; transient highlights are separate layers.
  * @param marks - Direct run marks.
  * @param resolveMarkStyle - Cached resolver.
  * @param nodeStyle - Inherited typography.
  * @returns Effective glyph color, or undefined.
  */
 export function resolveQuireMarkedColor(marks: readonly Mark[], resolveMarkStyle?: QuireMarkCanvasStyleResolver, nodeStyle?: QuireNodeCanvasTextStyle | null): string | undefined {
-  let color: string | undefined;
-  for (const delta of styleDeltas(marks, resolveMarkStyle, nodeStyle)) color = readNonEmptyStyleValue(delta.color) ?? color;
-  return color;
+  const deltas = [...styleDeltas(marks, resolveMarkStyle, nodeStyle)].reverse(), fill = deltas.find(delta => delta.textEffect?.fill)?.textEffect?.fill;
+  return (fill?.kind === "solid" ? fill.color : undefined) ?? readNonEmptyStyleValue(deltas.find(delta => readNonEmptyStyleValue(delta.color))?.color);
 }
 
 /**

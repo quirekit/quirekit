@@ -68,7 +68,8 @@ export function resolveWordParagraphLineMetrics(
   const difference = lineHeight - naturalLineHeight;
   const baselineOffset = spacing.rule === "exact"
     ? lineHeight * wordExactLineBaselineRatio
-    : naturalBaselineOffset + difference / 2;
+    // A multiple keeps its extra space below the text and crops a compressed line from above; a minimum adds it above.
+    : naturalBaselineOffset + (spacing.rule === "auto" ? Math.min(difference, 0) : difference);
 
   return {
     lineHeight,

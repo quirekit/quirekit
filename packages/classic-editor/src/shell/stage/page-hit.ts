@@ -1,5 +1,5 @@
 import { containsQuirePoint, type QuirePoint, type QuireRect } from "@quirekit/renderer";
-import type { ClassicEditorPaperSheet } from "../../types";
+import type { ClassicEditorPaperPage, ClassicEditorPaperSheet } from "../../types";
 import type { ClassicEditorStagePage } from "./types";
 
 /**
@@ -39,6 +39,26 @@ export function readClassicEditorPageRect(
   const rect = pages[pageIndex]!.pageRect;
   return { pageIndex, x: host.left + rect.x * scale, y: host.top + rect.y * scale,
     width: rect.width * scale, height: rect.height * scale };
+}
+
+/**
+ * Projects every sheet together with the positions it shows, from one read of the mount.
+ * @param pages - Complete vertically ordered sheet table.
+ * @param bounds - Canonical document bounds.
+ * @param mount - Live reading-scale and scroll origin.
+ * @returns Sheets in client CSS pixels; empty before the layout tells which text they hold.
+ */
+export function readClassicEditorPages(
+  pages: readonly ClassicEditorStagePage[] | undefined, bounds: QuireRect | undefined, mount: HTMLElement
+): readonly ClassicEditorPaperPage[] {
+  if (!bounds || !pages) return [];
+  const host = mount.getBoundingClientRect();
+  const scale = host.width / (bounds.x + bounds.width);
+  if (!(scale > 0)) return [];
+  return pages.flatMap(({ pageRect: rect, range, noteRanges = [] }, pageIndex) => range === undefined ? [] : [{
+    pageIndex, range, noteRanges, x: host.left + rect.x * scale, y: host.top + rect.y * scale,
+    width: rect.width * scale, height: rect.height * scale
+  }]);
 }
 
 /**

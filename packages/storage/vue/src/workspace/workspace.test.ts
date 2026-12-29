@@ -53,6 +53,22 @@ describe("storage workspace", () => {
     expect(await secrets.get(record.id, "password")).toBe("right");
   });
 
+  it("keeps tokens the storage obtained itself while testing and when saved again", async () => {
+    const memory = memoryStorage();
+    const plugin: StoragePlugin = { id: "drive", name: "Drive", fields: [], storedSecrets: ["token"], connect: async request => {
+      if (await request.secret("token") === undefined) await request.storeSecret("token", "granted");
+      return memory.connect(request);
+    } };
+    let saved: readonly StorageConnectionRecord[] = [];
+    const secrets = createMemorySecretStore();
+    const workspace = createStorageWorkspace({ plugins: [plugin], secrets, records: { load: async () => saved, save: async next => { saved = next; } } });
+    const record = await workspace.save({ plugin: "drive", label: "Drive", values: {}, secrets: {} });
+    expect(await secrets.get(record.id, "token")).toBe("granted");
+    await secrets.set(record.id, "token", "renewed");
+    await workspace.save({ plugin: "drive", id: record.id, label: "Renamed", values: {}, secrets: {} });
+    expect(await secrets.get(record.id, "token")).toBe("renewed");
+  });
+
   it("keeps a stored secret the user did not enter again", async () => {
     const { workspace, secrets } = fixture();
     const record = await workspace.save(draft);

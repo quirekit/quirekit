@@ -1,3 +1,4 @@
+import { patternTile } from './drawing/pattern.ts';
 import { circlePaint, pathPattern, pathRamp, polygonOutline } from './drawing/path-gradient.ts';
 import { gradientExtent, outerShadow } from './drawing/paint.ts';
 import { buildArrowMarker } from './drawing/line-ends.ts';
@@ -921,151 +922,11 @@ const gradientDef = (
   return { defs, fillAttr: `url(#${id})` };
 };
 
-// SVG `<pattern>` definitions for the ECMA-376 ST_PresetPatternVal
-// presets (§20.1.10.49), tuned against LibreOffice's own substitution for
-// these fills (not GDI's original hatch-brush metrics — LibreOffice draws
-// none of them as literal bitmaps). Two calibrated base pitches (SVG
-// user-space px at 96 DPI) cover the whole family: orthogonal
-// (horizontal/vertical) hatches read far finer than diagonal ones at the
-// same nominal weight, and "lg"-prefixed grids use a materially larger
-// cell than "sm"/plain ones. Unknown presets fall through to a 50%-style
-// diagonal crosshatch.
-const ORTHO_TILE = 4;
-const ORTHO_WIDE_TILE = 16;
-const DIAG_TILE = 16;
-const MOTIF_TILE = 8; // wave / weave / sphere / diamond motifs are sized to an 8-unit cell
-const PATTERN_TILE_SIZE: Record<string, number> = {
-  horz: ORTHO_TILE,
-  ltHorz: ORTHO_TILE,
-  narHorz: ORTHO_TILE,
-  dashHorz: ORTHO_TILE,
-  horzBrick: ORTHO_TILE,
-  dkHorz: ORTHO_TILE,
-  vert: ORTHO_TILE,
-  ltVert: ORTHO_TILE,
-  narVert: ORTHO_TILE,
-  dashVert: ORTHO_TILE,
-  dkVert: ORTHO_TILE,
-  ltHorzCross: ORTHO_TILE,
-  cross: ORTHO_TILE,
-  dotGrid: ORTHO_TILE,
-  smGrid: ORTHO_TILE,
-  dkHorzCross: ORTHO_WIDE_TILE,
-  lgGrid: ORTHO_WIDE_TILE,
-  plaid: ORTHO_WIDE_TILE,
-  wave: MOTIF_TILE,
-  zigZag: MOTIF_TILE,
-  weave: MOTIF_TILE,
-  divot: MOTIF_TILE,
-  sphere: MOTIF_TILE,
-  solidDmnd: MOTIF_TILE,
-  openDmnd: MOTIF_TILE,
-};
-const patternDef = (pat: {
-  preset: string;
-  foreground: string;
-  background: string;
-}): { defs: string; fillAttr: string } => {
+/** @param pat - Resolved DrawingML pattern and paint colors. @returns Definition and local fill reference. */
+const patternDef = (pat: {preset: string; foreground: string; background: string}) => {
   const id = mintId();
-  const fg = pat.foreground;
-  const bg = pat.background;
-  const preset = pat.preset;
-  let body = '';
-  // pct{N} — LibreOffice substitutes a diagonal hatch for these (not a literal
-  // N%-coverage bitmap): a sparse single-direction hatch below ~30% density, a full
-  // crosshatch at and above it, with the pitch shrinking as density rises. The
-  // pitch formula is calibrated so pct5 (at the floor) comes out to
-  // `DIAG_TILE * 2`; PCT_DENSITY_FLOOR must stay the single reference density
-  // for both the clamp and the ratio below it or that calibration drifts.
-  const PCT_DENSITY_FLOOR = 0.05;
-  const PCT_TILE_MIN = 6;
-  const pctMatch = /^pct(\d+)$/.exec(preset);
-  const pctDensity = pctMatch
-    ? Math.min(100, Math.max(0, Number.parseInt(pctMatch[1]!, 10))) / 100
-    : null;
-  const W =
-    pctDensity !== null
-      ? Math.max(
-          PCT_TILE_MIN,
-          DIAG_TILE * 2 * Math.sqrt(PCT_DENSITY_FLOOR / Math.max(pctDensity, PCT_DENSITY_FLOOR)),
-        )
-      : (PATTERN_TILE_SIZE[preset] ?? DIAG_TILE);
-  const H = W;
-  const stripe = (orientation: 'h' | 'v' | 'd' | 'a', width = 1): string => {
-    if (orientation === 'h')
-      return `<path d="M0 ${H / 2}H${W}" stroke="${fg}" stroke-width="${width}"/>`;
-    if (orientation === 'v')
-      return `<path d="M${W / 2} 0V${H}" stroke="${fg}" stroke-width="${width}"/>`;
-    if (orientation === 'd')
-      return `<path d="M0 0L${W} ${H}" stroke="${fg}" stroke-width="${width}"/>`;
-    return `<path d="M${W} 0L0 ${H}" stroke="${fg}" stroke-width="${width}"/>`;
-  };
-  if (pctDensity !== null) {
-    body = pctDensity >= 0.3 ? stripe('d', 0.8) + stripe('a', 0.8) : stripe('d', 0.8);
-  } else if (
-    preset === 'horz' ||
-    preset === 'ltHorz' ||
-    preset === 'narHorz' ||
-    preset === 'dashHorz' ||
-    preset === 'horzBrick'
-  ) {
-    // ST_PresetPatternVal horizontal family (§20.1.10.49) — horizontal lines.
-    // (The old branch keyed on GDI HatchStyle names like 'ltHorizontal', which
-    // no valid OOXML emits, so 'horz'/'ltHorz' fell through to the 50% checker.)
-    body = stripe('h', 0.8);
-  } else if (preset === 'dkHorz') {
-    body = stripe('h', 2);
-  } else if (
-    preset === 'vert' ||
-    preset === 'ltVert' ||
-    preset === 'narVert' ||
-    preset === 'dashVert'
-  ) {
-    body = stripe('v', 0.8);
-  } else if (preset === 'dkVert') {
-    body = stripe('v', 2);
-  } else if (preset === 'ltUpDiag' || preset === 'wdUpDiag') {
-    body = stripe('d', 0.8);
-  } else if (preset === 'dkUpDiag') {
-    body = stripe('d', 2);
-  } else if (preset === 'ltDnDiag' || preset === 'wdDnDiag') {
-    body = stripe('a', 0.8);
-  } else if (preset === 'dkDnDiag') {
-    body = stripe('a', 2);
-  } else if (
-    preset === 'ltHorzCross' ||
-    preset === 'smGrid' ||
-    preset === 'cross' ||
-    preset === 'dotGrid'
-  ) {
-    // dotGrid is a dotted grid in the spec; LibreOffice renders it as a thin
-    // line grid, so a light cross-grid is the closest match to the ground truth.
-    body = stripe('h', 0.8) + stripe('v', 0.8);
-  } else if (preset === 'dkHorzCross' || preset === 'lgGrid' || preset === 'plaid') {
-    body = stripe('h', 2) + stripe('v', 2);
-  } else if (
-    preset === 'diagCross' ||
-    preset === 'trellis' ||
-    preset === 'shingle' ||
-    preset === 'dashUpDiag' ||
-    preset === 'dashDnDiag'
-  ) {
-    body = stripe('d', 0.8) + stripe('a', 0.8);
-  } else if (preset === 'dkUpDiagStripe' || preset === 'dkDnDiagStripe') {
-    body = stripe(preset === 'dkUpDiagStripe' ? 'd' : 'a', 2);
-  } else if (preset === 'wave' || preset === 'zigZag') {
-    body = `<path d="M0 4Q2 2 4 4T8 4" stroke="${fg}" stroke-width="0.8" fill="none"/>`;
-  } else if (preset === 'weave' || preset === 'divot') {
-    body = `<path d="M0 0L4 4 0 8M4 0L8 4 4 8" stroke="${fg}" stroke-width="0.8" fill="none"/>`;
-  } else if (preset === 'sphere') {
-    body = `<circle cx="4" cy="4" r="3" fill="${fg}" fill-opacity="0.7"/>`;
-  } else if (preset === 'solidDmnd' || preset === 'openDmnd') {
-    body = `<path d="M4 1L7 4 4 7 1 4Z" fill="${preset === 'solidDmnd' ? fg : 'none'}" stroke="${fg}" stroke-width="0.6"/>`;
-  } else {
-    // Unrecognized preset — fall back to a pct50-style diagonal crosshatch.
-    body = stripe('d', 0.8) + stripe('a', 0.8);
-  }
-  const defs = `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${bg}"/>${body}</pattern></defs>`;
+  const {size, ink} = patternTile(pat.preset, pat.foreground);
+  const defs = `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" width="${size}" height="${size}"><rect width="${size}" height="${size}" fill="${pat.background}"/>${ink}</pattern></defs>`;
   return { defs, fillAttr: `url(#${id})` };
 };
 
@@ -7155,6 +7016,7 @@ const renderShapeContent = (
       if (tableSvg) return tableSvg;
     }
     const hierarchy = renderHierarchy(shape, { x, y, w, h }, transform, E, escapeXml,
+      ctx.mode === 'svg' ? ctx.measure : (browserTextMeasurer() ?? ctx.measure),
       (child, diagramTextFrame) => renderShapeContent(child, pres, theme, { ...ctx, ownShapes: false, diagramTextFrame }));
     if (hierarchy) return hierarchy;
     let label = 'graphicFrame';

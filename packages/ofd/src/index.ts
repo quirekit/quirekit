@@ -32,6 +32,8 @@ export type { OFDAnnotationOptions, OFDAnnotationType } from "./annotation";
 export type {
   OFDAction,
   OFDActionArea,
+  OFDSoundAction,
+  OFDMovieAction,
   OFDDocumentOpenAction,
   OFDGotoAction,
   OFDGotoAttachmentAction,
@@ -45,6 +47,10 @@ export type {
   OFDClip,
   OFDClosePathCommand,
   OFDColor,
+  OFDAxialGradient,
+  OFDGradient,
+  OFDGradientStop,
+  OFDRadialGradient,
   OFDCubicPathCommand,
   OFDDrawImageOptions,
   OFDDrawCompositeOptions,
@@ -71,6 +77,7 @@ export type { OFDPageSizeName } from "./model";
 export { createOFDArchive } from "./package";
 export type { OFDPackageEntryData } from "./package";
 export { OFDAttachment, OFDColorSpace, OFDDrawParam, OFDFont, OFDImage } from "./resources";
+export { OFDMedia, identifyOFDMedia } from "./resources";
 export { digestOFDBytes } from "./resources/digest";
 export { inspectOFDFont } from "./text/font-evidence";
 export { ofdTextCodeAdvancesNaturally } from "./text/natural-advance";
@@ -103,6 +110,7 @@ export type {
   OFDTimestampRequest
 } from "./security";
 export {
+  buildOFDArchiveFontSubset,
   createOFDTextCode,
   mergeOFDFontFaces,
   measureOFDText,
@@ -115,6 +123,7 @@ export {
 } from "./text";
 export type {
   OFDFontInput,
+  OFDArchiveFontSubset,
   OFDFontSubsetOptions,
   OFDTextCodeLayoutOptions,
   OFDTextMeasurement,
@@ -140,3 +149,4 @@ export type {
 } from "./verification";
 export { createOFDGridPath, mapOFDGridCells } from "./geometry/grid";
 export type { OFDGridCellBounds } from "./geometry/grid";
+export { matchesOFDFontEvidence } from "./text/font-subset/cff/embedding";

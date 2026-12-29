@@ -14,8 +14,8 @@ function row(...groups: number[][]) {
 }
 
 describe('DOC source row geometry and merge values', () => {
-  it.each([[0, 'none'], [1, 'continue'], [2, 'restart'], [3, 'restart']] as const)
-  ('decodes horizontal code %i independently of legacy Boolean accessor names', (flags, horizontal) => {
+  it.each([[0, 'none'], [1, 'restart'], [2, 'continue'], [3, 'restart']] as const)
+  ('decodes horizontal code %i as Word writes it', (flags, horizontal) => {
     expect(row(tableDefinition([0, 1440], [{ flags, width: 0 }])).cells[0]?.horizontal).toBe(horizontal)
   })
 
@@ -63,7 +63,7 @@ describe('DOC source row geometry and merge values', () => {
   })
 
   it('defaults omitted TC80 entries and ignores descriptors beyond the declared physical cell count', () => {
-    expect(row(tableDefinition([0, 1000, 2000], [{ flags: 2, width: 0 }])).cells.map(cell => cell.horizontal)).toEqual(['restart', 'none'])
+    expect(row(tableDefinition([0, 1000, 2000], [{ flags: 1, width: 0 }])).cells.map(cell => cell.horizontal)).toEqual(['restart', 'none'])
     expect(row(tableDefinition([0, 1000], [{ flags: 0, width: 0 }, { flags: 2 << 5, width: 0 }])).cells).toHaveLength(1)
   })
 

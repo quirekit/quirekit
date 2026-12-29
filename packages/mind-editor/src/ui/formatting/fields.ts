@@ -1,3 +1,5 @@
+import { applyMindMapTheme, type MindMapFormatting, type MindMapThemeId } from "@quirekit/mind-map";
+import type { MindMapEditor, MindMapEditorState } from "@quirekit/mind-map-simple";
 import { mindEditorTranslator } from "../../locale/resolve";
 import type { MindEditorTranslate } from "../../locale/types";
 import type { MindStyleSelectField } from "./types";
@@ -26,4 +28,25 @@ export function mindStyleColors(t: MindEditorTranslate = mindEditorTranslator())
   { key: "borderColor", label: t("borderColor"), fallback: "#4855ec" },
   { key: "lineColor", label: t("lineColor"), fallback: "#4855ec" },
   ] as const;
+}
+
+/** @param values - Current topics, retaining mixed, inherited and transparent colors.
+ * @param t - Workspace translator. @returns Captions and resolved color control state. */
+export function mindStyleColorFields(values: MindMapFormatting, t: MindEditorTranslate) {
+  return mindStyleColors(t).map(field => {
+    const value = values[field.key];
+    const caption = value === null ? t("mixed") : value === undefined ? t("themeDefault") : value === "transparent" ? t("transparent") : value;
+    return { ...field, caption, color: value && value !== "transparent" ? value : field.fallback, resetActive: value === undefined };
+  });
+}
+
+/** @param state - Selection and permissions. @param t - Workspace translator. @returns Selection scope for the formatting controls. */
+export function mindStyleHint(state: Pick<MindMapEditorState, "selectedCount"|"readOnly">, t: MindEditorTranslate): string {
+  const scope = state.selectedCount ? t("selectedCount", { count: state.selectedCount }) : t("selectTopics");
+  return state.readOnly ? scope + " · " + t("readOnly") : scope;
+}
+
+/** @param editor - Active map owner. @param id - Chosen appearance. @returns A single undoable map-wide change. */
+export async function applyMindEditorTheme(editor: Pick<MindMapEditor, "getDocument"|"replaceDocument">, id: MindMapThemeId): Promise<void> {
+  await editor.replaceDocument(applyMindMapTheme(await editor.getDocument(), id));
 }

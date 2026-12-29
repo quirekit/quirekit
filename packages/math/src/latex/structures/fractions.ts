@@ -1,4 +1,4 @@
-import type { MathFraction, MathFractionCommand, MathRadical } from '../../model/types';
+import type { MathFraction, MathFractionCommand, MathPrescript, MathRadical } from '../../model/types';
 import type { MathStructureParser } from '../types';
 
 /**
@@ -27,4 +27,17 @@ export function parseMathRadical(parser: MathStructureParser, start: number): Ma
   const degree = parser.optional();
   const radicand = parser.argument();
   return { kind: 'radical', radicand, ...(degree ? { degree } : {}), source: { start, end: parser.reader.offset } };
+}
+
+/**
+ * Reads `\prescript{sup}{sub}{base}`; all three arguments are editable and may be empty.
+ * @param parser - Recursive argument authority.
+ * @param start - Original command offset.
+ * @returns Base with its left scripts.
+ */
+export function parseMathPrescript(parser: MathStructureParser, start: number): MathPrescript {
+  const superscript = parser.argument();
+  const subscript = parser.argument();
+  const base = parser.argument();
+  return { kind: 'prescript', superscript, subscript, base, source: { start, end: parser.reader.offset } };
 }

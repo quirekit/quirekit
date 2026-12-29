@@ -13,7 +13,7 @@ function adjacent(a: Text, b: Text): boolean {
   const range = a.range?.to === b.range?.from || (a.range?.from === b.range?.from && a.range?.to === b.range?.to);
   return range && Math.round(a.origin.y) === Math.round(b.origin.y) && a.font === b.font
     && a.layer === b.layer && a.fillStyle === b.fillStyle && a.opacity === b.opacity && a.paintMode === b.paintMode
-    && a.strokeStyle === b.strokeStyle && a.lineWidth === b.lineWidth
+    && a.strokeStyle === b.strokeStyle && a.lineWidth === b.lineWidth && String(a.lineDash) === String(b.lineDash)
     && a.shadow === b.shadow && a.fillGradient === b.fillGradient;
 }
 

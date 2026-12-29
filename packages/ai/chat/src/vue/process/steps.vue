@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from "vue";
-import { QuireChatMessagePart, QuireChatProcess } from "@quirekit/ui/vue";
+import { computed, reactive, ref, watch } from "vue";
+import { QuireChatMessagePart, QuireCollapsible, QuireShimmer } from "@quirekit/ui/vue";
 import LiveReasoning from "./live-reasoning.vue";
-import { processRows } from "./sequence";
-import type { ProcessSequence, ProcessStep } from "./types";
+import { useElapsed } from "../format/elapsed";
+import { chatProcessView } from "../../transcript/process/summary";
+import type { ProcessSequence } from "../../transcript/process/types";
 
 const props = defineProps<{
   /** Adjacent steps in their original message. */
@@ -11,53 +12,44 @@ const props = defineProps<{
   /** Current presentation language. */
   readonly locale: "zh-CN" | "en";
 }>();
-const inspected = reactive(new Set<string>());
-const anchors = reactive(new Set<string>());
-const opened = reactive(new Set<string>());
+const open = ref(false);
 const expandedReasoning = reactive(new Set<string>());
-const rows = computed(() => processRows(props.sequence.steps, inspected, anchors));
+const view = computed(() => chatProcessView(props.sequence, props.locale));
+const time = useElapsed(() => view.value.work, () => props.locale);
 
-// Only the live tail follows the stream. Stable ids let a reader collapse it or inspect history between deltas.
-watch(() => {
-  const tail = props.sequence.steps.at(-1);
-  return tail?.kind === "reasoning" && tail.state === "streaming" ? tail.id : undefined;
-}, (active, previous) => {
+// Follow only a new stream. The reader can still collapse it while tokens arrive.
+watch(() => view.value.live, (current, previous) => {
   if (previous) expandedReasoning.delete(previous);
-  if (active) expandedReasoning.add(active);
+  if (current) expandedReasoning.add(current);
 }, { immediate: true });
 
-/** @param step - Step explicitly inspected by the reader. @param open - Requested disclosure state. */
-function inspect(step: ProcessStep, open: boolean): void {
-  inspected.add(step.id);
-  if (step.kind !== "reasoning") return;
-  if (open) expandedReasoning.add(step.id);
-  else expandedReasoning.delete(step.id);
-}
-
-/** @param steps - Finished steps in one summary. @returns Distinct human-readable activities. */
-function description(steps: readonly ProcessStep[]): string {
-  return [...new Set(steps.map(step => step.title ?? (props.locale === "zh-CN" ? "思考" : "Reasoning")))]
-    .join(props.locale === "zh-CN" ? "、" : ", ");
+/** @param id - Thought the reader opened or closed. @param value - Requested state. */
+function toggleReasoning(id: string, value: boolean): void {
+  if (value) expandedReasoning.add(id);
+  else expandedReasoning.delete(id);
 }
 </script>
 
 <template>
   <div class="qk-ai-chat__steps">
-    <template v-for="row in rows" :key="row[0].id">
-      <QuireChatMessagePart v-if="row.length === 1" :part="row[0]" :message-id="sequence.messageId"
-        :open="row[0].kind === 'reasoning' ? expandedReasoning.has(row[0].id) : undefined"
-        @focusin="inspected.add(row[0].id)" @update:open="inspect(row[0], $event)">
-        <template v-if="row[0].kind === 'reasoning' && row[0].state === 'streaming'" #reasoning="{ part }">
-          <LiveReasoning v-if="expandedReasoning.has(part.id)" :text="part.text" :label="locale === 'zh-CN' ? '当前思考' : 'Current reasoning'" />
-        </template>
-      </QuireChatMessagePart>
-      <QuireChatProcess v-else :process-id="row[0].id" icon="listTree"
-        :title="locale === 'zh-CN' ? `已完成 ${row.length} 个步骤` : `${row.length} steps completed`"
-        :summary="description(row)" @focusin="anchors.add(row[0].id)" @update:open="value => { if (value) opened.add(row[0].id); }">
-        <template v-if="opened.has(row[0].id)">
-          <QuireChatMessagePart v-for="step in row" :key="step.id" :part="step" :message-id="sequence.messageId" />
-        </template>
-      </QuireChatProcess>
-    </template>
+    <QuireCollapsible v-if="view.routine.length" v-model:open="open" class="qk-ai-work" :title="view.title" variant="plain" trigger-variant="text" indicator-placement="inline" lazy-mount>
+      <template #trigger>
+        <span class="qk-ai-work__line" :data-active="view.active !== undefined || undefined" data-ai-process>
+          <QuireShimmer v-if="view.active" class="qk-ai-work__text" :text="view.title" />
+          <span v-else class="qk-ai-work__text">{{ view.title }}</span>
+          <span v-if="time" class="qk-ai-work__time">{{ time }}</span>
+        </span>
+      </template>
+      <div class="qk-ai-work__steps">
+        <QuireChatMessagePart v-for="{ part } in view.routine" :key="part.id" :part="part" :message-id="sequence.messageId"
+          :open="part.kind === 'reasoning' ? expandedReasoning.has(part.id) : undefined"
+          @update:open="part.kind === 'reasoning' && toggleReasoning(part.id, $event)">
+          <template v-if="part.kind === 'reasoning' && part.state === 'streaming'" #reasoning="{ part: live }">
+            <LiveReasoning v-if="expandedReasoning.has(live.id)" :text="live.text" :label="locale === 'zh-CN' ? '当前思考' : 'Current reasoning'" />
+          </template>
+        </QuireChatMessagePart>
+      </div>
+    </QuireCollapsible>
+    <QuireChatMessagePart v-for="{ part } in view.attention" :key="part.id" :part="part" :message-id="sequence.messageId" />
   </div>
 </template>

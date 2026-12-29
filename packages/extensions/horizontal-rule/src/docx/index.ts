@@ -4,8 +4,10 @@ export {
   importHorizontalRuleDocxNode
 } from "./codec";
 export {
-  horizontalRuleDocxGeometryServiceKey
+  horizontalRuleDocxGeometryServiceKey,
+  horizontalRuleDocxServiceKey
 } from "./types";
 export type {
-  HorizontalRuleDocxGeometryService
+  HorizontalRuleDocxGeometryService,
+  HorizontalRuleDocxService
 } from "./types";

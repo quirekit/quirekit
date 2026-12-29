@@ -8,12 +8,15 @@ import {
 import { prepareQuireClusterPaintNodes, prepareQuireUprightPaintNodes, standQuireUprightCommands, type QuireUprightPaintNode } from "../../../writing-mode/paint";
 import { placeQuireWarpGlyphs } from "./place";
 import { resolveQuireTextWarpShape } from "./shapes";
+import type { QuireDrawingTextFrameGeometry } from "../types";
 import type { QuirePlacedWarpGlyph, QuireTextWarp } from "./types";
 
 /** Per-glyph paint a drawing story needs inside its content clip. */
 export type QuireStoryGlyphPaint =
   | { /** `vertical-rl` content whose upright clusters stand back up. */ readonly kind: "upright" }
   | { /** Text bent by a preset warp. */ readonly kind: "warp"; /** Warp of the text body. */ readonly warp: QuireTextWarp;
+      /** Whether an envelope keeps the width of its unwrapped lines instead of filling the text area. */
+      readonly naturalWidth?: boolean;
       /** Offset from the straight vertically anchored story to its unshifted inner frame. */
       readonly frameOffsetY?: number };
 
@@ -23,14 +26,16 @@ type TextCommand = Extract<QuireDisplayCommand, { kind: "text" | "glyph-run" }>;
 /**
  * Chooses the per-glyph paint of a drawing story.
  *
- * @param geometry - Writing mode and warp of the text body.
+ * @param geometry - Writing mode, warp and line policy of the text body.
  * @returns Upright paint for `vertical-rl`, warp paint for a drawn warp, otherwise undefined.
  */
 export function resolveQuireStoryGlyphPaint(
-  geometry: { readonly writingMode?: string | undefined; readonly warp?: QuireTextWarp | undefined }
+  geometry: Pick<QuireDrawingTextFrameGeometry, "writingMode" | "warp" | "preserveInlineExtent">
 ): QuireStoryGlyphPaint | undefined {
   if (geometry.writingMode === "vertical-rl") return { kind: "upright" };
-  return geometry.warp !== undefined && isQuireTextWarpDrawn(geometry.warp) ? { kind: "warp", warp: geometry.warp } : undefined;
+  const { warp, preserveInlineExtent } = geometry;
+  if (warp === undefined || !isQuireTextWarpDrawn(warp)) return undefined;
+  return { kind: "warp", warp, ...(preserveInlineExtent ? { naturalWidth: true } : {}) };
 }
 
 /**
@@ -59,22 +64,23 @@ export function isQuireTextWarpDrawn(warp: QuireTextWarp): boolean {
 /**
  * Applies a story's per-glyph paint to the commands painted in its content clip.
  *
- * @param commands - Story commands in story coordinates.
+ * @param source - Story commands in story coordinates.
  * @param paint - Glyph paint, if any.
  * @param area - Text area the warp fills.
- * @param source - Optional local glyph contours for envelope projection.
+ * @param outline - Optional local glyph contours for envelope projection.
  * @returns Commands with upright clusters stood up or glyphs bent along the warp.
  */
 export function paintQuireStoryGlyphCommands(
-  commands: readonly QuireDisplayCommand[],
+  source: readonly QuireDisplayCommand[],
   paint: QuireStoryGlyphPaint | undefined,
   area: QuireRect,
-  source?: DrawingWarpInkSource
+  outline?: DrawingWarpInkSource
 ): readonly QuireDisplayCommand[] {
-  if (paint === undefined) return commands;
-  if (paint.kind === "upright") return standQuireUprightCommands(commands);
+  if (paint === undefined) return source;
+  if (paint.kind === "upright") return standQuireUprightCommands(source);
   const shape = resolveQuireTextWarpShape(paint.warp.preset, paint.warp.adjustments);
-  if (shape === undefined) return commands;
+  if (shape === undefined) return source;
+  const commands = dropTextLines(source);
   // Gather glyphs once across nested clips so lines are known before any glyph moves.
   const texts: TextCommand[] = [];
   const collect = (list: readonly QuireDisplayCommand[]) => list.forEach((command) => {
@@ -86,8 +92,8 @@ export function paintQuireStoryGlyphCommands(
   const sorted = [...texts].sort((a, b) => Math.round(a.origin.y) - Math.round(b.origin.y) || a.rect.x - b.rect.x);
   const baselines = new Map<number, number>();
   let left = Infinity, right = -Infinity, size = 0;
-  // Envelope spans come from the straight story. Single tracks use the
-  // drawing center and reserve room for the rotated ends of an arch.
+  // Envelopes stretch the straight lines over the text area. Single tracks use
+  // the drawing center and reserve room for the rotated ends of an arch.
   const glyphs = sorted.map(command => {
     const y = Math.round(command.origin.y), fontSize = readFontSize(command.font, command.rect.height);
     if (!baselines.has(y)) baselines.set(y, baselines.size);
@@ -102,11 +108,11 @@ export function paintQuireStoryGlyphCommands(
   // A one-em side bearing at each end approximates Word's arch fitting.
   // Bound the reduction by the diameter-to-semicircle ratio for short labels.
   const ratio = arch ? Math.max(2 / Math.PI, extent / (extent + 2 * size)) : 1;
-  const width = arch ? extent : shape.kind === "path" ? Math.min(area.width, extent + size / 2) : extent;
-  const x = shape.kind === "path" ? area.x + (area.width - width) / 2 : left;
+  const width = arch ? extent : shape.kind === "path" ? Math.min(area.width, extent + size / 2) : paint.naturalWidth ? extent : area.width;
+  const x = shape.kind === "path" ? area.x + (area.width - width) / 2 : paint.naturalWidth ? left : area.x;
   const dy = arch ? Math.min(size * (1 - ratio), area.height * 0.12) : 0;
   const box = { x, y: area.y + (shape.source?.preset === "textArchDown" ? -dy : dy), width, height: area.height };
-  const outlines = outlineWarpCommands(sorted, shape, box, source);
+  const outlines = outlineWarpCommands(sorted, shape, box, outline);
   if (outlines) return composeWarpCommands(commands, outlines);
   const fitted = ratio === 1 ? glyphs : glyphs.map(g => ({ ...g, width: g.width * ratio, size: g.size * ratio }));
   const placements = placeQuireWarpGlyphs(fitted, box, shape);
@@ -116,6 +122,17 @@ export function paintQuireStoryGlyphCommands(
     return byCommand.get(command as TextCommand) ?? command;
   });
   return rewrite(commands);
+}
+
+/**
+ * Leaves out underlines, strikes and proofing marks, which would stay where the straight text was.
+ *
+ * @param commands - Story commands.
+ * @returns Commands without text-decoration strokes, nested clips included.
+ */
+function dropTextLines(commands: readonly QuireDisplayCommand[]): readonly QuireDisplayCommand[] {
+  return commands.flatMap<QuireDisplayCommand>((command) => command.kind === "clip" ? [{ ...command, commands: dropTextLines(command.commands) }]
+    : command.id.includes(":text-decoration-") ? [] : [command]);
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { MsfeEditor, SourceAnchor } from "@quirekit/msfe-core";
 import type { MdMentionSource } from "../../commands/types";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 import type { EditorState } from "@quirekit/cm-state";
 import type { MdBlockInsertionRequest } from "../blocks/insertion/types";
 

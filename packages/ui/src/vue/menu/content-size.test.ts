@@ -40,4 +40,9 @@ describe("Menu content sizing", () => {
       maxHeight: "min(var(--qk-anchored-surface-limit, 60dvh), var(--available-height, calc(100dvh - 16px)))"
     });
   });
+
+  it("lets a menu opened at the pointer use all the free height before it scrolls", () => {
+    expect(resolveViewportMenuContentStyle(undefined, undefined, undefined, true).maxHeight)
+      .toBe("min(var(--qk-anchored-surface-limit, 100dvh), var(--available-height, calc(100dvh - 16px)))");
+  });
 });

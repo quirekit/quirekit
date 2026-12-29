@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createSSRApp, h } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createFlowchartEmbed, serializeFlowchartEmbed } from "@quirekit/flowchart";
-import { renderFlowchartPreview } from "./flowchart";
+import { renderFlowchartPreview } from "./render";
 
 describe("native flowchart reading", () => {
   it("renders inert saved images and keeps unknown versions as readable source", async () => {

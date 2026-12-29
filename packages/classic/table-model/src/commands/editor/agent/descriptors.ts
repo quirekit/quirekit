@@ -1,5 +1,6 @@
 import { defineCommand, type AnyCommands, type CommandSpec, type QuireCommandAgentContext } from "@quirekit/core";
 import type { WordTableCellMargins } from "../../../types";
+import { countAsRead } from "./counted";
 import { ordinalSchema, pointsSchema, rectProperties, rectRequired, rowHeightSchema, sideSchema } from "./schemas";
 import {
   toWordTableBorder,
@@ -37,7 +38,8 @@ function describe(
   run: CommandSpec,
   description: string,
   params: Readonly<Record<string, unknown>>,
-  adapt: (value: never, tablePos: number, context: QuireCommandAgentContext) => unknown
+  adapt: (value: never, tablePos: number, context: QuireCommandAgentContext) => unknown,
+  deleting = false
 ): CommandSpec {
   return defineCommand({
     description,
@@ -45,7 +47,10 @@ function describe(
     target: "block",
     nodes: ["wordTable"],
     params,
-    adapt: (value, context) => context.pos === null ? null : adapt(value as never, context.pos, context),
+    adapt: (value, context) => {
+      const counted = context.pos === null ? null : countAsRead(value, context, deleting);
+      return counted === null ? null : adapt(counted as never, context.pos!, context);
+    },
     run
   });
 }
@@ -77,15 +82,15 @@ export function describeWordTableCommands(commands: AnyCommands): AnyCommands {
     addWordTableColumns: describe(commands.addWordTableColumns!, "Adds `count` empty columns before or after column `columnIndex` of the table.",
       { type: "object", required: ["columnIndex", "side", "count"], properties: { columnIndex: ordinalSchema, side: { enum: ["before", "after"] }, count: { type: "integer", minimum: 1, maximum: 30 } }, additionalProperties: false },
       (value: { columnIndex: number; side: string; count: number }, tablePos) => ({ tablePos, columnIndex: value.columnIndex - 1, side: value.side, count: value.count, repair: "never" })),
-    deleteWordTableRows: describe(commands.deleteWordTableRows!, "Deletes row `rowIndex` of the table.",
-      { type: "object", required: ["rowIndex"], properties: { rowIndex: ordinalSchema }, additionalProperties: false },
-      (value: { rowIndex: number }, tablePos) => ({ tablePos, from: value.rowIndex - 1, repair: "never" })),
+    deleteWordTableRows: describe(commands.deleteWordTableRows!, "Deletes row `rowIndex` of the table, or `count` rows from it.",
+      { type: "object", required: ["rowIndex"], properties: { rowIndex: ordinalSchema, count: { type: "integer", minimum: 1, maximum: 100 } }, additionalProperties: false },
+      (value: { rowIndex: number; count?: number }, tablePos) => ({ tablePos, from: value.rowIndex - 1, to: value.rowIndex + (value.count ?? 1) - 2, repair: "never" }), true),
     addWordTableColumn: describe(commands.addWordTableColumn!, "Adds an empty column before or after column `columnIndex` of the table.",
       { type: "object", required: ["columnIndex", "side"], properties: { columnIndex: ordinalSchema, side: { enum: ["before", "after"] } }, additionalProperties: false },
       (value: { columnIndex: number; side: string }, tablePos) => ({ tablePos, columnIndex: value.columnIndex - 1, side: value.side, repair: "never" })),
-    deleteWordTableColumns: describe(commands.deleteWordTableColumns!, "Deletes column `columnIndex` of the table.",
-      { type: "object", required: ["columnIndex"], properties: { columnIndex: ordinalSchema }, additionalProperties: false },
-      (value: { columnIndex: number }, tablePos) => ({ tablePos, from: value.columnIndex - 1, repair: "never" })),
+    deleteWordTableColumns: describe(commands.deleteWordTableColumns!, "Deletes column `columnIndex` of the table, or `count` columns from it.",
+      { type: "object", required: ["columnIndex"], properties: { columnIndex: ordinalSchema, count: { type: "integer", minimum: 1, maximum: 30 } }, additionalProperties: false },
+      (value: { columnIndex: number; count?: number }, tablePos) => ({ tablePos, from: value.columnIndex - 1, to: value.columnIndex + (value.count ?? 1) - 2, repair: "never" }), true),
     mergeWordTableCells: describe(commands.mergeWordTableCells!, "Merges a rectangle of cells into one.",
       rectSchema({}), (value: Rect, tablePos) => ({ ...rect(value, tablePos), repair: "never" })),
     splitWordTableCell: describe(commands.splitWordTableCell!, "Splits cell (`rowIndex`,`columnIndex`) into `rowCount` rows and `columnCount` columns.",

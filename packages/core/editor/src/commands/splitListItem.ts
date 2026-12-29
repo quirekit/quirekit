@@ -13,7 +13,6 @@ import {
   getSplittedAttributes
 } from "../helpers";
 import { toNodeAttrs } from "./node-attrs";
-import { setListContainerSemanticOperation } from "./list-semantic-operation";
 import type {
   CommandProps,
   CommandSpec
@@ -106,7 +105,7 @@ export const splitListItem: CommandSpec = (typeOrName, overrideAttrs = {}) => (c
     context.tr.ensureMarks(filteredMarks);
   }
 
-  context.dispatch?.(setListContainerSemanticOperation(context.tr, "item-insert"));
+  context.dispatch?.(context.tr);
 
   return true;
 };
@@ -172,8 +171,5 @@ function splitEmptyNestedListItem(
     context.tr.setSelection(TextSelection.near(context.tr.doc.resolve(selectionPosition)));
   }
 
-  context.dispatch?.(setListContainerSemanticOperation(
-    context.tr.scrollIntoView(),
-    "item-insert"
-  ));
+  context.dispatch?.(context.tr.scrollIntoView());
 }

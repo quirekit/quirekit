@@ -8,8 +8,8 @@ import type { ResolvedClassicEditorCommandStripGroup } from "./types";
 /**
  * Resolves direct-action-only groups for the rebuilt Command Strip.
  *
- * Legacy ribbon controls and feature-owned widgets are intentionally excluded;
- * producer migration must supply `ClassicEditorActionDefinition` projections.
+ * Behavior-backed ribbon controls and feature-owned widgets are intentionally excluded;
+ * producers must supply `ClassicEditorActionDefinition` projections.
  *
  * @param groups - Capability-filtered group declarations.
  * @param actions - Capability-filtered direct action controls.

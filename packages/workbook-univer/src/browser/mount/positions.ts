@@ -19,7 +19,7 @@ import type { GridMountContext } from "./types";
 export function createGridMountPositions({ univer, univerAPI, options, state, replay }: GridMountContext,
   { workbook, anchor, overlays, outline, dimensions, autoRows, filters, filteredRows }:
     Pick<ReturnType<typeof bindGridMountPresentation>, "workbook" | "anchor" | "overlays" | "outline" | "dimensions" | "autoRows" | "filters" | "filteredRows">, updateRows: (sheetId: string) => boolean) {
-  const { parent, workbook: session } = options;
+  const { workbook: session } = options;
   const injector = univer.__getInjector();
   let pendingNavigation: (() => void) | undefined;
   let pendingPosition: WorkbookGridPosition | undefined;

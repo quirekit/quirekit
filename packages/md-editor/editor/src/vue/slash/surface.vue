@@ -3,11 +3,9 @@ import { computed, shallowRef, watch } from "vue";
 import { QuireCommandList, QuireIcon, QuireScrollArea, type QuireKitCommandListHandle } from "@quirekit/ui/vue";
 import type { MdEditorLocale } from "../types";
 import type { MdSlashSession } from "./types";
+import { chooseMdEntry, mdEntryLabels, mdSlashCap, mdSlashItems } from "../../workspace/blocks/entry";
 import { useMdCaretPopup } from "../overlays/caret-popup";
-import { blockInsertionItems, blockInsertionSource } from "../blocks/insertion/catalog";
-import { blockInsertionCommand } from "../blocks/insertion/command";
 import { blockToneStyle } from "../blocks/tones";
-import { searchBlockInsertions } from "../blocks/insertion/search";
 import type { MdBlockInsertionRequest, MdBlockInsertionTarget } from "../blocks/insertion/types";
 import "./surface.css";
 const props = defineProps<{
@@ -22,16 +20,13 @@ const emit = defineEmits<{
 }>();
 const list = shallowRef<QuireKitCommandListHandle>();
 const editor = computed(() => props.session.controls.editor);
-const catalog = computed(() => blockInsertionItems(editor.value, props.locale, props.mentions));
-const items = computed(() => searchBlockInsertions(catalog.value, props.session.query));
-const label = computed(() => props.locale === "en" ? "Insert content" : "插入内容");
+const items = computed(() => mdSlashItems(props.session,props.locale,props.mentions));
+const labels = computed(() => mdEntryLabels(props.locale));
 const target = computed<MdBlockInsertionTarget>(() => ({ controls: props.session.controls, side: "replace" }));
-/** Tallest list before it scrolls, further limited to 55% of the window and to the space beside the caret line. */
-const listCap = 360;
 const { surface, placement, style, measure } = useMdCaretPopup({
   element: () => editor.value.element, line: () => props.session.controls.rect, revision: () => props.session.query,
   chromeBottom: () => props.chromeBottom(), scroller: ".md-slash-viewport", dismiss: () => emit("close"),
-  cap: () => Math.min(listCap, (editor.value.element.ownerDocument.defaultView?.innerHeight ?? listCap / 0.55) * 0.55),
+  cap: () => mdSlashCap(editor.value.element),
 });
 // A longer filtered list can grow inside an unchanged box, which no resize reports.
 watch(items, measure, { flush: "post" });
@@ -41,14 +36,10 @@ function handleKeydown(event: KeyboardEvent): boolean { return list.value?.handl
 /** @param value - Selected installed insertion identity. */
 function insert(value: string): void {
   if (!items.value.some(item => item.key === value)) return;
-  const source = blockInsertionSource(editor.value, props.locale, value);
-  const request = { ...target.value, value };
-  if (source !== null) {
-    if (editor.value.run(blockInsertionCommand(target.value, source), props.session.controls.target).ok) emit("close");
-  } else {
-    // Source stays intact until the shared parameter writer confirms its draft.
-    emit("insert", request); emit("close");
-  }
+  const action = chooseMdEntry(target.value,props.locale,value);
+  if (action === "conflict") return;
+  if (action !== "close") emit("insert",action);
+  emit("close");
 }
 defineExpose({ handleKeydown });
 </script>
@@ -57,10 +48,10 @@ defineExpose({ handleKeydown });
     data-md-slash-menu data-qk-not-prose @pointerdown.prevent>
     <!-- Rendered inside the document layer: absolute, in layer pixels, moved by the browser while scrolling. -->
     <QuireScrollArea scrollbar-visibility="always" viewport-class="md-slash-viewport">
-      <QuireCommandList ref="list" :label="label" :items="items" :focus-owner="session.input" @select="insert">
+      <QuireCommandList ref="list" :label="labels.menu" :items="items" :focus-owner="session.input" @select="insert">
         <template #leading="{ index }"><QuireIcon v-if="items[index]?.icon" :name="items[index]!.icon!" :style="blockToneStyle(items[index]!.key)" /></template>
       </QuireCommandList>
-      <p v-if="!items.length" role="status" class="m-0 p-qk-surface text-qk-helper text-qk-text-secondary">{{ locale === 'en' ? 'No matching blocks' : '没有匹配的内容' }}</p>
+      <p v-if="!items.length" role="status" class="m-0 p-qk-surface text-qk-helper text-qk-text-secondary">{{ labels.empty }}</p>
     </QuireScrollArea>
   </div>
 </template>

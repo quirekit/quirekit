@@ -14,7 +14,7 @@ export default defineConfig({
   plugins: [Vue()],
   resolve: {
     alias: [
-      { find: /^@quirekit\/storage\/(http|testing)$/u, replacement: source("../core/src/$1/index.ts") },
+      { find: /^@quirekit\/storage\/(http|testing|workspace)$/u, replacement: source("../core/src/$1/index.ts") },
       { find: /^@quirekit\/storage$/u, replacement: source("../core/src/index.ts") }
     ]
   },

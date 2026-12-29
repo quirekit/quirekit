@@ -48,9 +48,9 @@ export interface OFDAttachmentOptions {
   readonly name: string;
   /** Optional media or file format label. */
   readonly format?: string;
-  /** Optional ISO-8601 creation time. */
+  /** Creation date or date-time. Fractional seconds and the supplied timezone are preserved. */
   readonly creationDate?: string;
-  /** Optional ISO-8601 modification time. */
+  /** Modification date or date-time. A bare date denotes midnight with no timezone. */
   readonly modificationDate?: string;
   /** Whether the attachment is visible to users. */
   readonly visible?: boolean;

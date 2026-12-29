@@ -15,6 +15,24 @@ async function render(props: Record<string, unknown>): Promise<string> {
 }
 
 describe("public streaming Markdown", () => {
+  it("keeps a user's open code block across stream updates and uses the reader locale", async () => {
+    const content = shallowRef("# Title\n\n```ts\nlet x");
+    const app = createApp({ render: () => h(QuireMarkdown, { content: content.value, locale: "en" }) });
+    cleanup.push(() => app.unmount());
+    const root = document.createElement("div");
+    app.mount(root); await nextTick();
+    expect(root.firstElementChild?.classList.contains("quire-markdown")).toBe(true);
+    const button = root.querySelector<HTMLButtonElement>(".qk-code-block__toggle")!;
+    const body = root.querySelector("pre")!;
+    expect(button.getAttribute("aria-label")).toBe("Expand code");
+    expect(body.hidden).toBe(true);
+    button.click(); await nextTick();
+    expect(body.hidden).toBe(false);
+    content.value += " = 1\n```"; await nextTick();
+    expect(root.querySelector("pre")).toBe(body);
+    expect(body.hidden).toBe(false);
+    expect(body.textContent).toBe("let x = 1");
+  });
   it.each([false, true])("renders semantic SSR and safely hydrates with HTML %s", async htmlEnabled => {
     const content = '## Hello\n\n[link][ref]\n\n[ref]: /target\n\n<script>bad()</script>\n\nbefore <span id="note">**safe**</span> after\n\nbefore <div>block</div> after\n\n[outer <a href="/inner">inner</a>](/outer)';
     const html = await render({ content, html: htmlEnabled });

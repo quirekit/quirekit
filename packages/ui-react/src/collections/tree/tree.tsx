@@ -36,7 +36,7 @@ export function QuireTreeView(props: QuireTreeViewProps) {
   }
 
   return <TreeView.Root collection={collection} selectionMode={selectionMode} expandOnClick={expandOnClick}
-    typeahead={typeahead} lazyMount={lazyMount} unmountOnExit={unmountOnExit} onClickCapture={activate}
+    typeahead={typeahead} lazyMount={lazyMount} unmountOnExit={unmountOnExit} onClickCapture={activate} onPointerDown={props.onPointerDown}
     onKeyDownCapture={check} onKeyDown={activate} checkedValue={checkedValue && [...checkedValue]} defaultCheckedValue={[...defaultCheckedValue]}
     expandedValue={expandedValue && [...expandedValue]} defaultExpandedValue={[...defaultExpandedValue]}
     selectedValue={selectedValue && [...selectedValue]} defaultSelectedValue={[...defaultSelectedValue]}

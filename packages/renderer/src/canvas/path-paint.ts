@@ -1,9 +1,11 @@
 import type { QuireGradientPaint, QuirePathCommand, QuirePathSegment, QuireShadowPaint } from "../core/display-list";
 import type { QuireRect } from "../core/geometry";
+import { splitQuireCompoundStroke } from "../core/portable-paint";
+import { createCanvasFacetedPattern } from "./faceted-gradient";
 import { fillCanvasPathPattern } from "./fill-pattern";
 import type { Canvas2DRenderTarget } from "./types";
 
-/** Largest offscreen layer, in device pixels, used for compound lines and shadows. */
+/** Largest offscreen layer, in device pixels, used for shadows. */
 const maxLayerArea = 16_777_216;
 
 /** Offscreen copy of a target region sharing the target's coordinate space. */
@@ -19,9 +21,8 @@ interface CanvasPathLayer {
 }
 
 /**
- * Paints a path command. Compound lines and shadows go through offscreen layers so
- * line gaps reveal what lies beneath and the whole shape casts a single shadow;
- * without layer support they fall back to a plain single-line stroke.
+ * Paints a path command. A shadow goes through an offscreen layer so the whole shape casts a
+ * single one; without layer support it is left out.
  *
  * @param target - Canvas target in the command's coordinate space.
  * @param command - Path command to paint.
@@ -59,7 +60,7 @@ export function paintCanvasShadowed(target: Canvas2DRenderTarget, rect: QuireRec
 }
 
 /**
- * Fills on the target, then strokes compound lines on their own layer.
+ * Fills the path, then strokes each of its lines.
  *
  * @param target - Canvas target receiving the shape.
  * @param command - Path command to paint.
@@ -74,44 +75,36 @@ function paintCanvasPathLayers(target: Canvas2DRenderTarget, command: QuirePathC
     }
   }
   if (command.strokeStyle === undefined) return;
-  const compound = command.strokeCompound !== undefined && command.strokeCompound.length > 1
-    ? createCanvasPathLayer(target, command.rect) : undefined;
-  if (compound !== undefined) tracePath(compound.context, command.segments);
-  strokePath(compound?.context ?? target, command, compound === undefined ? [command.lineWidth ?? 1] : command.strokeCompound!);
-  compound?.place(target);
+  for (const line of splitQuireCompoundStroke(command)) if (line.strokeStyle !== undefined) {
+    if (line !== command) tracePath(target, line.segments);
+    strokePath(target, line);
+  }
 }
 
 /**
- * Strokes nested widths, alternately painting and clearing about the center line.
+ * Strokes one line.
  *
  * @param target - Canvas target whose current path is the command path.
  * @param command - Path command supplying stroke state.
- * @param widths - Stroke widths from widest to narrowest.
  */
-function strokePath(target: Canvas2DRenderTarget, command: QuirePathCommand, widths: readonly number[]): void {
+function strokePath(target: Canvas2DRenderTarget, command: QuirePathCommand): void {
   target.strokeStyle = command.strokeStyle!;
-  target.lineWidth = widths[0]!;
+  target.lineWidth = command.lineWidth ?? 1;
   target.setLineDash?.(command.lineDash ?? []);
   target.lineCap = command.lineCap ?? "butt";
   target.lineJoin = command.lineJoin ?? "miter";
   target.miterLimit = command.miterLimit ?? 10;
-  widths.forEach((width, index) => {
-    if (index > 0) {
-      target.globalCompositeOperation = index % 2 === 0 ? "source-over" : "destination-out";
-      target.lineWidth = width;
-    }
-    target.stroke?.();
-  });
-  if (widths.length > 1) target.globalCompositeOperation = "source-over";
+  target.stroke?.();
 }
 
 /**
  * @param target - Canvas target with gradient support.
  * @param gradient - Gradient paint, if any.
- * @returns Canvas gradient, or undefined when absent or unsupported.
+ * @returns Canvas gradient or pattern, or undefined when absent or unsupported.
  */
-export function createCanvasGradient(target: Canvas2DRenderTarget, gradient: QuireGradientPaint | undefined): CanvasGradient | undefined {
+export function createCanvasGradient(target: Canvas2DRenderTarget, gradient: QuireGradientPaint | undefined): CanvasGradient | CanvasPattern | undefined {
   if (gradient === undefined) return undefined;
+  if (gradient.kind === "faceted") return createCanvasFacetedPattern(target, gradient);
   const paint = gradient.kind === "linear"
     ? target.createLinearGradient?.(gradient.from.x, gradient.from.y, gradient.to.x, gradient.to.y)
     : target.createRadialGradient?.(gradient.center.x, gradient.center.y, 0, gradient.center.x, gradient.center.y, Math.max(gradient.radius, 0.001));

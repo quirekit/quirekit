@@ -1,5 +1,49 @@
 # @quirekit/renderer
 
+## 0.5.0
+
+### Patch Changes
+
+- Thick-thin and thin-thick outlines of shapes have one thick and one thin line, with the thick one outside or inside as in Word, on the page and in PDF and OFD files.
+
+  形状的“由粗到细”和“由细到粗”轮廓按 Word 画成一粗一细两条线，粗线分别在外侧和内侧，页面、PDF 和 OFD 一致。
+
+- PDF and OFD export draw the gradients, patterns, shadows and compound outlines of shapes, and the gradients, outlines and shadows of WordArt text. Hollow text no longer disappears. The text stays selectable and searchable.
+
+  导出 PDF 和 OFD 时，形状的渐变、图案、阴影和双线、三线轮廓，以及艺术字的渐变、轮廓和阴影都会画出来，空心字不再消失；文字仍可选中和搜索。
+
+- Fields now show a light gray on screen: under the pointer, one step darker while the caret or selection is inside, or always. Choose When selected, Always or Never in View → Field shading; the choice is kept per browser, and the shading is never printed, exported, saved, undone or shared with collaborators.
+
+  域现在会在屏幕上显示浅灰底纹：鼠标移到域上时出现，光标或选区在域里时深一档，也可设为始终显示。在“视图 → 域底纹”中可选“选中时显示”“始终显示”或“不显示”，选择按浏览器保存；底纹不会打印、导出、保存，也不进撤销，不发给协作者。
+
+- Give formulas the line height Word gives them. In documents with a line grid, lines with fractions or radicals no longer come out one grid line short, so the following text and page breaks stay where Word puts them.
+
+  公式按 Word 的办法占行高。文档有行网格时，含分式或根式的行不再少占一格，后面的内容和分页与 Word 一致。
+
+- Add `@quirekit/numbering`, the rules of numbered, bulleted and task lists shared by the Classic and OFD editors: number formats, counting, markers, marker layout and built-in presets. Numbers in documents do not change. `formatNumber` and `NumberFormat` replace `formatTextCounter` and `TextCounterFormat` of `@quirekit/renderer/text-counters`, which is removed, and `formatWordNumberingCounter` and `WordNumberingCounterFormat` of `@quirekit/classic-numbering-model`.
+
+  新增 `@quirekit/numbering`：Classic 与 OFD 编辑器共用的有序编号、项目符号和任务列表规则，包括数字格式、计数、编号文字、编号位置和内置预设。文档里的编号不变。`formatNumber` 与 `NumberFormat` 取代 `@quirekit/renderer/text-counters` 的 `formatTextCounter` 与 `TextCounterFormat`（该入口已移除），也取代 `@quirekit/classic-numbering-model` 的 `formatWordNumberingCounter` 与 `WordNumberingCounterFormat`。
+
+- Apply multiple and at-least line spacing to OFD text on a document grid, as Word and the Classic editor do. A 1.5-line paragraph on a grid used to be laid out as single-spaced when it was edited.
+
+  OFD 文字对齐文档网格时，倍数行距与最小值行距按 Word 和 Classic 的方式生效。原来网格上的 1.5 倍行距段落一编辑就变成单倍。
+
+- In a paragraph with a hanging indent, a tab on the first line now stops at the indent even when a later tab stop is set, so the first line lines up with the lines below it as in Word.
+
+  悬挂缩进的段落中，即使后面另设了制表位，首行的制表符也先停在缩进处，首行与后续各行像 Word 一样左对齐。
+
+- WordArt fill, outline and shadow are set in the Text panel. Each is one line that shows the current value and opens its settings: gradient stops, type, angle or starting point, a preset for each theme color of the document, outline width, dash and transparency, and the shadow's color, blur, distance and angle. Rectangular and path gradients are drawn as such instead of as radial ones.
+
+  艺术字的填充、轮廓和阴影在“文本”面板设置。每项一行，显示当前值，点开后设置：渐变的色标、类型、角度或起点，每个文档主题色一个预设，轮廓的粗细、线型和透明度，阴影的颜色、模糊、距离和角度。矩形和路径渐变按各自的样子绘制，不再画成径向渐变。
+
+- Letters are kerned only where the document turns kerning on, adjacent full-width punctuation is squeezed only in kerned text, a line gives up at most 0.59 of a character to keep its last mark, and spaces beside Chinese text are half a character wide when the document balances full-width and half-width characters. Line breaks in imported Word documents move accordingly.
+
+  只有文档开启了字距调整的文字才调整西文字距、挤压相邻全角标点；一行最多让出 0.59 个字宽来收进行末标点；文档开启“平衡全角半角字符宽度”时，中文旁的空格为半个汉字宽。导入的 Word 文档换行位置随之变化。
+
+- Lines in Word documents are as tall as in Word, and text sits at Word's height in them: Western line heights are no longer rounded to whole pixels, the extra space of multiple line spacing goes below the text and that of a minimum above it, only the lines of a paragraph that hold larger text take more grid lines, and documents that leave out the fonts' line gap are laid out without it.
+
+  Word 文档的行高和文字在行里的高低与 Word 一致：西文行高不再取整到像素；倍数行距多出的空间放在字下，最小值行距多出的空间放在字上；有行网格时，一段里只有含大字的那几行多占格；文档设置“行高不含行间空隙”时按该设置排版。
+
 ## 0.4.0
 
 ### Patch Changes

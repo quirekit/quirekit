@@ -20,7 +20,7 @@ export interface MdEditorPanelContext extends MdEditorPanelState {
   readonly editor: MsfeEditor;
   /** Document owning the panel element. */
   readonly ownerDocument: Document;
-  /** Closes the panel; its mount stays alive until the editor goes. */
+  /** Closes the panel; its mount stays alive for this document. */
   close(): void;
   /** @param layout - Layout to show the panel in, one of its `layouts`; the editor reports it back through `update`. */
   setLayout(layout: MdEditorPanelLayout): void;
@@ -37,7 +37,7 @@ export interface MdEditorPanelMount {
   readonly element: HTMLElement;
   /** @param state - Changed host facts. */
   update(state: MdEditorPanelState): void;
-  /** Removes the panel when the editor unmounts. */
+  /** Removes the panel when the editor unmounts or replaces its document. */
   destroy(): void;
 }
 

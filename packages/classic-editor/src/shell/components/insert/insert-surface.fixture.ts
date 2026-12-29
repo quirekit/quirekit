@@ -1,3 +1,4 @@
+import { defaultTheme } from "@quirekit/ui";
 import type {
   ClassicEditorActionDefinition,
   ClassicEditorRenderContext
@@ -56,6 +57,7 @@ export function createClassicEditorInsertSurfaceFixture(
     editor: {} as ClassicEditorRenderContext["editor"],
     root,
     ownerDocument,
+    theme: defaultTheme,
     features: {},
     locale,
     backend: "canvas",

@@ -69,7 +69,10 @@ export function usePicker(props: QuireChoicePickerProps) {
     fail(false);
     invalidate(false);
     try {
-      await props.submit?.(request);
+      // A synchronous host can echo its new value in the same React batch. Finish
+      // publishing before that echo becomes a replacement of a pending request.
+      const result = props.submit?.(request);
+      if (result) await result;
       if (!controller.isCurrent(request, "submission")) return;
       if (props.value === undefined) store([...request.value]);
       props.onValueChange?.(request.value);

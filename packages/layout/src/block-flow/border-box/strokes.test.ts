@@ -27,6 +27,17 @@ describe("resolveQuireBorderBoxStrokes", () => {
     expect(resolveQuireBorderBoxEdgeWidth(thinThick)).toBeCloseTo(4 + 2 * point);
   });
 
+  it.each([
+    ["thinThickMediumGap", 8], ["thickThinMediumGap", 8], ["thinThickThinMediumGap", 12],
+    ["thinThickLargeGap", 7], ["thickThinLargeGap", 7], ["thinThickThinLargeGap", 12]
+  ] as const)("fills Word's measured width with the lines of %s", (style, width) => {
+    const edge = { style, lineWidth: 4, space: 0 };
+    expect(resolveQuireBorderBoxEdgeWidth(edge)).toBe(width);
+    const widths = resolveQuireBorderBoxStrokes({ top: edge }, rect).map(stroke => stroke.lineWidth);
+    const [thin, thick] = style.endsWith("MediumGap") ? [2, 4] : [1, 2];
+    expect(widths).toEqual(style.startsWith("thickThin") ? [thick, thin] : style.startsWith("thinThickThin") ? [thin, thick, thin] : [thin, thick]);
+  });
+
   it("closes the corners line by line", () => {
     const edge = { style: "double", lineWidth: 1, space: 0 };
     const [inner, outer] = resolveQuireBorderBoxStrokes({ top: edge, left: edge }, rect);

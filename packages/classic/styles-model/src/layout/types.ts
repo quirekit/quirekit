@@ -13,6 +13,8 @@ export interface WordParagraphStyleContextToken {
   readonly lineFit: NonNullable<WordParagraphModelFormatting["lineFit"]>;
   /** Whether paragraphs in table cells follow the section line grid (`w:adjustLineHeightInTable`). */
   readonly cellLineGrid: boolean;
+  /** Whether lines leave out the fonts' line gap. */
+  readonly solidLines: boolean;
 }
 
 /** Document-wide named-style authority shaped for a layout engine. */

@@ -48,3 +48,20 @@ it("passes the provider language through InputNumberUnit", async () => {
   expect(stepLabels(host)).toContain("Increase Indent");
   expect(host.innerHTML).not.toMatch(/[\p{Script=Han}]/u);
 });
+
+it.each(["Enter", "blur"])("commits a numeric projection of localized time on %s", async action => {
+  const commits: number[] = [];
+  const host = await mount(() => h(QuireInputNumber, {
+    label: "Delay", defaultValue: "1.25", formatOptions: { style: "unit", unit: "second", unitDisplay: "short" },
+    onValueCommit: ({valueAsNumber}: {valueAsNumber:number}) => commits.push(valueAsNumber)
+  }), "en");
+  const input = host.querySelector("input")!;
+  input.focus();
+  await nextTick();
+  expect(input.value).toContain("sec");
+  expect(commits).toEqual([]);
+  if (action === "Enter") input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+  else input.blur();
+  await nextTick();
+  expect(commits).toEqual([1.25]);
+});

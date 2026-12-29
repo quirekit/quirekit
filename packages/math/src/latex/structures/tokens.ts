@@ -27,7 +27,7 @@ function marker(parser: MathStructureParser, name: string, start: number): MathM
 }
 
 /**
- * Reads symbols, spacing, sized delimiters, style switches, markers and `\not`.
+ * Reads symbols, spacing, sized delimiters, style switches, markers, kept objects and `\not`.
  * @param parser - Recursive parse authority.
  * @param name - Control word or control symbol.
  * @param start - Original command offset.
@@ -47,6 +47,13 @@ export function parseMathToken(parser: MathStructureParser, name: string, start:
   }
   if (Object.hasOwn(mathSwitchCommands, name)) return { kind: 'switch', style: mathSwitchCommands[name]!, source: { start, end: reader.offset } };
   if (name === 'tag' || name === 'label' || name === 'nonumber' || name === 'notag') return marker(parser, name, start);
+  if (name === 'qkobject') {
+    reader.expect('{');
+    const id = /^[A-Za-z0-9-]{1,64}(?=\})/u.exec(reader.source.slice(reader.offset, reader.offset + 65))?.[0];
+    if (!id) return reader.fail('missing-argument', 'An object needs an identity.');
+    reader.offset += id.length + 1;
+    return { kind: 'object', id, source: { start, end: reader.offset } };
+  }
   if (name === 'not') {
     reader.whitespace();
     const negated = parser.atom();

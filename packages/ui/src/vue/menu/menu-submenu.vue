@@ -9,6 +9,7 @@ import type {
   QuireKitMenuLength
 } from "../../components/menu";
 import { resolveSubmenuContentStyle } from "../../components/menu/content-size";
+import { firstEnabledMenuValue } from "../../components/menu/context/focus";
 import { useMenuLayerClass } from "./surface/use-layer";
 import { useSubmenuPointer } from "./surface/pointer";
 import { useSubmenuSiblings } from "./surface/siblings";
@@ -144,10 +145,8 @@ watch(() => menu.api.value.open, (visible, _previous, onCleanup) => {
     const instance = content.value;
     const element = instance && "$el" in instance ? instance.$el as HTMLElement : instance;
     if (element?.nodeType !== 1) return;
-    const first = Array.from(element.querySelectorAll<HTMLElement>('[role^="menuitem"][data-value]'))
-      .find(item => !item.hasAttribute("data-disabled") && item.getAttribute("aria-disabled") !== "true"
-        && item.closest('[data-scope="menu"][data-part="content"]') === element);
-    if (first?.dataset.value !== undefined) menu.api.value.setHighlightedValue(first.dataset.value);
+    const first = firstEnabledMenuValue(element);
+    if (first !== undefined) menu.api.value.setHighlightedValue(first);
   });
 }, { flush: "post", immediate: true });
 const contentStyle = computed(() => resolveSubmenuContentStyle(
@@ -186,6 +185,7 @@ const contentStyle = computed(() => resolveSubmenuContentStyle(
             ref="content"
             :class="['qk-menu', 'qk-menu--viewport', contentClass]"
             :style="[contentProps?.style, contentStyle]"
+            :inert="!menu.api.value.open || undefined"
             data-qk-submenu-content
             @keydown="returnFromChild"
           >

@@ -45,7 +45,8 @@ export function settleQuireAiEditPlan(
     const probe: QuireAiEditReport = { alreadySatisfied: false };
     if (dryRun(plan, probe).run() || probe.failed === undefined) break;
     const source = plan[probe.failed]!.source;
-    failures.push({ source, code: "command-rejected", message: `Operation ${source + 1} (${operationName(operations[source])}): could not be applied here; check the target block and values.` });
+    failures.push({ source, code: "command-rejected",
+      message: `Operation ${source + 1} (${operationName(operations[source])}): ${probe.failure ?? "could not be applied here; check the target block and values."}` });
     plan = plan.filter(entry => entry.source !== source);
   }
   return { planned: plan, plan, failures: failures.sort((left, right) => left.source - right.source), unprocessed: planning.unprocessed };

@@ -4,6 +4,28 @@ import type { MenuPointerApi, MenuPointerSource } from "./types";
 const levels = new WeakMap<HTMLElement, ReturnType<typeof bindLevel>>();
 
 /**
+ * @param panel - Open child of the menu receiving a pointer exit.
+ * @param target - New hit target after a pointer move or a popup layout change.
+ * @returns Whether the pointer entered this panel or one of its portalled descendants.
+ */
+function containsMenuTarget(panel: HTMLElement, target: EventTarget | null): boolean {
+  if (!(target instanceof Node)) return false;
+  if (panel.contains(target)) return true;
+  // Keyboard navigation may place a grandchild over the original pointer. Portals
+  // disconnect the DOM ancestors, so follow only reciprocal menu and trigger links.
+  const visited = new Set<Element>();
+  let menu = (target instanceof Element ? target : target.parentElement)?.closest('[role="menu"]');
+  while (menu?.id && !visited.has(menu)) {
+    visited.add(menu);
+    const trigger = panel.ownerDocument.getElementById(menu.getAttribute("aria-labelledby") ?? "");
+    if (trigger?.getAttribute("aria-controls") !== menu.id) return false;
+    if (panel.contains(trigger)) return true;
+    menu = trigger.closest('[role="menu"]');
+  }
+  return false;
+}
+
+/**
  * Share one mouse route per mounted menu level. Ark still owns focus, open state,
  * activation and keyboard navigation. Its fixed hover delays cannot distinguish
  * a vertical row change from travel through another row toward a child.
@@ -96,7 +118,7 @@ function bindLevel(root: HTMLElement) {
     }
     if (event.target !== root || !current) return;
     const panel = panelFor(current);
-    if (panel && event.relatedTarget instanceof Node && panel.contains(event.relatedTarget)) {
+    if (panel && containsMenuTarget(panel, event.relatedTarget)) {
       cancel();
       return;
     }

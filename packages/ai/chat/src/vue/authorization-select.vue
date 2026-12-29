@@ -8,6 +8,7 @@ import {
   QuireMenuRadioGroup,
   QuireMenuRadioItem
 } from "@quirekit/ui/vue";
+import { chatAuthorizationIntent, chatAuthorizationChoices } from "../session/choices/authorization";
 import { computed, ref } from "vue";
 import type { AiChatAuthorizationMode, AiChatAuthorizationPresentation } from "../types";
 
@@ -29,22 +30,9 @@ const emit = defineEmits<{
 
 const open = ref(false);
 const confirmingFullAccess = ref(false);
-const labels = computed(() => {
-  const generic = props.locale === "zh-CN"
-    ? { "request-approval": "请求批准", "full-access": "完全访问" }
-    : { "request-approval": "Request approval", "full-access": "Full access" };
-  return {
-    "request-approval": props.presentation?.["request-approval"]?.label ?? generic["request-approval"],
-    "full-access": props.presentation?.["full-access"]?.label ?? generic["full-access"]
-  };
-});
-
-const options = computed(() => [
-  { value: "request-approval", icon: "lock", description: props.presentation?.["request-approval"]?.description
-    ?? (props.locale === "zh-CN" ? "完成后一次确认全部修改" : "Confirm all changes once at the end") },
-  { value: "full-access", icon: "lockOpen", description: props.presentation?.["full-access"]?.description
-    ?? (props.locale === "zh-CN" ? "无需确认；文档开着修订时仍记为修订" : "No confirmation; tracked changes still record edits") }
-] as const);
+const menu = computed(() => chatAuthorizationChoices(props.locale, props.presentation));
+const labels = computed(() => menu.value.labels);
+const options = computed(() => menu.value.options);
 
 /**
  * Selects a safe preset or enters explicit full-access confirmation.
@@ -52,22 +40,15 @@ const options = computed(() => [
  * @param mode - User-selected preset.
  */
 function choose(mode: string): void {
-  if (mode !== "request-approval" && mode !== "full-access") {
-    return;
-  }
-  if (mode === "full-access" && props.modelValue !== "full-access") {
-    confirmingFullAccess.value = true;
-    open.value = false;
-    return;
-  }
-  emit("update:modelValue", mode);
   open.value = false;
-  confirmingFullAccess.value = false;
+  const intent = chatAuthorizationIntent(props.modelValue, mode, props.disabled);
+  confirmingFullAccess.value = intent === "confirm";
+  if (intent === "request-approval") emit("update:modelValue", intent);
 }
 
 /** Commits full access after the user acknowledges its direct-write boundary. */
 function confirmFullAccess(): void {
-  emit("update:modelValue", "full-access");
+  if (!props.disabled) emit("update:modelValue", "full-access");
   open.value = false;
   confirmingFullAccess.value = false;
 }
@@ -78,7 +59,7 @@ function confirmFullAccess(): void {
   <div>
     <QuireMenu
       v-model:open="open"
-      :aria-label="locale === 'zh-CN' ? '授权模式' : 'Authorization mode'"
+      :aria-label="menu.label"
       placement="top-start"
       width="240px"
     >
@@ -90,7 +71,7 @@ function confirmFullAccess(): void {
           size="xs"
           variant="ghost"
           :color="modelValue === 'full-access' ? 'warning' : 'neutral'"
-          :aria-label="`${locale === 'zh-CN' ? '授权模式' : 'Authorization mode'}: ${labels[modelValue]}`"
+          :aria-label="`${menu.label}: ${labels[modelValue]}`"
           :title="labels[modelValue]"
         >
           <template #leading><QuireIcon :name="modelValue === 'full-access' ? 'lockOpen' : 'lock'" :size="12" /></template>
@@ -113,10 +94,8 @@ function confirmFullAccess(): void {
       role="alertdialog"
     >
       <QuireDialogContent
-        :title="locale === 'zh-CN' ? '启用完全访问？' : 'Enable full access?'"
-        :description="locale === 'zh-CN'
-          ? 'AI 将无需逐次批准即可修改正文；你仍可使用普通撤销。'
-          : 'AI may edit the document without per-change approval. Ordinary Undo remains available.'"
+        :title="menu.title"
+        :description="menu.description"
         size="mini"
         height="auto"
         :show-close="false"

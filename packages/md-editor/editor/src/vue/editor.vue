@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import "katex/dist/katex.min.css";
 import "@quirekit/whiteboard-editor/styles.css";
-import { computed, nextTick, provide, shallowRef, useSlots, watch } from "vue";
+import { computed, provide, shallowRef, useSlots, watch } from "vue";
 import type { ExportTemplateReference } from '@quirekit/export-template';
 import { useExportTemplateSelection } from './templates/selection';
 import { useMsfeEditor, VueComponentViewRenderer, VueNodeViewHost } from "@quirekit/msfe-vue";
 import SearchPanel from "./search/panel.vue";
-import { mdSearchKeymap } from "./search/mode";
 import { QuireAlert, QuireIcon, QuireIconButton, QuireLocaleProvider, QuireProseSource, useQuireKitTheme } from "@quirekit/ui/vue";
 import { createUiThemeOverrideStyle } from "@quirekit/ui";
 import { bindMdDialogTheme } from "./dialog-theme";
@@ -19,22 +18,20 @@ import { provideMdDocumentLayer, provideMdOverlayTarget } from "./overlays/conte
 import BlockInsert from "./blocks/insertion/editor.vue";
 import EmptyInsert from "./blocks/insertion/surface.vue";
 import type { MdBlockInsertionRequest } from "./blocks/insertion/types";
-import { EditorSelection, type EditorState } from "@quirekit/cm-state";
+import { mdToolbarBottom } from "../objects/geometry";
+import { editMdImage } from "../objects/actions";
+import type { EditorState } from "@quirekit/cm-state";
 import { mdEditorKey, mdLocaleKey, mdNarrowKey, mdImageEditKey, mdPreviewEditKey } from "./context";
 import type { PreviewEditRequest } from "@quirekit/msfe-markdown-extras";
 import { mdEditorMessages } from "./messages";
-import { vueMdEditorExtensions } from "./extensions";
-import { mdCodeLanguages } from "../code/languages";
+import { createMdWorkspaceOptions } from "../workspace/preset";
+import { vueMdControls, vueMdGraphics } from "./extensions";
 import { documentViewport } from "./viewport";
-import { createMdDocumentLinkTrigger, createMdMentionTrigger } from "./mentions/trigger";
+import { mdPickerTriggers } from "./mentions/trigger";
 import MentionSurface from "./mentions/surface.vue";
 import TextLinkCard from "./text-links/card.vue";
 import LinkContext from "./links/card.vue";
-import DocumentPreview from "./document-links/preview.vue";
-import { withDocumentReferences } from "./document-links/features";
 import ObjectSurface from "./objects/surface.vue";
-import { placeholder } from "@quirekit/cm-view";
-import { linePlaceholders } from "../presentation/placeholder";
 import { withMdImageStorage } from "../images/docx";
 import type { MdMentionSession } from "./mentions/types";
 import { createMdSlashTrigger } from "./slash/trigger";
@@ -54,23 +51,24 @@ import { useNarrowToolbar } from "./toolbar/presentation";
 import OutlinePanel from "./outline/panel.vue";
 import OutlineToggle from "./outline/toggle.vue";
 import { useOutlineLayout } from "./outline/layout";
-import { railStyle } from "./outline/rails";
+import { railStyle } from "../outline/rails";
 import { useMdOutline } from "./outline/use-outline";
 import { setMdView } from "../presentation/mode";
 import DialogEditor from "./dialogs/editor.vue";
 import ShortcutsDialog from "./shortcuts/dialog.vue";
-import { mdShortcutKeymap } from "./shortcuts/keymap";
 import { dispatchChromeIntent } from "./toolbar/intent";
-import { createDialogIntent } from "./dialogs/intent";
+import { createDialogIntent, createPreviewIntent } from "./dialogs/intent";
 import type { MdDialogIntent, MdDialogKind } from "./dialogs/types";
 import FileDialog from "./files/dialog.vue";
-import { createFileIntent } from "./files/intent";
+import { captureMdFile } from "../workspace/files";
 import type { MdFileIntent, MdFileMode } from "./files/types";
-import { resolveMdMentions } from "./mentions/provider";
+import { mdCommentLookup } from "./mentions/controller";
 import PanelHost from "./panels/host.vue";
-import type { MdEditorPanel, MdEditorPanelLayout } from "../panels/types";
+import { mdPanelButtons } from "../panels/session";
+import type { MdEditorPanelLayout } from "../panels/types";
 import { setMdDocumentTitle } from "./files/name";
 import { setMdImageStorage } from "../images/diagram";
+import { focusMdProjection, mdDocumentTheme, nextMdView, prepareMdDocument } from "../workspace/view";
 import "./editor.css";
 const props = withDefaults(defineProps<MdEditorProps>(), {
   locale: "zh-CN", readOnly: false, toolbar: true, blockControls: true, slashMenu: true, view: "document", layout: "embedded", outline: false, selectionToolbar: true, outlinePosition: "start",
@@ -111,7 +109,7 @@ const overlayTarget = provideMdOverlayTarget(), documentLayer = provideMdDocumen
 function stickyTop(): number {
   const toolbar = toolbarElement.value;
   if (!toolbar || toolbarMode.value !== "fixed" || narrow.value || props.layout !== "document") return 0;
-  return (Number.parseFloat(getComputedStyle(toolbar).top) || 0) + toolbar.offsetHeight;
+  return mdToolbarBottom(toolbar);
 }
 /** @returns Client y of the fixed toolbar's bottom edge right now, whether it sits in flow or sticks; 0 without one. */
 function chromeBottom(): number {
@@ -134,34 +132,25 @@ const reading = computed(() => props.view === "reading");
 const editableView = shallowRef<MdEditableView>(props.view === "reading" ? "document" : props.view);
 watch(() => props.view, value => { if (value !== "reading") editableView.value = value; });
 const { editor, host } = useMsfeEditor(parent, () => ({
-  ...(props.markdown === undefined ? {} : { markdown: props.markdown }), mode: editableView.value === "source" ? "source" : "live", readOnly: props.readOnly, label: props.label ?? text.value.editor,
-  searchPanel: VueComponentViewRenderer<SearchPanelProps>(SearchPanel),
-  extensions: vueMdEditorExtensions(props.locale, {
-    ...(props.inlineBoundaries ? { inlineBoundaries: props.inlineBoundaries } : {}),
-    ...(props.editingBoundaries ? { editingBoundaries: props.editingBoundaries } : {}),
-    view: editableView.value,
-    ...(props.imageSource ? { imageSource: props.imageSource } : {}),
-    ...(props.images ? { images: props.images } : {}),
-    ...(props.features || props.documentLinks?.recognize ? { features: withDocumentReferences(props.features, props.documentLinks) } : {}),
-    ...(props.containers === undefined ? {} : { containers: props.containers }),
-    ...(props.extras === undefined ? {} : { extras: props.extras }),
-    extensions: [documentViewport(() => toolbarElement.value, () => mobileDock.value?.getElement() ?? null, () => mobileSelection.value?.getTaskElement() ?? mobileDock.value?.getTaskElement() ?? null),
-      { id: "md-shortcuts", extensions: mdShortcutKeymap(runShortcut) },
-      { id: "md-search", extensions: mdSearchKeymap },
-      slash.extension, ...(props.readOnly || props.placeholder === "" ? [] : [{ id: "md-placeholder", extensions: [placeholder(props.placeholder ?? text.value.placeholder), linePlaceholders(text.value.linePlaceholder)] }]), ...(props.extensions ?? []), ...(props.blockControls ? [createSourceBlockControls({
+  ...createMdWorkspaceOptions(props, {
+    locale: props.locale, controls: vueMdControls, graphics: vueMdGraphics,
+    viewport: documentViewport(() => toolbarElement.value, () => mobileDock.value?.getElement() ?? null, () => mobileSelection.value?.getTaskElement() ?? mobileDock.value?.getTaskElement() ?? null),
+    shortcut: runShortcut, slash: slash.extension, edit: openPreviewEditor,
+    blocks: () => createSourceBlockControls({
       change: value => { blockControls.value = value; if (!value || value.dragging) blockMenu.value = false; },
       openMenu: value => { blockControls.value = value; blockMenu.value = true; },
       insertionChange: value => { emptyControls.value = value; if (!value) emptyMenu.value = false; },
       openInsertionMenu: value => { emptyControls.value = value; emptyMenu.value = true; },
-    })] : []), ...(commentPlugin ? commentPlugin.extensions({ locale: props.locale, openDraft: openCommentDraft }) : []), ...(props.mentions ? [createMdMentionTrigger(request => {
-      if (!props.mentions || intent.value || file.value || mention.value || blockInsert.value) return;
-      mention.value = { anchor: request.editor.captureAnchor(request.range), point: { x: request.x, y: request.y, height: request.height } };
-    })] : []), ...(props.documentLinks ? [createMdDocumentLinkTrigger(request => {
-      if (!props.documentLinks || intent.value || file.value || mention.value || blockInsert.value) return;
-      mention.value = { anchor: request.editor.captureAnchor(request.range), point: { x: request.x, y: request.y, height: request.height }, kind: "document" };
-    })] : [])],
-  }, openPreviewEditor),
-  codeLanguages: props.codeLanguages ?? mdCodeLanguages, onChange: event => emit("change", event),
+    }),
+    comments: commentPlugin ? commentPlugin.extensions({ locale: props.locale, openDraft: openCommentDraft }) : [],
+    pickers: mdPickerTriggers(
+      !!props.mentions, !!props.documentLinks,
+      kind => !!(kind === "document" ? props.documentLinks : props.mentions) && !intent.value && !file.value && !mention.value && !blockInsert.value,
+      value => { mention.value = value; },
+    ),
+  }),
+  searchPanel: VueComponentViewRenderer<SearchPanelProps>(SearchPanel),
+  onChange: event => emit("change", event),
   onError: error => { failed.value = true; emit("error", error); },
 }));
 /** @param id - Documented toolbar intent. @returns Whether the key ran it through the same entry as the toolbar button. */
@@ -176,8 +165,7 @@ function runShortcut(id: string): boolean {
 /** @param request - Validated formula or text-diagram source. @returns Whether the source dialog opened. */
 function openPreviewEditor(request: PreviewEditRequest): boolean {
   if (intent.value || file.value || blockInsert.value) return false;
-  const target = { ...request.editor.captureTarget(), selection: EditorSelection.single(request.range.from, request.range.to) };
-  const next = createDialogIntent(request.editor, request.kind, target);
+  const next = createPreviewIntent(request);
   if (!next) return false;
   intent.value = next; return true;
 }
@@ -186,10 +174,7 @@ useNarrowToolbar(() => editor.value, narrow);
 watch([editor, () => props.label], ([owner, label]) => { if (owner) setMdDocumentTitle(owner, label); }, { immediate: true });
 watch([editor, () => props.images], ([owner, images]) => { if (owner) setMdImageStorage(owner, images); }, { immediate: true });
 /** Host contacts as the comment field's @ lookup. */
-const commentMentions = computed(() => {
-  const source = props.mentions;
-  return source ? (query: string) => resolveMdMentions(source, { query, signal: new AbortController().signal }) : undefined;
-});
+const commentMentions = computed(() => mdCommentLookup(props.mentions));
 const comments = commentPlugin?.setup({ editor: () => editor.value ?? undefined, state: () => state.value, root,
   wide: () => props.layout === "document" && !narrow.value, narrow: () => narrow.value, reading: () => reading.value, locale: () => props.locale, mentions: () => commentMentions.value }) ?? null;
 const linkContextEnabled = computed(() => !intent.value && !file.value && !mention.value && !blockInsert.value && !libraryOpen.value
@@ -197,9 +182,9 @@ const linkContextEnabled = computed(() => !intent.value && !file.value && !menti
 /** @returns Whether a comment draft opened for the selection; also bound to Mod-Alt-M. */
 function openCommentDraft(): boolean { return comments?.openDraft() ?? false; }
 const outlineOpen = shallowRef(false);
-const outlineLayout = useOutlineLayout(root, toolbarElement, () => props.outline && props.layout === "document" && !narrow.value, () => comments?.layout.value === "side");
+const outlineLayout = useOutlineLayout(root, toolbarElement, () => props.outline && props.layout === "document" && !narrow.value, () => comments?.layout.value === "side", () => props.outlinePosition);
 const outlinePresented = computed(() => outlineLayout.mode.value === "side" || outlineLayout.mode.value === "toggle" && outlineOpen.value);
-const outline = useMdOutline({ editor: () => editor.value ?? undefined, state: () => state.value, presented: () => outlinePresented.value,
+const outline = useMdOutline({ editor: () => editor.value ?? undefined, presented: () => outlinePresented.value,
   untitled: () => text.value.untitledHeading, readingLine: outlineLayout.readingLine });
 /** @param id - Heading chosen in the outline popover. */
 function navigateOutline(id: string): void { outline.navigate(id); outlineOpen.value = false; }
@@ -212,15 +197,8 @@ function togglePanel(id: string): void { openPanel.value = openPanel.value === i
 // An open panel may widen or take the start of the page; another panel, or none, docks it back at the end.
 const panelLayout = shallowRef<MdEditorPanelLayout>("side");
 watch(openPanel, () => { panelLayout.value = "side"; });
-/** @param panel - Panel asking. @param layout - Layout it asks for, among the ones it declares. */
-function setPanelLayout(panel: MdEditorPanel, layout: MdEditorPanelLayout): void {
-  if (openPanel.value === panel.id && (layout === "side" || panel.layouts?.includes(layout))) panelLayout.value = layout;
-}
-// The workspace keeps document navigation on the left and tools on the right.
-const panelButtons = computed(() => {
-  const panels = props.panels ?? [];
-  return [...panels.filter(panel => panel.id === "quirekit.ai"), ...panels.filter(panel => panel.id !== "quirekit.ai")];
-});
+const panelButtons = computed(() => mdPanelButtons(props.panels));
+const documentGeneration = shallowRef(0);
 const outlineLabels = computed(() => ({ outline: text.value.outline, expand: text.value.expandOutline, empty: text.value.emptyOutline }));
 const rails = computed(() => railStyle({ blockControls: props.blockControls, outline: outlineLayout.mode.value, outlinePosition: props.outlinePosition,
   comments: comments?.layout.value === "side", toolbarHeight: outlineLayout.toolbarHeight.value }));
@@ -230,18 +208,13 @@ provide(mdLocaleKey, computed(() => props.locale));
 provide(mdPreviewEditKey, openPreviewEditor);
 provide(mdImageEditKey, range => {
   if (!editor.value) return;
-  const image = editor.value.querySource("image", range).matches.find(match => match.from === range.from && match.to === range.to)?.attrs as { url?: string; alt?: string } | undefined;
-  if (image?.url && props.imageEdit?.({ url: image.url, alt: image.alt ?? "" })) return;
-  edit("image", { ...editor.value.captureTarget(), selection: EditorSelection.single(range.from, range.to) });
+  editMdImage(editor.value, range, target => edit("image", target), props.imageEdit);
 });
-useRetainedSelection(editor, state);
+useRetainedSelection(editor);
 // Dialogs (data view, whiteboard, flowchart, mind map) mount their own app; they read the host theme through the editor element.
 const hostTheme = useQuireKitTheme();
 // Keep the measured editor and reading elements as direct children of the document layout.
-const documentStyle = computed(() => props.layout === "document" ? createUiThemeOverrideStyle({
-  typography: { body: { fontSize: "15px", lineHeight: "1.6" } },
-  components: { Prose: { blockSpace: "var(--qk-space-surface-compact)", headingSpace: "var(--qk-space-surface)" } },
-}, hostTheme?.value) : undefined);
+const documentStyle = computed(() => props.layout === "document" ? createUiThemeOverrideStyle(mdDocumentTheme, hostTheme?.value) : undefined);
 watch(editor, (value, _previous, cleanup) => {
   if (!value) return;
   bindMdDialogTheme(value.element, () => hostTheme?.value);
@@ -250,29 +223,27 @@ watch(editor, (value, _previous, cleanup) => {
   let lifetime = value.documentScope;
   // Bounded immutable references drive toolbar state; no per-keystroke Markdown string.
   cleanup(value.subscribeState({ select: next => next, change: next => {
-    if (lifetime !== value.documentScope) { lifetime = value.documentScope; file.value = undefined; intent.value = undefined; mention.value = undefined; blockInsert.value = undefined; libraryOpen.value = false; exportTemplate.reset(); }
+    if (lifetime !== value.documentScope) {
+      lifetime = value.documentScope;
+      documentGeneration.value++;
+      panelLayout.value = "side";
+      file.value = undefined; intent.value = undefined; mention.value = undefined;
+      blockInsert.value = undefined; libraryOpen.value = false; exportTemplate.reset();
+    }
     state.value = next;
   } }));
   // Start with a calm document presentation; focus is only taken after a user action.
-  value.setSelection(EditorSelection.single(value.state.doc.length));
+  prepareMdDocument(value);
 }, { immediate: true });
 watch([editableView, () => props.readOnly] as const, ([view, readOnly]) => { if (editor.value) setMdView(editor.value, view, readOnly); });
 const reader = shallowRef<HTMLElement | null>(null);
-// A view switch, from the shortcut or the host's own control, leaves the keyboard in the document.
-// A host control can still take focus after the switch (WebKit applies it late), so the next frame retries once.
-watch(() => props.view, value => {
-  const focus = () => value === "reading" ? reader.value?.focus({ preventScroll: true }) : editor.value?.focus();
-  const focused = () => !!root.value?.contains(document.activeElement);
-  void nextTick(() => { focus(); requestAnimationFrame(() => { if (!focused()) focus(); }); });
-});
-const views: readonly MdEditorView[] = ["document", "preview", "source", "reading"];
-/** @param event - Key press anywhere in the editor; Mod-Alt-V steps to the next view, the reading view included. */
+watch(() => props.view, (value, _, cleanup) => {
+  if (editor.value) cleanup(focusMdProjection(editor.value, value === "reading" ? reader.value : null));
+}, { flush: "post" });
+/** @param event - Native key pressed anywhere inside the editor. */
 function switchView(event: KeyboardEvent): void {
-  const mac = /Mac|iPhone|iPad/u.test(navigator.platform);
-  if (event.code !== "KeyV" || !event.altKey || event.shiftKey || (mac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) || event.isComposing) return;
-  event.preventDefault();
-  event.stopPropagation();
-  emit("update:view", views[(views.indexOf(props.view) + 1) % views.length]!);
+  const next = nextMdView(event, props.view, root.value);
+  if (next) emit("update:view", next);
 }
 watch(() => props.mentions, source => { if (!source) mention.value = undefined; });
 watch(() => [props.slashMenu && !narrow.value, intent.value, file.value, mention.value, blockInsert.value, libraryOpen.value, blockMenu.value, emptyMenu.value] as const,
@@ -286,12 +257,7 @@ function edit(kind: MdDialogKind, target?: MsfeTarget, body?: string): boolean {
 /** @param mode - Explicit document import or snapshot export. @param id - Installed exporter for a format export. */
 function openFile(mode: MdFileMode, id?: string): void {
   if (!editor.value || intent.value || file.value || mention.value || blockInsert.value) return;
-  const exporter = mode === 'formatExport' ? props.exporters?.find(item => item.id === id) : undefined;
-  if (mode === 'formatExport' ? !exporter : mode !== 'markdownImport' && !props.docx) return;
-  const next = createFileIntent(editor.value, mode);
-  file.value = next ? { ...next, ...(exporter ? { exporter } : {}), ...((mode === 'wordExport' || exporter) && props.templates ? {
-    templateReference: { ...exportTemplate.selected.value }, templateProvider: props.templates,
-  } : {}) } : undefined;
+  file.value = captureMdFile(editor.value, mode, id, props, exportTemplate.selected.value);
 }
 /** @param reference - Explicit selection from the host's picker. */
 function chooseExportTemplate(reference: ExportTemplateReference): void {
@@ -308,7 +274,7 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
     :data-panel-layout="openPanel !== null && panelLayout !== 'side' ? panelLayout : undefined" :style="rails">
     <div v-if="editor && state && (panelButtons.length || slots['compact-actions'] || (toolbarMode === 'fixed' && !reading))" ref="toolbarElement"
       class="md-editor__toolbar" @click.capture="mobileSelection?.dismissActions()" :data-tools-only="narrow || reading || toolbarMode !== 'fixed' || undefined">
-      <Toolbar v-if="toolbarMode === 'fixed' && !reading" v-show="!narrow" class="md-editor__toolbar-main" :active="!narrow" :editor="editor" :state="state" :locale="locale" :mentions="mentions" :docx="!!docx" :exporters="props.exporters ?? []"
+      <Toolbar v-if="toolbarMode === 'fixed' && !reading" v-show="!narrow" :active="!narrow" :editor="editor" :state="state" :locale="locale" :mentions="mentions" :docx="!!docx" :exporters="props.exporters ?? []"
         :template-name="hasTemplatePicker ? exportTemplate.name.value : undefined" @template="libraryOpen = true" @edit="edit" @file="openFile" @insert="blockInsert = $event"
         @comment="openCommentDraft" @comments="comments?.showList()" @comment-step="comments?.step($event)" @document-comment="comments?.openDocumentDraft()" @shortcuts="shortcutsOpen = true" />
       <!-- Keep host pickers mounted across rotation so open tasks retain their state and focus. -->
@@ -327,7 +293,7 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
     </div>
     <div v-if="slots.header" class="md-editor__document md-editor__header"><slot name="header" /></div>
     <div v-show="!reading" ref="parent" class="md-editor__document" :style="documentStyle" :data-has-header="!!slots.header || undefined" :data-has-footer="!!slots.footer || undefined" />
-    <div v-if="reading && state" ref="reader" :style="documentStyle" tabindex="-1" class="md-editor__document md-editor__reading outline-none" data-md-reading><MdProse :state="state" :locale="locale" :components="expandedCodeComponents" /></div>
+    <div v-if="reading && state" ref="reader" :style="documentStyle" tabindex="-1" class="md-editor__document md-editor__reading outline-none" data-md-reading><MdProse :key="documentGeneration" :state="state" :locale="locale" :components="expandedCodeComponents" /></div>
     <div v-if="slots.footer" class="md-editor__document md-editor__footer"><slot name="footer" /></div>
     <component :is="comments.documentSection" v-if="comments?.documentSection && !reading" class="md-editor__document" />
     <aside v-if="editor && outlineLayout.mode.value !== 'none'" class="md-editor__outline" :aria-label="text.outline">
@@ -336,12 +302,12 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
           <div class="md-editor__outline-title qk-layout-caption">
             <span aria-hidden="true">{{ text.outline }}</span>
             <QuireIconButton :label="text.collapseOutline" size="sm" variant="ghost" @click="outlineLayout.collapsed.value = true">
-              <QuireIcon :name="props.outlinePosition === 'start' ? 'panelLeftClose' : 'panelRightClose'" :size="16" />
+              <QuireIcon :name="outlineLayout.presentation.value.closeIcon" :size="16" />
             </QuireIconButton>
           </div>
           <OutlinePanel :tree="outline.tree.value" :active="outline.active.value" :label="text.outline" :empty="text.emptyOutline" @navigate="outline.navigate" />
         </template>
-        <OutlineToggle v-else v-model:open="outlineOpen" :pinnable="outlineLayout.pinnable.value" :placement="props.outlinePosition === 'start' ? 'bottom-start' : 'bottom-end'"
+        <OutlineToggle v-else v-model:open="outlineOpen" :pinnable="outlineLayout.pinnable.value" :placement="outlineLayout.presentation.value.placement"
           :tree="outline.tree.value" :active="outline.active.value" :labels="outlineLabels" @expand="expandOutline" @navigate="navigateOutline" />
       </div>
     </aside>
@@ -350,8 +316,8 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
     </aside>
     <component :is="comments.list" v-if="comments" />
     <template v-if="editor">
-      <PanelHost v-for="panel in props.panels ?? []" :key="panel.id" :panel="panel" :editor="editor" :locale="locale" :open="openPanel === panel.id"
-        :layout="openPanel === panel.id ? panelLayout : 'side'" @close="openPanel = null" @layout="setPanelLayout(panel, $event)" />
+      <PanelHost v-for="panel in props.panels ?? []" :key="`${documentGeneration}:${panel.id}`" :panel="panel" :editor="editor" :locale="locale" :open="openPanel === panel.id"
+        :layout="openPanel === panel.id ? panelLayout : 'side'" @close="openPanel = null" @layout="panelLayout = $event" />
     </template>
     <VueNodeViewHost :host="host" />
     <MobileSelection v-if="editor && state && !reading" ref="mobileSelection" :editor="editor" :state="state" :locale="locale" :root="root" :fixed="layout === 'document'" :enabled="narrow && !intent && !file && !mention && !blockInsert && !libraryOpen && !blockMenu && !emptyMenu && !mobileDock?.active"
@@ -372,8 +338,7 @@ defineExpose({ editor, openFile, showComments: () => comments?.showList(), setCo
     <OverlayHost @target="overlayTarget = $event">
       <BlockInsert v-if="blockInsert && state" :request="blockInsert" :state="state" :locale="locale" :mentions="mentions" @close="blockInsert = undefined" />
       <LinkContext v-if="editor" v-model:open="linkContextOpen" :editor="editor" :enabled="linkContextEnabled" :locale="locale" :narrow="narrow" @edit="edit('link', $event)" />
-      <TextLinkCard v-if="editor && linkContextEnabled && !linkContextOpen" :editor="editor" :locale="locale" />
-      <DocumentPreview v-if="editor && documentLinks?.preview && linkContextEnabled && !linkContextOpen" :editor="editor" :preview="documentLinks.preview" :locale="locale" />
+      <TextLinkCard v-if="editor && linkContextEnabled && !linkContextOpen" :editor="editor" :locale="locale" :preview="documentLinks?.preview" />
     </OverlayHost>
     <DialogEditor v-if="intent && editor && state" :intent="intent" :editor="editor" :state="state" :locale="locale" :images="images" :documents="documentLinks?.search" @close="intent = undefined" />
     <FileDialog v-if="file && editor && state" :intent="file" :editor="editor" :state="state" :options="filePolicy" :converter="docx ? docx.converter : undefined" :features="{ containers, extras }" :locale="locale"

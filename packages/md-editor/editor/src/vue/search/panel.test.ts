@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import { createApp, h, nextTick, reactive, shallowRef } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SearchAction, SearchPanelProps } from "@quirekit/msfe-core";
+import { createComponentHost, type SearchAction, type SearchPanelProps } from "@quirekit/msfe-core";
+import { VueComponentViewRenderer, VueNodeViewHost } from "@quirekit/msfe-vue";
+import { createMdEditor } from "../../editor";
 import { mdLocaleKey } from "../context";
 import SearchPanel from "./panel.vue";
-import { MD_SEARCH_MODE_EVENT } from "./mode";
+import { MD_SEARCH_MODE_EVENT, mdSearchKeymap } from "../../search/mode";
 
 /** Panel state the test drives like the editor bridge does. */
 type MutablePanelProps = { -readonly [Key in keyof SearchPanelProps]: SearchPanelProps[Key] };
@@ -50,12 +52,30 @@ describe("MD Editor search panel", () => {
     expect(panel.status()).toBe("正则表达式无效");
   });
 
-  it("moves with Enter and Shift+Enter in the find field", async () => {
-    const panel = await mountPanel({ query: { search: "md", replace: "", caseSensitive: false, regexp: false, wholeWord: false } });
-    const input = panel.host.querySelector<HTMLInputElement>("input[name=search]")!;
-    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true, cancelable: true }));
-    expect(panel.actions).toEqual(["next", "previous"]);
+  it("lets MSFE run Enter and Shift+Enter once per key in the mounted search panel", async () => {
+    const host = createComponentHost("vue");
+    const parent = document.body.appendChild(document.createElement("div"));
+    const app = createApp({ render: () => h(VueNodeViewHost, { host }) });
+    app.mount(document.createElement("div"));
+    const editor = createMdEditor({ parent, componentHost: host, markdown: "md one md two md",
+      extensions: [{ id: "md-search", extensions: mdSearchKeymap }],
+      searchPanel: VueComponentViewRenderer<SearchPanelProps>(SearchPanel) });
+    dispose.push(() => { editor.destroy(); app.unmount(); host.destroy(); parent.remove(); });
+    editor.focus();
+    const key = (value: string, modifiers: KeyboardEventInit = {}) => new KeyboardEvent("keydown",
+      { key: value, bubbles: true, cancelable: true, ...modifiers });
+    document.activeElement!.dispatchEvent(key("f", { ctrlKey: true }));
+    await nextTick();
+    const input = parent.querySelector<HTMLInputElement>("input[main-field=true]")!;
+    input.value = "md";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    input.dispatchEvent(key("Enter"));
+    expect(editor.state.selection.main.from).toBe(0);
+    input.dispatchEvent(key("Enter"));
+    expect(editor.state.selection.main.from).toBe(7);
+    input.dispatchEvent(key("Enter", { shiftKey: true }));
+    expect(editor.state.selection.main.from).toBe(0);
   });
 
   it("reports a replace-all result until matches reappear", async () => {

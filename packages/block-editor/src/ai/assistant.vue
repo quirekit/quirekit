@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { createQuireAiProviderSettings, mountQuireAiDocumentPanel, resolveQuireAiModelConnection,
-  type QuireAiDocumentPanel, type QuireAiProviderSettingsHandle } from "@quirekit/ai-assistant";
+import { createQuireAiProviderSettings, mountQuireAiDocumentPanel, createQuireAiProviderHost,
+  type QuireAiDocumentPanel } from "@quirekit/ai-assistant";
 import "@quirekit/ai-chat/styles.css";
 import type { BlockAssistantContext } from "../vue/types";
-import { createBlockAiDocument } from "./document";
+import { createBlockAssistantOptions } from "./model";
 
 const props = defineProps<{
   /** Current editor, appearance and close action supplied by the workspace. */
@@ -12,29 +12,20 @@ const props = defineProps<{
 }>();
 const host = ref<HTMLElement>();
 let panel: QuireAiDocumentPanel | undefined;
-let settings: QuireAiProviderSettingsHandle | undefined;
+let provider: ReturnType<typeof createQuireAiProviderHost> | undefined;
 onMounted(() => {
   const ownerDocument = host.value!.ownerDocument;
   const storage = ownerDocument.defaultView!.localStorage;
-  settings = createQuireAiProviderSettings({
-    ownerDocument, storage: { local: storage }, defaultHostUrl: "", reconnect: () => panel?.reconnect()
-  });
+  provider = createQuireAiProviderHost({ownerDocument, storage, reconnect: () => panel?.reconnect()}, createQuireAiProviderSettings);
   panel = mountQuireAiDocumentPanel({
-    ownerDocument, settings, storage, theme: props.context.theme, locale: props.context.locale,
-    connection: () => {
-      const selected = settings?.connection;
-      return resolveQuireAiModelConnection({
-        ...(selected?.mode === "browser" ? { browserCatalog: selected.catalog } : {}),
-        ...(selected?.mode === "host" ? { hostUrl: selected.hostUrl } : {})
-      });
-    },
-    createDocument: ({ authorizeWrite }) => createBlockAiDocument(props.context.editor, () => authorizeWrite().review),
-    maxModelTurns: 24, onClose: () => props.context.close()
+    ownerDocument, storage, theme: props.context.theme, locale: props.context.locale,
+    settings: provider.settings, connection: provider.connection,
+    ...createBlockAssistantOptions(props.context.editor), onClose: () => props.context.close()
   });
   host.value!.append(panel.element);
 });
 watch([() => props.context.theme, () => props.context.locale], ([theme, locale]) => panel?.update({ theme, locale }));
-onBeforeUnmount(() => { panel?.destroy(); settings?.destroy(); });
+onBeforeUnmount(() => { panel?.destroy(); provider?.destroy(); });
 </script>
 
 <template>

@@ -29,3 +29,26 @@ for (const host of ["#react", "#vue"]) {
     await expect(trigger).toBeFocused();
   });
 }
+
+test.describe("touch commands", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 780 } });
+
+  for (const host of ["#react", "#vue"]) {
+    test(host + " activates one result per tap and retains the search field", async ({ page }) => {
+      await page.goto("/tasks.html");
+      const example = page.locator(host);
+      await example.getByRole("button", { name: "查找", exact: true }).tap();
+      const palette = page.getByRole("dialog", { name: "切换文档" });
+      const input = palette.getByRole("combobox");
+      await expect(input).toBeFocused();
+      const first = palette.getByRole("option", { name: "工作记录 1", exact: true });
+      await first.tap();
+      await expect(example.locator("output")).toHaveText("0");
+      await expect(input).toBeFocused();
+      await first.tap();
+      await expect(example.locator("output")).toHaveText("0,0");
+      await input.press("Escape");
+      await expect(palette).toBeHidden();
+    });
+  }
+});

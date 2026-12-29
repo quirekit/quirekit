@@ -1,6 +1,6 @@
 import type { QuireKitCommentDraftProps, QuireKitCommentMention, QuireKitCommentMessage, QuireKitCommentRailProps,
   QuireKitCommentRailItem, QuireKitCommentThreadProps } from "@quirekit/ui/shared";
-import type { ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import type { QuireIconButtonProps } from "../button/types";
 
 /** Compact labelled thread action. */
@@ -43,6 +43,9 @@ export interface CommentFieldProps extends QuireCommentDraftProps {
 
 /** Thread state can be managed locally or persisted by the document host. */
 export interface QuireCommentThreadProps extends QuireKitCommentThreadProps {
+  /** Attributes for the existing article when a host positions or measures the thread. */
+  rootProps?: Omit<ComponentPropsWithRef<"article">, "children" | "dangerouslySetInnerHTML" | "title"> &
+    { [attribute: `data-${string}`]: string | number | boolean | undefined };
   /** Message being edited. */
   editingId?: string | null;
   /** Edit target changes. */

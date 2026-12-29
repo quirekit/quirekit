@@ -2,9 +2,8 @@
 import { computed } from "vue";
 import { QuireMenuGroup, QuireMenuItem, QuireIcon, QuireScrollArea } from "@quirekit/ui/vue";
 import type { MdBlockInsertionTarget } from "./types";
-import { blockInsertionCommand } from "./command";
+import { mdBlockInsertionGroups } from "../../../workspace/blocks/menu";
 import type { MdEditorLocale } from "../../types";
-import { blockInsertionItems, blockInsertionSource } from "./catalog";
 import { blockToneStyle } from "../tones";
 import "./styles.css";
 const props = defineProps<{
@@ -13,10 +12,7 @@ const props = defineProps<{
   /** Whether the host supplies contacts. */ mentions: boolean;
 }>();
 const emit = defineEmits<{ /** Parameterized or immediate feature intent. */ select: [value: string] }>();
-const groups = computed(() => blockInsertionItems(props.target.controls.editor, props.locale, props.mentions).map(group => ({ ...group,
-  children: group.children?.map(item => ({ ...item, disabled: !props.target.controls.editor.can(blockInsertionCommand(props.target,
-    blockInsertionSource(props.target.controls.editor, props.locale, item.value) ?? "text"), props.target.controls.target) })),
-})));
+const groups = computed(() => mdBlockInsertionGroups(props.target, props.locale, props.mentions));
 </script>
 <template>
   <QuireScrollArea scrollbar-visibility="always" class="md-block-insert-scroll" data-md-block-insert-scroll>

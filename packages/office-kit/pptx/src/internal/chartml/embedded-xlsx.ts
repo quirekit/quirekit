@@ -25,7 +25,8 @@ const encode = (s: string): Uint8Array => TEXT_ENCODER.encode(s);
 const xmlEscape = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const colLetter = (col: number): string => {
+/** @param col - Zero-based column. @returns Excel column letters. */
+export const colLetter = (col: number): string => {
   // 0-based to A, B, …, Z, AA, AB, … (spreadsheet column letters).
   let n = col;
   let out = '';

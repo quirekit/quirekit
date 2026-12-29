@@ -1,10 +1,10 @@
 import { getBuiltinClassicEditorText } from "@classic/localization";
-import type { ClassicEditorContribution } from "@classic/types";
+import type { ClassicEditorDocumentServiceMenuContribution } from "@classic/types";
 
 const copy = getBuiltinClassicEditorText;
 
 /** Built-in document import/export menu contributions. */
-export const builtinClassicEditorMenuContributions: readonly ClassicEditorContribution[] =
+export const builtinClassicEditorMenuContributions: readonly ClassicEditorDocumentServiceMenuContribution[] =
   Object.freeze([
     {
       kind: "document-service",

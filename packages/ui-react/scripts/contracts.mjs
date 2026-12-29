@@ -12,10 +12,11 @@ function handler(name) {
   return "on" + name.replace(/(^|-)(\w)/g, (_, __, letter) => letter.toUpperCase());
 }
 
-/** @param vue - Built Vue adapter. @returns Public props and events without corresponding JSX inputs. */
-export function missingInputs(vue) {
+/** @param vue - Built Vue adapter. @param api - JSX inputs by component.
+ * @returns Public props and events without corresponding JSX inputs. */
+export function missingInputs(vue, api = readApi(true)) {
   const missing = [];
-  for (const [component, keys] of readApi(true)) {
+  for (const [component, keys] of api) {
     const { props = {}, emits = [] } = vue[component];
     const available = new Set(keys);
     for (const name of Object.keys(props)) {

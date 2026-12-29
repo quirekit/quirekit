@@ -19,7 +19,7 @@ export function quireAiProviderEntries(profiles: readonly QuireAiBrowserModelDra
 /** @param entry - Configured provider. @returns Its editable form. */
 export function editOfEntry(entry: QuireAiProviderEntry): QuireAiProviderEdit {
   const first = entry.profiles[0]!;
-  return { label: entry.label, protocol: first.protocol, baseUrl: first.baseUrl, authScheme: first.authScheme, apiKey: first.apiKey,
+  return { label: entry.label, protocol: first.protocol, baseUrl: first.baseUrl, authScheme: first.authScheme, ...(first.sessionOnly ? { sessionOnly: true } : {}), apiKey: first.apiKey,
     models: entry.profiles.map(profile => ({ id: profile.model, contextWindowTokens: profile.contextWindowTokens })) };
 }
 
@@ -55,7 +55,7 @@ export function applyProviderEdit(draft: QuireAiProviderSettingsDraft, entry: Qu
     const id = kept?.id ?? uniqueId(ids, model.id);
     ids.add(id);
     return {
-      id, protocol: edit.protocol, baseUrl: edit.baseUrl.trim(), authScheme: edit.authScheme, apiKey: edit.apiKey.trim(), model: model.id, providerLabel: label,
+      id, protocol: edit.protocol, baseUrl: edit.baseUrl.trim(), authScheme: edit.authScheme, ...(edit.sessionOnly ? { sessionOnly: true } : {}), apiKey: edit.apiKey.trim(), model: model.id, providerLabel: label,
       contextWindowTokens,
       // Output must leave room in the context window, so small windows get a proportional budget.
       maxOutputTokens: kept?.maxOutputTokens ?? Math.max(1_024, Math.min(template?.maxOutputTokens ?? 32_768, Math.floor(contextWindowTokens / 2))),

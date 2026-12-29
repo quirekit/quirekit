@@ -24,8 +24,13 @@ export type ClassicEditorCommandGroupPriority =
   | "primary"
   | "secondary";
 
-/** Placement fields shared by both product menu item declaration styles. */
-export interface ClassicEditorMenuItemPlacement extends ClassicEditorContributionBase {
+/**
+ * Direct-action row in the top-left product menu.
+ *
+ * With `menuId` the row joins that named submenu (shared with document
+ * services of the same id); without it the row is top-level.
+ */
+export interface ClassicEditorMenuItemContribution extends ClassicEditorContributionBase {
   /** Contribution discriminator. */
   readonly kind: "menu-item";
   /** Stable submenu id; omitted for a top-level row. */
@@ -40,29 +45,9 @@ export interface ClassicEditorMenuItemPlacement extends ClassicEditorContributio
   readonly shortcut?: ClassicEditorText | undefined;
   /** Accessible tooltip or shortcut hint. */
   readonly title?: ClassicEditorText | undefined;
-}
-
-/** Legacy behavior-backed product menu item; not rendered by the product menu. */
-export interface ClassicEditorLegacyMenuItemContribution extends ClassicEditorMenuItemPlacement {
-  /** Typed behavior executed directly by the menu item. */
-  readonly behavior: ClassicEditorBehavior;
-}
-
-/**
- * Direct-action row in the top-left product menu.
- *
- * With `menuId` the row joins that named submenu (shared with document
- * services of the same id); without it the row is top-level.
- */
-export interface ClassicEditorActionMenuItemContribution extends ClassicEditorMenuItemPlacement {
   /** Direct typed action executed by the row. */
   readonly action: ClassicEditorActionDefinition;
 }
-
-/** Product menu item accepted by the registry during the direct-action migration. */
-export type ClassicEditorMenuItemContribution =
-  | ClassicEditorLegacyMenuItemContribution
-  | ClassicEditorActionMenuItemContribution;
 
 /** Import or export entry backed by a registered document service. */
 export interface ClassicEditorDocumentServiceMenuContribution
@@ -129,36 +114,33 @@ export interface ClassicEditorControlPresentationContribution extends ClassicEdi
   readonly presentation?: "icon" | "icon-label" | "label" | undefined;
   /** Interaction semantics; omitted controls infer toggle only when isActive is declared. */
   readonly interaction?: "action" | "toggle" | "disclosure" | undefined;
+  /** Desktop ribbon placement: beside the other buttons while there is room by default, or `always` in "more". */
+  readonly collapse?: "always" | undefined;
 }
 
-/** Legacy control retained only while existing behavior contributions migrate. */
-export interface ClassicEditorLegacyControlContribution
-  extends ClassicEditorControlPresentationContribution {
-  /** Legacy behavior executed by a compatibility surface. */
-  readonly behavior: ClassicEditorBehavior;
-}
-
-/** New direct action control that never accepts a behavior or action string. */
+/** Direct action control that never accepts a behavior or action string. */
 export interface ClassicEditorActionControlContribution
   extends ClassicEditorControlPresentationContribution {
   /** Direct typed action executed by the owning product surface. */
   readonly action: ClassicEditorActionDefinition;
 }
 
-/** Control contribution accepted by shared presentational helpers during migration. */
+/** Control contribution accepted by shared presentational helpers. */
 export type ClassicEditorControlContribution =
-  | ClassicEditorLegacyControlContribution
+  | ClassicEditorRibbonControlContribution
   | ClassicEditorActionControlContribution;
 
-/** Action control rendered inside a ribbon group. */
-export interface ClassicEditorRibbonControlContribution extends ClassicEditorLegacyControlContribution {
+/** Behavior-backed control rendered inside a ribbon group. */
+export interface ClassicEditorRibbonControlContribution extends ClassicEditorControlPresentationContribution {
   /** Contribution discriminator. */
   readonly kind: "ribbon-control";
+  /** Typed behavior executed by the control. */
+  readonly behavior: ClassicEditorBehavior;
   /** Ribbon group that owns the control. */
   readonly groupId: string;
 }
 
-/** New ribbon action projected from one direct typed action definition. */
+/** Ribbon action projected from one direct typed action definition. */
 export interface ClassicEditorActionRibbonControlContribution
   extends ClassicEditorActionControlContribution {
   /** Contribution discriminator. */
@@ -167,13 +149,7 @@ export interface ClassicEditorActionRibbonControlContribution
   readonly groupId: string;
 }
 
-/** Action control rendered in the compact toolbar. */
-export interface ClassicEditorToolbarControlContribution extends ClassicEditorLegacyControlContribution {
-  /** Contribution discriminator. */
-  readonly kind: "toolbar-control";
-}
-
-/** New compact-toolbar action projected from one direct typed action definition. */
+/** Compact-toolbar action projected from one direct typed action definition. */
 export interface ClassicEditorActionToolbarControlContribution
   extends ClassicEditorActionControlContribution {
   /** Contribution discriminator. */

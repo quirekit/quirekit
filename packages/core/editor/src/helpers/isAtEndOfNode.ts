@@ -1,4 +1,5 @@
 import type { EditorState as PMEditorState, Node as PMNode } from "@quirekit/pm";
+import { isAtParentEdge } from "./positionAnchor";
 
 /** Parent node match used by end-of-node checks. */
 interface QuireParentNodeMatch {
@@ -33,7 +34,7 @@ export function isAtEndOfNode(
     return $anchor.pos === $parentPos.end();
   }
 
-  if ($to.parentOffset < $to.parent.nodeSize - 2 || $from.pos !== $to.pos) {
+  if (!isAtParentEdge($to, "end") || $from.pos !== $to.pos) {
     return false;
   }
 

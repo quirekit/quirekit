@@ -1,8 +1,8 @@
 import { ref, shallowRef } from "vue";
 import type { Editor } from "@quirekit/core";
-import { captureBlockLink } from "../../links/commands";
+import { selectBlockLink } from "../../links/context";
 import type { BlockLinkTarget } from "../../links/types";
-import { suspendBlockObjectToolbars } from "../objects/ownership";
+import { suspendBlockObjectToolbars } from "../../ui/objects/ownership";
 
 const sessions = new WeakMap<Editor, ReturnType<typeof createSession>>();
 /** @param editor - One document owner. @returns Shared explicit task state with no idle document subscription. */
@@ -16,10 +16,7 @@ function createSession(editor: Editor) {
   function open(edit = true): void {
     if (edit && !editor.isEditable) return;
     close();
-    const source = captureBlockLink(editor);
-    if (!source) return;
-    if (source.range) editor.commands.setTextSelection(source.range);
-    editing.value = edit; target.value = captureBlockLink(editor);
+    editing.value = edit; target.value = selectBlockLink(editor, edit);
     if (target.value) releaseTools = suspendBlockObjectToolbars(editor);
   }
   return { target, editing, close, open };

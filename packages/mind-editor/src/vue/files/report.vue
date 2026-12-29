@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { useMindEditorMessages } from "../messages";
 import { createQuireKitToaster, QuireCollapsible, QuireToaster } from "@quirekit/ui/vue";
-import { onBeforeUnmount, watch, type PropType } from "vue";
+import { computed, onBeforeUnmount, watch, type PropType } from "vue";
 import type { MindEditorImportReport } from "../../ui/files/types";
+import { mindEditorImportFeedback } from "../../ui/files/catalog";
 import FeedbackDialog from "../feedback/dialog.vue";
 const { t } = useMindEditorMessages();
 const props = defineProps({
@@ -13,23 +14,24 @@ const props = defineProps({
 });
 const emit = defineEmits<{ /** Dismisses feedback and restores canvas focus. */ close: [] }>();
 const toaster = createQuireKitToaster({ placement: "bottom-end", duration: 3000, max: 1 });
-watch(() => props.report, report => {
+const feedback = computed(() => mindEditorImportFeedback(props.report,t));
+watch(() => props.report, () => {
   toaster.remove();
-  if (report && report.operation !== "export" && !report.diagnostics.length) toaster.success({ title: t("imported", { title: report.title }), description: t("importUndo"), closable: true });
+  if (feedback.value.success) toaster.success(feedback.value.success);
 });
 onBeforeUnmount(() => toaster.remove());
 </script>
 
 <template>
   <QuireToaster :toaster="toaster" />
-  <FeedbackDialog :message="report?.diagnostics.length ? t(report.operation === 'export' ? 'exportDifferences' : 'importDifferences', { title: report.title, count: report.diagnostics.length }) : ''"
-    :title="t(report?.operation === 'export' ? 'exportPartial' : 'importPartial')" detailed :dismiss-label="t('backEditor')" :final-focus-el="finalFocusEl" @close="emit('close')">
+  <FeedbackDialog :message="feedback.message"
+    :title="feedback.title" detailed :dismiss-label="t('backEditor')" :final-focus-el="finalFocusEl" @close="emit('close')">
     <template v-if="report?.diagnostics.length">
       <p>{{ report.name }}</p>
       <QuireCollapsible class="qk-mind-editor__file-differences" :title="t('conversionDetails')" variant="plain" trigger-variant="text" indicator-placement="inline">
-        <p>{{ t(report.operation === 'export' ? 'exportConversionHelp' : 'conversionHelp') }}</p>
-        <ul><li v-for="(item, index) in report.diagnostics.slice(0, 20)" :key="index"><code>{{ item.path }}</code><br />{{ t(item.code === 'unsupported-field' ? 'unsupportedField' : item.code === 'fallback' ? 'fallback' : 'diagnosticsTruncated') }}<br /><small>{{ item.message }}</small></li></ul>
-        <p v-if="report.diagnostics.length > 20">{{ t('firstDifferences') }}</p>
+        <p>{{ feedback.help }}</p>
+        <ul><li v-for="(item, index) in feedback.differences" :key="index"><code>{{ item.path }}</code><br />{{ item.label }}<br /><small>{{ item.message }}</small></li></ul>
+        <p v-if="feedback.truncated">{{ t('firstDifferences') }}</p>
       </QuireCollapsible>
     </template>
   </FeedbackDialog>

@@ -1,6 +1,6 @@
 import type { OFDDestination } from "../document/types";
 import type { OFDPathCommand } from "../model/types";
-import type { OFDAttachment } from "../resources";
+import type { OFDAttachment, OFDMedia } from "../resources";
 
 /** One closed subpath of an action's explicit activation region. */
 export interface OFDActionArea {
@@ -26,14 +26,32 @@ export interface OFDGotoBookmarkAction {
   readonly bookmark: string;
 }
 
-/**
- * Action target permitted when the document itself is opened.
- *
- * The owning `Document/Actions` structure fixes every emitted action to the
- * `DO` event. It deliberately excludes URI, attachment, and media targets
- * from the minimal standalone writer profile.
- */
-export type OFDDocumentOpenAction = OFDGotoAction | OFDGotoBookmarkAction;
+/** Play a document-owned audio stream. */
+export interface OFDSoundAction {
+  /** Sound target. */
+  readonly type: "sound";
+  /** Audio resource belonging to this document. */
+  readonly media: OFDMedia;
+  /** Integer volume in the inclusive range 0–100. Defaults to 100. */
+  readonly volume?: number;
+  /** Repeat indefinitely. Defaults to false. */
+  readonly repeat?: boolean;
+  /** Wait for playback to finish. Ignored when repeating. */
+  readonly synchronous?: boolean;
+}
+
+/** Operate on a registered video, typically from its poster ImageObject. */
+export interface OFDMovieAction {
+  /** Movie target. */
+  readonly type: "movie";
+  /** Video resource belonging to this document. */
+  readonly media: OFDMedia;
+  /** Operation on this playback session. Defaults to Play. */
+  readonly operator?: "Play" | "Pause" | "Resume" | "Stop";
+}
+
+/** Document-open targets are limited to internal navigation and package media. */
+export type OFDDocumentOpenAction = OFDGotoAction | OFDGotoBookmarkAction | OFDSoundAction | OFDMovieAction;
 
 /** Opens an external or relative URI. */
 export interface OFDURIAction {
@@ -61,6 +79,8 @@ export type OFDAction = (
   | OFDGotoBookmarkAction
   | OFDURIAction
   | OFDGotoAttachmentAction
+  | OFDSoundAction
+  | OFDMovieAction
 ) & {
   /** Explicit activation area for a click, defaulting to the owning graphic's boundary when omitted. */
   readonly region?: readonly OFDActionArea[];

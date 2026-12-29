@@ -33,12 +33,14 @@ export function createWordStylesParagraphModelSemantics(): WordStylesParagraphMo
       const compatibility = normalizeWordParagraphCompatibility(doc.attrs.wordParagraphCompatibility);
       const lineFit = { hangTrailingSpaces: compatibility.wrapTrailSpaces !== true,
         compressPunctuation: compatibility.characterSpacingControl === "compressPunctuation"
-          || compatibility.characterSpacingControl === "compressPunctuationAndJapaneseKana" };
+          || compatibility.characterSpacingControl === "compressPunctuationAndJapaneseKana",
+        compressAdjacentPunctuation: compatibility.noPunctuationKerning !== true,
+        ...(compatibility.balanceSingleByteDoubleByteWidth === true ? { balanceSpaces: true } : {}) };
       // Applied to legacy layouts only: current-mode documents from Chinese templates carry the flag as well.
       const cellLineGrid = compatibility.adjustLineHeightInTable === true && (compatibility.compatibilityMode ?? 12) < 15;
       return {
-        token: wordDocument ? { registry, defaultTabInterval, lineFit, cellLineGrid } satisfies WordParagraphStyleContextToken : undefined,
-        signature: wordDocument ? `word-paragraph-styles:${digestWordStyleRegistry(registry)}|default-tab:${defaultTabInterval}|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}|cell-grid:${cellLineGrid}` : null
+        token: wordDocument ? { registry, defaultTabInterval, lineFit, cellLineGrid, solidLines: compatibility.noLeading === true } satisfies WordParagraphStyleContextToken : undefined,
+        signature: wordDocument ? `word-paragraph-styles:${digestWordStyleRegistry(registry)}|default-tab:${defaultTabInterval}|line-fit:${JSON.stringify(lineFit)}|cell-grid:${cellLineGrid}|solid:${compatibility.noLeading === true}` : null
       };
     },
     resolveParagraph: (node, context, tableLayer, insideTableCell) => {
@@ -62,7 +64,7 @@ export function createWordStylesParagraphModelSemantics(): WordStylesParagraphMo
       const wordParagraph = Object.prototype.hasOwnProperty.call(node.attrs, "wordParagraph");
       const projected = projectWordParagraphLayoutFormatting(formatting, (wordParagraph && authority !== undefined) || node.attrs.wordParagraph != null,
         hasTab ? authority?.defaultTabInterval : undefined, wordParagraph ? authority?.lineFit : undefined,
-        appearance?.namedStyle.style.id, { numId: resolveEffectiveNumId(node.attrs.wordNumbering, appearance?.namedStyle.numbering?.numId), insideTableCell });
+        appearance?.namedStyle.style.id, { numId: resolveEffectiveNumId(node.attrs.wordNumbering, appearance?.namedStyle.numbering?.numId), insideTableCell, solidLines: authority?.solidLines });
       // Table-cell lines ignore the section line grid unless the document adds its pitch to them.
       return insideTableCell === true && authority?.cellLineGrid !== true && projected.snapToGrid !== false
         ? { ...projected, snapToGrid: false, signature: `${projected.signature}|cell-off-grid` } : projected;

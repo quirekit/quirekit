@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { QuireButton, QuireIcon, QuireSpace, QuireTypography } from "@quirekit/ui/vue";
+import { locateChatReference } from "../../transcript/content";
 import type { AiChatReference, AiChatReferences } from "../../document/types";
 
 const props = defineProps<{
@@ -16,7 +17,7 @@ const items = computed(() => props.data as readonly AiChatReference[]);
 const failed = ref(false);
 /** @param key - Editor target to reveal without making a model request. */
 function jump(key: string): void {
-  try { failed.value = !props.source?.locate(key); } catch { failed.value = true; }
+  failed.value = !locateChatReference(props.source, key);
   if (!failed.value) emit("located");
 }
 </script>

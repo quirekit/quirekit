@@ -11,7 +11,8 @@ const includedProducts: Readonly<Record<QuireKitProduct, readonly QuireKitProduc
   ofd: ["export"],
   sheets: ["export"],
   pptx: [],
-  pdf: []
+  pdf: [],
+  whiteboard: []
 };
 
 /** Product lines each license covers only inside its own operations, declared with `runAsQuireKitProduct`. */

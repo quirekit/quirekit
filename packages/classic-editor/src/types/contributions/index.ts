@@ -5,6 +5,7 @@ export * from "./contribution";
 export * from "./contextual-popup";
 export * from "./controls";
 export * from "./popmenu";
+export * from "./ribbon-layout";
 export * from "./surfaces";
 export * from "./toolbar";
 export * from "./behavior-surfaces";

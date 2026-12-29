@@ -4,12 +4,14 @@ import { policy } from "../attachments/policy";
 import { attachmentScope, prepareFiles, previousFiles, previewBudget } from "../attachments/session";
 import { addressedPrompt, readReferences } from "../document/references";
 import { retainCheckpoint } from "../conversations/checkpoint";
-import { appendAiChatTextMessagePart, finalizeAiChatMessageParts, upsertAiChatTraceMessagePart } from "../message-parts/model";
+import { appendAiChatTextMessagePart, endAiChatReasoningMessagePart, finalizeAiChatMessageParts, upsertAiChatTraceMessagePart } from "../message-parts/model";
 import type { AiChatSnapshot, AiChatSubmitInput, AiChatWorkspaceOptions } from "../types";
 import { captureDraftTarget, queueRows, readDraftTurn } from "./queue";
 import { turnActions } from "./interactions";
-import { publish, updateChatMessage } from "./state";
+import { publish, readableCompaction, settleCompactions, showCompaction, updateChatMessage } from "./state";
 import type { ChatState, QueuedChatTurn } from "./types";
+import { usableContextTokens } from "./models";
+import { offerReviews, type OfferedReviews } from "./reviews";
 
 /** Execute a fresh draft or transfer a captured follow-up to the responder.
  * @param state - Retained conversation state.
@@ -60,7 +62,7 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
     const message = state.snapshot.messages.find(item => item.id === messageId);
     updateChatMessage(state, messageId, {
       pending: false, errorCode: code, status: code === "cancelled" ? "stopped" : "error",
-      parts: finalizeAiChatMessageParts(message?.parts ?? [], "", kind => `${messageId}:final:${kind}`)
+      parts: finalizeAiChatMessageParts(message ? settleCompactions(message).parts ?? [] : [], "", kind => `${messageId}:final:${kind}`)
     });
   }
   settleWith(execute());
@@ -80,11 +82,24 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
       const files = attachments?.length ? await prepareFiles(attachments, config, model, controller.signal) : undefined;
       controller.signal.throwIfAborted();
       const previous = previousFiles(state.snapshot.messages, files ?? [], model, setting);
+      // Read when the request is sent, not when it was queued: the person may decide in between.
+      const updates = offerReviews(state, true);
+      let summarized: OfferedReviews | undefined;
+      /** Marks the updates as told once the model has answered anything, even if the turn is stopped later. */
+      const received = () => { updates.accept(messageId); };
       const result = await options.responder.respond({
+        ...(updates.facts.length ? { reviewUpdates: updates.facts } : {}),
+        reviews: () => (summarized = offerReviews(state, false)).facts,
         ...taskPreferences(options, prompt, state.snapshot.messages),
         ...(previous.length ? { previousAttachments: previous } : {}),
         ...(config.rank ? { rankAttachments: config.rank } : config.embed ? { rankAttachments: createAiChatSemanticRank(config.embed) } : {}),
         attachmentPreviewChars: previewBudget(config, model),
+        contextTokens: usableContextTokens(model, state.snapshot.contextLimit),
+        onCompaction(compaction) {
+          if (state.destroyed || state.active !== active) return;
+          showCompaction(state, messageId, readableCompaction(options.document, compaction));
+          if (compaction.status === "completed") summarized?.accept(messageId);
+        },
         onSource(source) {
           if (!live()) return;
           const previous = current().evidence ?? [];
@@ -97,6 +112,7 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
         id, prompt: addressedPrompt(input, options), ...(files ? { attachments: files } : {}), model, ...(thinkingLevel === undefined ? {} : { thinkingLevel }), authorizationMode, document: options.document, requestId, signal: controller.signal,
         onContentDelta(content, detail) {
           if (!live() || active.previewExpired || !content) return;
+          received();
           const message = current();
           updateChatMessage(state, messageId, { content: message.content + content, status: "streaming",
             ...(detail !== undefined ? { detail } : {}),
@@ -104,17 +120,13 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
         },
         onReasoningDelta(content) {
           if (!live() || active.previewExpired || !content) return;
+          received();
           updateChatMessage(state, messageId, { status: "streaming",
             parts: appendAiChatTextMessagePart(current().parts ?? [], "reasoning", nextPart("reasoning"), content) });
         },
         onReasoningEnd() {
           if (!live() || active.previewExpired) return;
-          const parts = current().parts;
-          const tail = parts?.at(-1);
-          if (!parts || tail?.kind !== "reasoning" || tail.status !== "streaming") return;
-          updateChatMessage(state, messageId, {
-            parts: Object.freeze([...parts.slice(0, -1), Object.freeze({ ...tail, status: "available" as const })])
-          });
+          updateChatMessage(state, messageId, { parts: endAiChatReasoningMessagePart(current().parts ?? []) });
         },
         onTrace(entry) {
           if (state.destroyed || state.active !== active) return;
@@ -124,6 +136,7 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
           updateChatMessage(state, messageId, { parts, ...(references ? { references } : {}) });
         }
       });
+      received();
       controller.signal.throwIfAborted();
       if (!active.previewExpired && options.document.finishRequest) {
         await options.document.finishRequest(requestId, controller.signal);

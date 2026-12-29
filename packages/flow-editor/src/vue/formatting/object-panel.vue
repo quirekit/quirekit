@@ -3,7 +3,7 @@ import { useFlowMessages } from "../messages";
 import { computed, ref } from "vue";
 import { QuireButton, QuireIcon, QuireTabs, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
 import { canReplaceShapes } from "../../ui/replacement";
-import type { FlowFormattingContext } from "./types";
+import type { FlowFormattingContext } from "../../ui/formatting/types";
 import GeometryPanel from "../geometry/panel.vue";
 import ShapePicker from "./shape-picker.vue";
 import "./styles.css";

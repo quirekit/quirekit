@@ -23,5 +23,5 @@ export function applyQuireSyntheticBoldAdvance(
   if (run.replacement !== undefined || run.characterGrid !== undefined || run.text === "" || !boldWeight.test(run.font)) return run;
   const advance = measurer.measureText("", run.font).syntheticBoldAdvance;
   if (advance === undefined || !(advance > 0)) return run;
-  return { ...run, letterSpacing: roundQuireCssPixelSize((run.letterSpacing ?? 0) + advance) };
+  return { ...run, letterSpacing: roundQuireCssPixelSize((run.letterSpacing ?? 0) + advance), authoredLetterSpacing: run.letterSpacing ?? 0 };
 }

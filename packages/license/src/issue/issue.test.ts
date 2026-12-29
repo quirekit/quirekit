@@ -52,6 +52,24 @@ describe("issuance", () => {
     expect((await verifyQuireKitLicenseKey(sub.token, { product: "classic", publicKey, certificate: offline.token, application: "合同系统", hostname: "192.168.10.8" })).status).toBe("licensed");
   });
 
+  it("requires explicit offline permission for a permanent OEM term and preserves scope", async () => {
+    const { privateKey, publicKey } = await issuer();
+    const vendor = await generateQuireKitVendorKey();
+    const input = { vendor: "Acme", vendorId: "acme", application: "Board", products: ["whiteboard"], publicKeys: [vendor.publicKey], permanent: true } as const;
+    for (const extra of [{}, { offline: false }, { offline: "true" }, { offline: true, updatesUntil: "2027-11-03" }, { offline: true, expiresAt: 1 }]) {
+      await expect(issueQuireKitOemCertificate(privateKey, { ...input, ...extra } as never)).rejects.toThrow(/offline|permanent/u);
+    }
+    const certificate = await issueQuireKitOemCertificate(privateKey, { ...input, offline: true });
+    expect(certificate.payload).not.toHaveProperty("updatesUntil");
+    await expect(signQuireKitSubLicense(vendor.privateKey, certificate.token, { licensee: "x", offline: true })).rejects.toThrow("bind");
+    const sub = await signQuireKitSubLicense(vendor.privateKey, certificate.token, { licensee: "x", domains: ["board.example"], offline: true });
+    const context = { publicKey, certificate: certificate.token, application: "Board", product: "whiteboard", hostname: "board.example", releaseDate: "2099-01-01" } as const;
+    expect(await verifyQuireKitLicenseKey(sub.token, context)).toMatchObject({ status: "licensed", permanent: true });
+    expect(await verifyQuireKitLicenseKey(sub.token, { ...context, product: "pdf" })).toMatchObject({ reason: "product" });
+    expect(await verifyQuireKitLicenseKey(sub.token, { ...context, hostname: "other.example" })).toMatchObject({ status: "invalid" });
+    expect(await verifyQuireKitLicenseKey(sub.token, { ...context, revoked: new Set([certificate.payload.id]) })).toMatchObject({ reason: "revoked" });
+  });
+
   it("refuses sub-licenses once the certificate's update window has ended", async () => {
     const { privateKey } = await issuer();
     const vendor = await generateQuireKitVendorKey();

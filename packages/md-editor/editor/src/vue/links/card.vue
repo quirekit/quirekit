@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, watch } from "vue";
 import type { MsfeEditor, MsfeTarget } from "@quirekit/msfe-core";
-import { openLinkDestination } from "@quirekit/msfe-link";
 import { useClipboardAction, QuireButton, QuirePopoverAnchor, QuirePopoverContent, QuirePopoverRoot, QuireToolbar } from "@quirekit/ui/vue";
-import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent } from "@quirekit/ui";
-import { removeMdLink } from "../../commands/destination";
+import type { QuireKitToolbarExecuteEvent } from "@quirekit/ui";
 import { useMdOverlayTarget } from "../overlays/context";
 import { mdEditorMessages } from "../messages";
 import type { MdEditorLocale } from "../types";
-import { useMdLinkContext } from "./context";
+import { applyMdLinkAction, bindMdLinkContext, mdDisplayUrl, mdLinkActions } from "./context";
+import type { MdLinkContext } from "./types";
 import "./card.css";
 
 const props = defineProps<{
@@ -22,53 +21,30 @@ const emit = defineEmits<{
   /** A validated occurrence handed to the shared settings task. */ edit: [target: MsfeTarget];
 }>();
 const portal = useMdOverlayTarget(), text = computed(() => mdEditorMessages[props.locale]);
-const { current, close } = useMdLinkContext(() => props.editor, () => props.enabled);
-const feedback = shallowRef("");
-// Destinations are normalized with non-ASCII characters percent-encoded; the card shows them as written.
-const displayUrl = computed(() => { const url = current.value?.url ?? ""; try { return decodeURI(url); } catch { return url; } });
-watch(current, value => { feedback.value = ""; emit("update:open", !!value); }, { flush: "sync" });
-const { copy: writeAddress, copying } = useClipboardAction(() => current.value);
-const entries = computed<QuireKitToolbarEntry[]>(() => {
-  // Permission changes close the card; reopening must read the new editor state.
-  void current.value;
-  return [
-    { value: "open", icon: "externalLink", label: text.value.openTextLink },
-    { value: "edit", icon: "edit", label: text.value.editLink, disabled: props.editor.state.readOnly },
-    { value: "copy", icon: "copy", label: text.value.copyLink, disabled: copying.value },
-    { value: "remove", icon: "linkOff", label: text.value.removeLink, disabled: props.editor.state.readOnly },
-  ];
-});
-
-/** Opens the original address using the same policy as modified clicks in the editor. */
-function open(): void {
-  if (!current.value?.anchor.target()) { close(); return; }
-  try {
-    if (openLinkDestination(props.editor.state, props.editor.element.ownerDocument, current.value.url)) close();
-    else feedback.value = text.value.openLinkFailed;
-  } catch { feedback.value = text.value.openLinkFailed; }
-}
-/** Copies the address and reports failures without changing document or selection. */
-async function copy(): Promise<void> {
-  if (!current.value?.anchor.target()) return;
-  await writeAddress({
-    ownerDocument: props.editor.element.ownerDocument, readValue: () => current.value?.url ?? "", timeout: 2000,
-    onSuccess: () => { feedback.value = text.value.linkCopied; },
-    onError: () => { feedback.value = text.value.copyLinkFailed; }
+const current = shallowRef<MdLinkContext | null>(null), feedback = shallowRef("");
+let close:() => void;
+watch(() => [props.editor,props.enabled] as const, ([editor,enabled],_old,cleanup) => {
+  if (!enabled) return;
+  const binding = bindMdLinkContext(editor,next => {
+    current.value = next; feedback.value = ""; emit("update:open",!!next);
   });
-}
+  close = binding.close;
+  cleanup(binding.dispose);
+},{immediate:true,flush:"sync"});
+const displayUrl = computed(() => current.value ? mdDisplayUrl(current.value) : "");
+const { copy:writeAddress, copying } = useClipboardAction(() => current.value);
+const entries = computed(() => current.value ? mdLinkActions(props.locale,props.editor.state.readOnly,copying.value) : []);
 /** @param event - Public toolbar action targeting the captured occurrence. */
-async function execute(event: QuireKitToolbarExecuteEvent): Promise<void> {
-  if (event.value === "open") { open(); return; }
-  if (event.value === "copy") { await copy(); return; }
-  const target = current.value?.anchor.target();
-  if (!target || props.editor.state.readOnly) { close(); return; }
-  if (event.value === "edit") {
-    // Dispose the old portal before the new modal observes focus and outside interactions.
-    close(); await nextTick(); emit("edit", target);
-  } else if (event.value === "remove") {
-    if (props.editor.run(removeMdLink(), target).ok) { close(); await nextTick(); props.editor.focus(); }
-    else feedback.value = text.value.rejected;
-  }
+async function execute(event: Pick<QuireKitToolbarExecuteEvent,"value">): Promise<void> {
+  const context = current.value;
+  if (!context) return;
+  const action = applyMdLinkAction(props.editor,context,event.value,writeAddress);
+  const result = action instanceof Promise ? await action : action;
+  if (result === "focus") { await nextTick(); props.editor.focus(); return; }
+  if (context !== current.value) return;
+  if (typeof result !== "string") { close(); await nextTick(); emit("edit", result.target); }
+  else if (result === "close") close();
+  else feedback.value = text.value[result];
 }
 </script>
 
@@ -80,7 +56,7 @@ async function execute(event: QuireKitToolbarExecuteEvent): Promise<void> {
       width="min(400px, calc(100vw - 32px))" data-md-link-context :aria-label="text.link">
       <div class="md-link-context qk-layout-row">
         <QuireButton variant="text" class="md-link-context__url qk-layout-grow" :title="displayUrl" :aria-label="`${text.openTextLink}: ${displayUrl}`"
-          @pointerdown.prevent @click="open">
+          @pointerdown.prevent @click="execute({value:'open'})">
           <span class="qk-layout-truncate">{{ displayUrl }}</span>
         </QuireButton>
         <QuireToolbar class="md-link-context__actions" :items="entries" :label="text.link" variant="plain" :mode="narrow ? 'mobile' : 'desktop'"

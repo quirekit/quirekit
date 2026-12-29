@@ -68,17 +68,17 @@ export function createOFDDocumentResourcesXml(document: OFDAssignedDocument): st
         BaseLoc: "Res"
       },
       [
-        ...(document.images.length > 0
+        ...(document.images.length > 0 || document.media.length > 0
           ? [
               ofdXmlElement(
                 "ofd:MultiMedias",
                 {},
-                document.images.map(image =>
+                [...document.images, ...document.media].map(image =>
                   ofdXmlElement(
                     "ofd:MultiMedia",
                     {
                       ID: image.id,
-                      Type: "Image",
+                      Type: "type" in image.source ? image.source.type : "Image",
                       Format: image.source.format
                     },
                     [ofdXmlElement("ofd:MediaFile", {}, [image.relativePath])]

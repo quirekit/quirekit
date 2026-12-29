@@ -1,6 +1,6 @@
 import { Drawer, useDrawer, useDrawerContext, type UseDrawerReturn } from "@ark-ui/react/drawer";
 import { createContext, useContext, useImperativeHandle, useMemo, type ComponentPropsWithRef } from "react";
-import { panelCloseClass, createDrawerCloseBoundary, type QuireKitDrawerSide } from "@quirekit/ui/shared";
+import { panelCloseClass, createDrawerCloseBoundary, handleDrawerInteractOutside, type QuireKitDrawerSide } from "@quirekit/ui/shared";
 import { inertAttribute, withRef } from "../shared/react";
 import { ThemePortal } from "../providers/portal";
 import { ModalScope } from "../providers/modal";
@@ -31,8 +31,7 @@ export const QuireDrawerRoot = /* @__PURE__ */ withRef(function QuireDrawerRoot(
       event.preventDefault();
     },
     onInteractOutside(event) {
-      if (!event.defaultPrevented && closeOnInteractOutside) requestClose("outside");
-      event.preventDefault();
+      handleDrawerInteractOutside(event, closeOnInteractOutside, requestClose);
     },
     onOpenChange: next => { if (next.open) change(true); else requestClose(api.dragging ? "swipe" : "programmatic"); },
     onSnapPointChange: next => onSnapPointChange?.(next.snapPoint),
@@ -76,7 +75,7 @@ export const QuireDrawerCloseTrigger = /* @__PURE__ */ withRef(function QuireDra
 
 /** @param props - Task surface, actions and presentation. @returns An accessible side or bottom drawer. */
 export function QuireDrawerContent({ title, description, children, header, headerActions, footer, portalled = true, portalTarget,
-  size = "medium", draggable, showGrabber, showBackdrop = true, showClose = true, contentInert, className, style, bodyStyle }: QuireDrawerContentProps) {
+  size = "medium", draggable, showGrabber, showBackdrop = true, showClose = true, contentInert, className, style, bodyStyle, contentAttributes }: QuireDrawerContentProps) {
   const { side, drag } = useContext(Layout);
   const bottom = side === "bottom";
   const api = useDrawerContext();
@@ -84,7 +83,7 @@ export function QuireDrawerContent({ title, description, children, header, heade
   return <ThemePortal portalled={portalled} {...(portalTarget && { portalTarget })}>
     {showBackdrop && <Drawer.Backdrop className="qk-drawer__backdrop" />}
     <Drawer.Positioner className={"qk-drawer__positioner qk-drawer__positioner--" + side}>
-      <Drawer.Content draggable={drag && (draggable ?? !bottom)} inert={inertAttribute(contentInert)} aria-hidden={contentInert || undefined}
+      <Drawer.Content {...contentAttributes} draggable={drag && (draggable ?? !bottom)} inert={inertAttribute(contentInert)} aria-hidden={contentInert || undefined}
         style={style} className={cx("qk-drawer__content", "qk-drawer__content--" + side, "qk-drawer__content--" + size, className)}>
         <ModalScope open={api.open}>
           {header ?? <header className={cx("qk-drawer__header", bottom && "qk-drawer__header--bottom")}>

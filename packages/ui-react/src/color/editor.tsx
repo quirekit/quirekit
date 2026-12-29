@@ -17,7 +17,7 @@ export function PaletteBack({ onClick, disabled = false }: { onClick: QuireColor
 }
 
 /** @param props - Allowed color spaces and optional tools. @returns Channel editor for the nearest color root. */
-export function QuireColorEditor({ label, showAlpha = true, showEyedropper = true, showBack, onBack, headerActions,
+export function QuireColorEditor({ className, label, showAlpha = true, showEyedropper = true, showBack, onBack, headerActions,
   inputFormats = ["hex", "rgb", "hsl", "hsb"], defaultInputFormat = "hex", formatContentAttributes }: QuireColorEditorProps) {
   const api = useColorPickerContext();
   const text = useQuireKitMessages("colorPicker");
@@ -26,7 +26,7 @@ export function QuireColorEditor({ label, showAlpha = true, showEyedropper = tru
   useEffect(() => { support("EyeDropper" in window); }, []);
   const state = api.getChannelInputProps({ channel: "hex" });
   const locked = { disabled: !!state.disabled, readOnly: !!state.readOnly };
-  return <section className="qk-color-picker__editor" aria-label={label ?? text.editor}>
+  return <section className={cx("qk-color-picker__editor", className)} aria-label={label ?? text.editor}>
     {(showBack || headerActions != null) && <div className="qk-color-picker__editor-header">
       {showBack && <PaletteBack onClick={onBack} />}
       {headerActions}

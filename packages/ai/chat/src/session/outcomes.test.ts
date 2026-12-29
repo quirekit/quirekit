@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createAiChatMemoryConversationLibrary } from "../conversations/memory";
 import { createAiChatController } from "./controller";
 import { createChatFixture } from "./fixture.test-support";
-import { projectChatMessages } from "../vue/projection";
+import { projectChatMessages } from "../transcript/projection";
 
 /** @returns A document with one native model session and a guarded revision. */
 async function workspace() {

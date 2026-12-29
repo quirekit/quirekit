@@ -1,11 +1,11 @@
-import type { ClassicEditorRenderContext } from "@classic/types";
+import type { QuireEditor } from "@quirekit/core";
 
 /** Product ownership for a short tap inside an existing text range. */
 export interface SelectedTextTapOptions {
   /** Root used to exclude sibling editors and product controls. */
   readonly root: HTMLElement;
   /** Current mounted editor with public hit-test geometry. */
-  readonly editor: ClassicEditorRenderContext["editor"];
+  readonly editor: QuireEditor;
   /** Visibility before document-level outside dismissal runs. */
   readonly isVisible: () => boolean;
   /** Applies the accepted visibility without a selection transaction. */

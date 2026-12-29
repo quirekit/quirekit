@@ -1,7 +1,8 @@
 import type {
   ClassicEditorDocumentServiceDiagnostic,
   ClassicEditorDocumentServiceErrorDetail,
-  ClassicEditorDocumentServiceReportDetail
+  ClassicEditorDocumentServiceReportDetail,
+  ClassicEditorSettledRevisionKind
 } from "@classic/service";
 import type {
   BuiltinClassicEditorMessageKey,
@@ -21,10 +22,22 @@ export type ClassicEditorFeedbackMessageResolver = (
 const impactMessages = {
   content: ["documentResultContent", "documentResultContentDetail"],
   media: ["documentResultMedia", "documentResultMediaDetail"],
+  revision: ["documentResultRevision", "documentResultRevisionDetail"],
   review: ["documentResultReview", "documentResultReviewDetail"],
+  "note-text-box": ["documentResultNoteTextBox", "documentResultNoteTextBoxDetail"],
+  imprint: ["documentResultImprint", "documentResultImprintDetail"],
   feature: ["documentResultFeature", "documentResultFeatureDetail"],
   appearance: ["documentResultAppearance", "documentResultAppearanceDetail"]
 } as const satisfies Record<ClassicEditorDocumentServiceIssue["impact"], readonly BuiltinClassicEditorMessageKey[]>;
+
+/** Words for each kind of change, in the order they are told. */
+const revisionKindMessages = {
+  insertion: "documentResultRevisionInsertion",
+  deletion: "documentResultRevisionDeletion",
+  move: "documentResultRevisionMove",
+  format: "documentResultRevisionFormat",
+  structure: "documentResultRevisionStructure"
+} as const satisfies Record<ClassicEditorSettledRevisionKind, BuiltinClassicEditorMessageKey>;
 
 /**
  * Projects the completed operation, grouping actual effects independently from
@@ -43,10 +56,17 @@ export function createDocumentServiceReportFeedback(
 ): ClassicEditorDocumentServiceFeedback {
   const effects = new Map<ClassicEditorDocumentServiceIssue["impact"], number | undefined>();
   const records: readonly ClassicEditorDocumentServiceDiagnostic[] = [...detail.warnings, ...detail.diagnostics];
+  const revisions = new Map<ClassicEditorSettledRevisionKind, number>();
+  let noteTextBoxes = 0;
   const items = records.flatMap(record => {
     const impact = record.impact ?? inferImpact(record);
     if (impact === "none") return [];
     if (effects.get(impact) === undefined) effects.set(impact, record.position);
+    if (impact === "note-text-box") noteTextBoxes += 1;
+    if (impact === "revision") {
+      const kind = record.revisionKind ?? "format";
+      revisions.set(kind, (revisions.get(kind) ?? 0) + 1);
+    }
     const { code, message, path, severity, disposition } = record;
     return [{ code, message, path, severity, disposition }];
   });
@@ -55,7 +75,9 @@ export function createDocumentServiceReportFeedback(
   for (const impact of Object.keys(impactMessages) as ClassicEditorDocumentServiceIssue["impact"][]) {
     if (!effects.has(impact)) continue;
     const [title, description] = impactMessages[impact];
-    issues.push({ impact, title: message(title), description: message(description), position: effects.get(impact) });
+    const words = impact === "revision" ? describeRevisions(revisions, message)
+      : impact === "note-text-box" ? { count: noteTextBoxes } : {};
+    issues.push({ impact, title: message(title, words), description: message(description, words), position: effects.get(impact) });
   }
   const main = issues[0];
   if (main === undefined) {
@@ -64,7 +86,7 @@ export function createDocumentServiceReportFeedback(
       items
     };
   }
-  const serious = main.impact === "content" || main.impact === "media" || main.impact === "review";
+  const serious = main.impact === "content" || main.impact === "media" || main.impact === "revision" || main.impact === "review";
   return {
     operation: detail.operation,
     serviceId: detail.serviceId,
@@ -73,6 +95,24 @@ export function createDocumentServiceReportFeedback(
     summary: detail.fileName,
     items,
     issues
+  };
+}
+
+/**
+ * @param counts - Changes of each kind.
+ * @param message - Product localization resolver.
+ * @returns Values of the revision messages.
+ */
+function describeRevisions(
+  counts: ReadonlyMap<ClassicEditorSettledRevisionKind, number>,
+  message: ClassicEditorFeedbackMessageResolver
+): BuiltinClassicEditorMessageParameters {
+  const kinds = (Object.keys(revisionKindMessages) as ClassicEditorSettledRevisionKind[])
+    .filter(kind => counts.has(kind))
+    .map(kind => message(revisionKindMessages[kind], { count: counts.get(kind)! }));
+  return {
+    count: [...counts.values()].reduce((sum, count) => sum + count, 0),
+    kinds: kinds.join(message("documentResultRevisionSeparator"))
   };
 }
 
@@ -117,6 +157,15 @@ const unreadableFileCodes = new Set([
   "unsupported-container", "invalid-cfb", "not-word-document", "invalid-fib"
 ]);
 
+/** Opening-password failures, told apart from damaged files and wrong passwords. */
+const encryptionDescriptions: Readonly<Record<string, BuiltinClassicEditorMessageKey>> = {
+  "encrypted-document": "documentImportProtected",
+  "unsupported-encryption": "documentImportUnsupportedEncryption",
+  "invalid-encryption": "documentImportDamagedEncryption",
+  "limit-exceeded": "documentImportEncryptionTooLarge",
+  "password-required": "documentImportPasswordRequired"
+};
+
 /**
  * Translates a failed operation into an explanation and a recovery action.
  *
@@ -134,9 +183,7 @@ export function createDocumentServiceErrorFeedback(
   const code = resolveDocumentServiceErrorCode(detail.error);
   const description = operation === "export" ? "documentExportTryAgain"
     : unreadableFileCodes.has(code) ? "documentImportUnreadable"
-    : code === "encrypted-document" || code === "unsupported-encryption" || code === "invalid-encryption"
-      ? "documentImportProtected"
-      : "documentImportTryAgain";
+    : encryptionDescriptions[code] ?? "documentImportTryAgain";
   return {
     operation,
     serviceId: service,

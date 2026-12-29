@@ -1,11 +1,13 @@
-import type { MathAccent, MathExpression, MathFence, MathFraction, MathRadical, MathScripts, MathSequence } from "@quirekit/math";
+import type { MathAccent, MathExpression, MathFence, MathFraction, MathPrescript, MathRadical, MathScripts, MathSequence } from "@quirekit/math";
 import type { EncodeContext } from "./context";
-import { accentCharacters, underArrowCharacters } from "./tables";
+import { accentCharacters, extensibleArrowCharacters, groupCharacters } from "./tables";
 import type { OmmlElement, OmmlNode } from "../types";
 import { element, properties, property } from "../xml/build";
 
 /** Fraction commands written without a fraction bar. */
 const barless = new Set(["binom", "dbinom", "tbinom", "choose", "atop"]);
+/** Fraction commands written on one line. */
+const slashed: Readonly<Record<string, string>> = { sfrac: "skw", nicefrac: "skw", flatfrac: "lin" };
 
 /**
  * Wraps content in a slot element.
@@ -38,8 +40,9 @@ export function slotOf(tag: string, content: readonly OmmlNode[] | MathExpressio
  */
 export function encodeFraction(fraction: MathFraction, context: EncodeContext): OmmlElement {
   const noBar = barless.has(fraction.command);
+  const type = noBar ? "noBar" : slashed[fraction.command];
   const encoded = element("m:f", [
-    properties("m:fPr", noBar ? property("m:type", "noBar") : undefined),
+    properties("m:fPr", type === undefined ? undefined : property("m:type", type)),
     slot("m:num", fraction.numerator, context),
     slot("m:den", fraction.denominator, context)
   ]);
@@ -66,6 +69,18 @@ export function encodeRadical(radical: MathRadical, context: EncodeContext): Omm
  */
 export function encodeScripts(scripts: MathScripts, context: EncodeContext): OmmlElement {
   return scriptElement(slotOf("m:e", scripts.base, context), scripts.subscript, scripts.superscript, context);
+}
+
+/**
+ * Encodes scripts placed before their base.
+ * @param expression - Base with left scripts.
+ * @param context - Encoding context.
+ * @returns `m:sPre`.
+ */
+export function encodePrescript(expression: MathPrescript, context: EncodeContext): OmmlElement {
+  return element("m:sPre", [
+    properties("m:sPrePr"), slot("m:sub", expression.subscript, context), slot("m:sup", expression.superscript, context), slot("m:e", expression.base, context)
+  ]);
 }
 
 /**
@@ -135,23 +150,24 @@ export function encodeAccent(accent: MathAccent, context: EncodeContext): OmmlEl
   switch (accent.name) {
     case "overline": return element("m:bar", [properties("m:barPr", property("m:pos", "top")), base]);
     case "underline": return element("m:bar", [properties("m:barPr"), base]);
-    case "overbrace":
-      return annotate("m:limUpp", element("m:groupChr", [properties("m:groupChrPr", property("m:chr", "⏞"), property("m:pos", "top"), property("m:vertJc", "bot")), base]));
-    case "underbrace": return annotate("m:limLow", element("m:groupChr", [properties("m:groupChrPr"), base]));
     case "overset":
     case "stackrel": return element("m:limUpp", [properties("m:limUppPr"), base, slot("m:lim", accent.annotation, context)]);
     case "underset": return element("m:limLow", [properties("m:limLowPr"), base, slot("m:lim", accent.annotation, context)]);
-    case "xrightarrow":
-    case "xleftarrow": {
-      const arrow = element("m:groupChr", [
-        properties("m:groupChrPr", property("m:chr", accent.name === "xrightarrow" ? "→" : "←"), property("m:vertJc", "bot")),
-        element("m:e", [element("m:box", [properties("m:boxPr"), base])])
-      ]);
-      return annotate("m:limLow", arrow);
-    }
     default: {
-      const under = underArrowCharacters[accent.name];
-      if (under !== undefined) return element("m:groupChr", [properties("m:groupChrPr", property("m:chr", under)), base]);
+      const arrow = extensibleArrowCharacters[accent.name];
+      if (arrow !== undefined) {
+        return annotate("m:limLow", element("m:groupChr", [
+          properties("m:groupChrPr", property("m:chr", arrow), property("m:vertJc", "bot")),
+          element("m:e", [element("m:box", [properties("m:boxPr"), base])])
+        ]));
+      }
+      const group = groupCharacters[accent.name];
+      if (group !== undefined) {
+        const [chr, side] = group;
+        return annotate(side === "top" ? "m:limUpp" : "m:limLow", element("m:groupChr", [side === "top"
+          ? properties("m:groupChrPr", property("m:chr", chr), property("m:pos", "top"), property("m:vertJc", "bot"))
+          : properties("m:groupChrPr", chr === "⏟" ? undefined : property("m:chr", chr)), base]));
+      }
       const character = accentCharacters[accent.name];
       return element("m:acc", [properties("m:accPr", character === undefined ? undefined : property("m:chr", character)), base]);
     }

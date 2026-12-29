@@ -20,7 +20,7 @@ import { readScenePath } from "./path";
 import { readScenePlacement } from "./placement";
 import { readSceneGlyphTransforms, readSceneTextCodes } from "./text";
 import type { SceneContext, SceneResources } from "./types";
-import { readSceneClickActions } from "./actions";
+import { readSceneActions } from "../actions/read";
 
 /** Verified raster bytes and container type. */
 type OFDSceneRaster = OFDPreviewRaster;
@@ -48,6 +48,7 @@ const fallbackPaint: OFDScenePaint = Object.freeze({
  * @param editable - Whether objects can map to page editing identities.
  * @param depth - Current group recursion depth.
  * @param layerDrawParam - The enclosing layer's `DrawParam`, the default for graphics that name none.
+ * @param template - Read-only origin for graphics directly owned by a repeated page.
  * @returns Graphics in the original paint order.
  */
 export function readSceneGraphics(
@@ -58,7 +59,8 @@ export function readSceneGraphics(
   pagePath: string,
   editable: boolean,
   depth = 0,
-  layerDrawParam?: SourceAttribute
+  layerDrawParam?: SourceAttribute,
+  template?: OFDSceneGraphicBase["template"]
 ): readonly OFDSceneGraphic[] {
   if (depth > 48) {
     throw new OFDSourceError("复合内容超出预览深度上限。");
@@ -81,7 +83,8 @@ export function readSceneGraphics(
           pagePath,
           editable,
           depth + 1,
-          layer
+          layer,
+          template
         )
       );
       continue;
@@ -110,6 +113,7 @@ export function readSceneGraphics(
     const { boundary, ctm } = readScenePlacement(node, report);
     const base: OFDSceneGraphicBase = {
       ...(key ? { key } : {}),
+      ...(template && { template: { ...template, ...(id && { objectId: id }) } }),
       boundary,
       ctm,
       paint: fallbackPaint,
@@ -131,7 +135,7 @@ export function readSceneGraphics(
         layerDrawParam && !node.attributes.has("DrawParam")
           ? { ...node, attributes: new Map([...node.attributes, ["DrawParam", layerDrawParam]]) }
           : node;
-      const clickActions = readSceneClickActions(node, context.source, documentPath, report);
+      const clickActions = readSceneActions(node, "CLICK", resources, context.source, documentPath, report);
       const resolved = {
         ...base,
         ...(clickActions ? { clickActions } : {}),

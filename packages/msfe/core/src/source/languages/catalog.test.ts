@@ -7,7 +7,10 @@ const support = new LanguageSupport(StreamLanguage.define({ token(stream) { stre
 describe("lazy code language ownership", () => {
   it("matches exact case-insensitive aliases, loads once and leaves unknown names alone", async () => {
     let loads = 0;
-    const catalog = codeLanguageCatalog([{ name: "TypeScript", aliases: ["ts"], load: async () => { loads++; return support; } }], new AbortController().signal, () => {});
+    const { parser: catalog, metadata } = codeLanguageCatalog([{ name: "TypeScript", aliases: ["ts"], load: async () => { loads++; return support; } }], new AbortController().signal, () => {});
+    expect(metadata.resolve("TS")).toBe(metadata.entries[0]);
+    expect(metadata.resolve("typescript-extra")).toBeUndefined();
+    expect(metadata.entries[0]).not.toHaveProperty("load");
     expect(loads).toBe(0);
     expect(catalog("typescript-extra")).toBeNull();
     expect(catalog("TS")).toBe(catalog("typescript"));
@@ -16,13 +19,13 @@ describe("lazy code language ownership", () => {
   });
   it("recovers a failed loader without retry storms, and suppresses late results after disposal", async () => {
     const errors: unknown[] = [];
-    const failed = codeLanguageCatalog([{ name: "bad", load: async () => { throw new Error("offline"); } }], new AbortController().signal, error => errors.push(error));
+    const { parser: failed } = codeLanguageCatalog([{ name: "bad", load: async () => { throw new Error("offline"); } }], new AbortController().signal, error => errors.push(error));
     const fallback = await failed("bad")!.load();
     expect(fallback).toBe(await failed("bad")!.load());
     expect(errors).toHaveLength(1);
     const abort = new AbortController();
     let finish!: (value: LanguageSupport) => void;
-    const delayed = codeLanguageCatalog([{ name: "late", load: () => new Promise(resolve => { finish = resolve; }) }], abort.signal, error => errors.push(error));
+    const { parser: delayed } = codeLanguageCatalog([{ name: "late", load: () => new Promise(resolve => { finish = resolve; }) }], abort.signal, error => errors.push(error));
     const pending = delayed("late")!.load();
     await Promise.resolve(); abort.abort(); finish(support);
     expect(await pending).not.toBe(support);
@@ -32,7 +35,7 @@ describe("lazy code language ownership", () => {
     let calls = 0;
     const entries = [{ name: "shared", load: async () => { calls++; return support; } }];
     const first = new AbortController(), second = new AbortController();
-    const a = codeLanguageCatalog(entries, first.signal, () => {}), b = codeLanguageCatalog(entries, second.signal, () => {});
+    const { parser: a } = codeLanguageCatalog(entries, first.signal, () => {}), { parser: b } = codeLanguageCatalog(entries, second.signal, () => {});
     first.abort();
     expect(await a("shared")!.load()).not.toBe(support);
     expect(await b("shared")!.load()).toBe(support);

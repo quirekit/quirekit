@@ -1,7 +1,6 @@
 export {
   createDefaultWordParagraphStyleRegistry,
   defaultWordBodyStyleId,
-  defaultWordStyleSelectorHeadingLevels,
   defaultWordSubtitleStyleId,
   defaultWordTitleStyleId
 } from "./defaults";
@@ -10,6 +9,7 @@ export {
   resolveWordParagraphAppearance,
   resolveWordTableCellParagraphAppearance
 } from "./resolve";
+export { isWordCustomStyle } from "./custom";
 export { mergeWordParagraphFormatting } from "./merge";
 export { collectWordParagraphStyleConsumerIds } from "./consumers";
 export { collectWordStyleNumberingReferences } from "./numbering";

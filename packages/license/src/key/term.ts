@@ -1,4 +1,4 @@
-import type { QuireKitLicenseCheck, QuireKitLicenseTerm } from "../types";
+import type { QuireKitLicenseCheck, QuireKitLicenseTerm, QuireKitOemTerm } from "../types";
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/u;
 const maxTimestamp = 8_640_000_000_000_000;
@@ -27,6 +27,19 @@ export function readLicenseTerm(value: object): QuireKitLicenseTerm | undefined 
       ? { expiresAt } : undefined;
   }
   return permanent === true ? { permanent } : undefined;
+}
+
+/**
+ * Applies the same OEM term restrictions to issuance, logged records and certificate verification.
+ * @param value - Input fields or a decoded certificate.
+ * @returns The signed term and offline permission, or undefined for an unsupported combination.
+ */
+export function readOemTerm(value: object): QuireKitOemTerm | undefined {
+  const { offline } = value as { readonly offline?: unknown };
+  if (offline !== undefined && typeof offline !== "boolean") return undefined;
+  const term = readLicenseTerm(value);
+  if (term?.updatesUntil !== undefined) return { updatesUntil: term.updatesUntil, ...(offline ? { offline } : {}) };
+  return term?.permanent && offline === true ? { permanent: true, offline: true } : undefined;
 }
 
 /**

@@ -21,6 +21,10 @@ describe("TreeView recipe", () => {
 
     expect(result.css).toContain("[data-selected]");
     expect(result.css).toContain(":focus-visible");
+    // Fading text color would leave the old and the new selection tinted together.
+    const transitions = result.css.match(/\.qk-tree-view__(?:branch-control|item)\{[^}]*transition-property:[^;}]+/gu) ?? [];
+    expect(transitions).not.toHaveLength(0);
+    for (const row of transitions) expect(row).toMatch(/transition-property:background-color$/u);
     const focusRules = result.css.match(/\.qk-tree-view__(?:branch-control|item):focus-visible\{[^}]+\}/gu) ?? [];
     expect(focusRules).toHaveLength(2);
     expect(focusRules.join("\n")).toContain("text-decoration-line:underline");

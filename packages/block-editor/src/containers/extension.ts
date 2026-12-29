@@ -62,7 +62,14 @@ export const BlockContainer = Node.create({
         || !validBlockContainerAttributes(attrs)) return false;
       const node = tr.doc.nodeAt(position);
       if (node !== expected || node.type.name !== "blockContainer") return false;
-      if (dispatch) closeHistory(tr).setNodeMarkup(position, undefined, { ...node.attrs, ...attrs });
+      if (dispatch) {
+        // Attribute steps preserve the retained body and the local disclosure
+        // state. A markup replacement would remount the whole subtree.
+        closeHistory(tr);
+        for (const [name, value] of Object.entries(attrs)) {
+          if (node.attrs[name] !== value) tr.setNodeAttribute(position, name, value);
+        }
+      }
       return true;
     },
     unwrapBlockContainer: position => ({ editor, tr, dispatch }) => {

@@ -1,5 +1,5 @@
 import { createTextScaleCommand } from "../text-scale";
-import { createTextEffectCommand, type TextEffect } from "../text-effect";
+import { changeTextEffectCommand, createTextEffectCommand, type TextEffect, type TextEffectChange } from "../text-effect";
 import { createTextPositionCommand } from "../text-scale/command";
 import { resolveTextStyleCanvasStyle } from "./canvas-style";
 import { declareQuireLayoutDependency } from "@quirekit/core";
@@ -158,6 +158,7 @@ export const TextStyle = Mark.create<TextStyleOptions>({
       unsetTextImprint: unsetTextStyleAttributeCommand("imprint"),
       setTextEffect: createTextEffectCommand(),
       unsetTextEffect: createTextEffectCommand(true),
+      changeTextEffect: changeTextEffectCommand(),
       setEmphasisMark: setEmphasisMarkCommand(),
       unsetEmphasisMark: unsetTextStyleAttributeCommand("emphasisMark"),
       applyTextStyleFieldUpdates: createApplyTextStyleFieldUpdatesCommand()
@@ -261,6 +262,8 @@ type TextStyleCommandMethods<ReturnType> = {
   unsetTextImprint: () => ReturnType;
   setTextEffect: (effect: TextEffect) => ReturnType;
   unsetTextEffect: () => ReturnType;
+  /** Changes single parts of the text effect and leaves the others of each run alone; null removes a part. */
+  changeTextEffect: (change: TextEffectChange) => ReturnType;
   setEmphasisMark: (value: TextStyleEmphasisMark) => ReturnType;
   unsetEmphasisMark: () => ReturnType;
   setLineHeight: (lineHeight: string | number) => ReturnType;

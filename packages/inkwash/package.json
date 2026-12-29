@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/inkwash",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -19,7 +19,9 @@
   "bugs": "https://github.com/quirekit/quirekit/issues",
   "description": "QuireKit ink-wash backgrounds: a shared WebGL2 pipeline with pluggable art subjects.",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/**/*.css"
+  ],
   "files": [
     "LICENSE.md",
     "THIRD_PARTY_NOTICES.md",
@@ -27,6 +29,7 @@
     "src"
   ],
   "exports": {
+    "./styles.css": "./src/styles.css",
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"

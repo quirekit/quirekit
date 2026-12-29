@@ -1,3 +1,4 @@
+import { blockPickerColor } from "./fields";
 import type { Editor } from "@quirekit/core";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
 import type { BlockFormattingState } from "../state/types";
@@ -50,8 +51,8 @@ export function blockToolbarItems(editor: Editor, state: BlockFormattingState, e
       { value: "strike", label: "删除线", icon: "strike", kind: "toggle", pressed: state.marks.strike ?? false, disabled: !marks.strike },
       ...scriptItems.map(item => ({ ...item, kind: "toggle" as const, pressed: state.marks[item.value] ?? false })),
       { value: "code", label: "行内代码", icon: "codeXml", kind: "toggle", pressed: state.marks.code ?? false, disabled: !marks.code },
-      { value: "color", label: "文字颜色", icon: "textColor", iconAccentColor: state.color || "#000000", disabled: !marks.textStyle, kind: "custom", renderer: "color", popup: "dialog" },
-      { value: "background", label: "文字高亮", icon: "textHighlight", iconAccentColor: state.background || "#fef08a", disabled: !marks.textStyle, kind: "custom", renderer: "color", popup: "dialog" }
+      { value: "color", label: "文字颜色", icon: "textColor", iconAccentColor: blockPickerColor(state.color,false), disabled: !marks.textStyle, kind: "custom", renderer: "color", popup: "dialog" },
+      { value: "background", label: "文字高亮", icon: "textHighlight", iconAccentColor: blockPickerColor(state.background,true), disabled: !marks.textStyle, kind: "custom", renderer: "color", popup: "dialog" }
     ] },
     { value: "text-separator", label: "", kind: "separator" },
     { value: "paragraph-format", label: "段落", kind: "group", disabled, children: [
@@ -61,15 +62,30 @@ export function blockToolbarItems(editor: Editor, state: BlockFormattingState, e
       ...(lists ? [{ value: "taskList", label: "任务列表", icon: "listTask", kind: "toggle" as const, pressed: state.list === "task" }] : []),
       ...(paragraphs ? [{ value: "alignment", label: "段落对齐", icon: ({ start: "alignLeft", center: "alignCenter", end: "alignRight", justify: "alignJustify" } as Readonly<Record<string, string>>)[String(state.paragraph?.alignment ?? "start")] ?? "alignLeft", kind: "menu" as const, trigger: "disclosure" as const, disabled: !state.paragraph,
         items: ["start", "center", "end", "justify"].map((value, index) => ({ value: `align:${value}`, label: ["左对齐", "居中对齐", "右对齐", "两端对齐"][index]!, icon: ["alignLeft", "alignCenter", "alignRight", "alignJustify"][index]!, checked: state.paragraph?.alignment === value })) },
-        { value: "paragraphSettings", label: "段落设置", icon: "paragraphSettings", kind: "disclosure" as const, contentRenderer: "paragraph", disabled: !state.paragraph }] : []),
+        { value: "paragraphSettings", label: "段落设置", icon: "paragraphSettings", kind: "disclosure" as const, contentRenderer: "paragraph", dismissal: "cancel" as const, disabled: !state.paragraph }] : []),
       { value: "indent", label: "增加缩进", icon: "indentIncrease" },
       { value: "outdent", label: "减少缩进", icon: "indentDecrease" }
     ] },
     { value: "insert-separator", label: "", kind: "separator" },
     { value: "insert-content", label: "插入内容", kind: "group", children: [
-      { value: "search", label: "查找替换", icon: "search", disabled: typeof editor.commands.setSearchQuery !== "function" },
+      { value: "search", label: "查找替换", icon: "search", disabled: !("setSearchQuery" in editor.commands) || typeof editor.commands.setSearchQuery !== "function" },
       { value: "link", label: "链接", disabled: disabled || !marks.link, icon: "link" },
       { value: "insert", label: "插入", disabled, text: "插入", icon: "insert", kind: "custom", renderer: "insert", popup: "menu" }
     ] }
   ];
+}
+
+/** @param items - Active document tools. @returns Compact rows for inline formatting. */
+export function blockSelectionRows(items: readonly QuireKitToolbarEntry[]) {
+  const flat = items.flatMap(item => item.kind === "group" ? item.children ?? [] : []);
+  const primary = ["font", "size", "bold", "italic", "underline", "strike", "link"];
+  const secondary = ["growFont", "shrinkFont", "superscript", "subscript", "background", "color", "formatPainter", "copyFormatting", "pasteFormatting", "clearFormatting"];
+  return [primary, secondary].map((values, index) => ({ value: String(index), label: index ? "文本操作" : "文字格式", items: values.flatMap(value => flat.filter(item => item.value === value).map(item => ({ ...item, span: value === "font" ? 3.5 : value === "size" ? 2.5 : ["color", "background", "underline"].includes(value) ? 1.5 : 1 }))) }));
+}
+
+/** @param items - Active document controls. @returns One collapsible touch row with frequent marks before the wider fields. */
+export function blockCompactSelectionItems(items: readonly QuireKitToolbarEntry[]) {
+  const rows = blockSelectionRows(items).flatMap(row => row.items);
+  const fields = (value: string) => value === "font" || value === "size";
+  return [...rows.filter(item => !fields(item.value)), ...rows.filter(item => fields(item.value))].map(({span: _, ...item}) => item);
 }

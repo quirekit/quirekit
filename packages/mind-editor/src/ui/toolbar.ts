@@ -1,3 +1,4 @@
+import { projectCanvasZoomTools, projectHistoryTools } from "@quirekit/editor-ui/workspace";
 import { mindEditorTranslator } from "../locale/resolve";
 import type { MindEditorTranslate } from "../locale/types";
 import type { QuireKitToolbarEntry } from "@quirekit/ui";
@@ -52,10 +53,8 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, t: 
       { value: "print", label: t("printMap"), icon: "printer" },
     ] },
     separator("files-separator"),
-    { value: "history", label: t("history"), kind: "group", children: [
-      { value: "undo", label: t("undo"), icon: "undo", disabled: disabled || !state.canUndo, tooltip: t("undoHint") },
-      { value: "redo", label: t("redo"), icon: "redo", disabled: disabled || !state.canRedo, tooltip: t("redoHint") },
-    ] },
+    { value: "history", label: t("history"), kind: "group", children: projectHistoryTools(state, disabled,
+      { undo: t("undo"), redo: t("redo"), undoHint: t("undoHint"), redoHint: t("redoHint") }) },
     separator("history-separator"),
     { value: "add-sibling", label: t("addSibling"), icon: mindEditorActionIcons["add-sibling"], ...text(t("siblingShort")), disabled: selected || state.selectedIsRoot,
       tooltip: t("addSiblingHint"), ...(selected || state.selectedIsRoot ? { disabledReason: blocked ?? (state.selectedIsRoot ? t("rootNoSibling") : t("selectOne")) } : {}) },
@@ -68,7 +67,7 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, t: 
     separator("relations-separator"),
     ...annotate.content,
     separator("content-separator"),
-    { value: "format", label: t("formatTopic"), icon: "mindStyle", ...text(t("styleShort")), kind: "toggle", pressed: panel === "format", disabled: unavailable, tooltip: t("formatHint") },
+    { value: "format", label: t("formatTopic"), icon: "mindStyle", ...text(t("styleShort")), kind: "toggle", pressed: panel === "format", overlayProps: { closeOnSelect: true }, disabled: unavailable, tooltip: t("formatHint") },
     { value: "layout", label: t("layout"), icon: "mindLayout", ...text(t("structureShort")), kind: "menu", trigger: "disclosure", disabled,
       tooltip: t("layoutHint", { layout: layouts[state.layout] }), overlayProps, items: [
         { value: "layout-options", label: "", kind: "radio-group", selectedValue: `layout:${state.layout}`,
@@ -77,7 +76,7 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, t: 
     separator("pointer-separator"),
     { value: "pointer:marquee", label: t("pointerSelect"), icon: "marqueeSelect", ...text(t("pointerSelect")), kind: "toggle", pressed: pointerMode === "select" && !state.readOnly, disabled, tooltip: t("pointerSelectHint") },
     separator("view-separator"),
-    { value: "find", label: t("find"), icon: "search", ...text(t("findShort")), disabled: unavailable, shortcut: ["Ctrl/⌘", "F"] },
+    { value: "find", label: t("findReplace"), icon: "search", ...text(t("findShort")), disabled: unavailable, shortcut: ["Ctrl/⌘", "F"] },
     { value: "view", label: t("view"), icon: "eye", ...text(t("view")), kind: "menu", trigger: "disclosure", disabled: unavailable, overlayProps,
       items: mindEditorViewItems(state, ready, t, overviewOpen) },
   ];
@@ -87,9 +86,7 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, t: 
 export function mindEditorViewportToolbar(state: MindMapEditorState, ready: boolean, t: MindEditorTranslate = mindEditorTranslator()): readonly QuireKitToolbarEntry[] {
   const disabled = !ready || state.busy || state.composing;
   return [
-    { value: "zoom-out", label: t("zoomOut"), icon: "zoomOut", disabled: disabled || state.scale <= 0.1 },
-    { value: "zoom-reset", label: t("zoomReset"), text: `${Math.round(state.scale * 100)}%`, disabled },
-    { value: "zoom-in", label: t("zoomIn"), icon: "zoomIn", disabled: disabled || state.scale >= 3 },
+    ...projectCanvasZoomTools(state.scale, disabled, { zoomOut: t("zoomOut"), zoomReset: t("zoomReset"), zoomIn: t("zoomIn") }),
     { value: "zoom-separator", label: "", kind: "separator" },
     { value: "center", label: t("center"), icon: "scan", disabled },
     { value: "fit", label: t("fit"), icon: "maximize", disabled },

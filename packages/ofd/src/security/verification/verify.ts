@@ -14,8 +14,7 @@ import { checkOFDSignatureRules } from "./rules";
 import { checkOFDTimestamp } from "./timestamp";
 import {
   readSignedValue,
-  type SignedValueEvidence,
-  type SignedValueSignature
+  type SignedValueEvidence
 } from "./signed-value";
 import type {
   OFDCertificateInfo,

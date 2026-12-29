@@ -16,6 +16,7 @@ const { message } = useClassicEditorShellContributions(toRef(props, "model"));
 const documentName = computed(() => (
   props.model.context?.instance.documentName ?? message("untitledDocument")
 ));
+const status = computed(() => props.model.context?.instance.documentStatus ?? "");
 // The name stays read-only until an instance is mounted; read as a value, not from the context object.
 const unmounted = computed(() => props.model.context === undefined);
 </script>
@@ -28,6 +29,7 @@ const unmounted = computed(() => props.model.context === undefined);
     <div class="qk-classic-editor__document-title">
       <EditorUIDocumentTitle :filename="documentName" :label="message('documentName')" :placeholder="message('untitledDocument')"
         :read-only="unmounted" @rename="model.context?.instance.setDocumentName($event)" />
+      <span v-if="status" class="qk-classic-editor__document-status" role="status" :title="status">{{ status }}</span>
     </div>
   </div>
 </template>

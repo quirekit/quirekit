@@ -21,7 +21,7 @@ export type OFDDocumentUsage =
 
 /** Metadata written to the OFD package entry point. */
 export interface OFDDocumentMetadata {
-  /** Stable document identifier. */
+  /** Explicit 32-digit hexadecimal identity. If omitted, a UUID is assigned once per new document. */
   readonly documentId?: string;
   /** Human-readable title. */
   readonly title?: string;

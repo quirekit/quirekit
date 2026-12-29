@@ -1,5 +1,6 @@
 import { requireDoc } from '../../errors'
-import type { DocReadLimits } from '../../types'
+import type { DocReadDiagnostic, DocReadLimits } from '../../types'
+import { readOrDefault } from '../recovery'
 import type { ParagraphSourceRecord } from '../paragraphs/types'
 import type { PropertyOperation, PropertyReader } from '../properties/types'
 import { readWordStyles } from '../styles/read'
@@ -41,8 +42,10 @@ export function readTables(table: Uint8Array, header: WordHeader, storage: WordT
   const frameRows = new Map<number, TableRowFrameEvidence>()
   let cursor = 0
   let sourceStyles: WordStylesSource | undefined
+  // The same damage is already reported by the document's formatting context.
+  const recovery: DocReadDiagnostic[] | undefined = recoverExtensions ? [] : undefined
   /** @returns Lazily read styles for resolving explicit table-style identity. */
-  function styles(): readonly (WordStyleRecord | undefined)[] { return (sourceStyles ??= readWordStyles(table, header)).styles }
+  function styles(): readonly (WordStyleRecord | undefined)[] { return (sourceStyles ??= readOrDefault(recovery, 'styles', () => readWordStyles(table, header, recovery), () => ({ styles: [], diagnostics: [] }))).styles }
 
   /**
    * Reads one row without consuming its separate row marker as another cell.
@@ -134,7 +137,7 @@ export function readTables(table: Uint8Array, header: WordHeader, storage: WordT
   const result = sorted.map(({ value }) => value)
   // A nested table can precede its outer TTP. Defer frame ownership until the
   // completed hierarchy supplies that independent row's position authority.
-  const frameDiagnostics = validateNestedFrameOwners(result, frameRows)
+  const frameDiagnostics = validateNestedFrameOwners(result, frameRows, recoverExtensions ? reader : undefined)
   return { tables: result, diagnostics: [...(sourceStyles?.diagnostics ?? []), ...frameDiagnostics,
     ...(omitted?.size ? [{ code: 'table-extension-omitted' as const,
       message: `Table properties outside Word's processed range were omitted: ${[...omitted].map(code => '0x' + code.toString(16)).join(', ')}.` }] : []),

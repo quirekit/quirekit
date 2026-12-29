@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/ai-chat",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -34,6 +34,10 @@
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
     },
+    "./session": {
+      "types": "./dist/session.d.mts",
+      "import": "./dist/session.mjs"
+    },
     "./vue": {
       "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs"
@@ -56,6 +60,11 @@
   },
   "peerDependencies": {
     "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "tsdown": "catalog:",

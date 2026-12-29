@@ -5,7 +5,7 @@ import { quireAiOpenRouterProvider } from "./openrouter";
 
 describe("provider plugins", () => {
   it("offers the domestic providers by default, each with a page to create a key", () => {
-    expect(quireAiBuiltinProviders.map(provider => provider.id)).toEqual(["deepseek", "qwen", "bailian", "kimi", "glm", "siliconflow", "ark", "mimo", "openai", "anthropic"]);
+    expect(quireAiBuiltinProviders.map(provider => provider.id)).toEqual(["deepseek", "qwen", "bailian", "kimi", "glm", "siliconflow", "ark", "mimo", "openai", "anthropic", "open-webui"]);
     expect(quireAiBuiltinProviders.every(provider => provider.keyUrl?.startsWith("https://"))).toBe(true);
     expect(quireAiBuiltinProviders.some(provider => provider.signIn)).toBe(false);
   });

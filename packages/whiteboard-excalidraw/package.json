@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/whiteboard-excalidraw",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Excalidraw adapter for QuireKit whiteboard documents: editing, snapshots and scene rendering.",
   "license": "MIT",
   "author": {
@@ -30,6 +30,7 @@
     "licenses"
   ],
   "exports": {
+    "./workspace.css": "./src/workspace/styles.css",
     ".": {
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
@@ -45,7 +46,8 @@
     "@quirekit/whiteboard": "workspace:*",
     "@excalidraw/excalidraw": "0.18.1",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "uuid": "14.0.3"
   },
   "devDependencies": {
     "tsdown": "catalog:",

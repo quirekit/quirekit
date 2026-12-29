@@ -31,10 +31,13 @@ if (result.ok) {
 ## API highlights
 
 - `latexToOmml(latex, { display })` returns XML, order-preserving XML elements and a list of conversion losses.
-- `ommlToLatex(element)` returns LaTeX only when encoding it again reproduces the formula exactly. Otherwise it returns a diagnostic reason without a partial result.
+- `decodeOmml(element)` reads any Word formula as LaTeX. Details LaTeX cannot express, such as colors, sizes, bookmarks, tracked changes and spacing settings, are left out, and pictures become `\qkobject{…}`; keep the original and apply edits with `updateOmml`.
+- `updateOmml(element, latex, { display })` merges edited LaTeX into the original formula. Untouched parts stay exactly as they were and new content continues the surrounding formatting; `detailed` tells whether the result holds more than its LaTeX.
+- `ommlToLatex(element)` is the strict conversion for callers that do not keep the original: it succeeds only when the LaTeX alone rebuilds the same formula and otherwise returns a reason.
 - `encodeMathOmml(document, display)` encodes a parsed `@quirekit/math` document.
 - `serializeOmml(element, { namespaces })` serializes order-preserving XML elements.
-- `ommlToMathML(element)` converts OMML for display, including structures that cannot be converted back to LaTeX. Unknown structures appear as placeholder boxes and are listed in `approximations`.
+- `ommlToMathML(element)` converts OMML for display with the same structure as its LaTeX, adding colors, shading, strikes, local sizes and fixed brackets. Pictures and similar content appear as boxes and are listed in `approximations`.
+- `ommlAppearance(element)` reports the base font size and whether the formula has formatting that only `ommlToMathML` draws.
 - `canonicalOmml` / `sameOmml` / `ommlFingerprint` compare formula meaning, ignoring routine formatting changes, split runs and default-valued attributes introduced by Word when saving.
 
 See [`@quirekit/math`](https://www.npmjs.com/package/@quirekit/math) for supported LaTeX syntax.

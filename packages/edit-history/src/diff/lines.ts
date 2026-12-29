@@ -52,18 +52,18 @@ function middlePairs(a: readonly string[], b: readonly string[], start: number, 
       let y = x - k;
       while (x < n && y < m && a[start + x] === b[start + y]) { x++; y++; }
       frontier[offset + k] = x;
-      if (x >= n && y >= m) return backtrack(trace, a, b, start, n, m, d);
+      if (x >= n && y >= m) return backtrack(trace, start, n, m, d);
     }
   }
   return null;
 }
 
 /**
- * @param trace - Frontier before each round, indexed from diagonal `-d`. @param a - Old lines. @param b - New lines.
+ * @param trace - Frontier before each round, indexed from diagonal `-d`.
  * @param start - Middle offset. @param n - Old middle length. @param m - New middle length. @param last - Final round.
  * @returns Equal pairs of the shortest edit script, in absolute indices.
  */
-function backtrack(trace: readonly Int32Array[], a: readonly string[], b: readonly string[], start: number, n: number, m: number, last: number): (readonly [number, number])[] {
+function backtrack(trace: readonly Int32Array[], start: number, n: number, m: number, last: number): (readonly [number, number])[] {
   const pairs: (readonly [number, number])[] = [];
   let x = n, y = m;
   for (let d = last; d > 0; d--) {

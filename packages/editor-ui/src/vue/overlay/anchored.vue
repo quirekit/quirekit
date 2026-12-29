@@ -2,7 +2,7 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { provideQuireOverlayHost } from "@quirekit/ui/vue";
 import { useEditorUIOverlayHost } from "./context";
-import { projectEditorUIAnchoredOverlayAnchor } from "./project";
+import { projectEditorUIAnchoredOverlayAnchor } from "../../controls/overlay/project";
 import { useOverlayBoundaryPosition } from "./use-position";
 import type { EditorUIAnchoredOverlayAnchor, EditorUIAnchoredOverlayPlacement } from "./types";
 
@@ -37,7 +37,7 @@ const style = computed(() => props.unconstrained ? { position: "absolute" as con
 </script>
 <template>
   <Teleport v-if="visible" :to="owner!.host.value!">
-    <div ref="surface" data-editor-anchored-overlay :style="[style, { width: 'max-content', zIndex: `var(--qk-layer-${layer ?? 'overlay'})` }]" @pointerdown.stop>
+    <div ref="surface" data-editor-anchored-overlay :data-layer="layer" :style="style" @pointerdown.stop>
       <slot :portal-target="owner!.host.value!" />
     </div>
   </Teleport>

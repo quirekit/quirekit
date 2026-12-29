@@ -1,5 +1,69 @@
 # @quirekit/unocss-preset
 
+## 0.5.0
+
+### Patch Changes
+
+- Reviews of assistant edits list a section it inserted, together with the empty paragraph that comes with it; before, such a section could be missing from the card. A compaction marker opens to your own words and the plan first, then a summary in your language without internal paragraph ids. Starting a compaction scrolls to its progress. While the assistant waits for your answer it says so, step titles are no longer cut short by a long status, and links to edited places always have a readable label.
+
+  审阅 AI 的修改时，会列出它新增的一节，随节带来的空段落并入同一处；此前这一节可能不出现在卡片里。展开压缩标记，先看到你的原话和计划，再看到用你的语言写的摘要，不再出现内部段落编号。开始压缩时会滚到进度处。AI 等你回答时会明说，步骤标题不再被较长的状态挤短，修改位置的链接都有可读的名称。
+
+- Popover close icons align with the title. Combobox clear and expand controls are easier to distinguish. Touch users can tap the corners of field actions and color swatches, and the current and no-color samples line up on mobile.
+
+  浮层关闭图标与标题居中对齐，组合框的清除和展开按钮更容易区分。触屏上可以点按输入框操作按钮和色块的四角，手机选色面板中的当前颜色与无颜色示例左对齐。
+
+- Plain text in the details of a chat tool now wraps, so a line can be read without scrolling sideways. JSON and other code keeps its lines. The copy button no longer covers the end of wrapped code.
+
+  对话中工具详情里的普通文字会自动换行，不用左右滚动就能读完一行；JSON 等代码保持原行。复制按钮不再压住换行内容的行尾。
+
+- The content-control menu lists short names, and its three display choices are one row, "Control display", that shows the current choice. Pick one and the menu closes. "Block rich-text" is now "Rich-text paragraph"; screen readers, dialogs and errors keep the full names. `QuireCommandList` rows accept `accessibleLabel`, `value` and `children`: options open beside the row on a wide layout and replace the list, with a way back, on a phone.
+
+  内容控件菜单改用短名，三项显示设置收成一行“控件显示”，行尾写着当前选项，选中即生效并关闭菜单。“块级富文本”改叫“整段富文本”；读屏、对话框和出错提示仍用全称。`QuireCommandList` 的条目可用 `accessibleLabel`、`value` 和 `children`：下一级选项在宽屏从旁边弹出，在手机上原处换页并可返回。
+
+- Outline menus, popovers and select lists faintly in dark themes so they stand out from dialogs of the same color. Switching the Classic editor to dark now applies the dark shadows as well.
+
+  深色主题的菜单、气泡和选择列表带一圈浅边，叠在同色对话框上时也能看清范围；Classic 编辑器切换到深色时同步使用深色投影。
+
+- Keep Vue and React drawers open when iPhone Mirroring sends an off-screen mouse press before a tap inside the drawer. Tapping the backdrop still closes dismissible drawers. Stabilize the mobile Font Hub layout when editing a tested source address.
+
+  修复 iPhone 镜像在触摸前发送屏幕外鼠标事件，导致点按面板内控件时 Vue 和 React 抽屉意外关闭的问题。允许点击遮罩关闭的抽屉仍可正常关闭。修复移动端字体中心重新编辑已测试的字体源地址时面板高度跳动的问题。
+
+- Vue and React now share Classic ribbon groups, ruler sizing and color actions. The React Word preset uses the same highlighter palette and repeat action as Vue. React editor surfaces and shared UI controls use the distributed layout styles. Load the Editor UI stylesheet after the base UI stylesheet.
+
+  Vue 与 React 共用 Classic 功能区分组、标尺尺寸和颜色操作。React 的 Word 预设采用与 Vue 相同的荧光笔色板和重复应用行为。React 编辑器和公共控件复用随包发布的布局样式。请在基础 UI 样式之后加载 Editor UI 样式。
+
+- Image previews keep the close button and controls in view on narrow screens, even when an image has a long title.
+
+  图片预览在窄屏下会截短过长的标题，关闭按钮和图片操作仍完整可见。
+
+- The format painter stays on after a click that changes no text, instead of being used up by a click on blank space; the next selection still gets the format. Trees no longer fade the text color of the selected row, so scrolling never shows two outline headings highlighted at once.
+
+  点空白处或只移动光标时，格式刷不再被用掉，下一次选中文字仍会刷上格式。树形列表的选中文字不再做颜色渐变，滚动时大纲不会出现两项同时变蓝。
+
+- Markdown's shortcut dialog now uses the same platform key labels as the toolbar. React shows commands for the installed comment and block menus, and matches the image progress, retry and preview controls in Vue. Images without reserved dimensions leave room for the error message and retry button.
+
+  Markdown 快捷键面板和工具栏现在使用相同的平台按键名称。React 会按已启用的评论和块菜单显示相应快捷键，图片加载、重试和预览控件也与 Vue 一致。未指定宽高的图片在加载失败时会为提示和重试按钮留足空间。
+
+- The Home, Insert, Page and View tabs of the Classic editor show their common tools in one row and keep the rest in a labelled "More" menu, in the same order in Vue and React. Contents, captions, bookmarks and notes share a References menu, page and section breaks share a Breaks menu, paper orientation and size share one panel, and invisible characters, hidden text, bookmarks and field shading share Show marks. Edit note and Return to reference are in the context menu, and Document properties is in the ☰ menu. Font scope, superscript, subscript, text background color and distributed alignment stand in the Home row beside a narrower font box. On a narrower window the less used tools move into "More" first and the others follow from right to left; the ribbon no longer scrolls sideways, and the `shell.ribbonOverflow` option is removed. Watermark, paragraph shading and the note commands have their own icons. Plugin buttons stay beside "More" by default or go straight into it with `collapse: "always"`; `addRibbonLayouts` sets the order of a tab, and its `collapseFirst` lists what leaves the row first. The Toolbar component gains `overflow="menu"` and `collapse: "first"`.
+
+  Classic 编辑器的开始、插入、页面、视图四个页签把常用工具放在一行，其余收进带文字的“更多”菜单，Vue 与 React 次序一致。目录、题注、书签和注释合成“引用”，分页符和分节符合成“分页”，纸张方向和大小在同一个面板，不可见字符、隐藏文字、书签和域底纹合成“显示标记”。“编辑注释”“返回引用”在右键菜单，“文档属性”在 ☰ 菜单。“开始”平铺字体应用到、上标、下标、文字背景色和分散对齐，字体框改窄。窗口变窄时较少用的几项先收进“更多”，其余从右往左收，工具栏不再左右滚动，`shell.ribbonOverflow` 选项已删除。水印、段落底纹和注释命令有了各自的图标。插件按钮默认放在“更多”旁边，也可用 `collapse: "always"` 直接放进去；`addRibbonLayouts` 可设定页签次序，其中 `collapseFirst` 写明哪些先收。Toolbar 组件新增 `overflow="menu"` 和 `collapse: "first"`。
+
+- Buttons at the bottom of phone panels widen to fit a long label instead of letting it overflow, and wrap to a second row when a row cannot hold them.
+
+  手机面板底部的按钮文字较长时会按文字加宽，不再溢出；一行放不下时换到第二行。
+
+- Fix overlapping touch targets in WebKit toolbars. Tapping the whiteboard brush picker now opens the brush list even when a line width control sits beside it.
+
+  修复 WebKit 浏览器中工具栏触控区重叠的问题。在白板上点按笔刷选择器时会打开笔刷列表，不再误开相邻的线宽菜单。
+
+- Bottom sheets on phones say what leaving does: Done when changes already apply, Cancel when nothing has been written yet. Apply now sits beside Cancel at the bottom of the sheet. Toolbar entries can declare `dismissal`, and custom panels place their own confirming buttons with `QuireToolbarSheetActions`. `externalCancel` on the React document grid panel is removed.
+
+  手机底部面板的按钮说明离开后会怎样：改动点了就生效时显示“完成”，还没有写入时显示“取消”；“应用”与“取消”并排放在面板底部。工具栏条目可用 `dismissal` 声明，自定义面板用 `QuireToolbarSheetActions` 放置确认按钮。React 文档网格面板的 `externalCancel` 已移除。
+
+- Keep the brush toolbar visible while writing and prevent quick pen strokes from selecting interface text. Preserve turns and pressure in batched pen input. Prevent native tap highlights from lingering after choosing a brush or dismissing a picker or menu.
+
+  连续手写时笔刷栏保持可见，快速落笔不再误选白板界面文字。浏览器合并上报笔迹时保留转折和笔压。切换笔刷、关闭选择器或菜单后，避免原生触摸高亮残留。
+
 ## 0.4.0
 
 ### Patch Changes

@@ -11,6 +11,7 @@ import type {
 } from "./types";
 import type {
   OFDAttachment,
+  OFDMedia,
   OFDCompositeGraphicUnit,
   OFDColorSpace,
   OFDDrawParam,
@@ -101,11 +102,13 @@ export interface OFDDocumentSnapshot {
   /** Target standard profile. */
   readonly profile: OFDProfile;
   /** Frozen metadata. */
-  readonly metadata: Readonly<OFDDocumentMetadata>;
+  readonly metadata: Readonly<OFDDocumentMetadata> & { readonly documentId: string };
   /** Ordered font resources. */
   readonly fonts: readonly OFDFont[];
   /** Ordered image resources. */
   readonly images: readonly OFDImage[];
+  /** Document-level audio and video handles. */
+  readonly media: readonly OFDMedia[];
   /** Ordered reusable device color spaces. */
   readonly colorSpaces: readonly OFDColorSpace[];
   /** Ordered reusable drawing parameters. */

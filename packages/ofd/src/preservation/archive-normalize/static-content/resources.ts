@@ -2,7 +2,7 @@ import { resolveSourceLocation } from "../../archive";
 import { applySourceEdits } from "../../xml/edits";
 import { ofdNamespace, parseSourceXml, sourceChild, sourceChildren } from "../../xml/parse";
 import type { SourceEdit, SourceElement } from "../../xml/types";
-import { retireMedia } from "./media";
+import { recordVideoImage, retireMedia } from "./media";
 import type { StaticPlan } from "./types";
 import { editsFor, insertLocation } from "./xml";
 
@@ -14,13 +14,15 @@ function omit(node: SourceElement): SourceEdit {
 /**
  * Collect font demand and playback dependencies before any resources or actions are removed.
  * @param plan - Original package graph.
- * @returns Font IDs and counts of references to each asset outside the original signatures.
+ * @returns Font IDs, video image appearances and references outside the original signatures.
  */
 function resourceDemand(plan: StaticPlan) {
   const fonts = new Set<number>();
   const playback = new Map<number, string>();
   const media = new Map<number, string>();
   const incoming = new Map<string, number>();
+  const posters = new Map<number, Set<string>>();
+  const pages = new Set(plan.base.pages.map(page => page.path));
   for (const edge of plan.graph.references) {
     if (edge.target && edge.kind !== "签名保护的文件" && plan.graph.reachability.structural.has(edge.path)) {
       incoming.set(edge.target, (incoming.get(edge.target) ?? 0) + 1);
@@ -42,6 +44,7 @@ function resourceDemand(plan: StaticPlan) {
         const id = Number(node.attributes.get("ResourceID")?.value);
         const kind = node.localName === "Movie" ? "Video" : "Audio";
         playback.set(id, playback.has(id) && playback.get(id) !== kind ? "" : kind);
+        if (kind === "Video" && pages.has(path)) recordVideoImage(posters, id, path, node);
       }
       for (const child of node.children) pending.push(child);
     }
@@ -51,7 +54,7 @@ function resourceDemand(plan: StaticPlan) {
       plan.blockers.push({ clause: "6.2.6 g", path: plan.documentPath, message: "播放动作未指向唯一的同类音视频资源，无法保留摘要。" });
     }
   }
-  return { fonts, incoming };
+  return { fonts, incoming, posters };
 }
 
 /**
@@ -77,7 +80,7 @@ function unusedFonts(group: SourceElement, used: Set<number>): SourceEdit[] {
 export function projectResources(plan: StaticPlan): void {
   const { base, documentPath } = plan;
   const common = sourceChild(base.xml.get(documentPath)!.root, "CommonData")!;
-  const { fonts, incoming } = resourceDemand(plan);
+  const { fonts, incoming, posters } = resourceDemand(plan);
   if (plan.blockers.length) return;
   const encoder = new TextEncoder();
   const seen = new Set<string>();
@@ -110,7 +113,7 @@ export function projectResources(plan: StaticPlan): void {
         publicEdits.push(...unused);
         documentEdits.push(omit(group));
       } else {
-        const retired = group.localName === "MultiMedias" ? retireMedia(plan, path, group, incoming) : [];
+        const retired = group.localName === "MultiMedias" ? retireMedia(plan, path, group, incoming, posters) : [];
         if (!retired.some(edit => edit.start === group.outerStart)) documentCount++;
         documentEdits.push(...retired);
         publicEdits.push(omit(group));

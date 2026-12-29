@@ -26,10 +26,21 @@ describe("createQuireAiToolHost", () => {
     const result = await host.executeWrite({ toolCallId: "refused-revision", capabilityId: "document.text.edit",
       target: { kind: "selection", id: "captured" }, signal: new AbortController().signal, supportedModes: ["direct", "tracked"],
       canApply: () => true,
-      // A tracked apply that the revision system filters out changes nothing; the direct apply after approval does.
-      apply: (_editor, context) => { if (context.mode === "direct") fixture.changeDocument(); return true; } });
+      // The revision system refuses the tracked apply; the direct apply after approval changes the document.
+      apply: (_editor, context) => { if (context.mode === "direct") fixture.changeDocument(); else fixture.refuse(); return true; } });
     expect(requestPreview).toHaveBeenCalledOnce();
     expect(result).toMatchObject({ applied: true, receipt: { mode: "direct" } });
+  });
+
+  it("reports a tracked write the revision system applied in part without a record as untracked", async () => {
+    const fixture = createEditorFixture();
+    const host = createQuireAiToolHost({ editor: fixture.editor, trackedReviewer: { id: "ai", name: "AI" },
+      authorizeWrite: () => ({ allowed: true, mode: "tracked", untrackedFallback: "preview" }) });
+    const result = await host.executeWrite({ toolCallId: "drawing-size", capabilityId: "document.drawing.edit",
+      target: { kind: "selection", id: "captured" }, signal: new AbortController().signal, supportedModes: ["direct", "tracked"],
+      canApply: () => true,
+      apply: () => { fixture.changeDocument({ "quirekit:word-revision": { aiUntracked: true } }); return true; } });
+    expect(result).toMatchObject({ applied: true, receipt: { mode: "tracked", untracked: true } });
   });
 
   it("asks before writing directly a change revisions cannot record, when the policy offers approval", async () => {
@@ -40,11 +51,28 @@ describe("createQuireAiToolHost", () => {
     const before = fixture.editor.state.doc.toJSON();
     const result = await host.executeWrite({ toolCallId: "untracked-removal", capabilityId: "document.text.edit",
       target: { kind: "selection", id: "captured" }, signal: new AbortController().signal, supportedModes: ["direct", "tracked"],
-      canApply: () => true, apply: (_editor, context) => { if (context.mode === "direct") fixture.changeDocument(); return true; } });
+      canApply: () => true, apply: (_editor, context) => { if (context.mode === "direct") fixture.changeDocument(); else fixture.refuse(); return true; } });
     expect(requestPreview).toHaveBeenCalledOnce();
     expect(result).toMatchObject({ applied: false, reason: "rejected" });
     expect(fixture.editor.state.doc.toJSON()).toEqual(before);
   });
+
+  for (const untrackedFallback of ["revert", "preview"] as const) {
+    it(`writes nothing directly when a tracked write records nothing new and nothing refused it, with fallback ${untrackedFallback}`, async () => {
+      const fixture = createEditorFixture();
+      const requestPreview = vi.fn(async () => "approved" as const);
+      const host = createQuireAiToolHost({ editor: fixture.editor, requestPreview, trackedReviewer: { id: "ai", name: "AI" },
+        authorizeWrite: () => ({ allowed: true, mode: "tracked", untrackedFallback }) });
+      const before = fixture.editor.state.doc.toJSON();
+      // As deleting what is already pending deletion: the command runs, and the document stays as it is.
+      const result = await host.executeWrite({ toolCallId: `pending-${untrackedFallback}`, capabilityId: "document.text.edit",
+        target: { kind: "selection", id: "captured" }, signal: new AbortController().signal, supportedModes: ["direct", "tracked"],
+        canApply: () => true, apply: (_editor, context) => { if (context.mode === "direct") fixture.changeDocument(); return true; } });
+      expect(requestPreview).not.toHaveBeenCalled();
+      expect(result).toEqual({ applied: false, receipt: null, reason: "unchanged" });
+      expect(fixture.editor.state.doc.toJSON()).toEqual(before);
+    });
+  }
 
   it("honors review newly required by the final policy check", async () => {
     const fixture = createEditorFixture();
@@ -329,13 +357,20 @@ describe("createQuireAiToolHost", () => {
  */
 function createEditorFixture(): {
   readonly editor: QuireEditor;
-  readonly changeDocument: () => void;
+  readonly changeDocument: (meta?: Readonly<Record<string, unknown>>) => void;
+  /** Refuses a transaction, as the revision system does with one it cannot record. */
+  readonly refuse: () => void;
   readonly setEditable: (value: boolean) => void;
 } {
   let version = 0;
   let editable = true;
   let capturing = false;
   let capturedVersion: number | null = null;
+  type Listener = (event: { readonly transaction: { readonly getMeta: (key: string) => unknown } }) => void;
+  const listeners = new Map<string, Set<Listener>>();
+  const emit = (event: string, meta: Readonly<Record<string, unknown>>) => {
+    for (const listener of listeners.get(event) ?? []) listener({ transaction: { getMeta: key => meta[key] } });
+  };
   const createDocument = (documentVersion: number) => ({
     content: { size: 1 },
     textContent: `document-${documentVersion}`,
@@ -354,6 +389,13 @@ function createEditorFixture(): {
     get isEditable() {
       return editable;
     },
+    on(event: string, listener: Listener) {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event)!.add(listener);
+    },
+    off(event: string, listener: Listener) {
+      listeners.get(event)?.delete(listener);
+    },
     captureTransaction(callback: () => void) {
       capturing = true;
       capturedVersion = null;
@@ -369,10 +411,12 @@ function createEditorFixture(): {
   } as unknown as QuireEditor;
   return {
     editor,
-    changeDocument: () => {
+    changeDocument: (meta = {}) => {
       if (capturing) capturedVersion = version + 1;
       else version += 1;
+      emit("transaction", meta);
     },
+    refuse: () => emit("transactionRefused", {}),
     setEditable: (value) => {
       editable = value;
     }

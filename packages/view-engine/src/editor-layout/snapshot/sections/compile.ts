@@ -41,7 +41,7 @@ export function compileSectionLayouts(options: QuireLayoutSnapshotOptions, secti
     }
     // Resolve sheet parity before compiling the next source. The blank extends
     // the preceding section's count without adding any canonical document node.
-    const padded = needsSectionPaddingPage(source, pageCount);
+    const padded = needsSectionPaddingPage(source, pageCount, nextNumber, pageModel);
     if (padded) {
       const previous = appendSectionPaddingPage(parts[index - 1]!, pageCount, y);
       parts[index - 1] = previous;

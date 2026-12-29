@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { flowTextChoices } from "../../ui/formatting/fields";
 import { useFlowMessages } from "../messages";
 import { computed, ref, watch } from "vue";
 import { QuireButton, QuireField, QuireInputNumber, QuireIcon, QuireToolbar, type QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent } from "@quirekit/ui";
 import type { FlowchartNodeStyle } from "@quirekit/flowchart";
-import type { FlowFormattingContext, FlowTextIntent } from "./types";
+import type { FlowFormattingContext, FlowTextIntent } from "../../ui/formatting/types";
 import "./styles.css";
 
 const { t } = useFlowMessages();
@@ -22,9 +23,9 @@ const horizontal = ref(initial.textAlign), vertical = ref(initial.verticalAlign)
 function choices(entries: readonly (readonly [string, string])[], active: string | null): readonly QuireKitToolbarEntry[] {
   return entries.map(([value, label]) => ({ value, label: t(label), text: t(label), kind: "toggle", pressed: value === active }));
 }
-const horizontalItems = computed(() => choices([["left", "左对齐"], ["center", "居中"], ["right", "右对齐"]], horizontal.value));
-const verticalItems = computed(() => choices([["top", "顶端"], ["middle", "中部"], ["bottom", "底端"]], vertical.value));
-const weightItems = computed(() => choices([["normal", "常规"], ["bold", "加粗"]], bold.value === null ? null : bold.value ? "bold" : "normal"));
+const horizontalItems = computed(() => choices(flowTextChoices.textAlign, horizontal.value));
+const verticalItems = computed(() => choices(flowTextChoices.verticalAlign, vertical.value));
+const weightItems = computed(() => choices(flowTextChoices.bold, bold.value === null ? null : bold.value ? "bold" : "normal"));
 /** @param style - One edited field, applied at once to the selection that opened the panel. */
 function apply(style: FlowchartNodeStyle): void {
   if (props.scope.disabled || !owner.editor || owner.editor !== context.value.editor || owner.selection !== JSON.stringify(context.value.state.selectedIds)) return;

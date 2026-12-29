@@ -72,6 +72,7 @@
 .md-editor { --md-editor-panel-width: min(420px, 40vw); }
 .md-editor[data-panel-open][data-layout="document"] { margin-inline-end: var(--md-editor-panel-width); }
 .md-editor[data-panel-open][data-layout="embedded"] { position: relative; padding-inline-end: var(--md-editor-panel-width); }
+.md-editor__panel[hidden] { display: none; }
 .md-editor__panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--qk-color-surface-page);
   border-inline-start: var(--qk-border-width-default) solid var(--qk-color-border-subtle); width: var(--md-editor-panel-width); }
 /* Hosts whose toolbar sticks inside their own scroller place the fixed panel below their chrome with --md-editor-panel-top. */
@@ -134,4 +135,17 @@
   .md-editor[data-layout="embedded"]:has(> .md-editor__toolbar > .md-editor__panel-toggles):not([data-panel-layout="page"]) > .md-editor__panel {
     inset-inline-end: calc(-1 * var(--md-editor-panel-width));
   }
+}
+
+/* Both native hosts keep application controls outside the writing tools on desktop.
+   On touch screens the view and settings controls share the panel toggle row. */
+.md-editor__modes { display: flex; align-items: center; justify-content: center; min-height: var(--docs-header-height, 48px);
+  border-bottom: 1px solid var(--qk-color-border-subtle); }
+.md-editor__settings { display: grid; gap: var(--qk-space-group); min-width: 0; }
+.md-editor__extras { display: none; align-items: center; justify-content: flex-end; gap: var(--qk-space-inline); padding: var(--qk-space-inline) var(--qk-space-group) 0;
+  font-size: var(--qk-type-control-font-size); color: var(--qk-color-text-secondary); }
+@media (min-width: 768px) {
+  .md-editor__extras { display: flex; }
+  /* The assistant can dock on either side. Keep the engine picker on the free side. */
+  .md-editor-host:has(.md-editor[data-panel-open]:not([data-panel-layout="page"])) > .md-editor__extras { justify-content: flex-start; }
 }

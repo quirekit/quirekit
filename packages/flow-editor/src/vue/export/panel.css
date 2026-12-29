@@ -6,4 +6,4 @@
 .qk-flow-export__settings p { margin: 0; font-size: 12px; color: var(--qk-color-text-secondary); }
 .qk-flow-export__settings output { font-size: 13px; font-variant-numeric: tabular-nums; }
 .qk-flow-export__renderer { position: fixed; left: -20000px; top: 0; width: 1200px; height: 900px; visibility: hidden; pointer-events: none; }
-@media (max-width: 700px) { .qk-flow-export__body { grid-template-columns: minmax(0, 1fr); gap: 16px; } .qk-flow-export__preview { height: 190px; } .qk-flow-export__settings { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .qk-flow-export__body { grid-template-columns: minmax(0, 1fr); gap: 16px; } .qk-flow-export__preview { height: 190px; } .qk-flow-export__settings { grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr)); } }

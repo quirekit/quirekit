@@ -1,5 +1,4 @@
 import type { DocxXmlElementPlan } from '@quirekit/lit-docx-contract'
-import { paragraphFrameOpcodes } from '../../word/tables/position'
 import { requireDoc } from '../../errors'
 import { characterProperties, styleToggles } from '../properties/characters'
 import { paragraphProperties } from '../properties/paragraphs'
@@ -92,10 +91,10 @@ export function createBodyProjection(source: ConversionSource, styles: StyleProj
    * Projects text and the separately owned paragraph-mark formatting in source order.
    * @param index - Canonical paragraph slot.
    * @param section - Optional nonfinal section properties.
-   * @param tablePositioned - Whether the table owns the effective frame placement.
+   * @param table - Placement of the containing table, which replaces the frame of its paragraphs.
    * @returns Complete typed paragraph.
    */
-  function paragraph(index: number, section?: DocxXmlElementPlan, tablePositioned = false): DocxXmlElementPlan {
+  function paragraph(index: number, section?: DocxXmlElementPlan, table?: 'flow' | 'positioned'): DocxXmlElementPlan {
     const record = source.paragraphs[index]!
     requireDoc(record.start >= previousEnd, 'invalid-paragraph-data', 'Body projection must follow source order')
     previousEnd = record.end
@@ -115,7 +114,7 @@ export function createBodyProjection(source: ConversionSource, styles: StyleProj
       const end = comments?.boundaries?.next(cut) ?? cut
       const review = projectInlineRevision(source, runIndex, position, end, fields.inField, located)
       const inline = projectInline(source.storage.text, position, end, textEnd, fields, context,
-        pictures ? cp => pictures.project(cp, runIndex) : undefined, notes ? cp => notes.project(cp, runIndex) : undefined,
+        pictures ? cp => pictures.project(cp, runIndex, fields.object) : undefined, notes ? cp => notes.project(cp, runIndex) : undefined,
         comments ? (cp, inField) => comments.project(cp, runIndex, inField) : undefined,
         pictures ? cp => pictures.projectFloating(cp, runIndex) : undefined)
       if (inline.children.length) {
@@ -129,17 +128,20 @@ export function createBodyProjection(source: ConversionSource, styles: StyleProj
     while (source.runs[runIndex] && source.runs[runIndex]!.end <= textEnd) runIndex++
     requireDoc(source.runs[runIndex] && source.runs[runIndex]!.start <= textEnd && source.runs[runIndex]!.end >= record.end,
       'invalid-formatting-data', 'Paragraph marker has no complete run authority')
+    // Text frames inside a table give way to the table, whether it is positioned or stays in the text.
+    const fieldsWritten = new Set(source.paragraphFields[index])
+    const overridden = table !== undefined && fieldsWritten.delete('frame')
     const pPr = [e('pStyle', { val: styleId(source.paragraphFormats[index]!.styleIndex) }),
-      ...paragraphProperties(source.paragraphFormats[index]!, source.paragraphFields[index]!, located, 'paragraph', numbering?.paragraph(index, source))]
+      ...paragraphProperties(source.paragraphFormats[index]!, fieldsWritten, located, 'paragraph', numbering?.paragraph(index, source))]
     const markRevision = projectParagraphRevision(source, index, runIndex, range.end, !!section, located)
     const marker = [...runProperties(runIndex, markRevision.handled), ...markRevision.children]
     if (marker.length) pPr.push(e('rPr', {}, marker))
     if (section) pPr.push(section)
     const unsupported = source.paragraphFormats[index]!.unsupportedOpcodes
-    if (tablePositioned && unsupported.some(code => paragraphFrameOpcodes.has(code))) located.diagnose({
+    if (overridden && table === 'positioned') located.diagnose({
       code: 'table-frame-position-overridden', kind: 'compatibility', source: 'paragraph',
       message: 'Independent table positioning overrides redundant paragraph-frame properties inside this table.' })
-    diagnoseUnsupported(unsupported.filter(code => (!tablePositioned || !paragraphFrameOpcodes.has(code)) && !structureCodes.has(code) && (code >>> 10 & 7) !== 5
+    diagnoseUnsupported(unsupported.filter(code => !structureCodes.has(code) && (code >>> 10 & 7) !== 5
       && (!numbering?.handled || code !== 0x460b && code !== 0x260a)), 'paragraph', located)
     return e('p', {}, [e('pPr', {}, pPr), ...children])
   }

@@ -38,10 +38,19 @@ function configuredImage(options: MdEditorExtensionOptions): { readonly image?: 
   }) };
 }
 
+/**
+ * @param view - Editable projection for the initial source.
+ * @param languages - Explicit fence language catalog, including an empty catalog.
+ * @returns Engine defaults used with or without workspace controls.
+ */
+export function mdSourceDefaults(view: MdEditorOptions["view"], languages: MdEditorOptions["codeLanguages"]) {
+  return { mode: view === "source" ? "source" : "live", codeLanguages: languages ?? mdCodeLanguages } as const;
+}
+
 /** @param options - Mount target, initial source and explicit product configuration. @returns The unchanged public MSFE instance contract. */
 export function createMdEditor(options: MdEditorOptions): MsfeEditor {
   const { features, containers, extensions, view, inlineBoundaries, editingBoundaries, extras, imageSource, images, ...editor } = options;
-  const instance = createMsfeEditor({ ...editor, mode: view === "source" ? "source" : "live", codeLanguages: options.codeLanguages ?? mdCodeLanguages,
+  const instance = createMsfeEditor({ ...editor, ...mdSourceDefaults(view, options.codeLanguages),
     extensions: createMdEditorExtensions({ ...(view ? { view } : {}), ...(inlineBoundaries ? { inlineBoundaries } : {}), ...(editingBoundaries ? { editingBoundaries } : {}), ...(features ? { features } : {}),
       ...(containers === undefined ? {} : { containers }), ...(extras === undefined ? {} : { extras }), ...(extensions ? { extensions } : {}),
       ...(imageSource ? { imageSource } : {}), ...(images ? { images } : {}) }) });

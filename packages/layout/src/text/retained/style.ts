@@ -15,6 +15,7 @@ export function textFragmentStylesEqual(previous: QuireTextFragment, current: Qu
     && previous.paintOffset === current.paintOffset
     && previous.trailingSpacing === current.trailingSpacing
     && previous.letterSpacing === current.letterSpacing
+    && previous.kerning === current.kerning
     && previous.textColor === current.textColor
     && previous.textBackgroundColor === current.textBackgroundColor
     && encodeQuireBorderBoxEdge(previous.textBorder) === encodeQuireBorderBoxEdge(current.textBorder)

@@ -1,6 +1,6 @@
 import { querySourceInline } from "@quirekit/msfe-core";
 import type { EditorState } from "@quirekit/cm-state";
-import type { MdEditorLocale } from "../types";
+import type { MdEditorLocale } from "../../types";
 
 /** @param state - Current source selection. @param locale - UI language. @param block - Whether this changes paragraph structure. @returns A structural explanation without command planning or parsing. */
 export function formattingHint(state: EditorState, locale: MdEditorLocale, block = false): string | undefined {

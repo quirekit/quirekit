@@ -21,8 +21,11 @@ describe("Classic numbering in Block", () => {
     expect(editor.commands.restartBlockList(4)).toBe(true);
     expect([...resolveWordNumberingMarkers(editor.state.doc).values()].map(marker => marker.text)).toEqual(["1.", "4.", "5."]);
     editor.commands.setTextSelection(9);
+    editor.commands.closeHistory();
     expect(editor.commands.splitBlock()).toBe(true);
     expect([...resolveWordNumberingMarkers(editor.state.doc).values()].map(marker => marker.text)).toEqual(["1.", "4.", "5.", "6."]);
+    editor.commands.undo();
+    expect([...resolveWordNumberingMarkers(editor.state.doc).values()].map(marker => marker.text)).toEqual(["1.", "4.", "5."]);
     editor.commands.undo();
     expect([...resolveWordNumberingMarkers(editor.state.doc).values()].map(marker => marker.text)).toEqual(["1.", "2.", "3."]);
     instance.destroy();

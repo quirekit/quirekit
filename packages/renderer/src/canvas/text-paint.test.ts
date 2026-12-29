@@ -36,6 +36,29 @@ describe("Canvas text paint effects", () => {
     createCanvas2DDrawSurface(target).fillText({ ...omit(text, "fillGradient"), paintMode: "fill" });
     expect(painted).toEqual([["fill", "#ffc000"]]);
   });
+
+  it("turns kerning off with the target's own state, dropping ligatures too", () => {
+    const { target } = createTarget();
+    Object.assign(target, { fontKerning: "auto" });
+    const surface = createCanvas2DDrawSurface(target);
+    surface.fillText({ ...text, paintMode: "fill", kerning: false });
+    expect([target.fontKerning, target.letterSpacing]).toEqual(["none", "0.001px"]);
+    surface.fillText({ ...text, paintMode: "fill", kerning: true });
+    expect([target.fontKerning, target.letterSpacing]).toEqual(["normal", "0px"]);
+    surface.fillText({ ...text, paintMode: "fill" });
+    expect(target.fontKerning).toBe("auto");
+  });
+
+  it("paints unkerned text letter by letter where the browser cannot turn kerning off", () => {
+    const { target } = createTarget();
+    Object.assign(target, { measureText: (value: string) => ({ width: value.length * 9 }) });
+    const surface = createCanvas2DDrawSurface(target);
+    surface.fillText({ ...text, paintMode: "fill", kerning: false });
+    expect(vi.mocked(target.fillText).mock.calls).toEqual([["A", 0, 16], ["r", 9, 16], ["t", 18, 16]]);
+    vi.mocked(target.fillText).mockClear();
+    surface.fillText({ ...text, paintMode: "fill" });
+    expect(vi.mocked(target.fillText).mock.calls).toEqual([["Art", 0, 16]]);
+  });
 });
 
 /** @param command - Text command. @param key - Optional field to drop. @returns The command without that field. */

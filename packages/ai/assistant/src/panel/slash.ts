@@ -1,4 +1,4 @@
-import type { AiChatSlashCommand } from "@quirekit/ai-chat";
+import type { AiChatSlashCommand } from "@quirekit/ai-chat/session";
 import { formatQuireAiSkillRequest, type QuireAiSkillLibrary } from "@quirekit/ai-runtime";
 
 /**

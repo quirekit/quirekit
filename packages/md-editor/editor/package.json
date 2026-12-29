@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/md-editor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "QuireKit Markdown document editor with shared Prose presentation.",
   "type": "module",
   "license": "MIT",
@@ -44,6 +44,10 @@
       "types": "./dist/index.d.mts",
       "import": "./dist/index.mjs"
     },
+    "./controls": {
+      "types": "./dist/controls.d.mts",
+      "import": "./dist/controls.mjs"
+    },
     "./vue": {
       "types": "./dist/vue.d.mts",
       "import": "./dist/vue.mjs"
@@ -85,7 +89,6 @@
     "@quirekit/msfe-markdown-extras": "workspace:*",
     "@quirekit/msfe-prose": "workspace:*",
     "@quirekit/msfe-starter-kit": "workspace:*",
-    "@quirekit/msfe-vue": "workspace:*",
     "@quirekit/ui": "workspace:*",
     "katex": "0.16.47",
     "@quirekit/msfe-whiteboard": "workspace:*",
@@ -98,6 +101,7 @@
     "@quirekit/mind-map": "workspace:*",
     "@quirekit/mind-editor": "workspace:*",
     "@quirekit/incremark": "workspace:*",
+    "@quirekit/incremark-core": "workspace:*",
     "@quirekit/text-diagram": "workspace:*",
     "@quirekit/text-diagram-editor": "workspace:*",
     "uuid": "14.0.3",
@@ -122,6 +126,7 @@
     "vite": "^8.1.0",
     "vitest": "catalog:",
     "vue": "3.5.40",
-    "vue-tsc": "^3.3.7"
+    "vue-tsc": "^3.3.7",
+    "@quirekit/msfe-vue": "workspace:*"
   }
 }

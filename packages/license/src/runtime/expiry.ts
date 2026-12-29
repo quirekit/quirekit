@@ -15,7 +15,8 @@ export function watchLicenseExpiry(expiresAt: number, onExpire: () => void): () 
   function schedule(): void {
     timer = setTimeout(wake, Math.max(0, Math.min(expiresAt - Date.now(), maxTimerDelay)));
     // Headless processes may subscribe without needing to stay alive for the deadline.
-    if (typeof timer === "object") timer.unref?.();
+    const handle: unknown = timer;
+    if (handle && typeof handle === "object" && "unref" in handle && typeof handle.unref === "function") handle.unref();
   }
 
   /** Stops observing this deadline. */

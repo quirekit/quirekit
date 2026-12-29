@@ -4,10 +4,13 @@ import type { WordParagraphCompatibility } from "./types";
 export function normalizeWordParagraphCompatibility(value: unknown): WordParagraphCompatibility {
   if (value === null || typeof value !== "object") return {};
   const { doNotExpandShiftReturn, wrapTrailSpaces, characterSpacingControl, splitPgBreakAndParaMark, adjustLineHeightInTable,
-    compatibilityMode } = value as Record<string, unknown>;
+    compatibilityMode, noPunctuationKerning, balanceSingleByteDoubleByteWidth, noLeading } = value as Record<string, unknown>;
   return {
     ...(typeof compatibilityMode === "number" && Number.isInteger(compatibilityMode) && compatibilityMode > 0 ? { compatibilityMode } : {}),
     ...(typeof adjustLineHeightInTable === "boolean" ? { adjustLineHeightInTable } : {}),
+    ...(typeof noLeading === "boolean" ? { noLeading } : {}),
+    ...(typeof noPunctuationKerning === "boolean" ? { noPunctuationKerning } : {}),
+    ...(typeof balanceSingleByteDoubleByteWidth === "boolean" ? { balanceSingleByteDoubleByteWidth } : {}),
     ...(typeof doNotExpandShiftReturn === "boolean" ? { doNotExpandShiftReturn } : {}),
     ...(typeof splitPgBreakAndParaMark === "boolean" ? { splitPgBreakAndParaMark } : {}),
     ...(typeof wrapTrailSpaces === "boolean" ? { wrapTrailSpaces } : {}),

@@ -26,6 +26,11 @@ export function resolveTextTab(
     else high = middle;
   }
   const stop = tabs.stops[low];
+  // A hanging first line stops at the normal region edge before any later explicit stop, as Word does.
+  const regionEdge = tabs.offset ?? 0;
+  if (position < regionEdge - 0.001 && stop !== undefined && stop.position > regionEdge + 0.001) {
+    return { advance: Math.max(0, Math.min(regionEdge, end) - position) };
+  }
   if (stop === undefined) {
     if (tabs.defaultInterval === undefined) return undefined;
     // A hanging first line reaches the normal region edge before the grid.

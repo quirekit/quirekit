@@ -30,7 +30,7 @@ export function compileOFDDocument(snapshot: OFDDocumentSnapshot): Uint8Array {
   ) {
     entries.set("Doc_0/PublicRes.xml", createOFDPublicResourcesXml(document));
   }
-  if (document.images.length > 0 || document.compositeGraphicUnits.length > 0) {
+  if (document.images.length > 0 || document.media.length > 0 || document.compositeGraphicUnits.length > 0) {
     entries.set("Doc_0/DocumentRes.xml", createOFDDocumentResourcesXml(document));
   }
   if (document.attachments.length > 0) {
@@ -56,7 +56,7 @@ export function compileOFDDocument(snapshot: OFDDocumentSnapshot): Uint8Array {
       entries.set(font.packagePath, font.source.data);
     }
   }
-  for (const image of document.images) {
+  for (const image of [...document.images, ...document.media]) {
     entries.set(image.packagePath, image.source.data);
   }
   for (const image of document.pageImages) {

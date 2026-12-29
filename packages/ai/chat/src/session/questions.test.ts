@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { createAiChatController } from "./controller";
 import { createChatFixture } from "./fixture.test-support";
-import { projectChatMessages } from "../vue/projection";
+import { projectChatMessages } from "../transcript/projection";
 
 /** @returns A responder that waits inside the original document request. */
 function asking() {

@@ -54,3 +54,29 @@ it("distinguishes split action and disclosure names and preserves explicit discl
     expect(host.querySelector('button[aria-label="选择颜色"]')).not.toBeNull();
   } finally { app.unmount(); host.remove(); }
 });
+
+it("measures repeated separators independently of the command with the same value", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const separator = {kind:"separator" as const,value:"arrange",label:""};
+  const action = {value:"arrange",label:"Arrange"};
+  const group = {kind:"group" as const,value:"table",label:"Table",children:[separator,action]};
+  const home = ref(true);
+  const selected:string[] = [];
+  const app = createApp({render:()=>h(Toolbar,{
+    label:"Page",overflow:"collapse",items:home.value ? [{...action,value:"first"},separator,action,separator,group] : [{value:"other",label:"Other"}],
+    onSelect:(value:string)=>selected.push(value)
+  })});
+  try {
+    app.mount(host);
+    await nextTick();
+    const keys = Array.from(host.querySelectorAll<HTMLElement>("[data-qk-toolbar-unit]"),node=>node.dataset.qkToolbarUnit);
+    expect(new Set(keys).size).toBe(6);
+    expect(host.querySelectorAll(".qk-toolbar__separator")).toHaveLength(3);
+    host.querySelectorAll<HTMLButtonElement>('button[aria-label="Arrange"]')[1]!.click();
+    expect(selected).toEqual(["arrange"]);
+    home.value=false;
+    await nextTick();
+    expect(host.querySelectorAll(".qk-toolbar__separator")).toHaveLength(0);
+  } finally { app.unmount(); host.remove(); }
+});

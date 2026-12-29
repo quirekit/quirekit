@@ -1,66 +1,45 @@
 /** Durable origin of one tracked revision. */
 export type WordRevisionOrigin = "human" | "ai" | "import";
 
-/** Supported content segment kinds in the admitted text-revision slice. */
+/** Content put in or taken away, written as `w:ins` and `w:del`. */
 export type WordRevisionSegmentKind =
   | "content-insertion"
   | "content-deletion";
 
-/** Whole-node operations owned by the shared declared-node carrier. */
-export type WordNodeRevisionKind = "node-insertion" | "node-deletion";
+/**
+ * Whole-node operations owned by the shared declared-node carrier. A shell revision changes only a content control's
+ * shell: deciding it removes or keeps the control while its content stays (§17.13.5.4–.7).
+ */
+export type WordNodeRevisionKind = "node-insertion" | "node-deletion" | "shell-insertion" | "shell-deletion";
 
-/** Feature structural actions admitted by the shared review graph. */
-export type WordStructuralRevisionKind =
-  | "table-row-insertion"
-  | "table-row-deletion"
-  | "table-cell-insertion"
-  | "table-cell-deletion"
-  | "table-cell-merge";
-
-/** Feature-owned node-property families admitted by the shared review graph. */
+/** Former values a table, a row or a cell keeps (§17.13.5.33 to §17.13.5.38, §17.13.5.1). */
 export type WordNodePropertyRevisionKind =
   | "table-properties"
   | "table-grid"
   | "row-properties"
-  | "cell-properties";
+  | "row-table-property-exceptions"
+  | "cell-properties"
+  | "cell-merge";
 
-/** Shared category for a feature-owned whole-document topology carrier. */
-export type WordDocumentTopologyRevisionKind = "document-topology";
+/** Former properties of one section, `w:sectPrChange` (§17.13.5.32). */
+export type WordSectionPropertyRevisionKind = "section-properties";
 
 /** Revision carrier categories that participate in imported identity. */
 export type WordRevisionIdentityKind =
   | WordRevisionSegmentKind
   | WordNodeRevisionKind
-  | "block-deletion"
   | "paragraph-mark-insertion"
   | "paragraph-mark-deletion"
   | "paragraph-mark-formatting"
   | "paragraph-properties"
   | "run-formatting"
   | "style-definition"
-  | WordDocumentTopologyRevisionKind
+  | WordSectionPropertyRevisionKind
   | "document-resource"
-  | WordStructuralRevisionKind
   | WordNodePropertyRevisionKind;
 
 /** Preserved move side imported from an OOXML revision wrapper. */
 export type WordRevisionMove = "from" | "to";
-
-/** Durable ordered membership for one positional compound side. */
-export interface WordRevisionCompoundMembership {
-  /** Stable root operation that produced the independently reviewable side. */
-  readonly operationId: string;
-  /** Insertion or deletion side owned by this carrier. */
-  readonly direction: "insertion" | "deletion";
-  /** Exact carrier-free source endpoint fingerprint. */
-  readonly sourceFingerprint: string;
-  /** Exact native final endpoint fingerprint before carrier materialization. */
-  readonly nativeFinalFingerprint: string;
-  /** Zero-based direct-member position inside the complete side. */
-  readonly memberIndex: number;
-  /** Complete direct-member count for the side. */
-  readonly memberCount: number;
-}
 
 /** Stable identity shared by every storage segment in one logical revision. */
 export interface WordRevisionIdentity {
@@ -76,8 +55,6 @@ export interface WordRevisionIdentity {
   readonly createdAt: string | null;
   /** Human, AI, or imported origin of the durable revision. */
   readonly origin: WordRevisionOrigin;
-  /** Stable owning story used to isolate identity and export allocation. */
-  readonly storyKey: string;
   /** Optional AI execution that materialized the revision. */
   readonly aiExecutionId: string | null;
   /** Optional AI patch operation that materialized the revision. */
@@ -88,10 +65,12 @@ export interface WordRevisionIdentity {
 export interface WordRevisionAttrs extends WordRevisionIdentity {
   /** Content insertion or deletion represented by this segment. */
   readonly kind: WordRevisionSegmentKind;
-  /** Imported move source/destination metadata; authoring remains deferred. */
+  /** Which side of a move the content is, written as `w:moveFrom` or `w:moveTo`. */
   readonly move: WordRevisionMove | null;
-  /** Optional durable membership when this mark belongs to a compound side. */
-  readonly compound?: WordRevisionCompoundMembership | null | undefined;
+  /** Name Word gives both sides of one move (`w:name` of its range markers), when the source carried one. */
+  readonly moveName?: string | null | undefined;
   /** UTC timestamp Word records beside the local `w:date` (`w16du:dateUtc`), when the source had one. */
   readonly createdAtUtc?: string | null | undefined;
+  /** Pending insertion the deleted text belongs to, as OOXML nests `w:del` in `w:ins`; rejecting the deletion leaves it. */
+  readonly insertion?: WordRevisionAttrs | null | undefined;
 }

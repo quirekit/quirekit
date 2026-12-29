@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowReactive, toValue, watch } from "vue";
+import { classicEditorObjectToolbarOptions } from "@classic/runtime/object-workspace/presentation";
 import { EditorUIObjectToolbar } from "@quirekit/editor-ui/vue";
 import type { QuireKitToolbarOpenChangeEvent } from "@quirekit/ui";
 import type { ClassicEditorObjectToolbarFactory, ClassicEditorObjectToolbarState, ClassicEditorObjectWorkspaceController, ClassicEditorObjectWorkspaceLayout, ClassicEditorObjectWorkspaceSnapshot } from "@classic/types/object-workspace";
@@ -66,7 +67,7 @@ function openChange(event: QuireKitToolbarOpenChangeEvent): void {
 <template>
   <EditorUIObjectToolbar class="qk-object-action-bar" :label="toValue(source.label)" :rows="rows"
     :renderers="source.renderers ?? {}" :context="source.context"
-    :variant="layout === 'wide' ? 'elevated' : 'plain'" :data-object-layout="layout === 'wide' ? 'floating' : 'bottom'"
+    v-bind="classicEditorObjectToolbarOptions(layout)"
     @execute="source.execute" @open-change="openChange" />
   <PopupOwner v-for="entry in popups" :key="entry.key" :entry="entry" :context="state.context"
     @register="register" @release="release" @visible="visibility" />

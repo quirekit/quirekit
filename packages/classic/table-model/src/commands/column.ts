@@ -56,11 +56,11 @@ export function addWordTableColumn(
   }
 
   const rows = sourceTable.children.map((row) =>
-    addColumnToRow(sourceTable, row, insertColumn)
+    addColumnToRow(sourceTable, row, insertColumn, options.columnIndex)
   );
 
   return wordTableCommandSuccess(cloneTableWithRows(sourceTable, {
-    grid: insertGridColumn(sourceTable.attrs.grid, map.width, insertColumn)
+    grid: insertGridColumn(sourceTable.attrs.grid, map.width, insertColumn, options.columnIndex)
   }, rows), prepared.value.repair);
 }
 

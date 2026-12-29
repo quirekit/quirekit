@@ -59,7 +59,9 @@ export function createQuireAiBlockDocumentSdk(document: QuireAiBlockDocument, op
       : language === "zh" ? `第 ${block.index + 1} 段` : `paragraph ${block.index + 1}`;
   }) }, ports => {
     const previews = createDocumentApproval(ports.emit);
-    tools = [createBlockReadTool(read, get), createBlockEditTool(document, options, ports, previews, read, get),
+    /** @param id - Active request. @returns Whether the model may be offered a blank-body insertion. */
+    const canInsert = (id?: string) => !!document.insertDraft && document.isEditable() && options.authorizeWrite?.(id) !== "deny";
+    tools = [createBlockReadTool(read, get, canInsert), createBlockEditTool(document, options, ports, previews, read, get),
       ...(document.picturePage ? [createPageLookTool(async (page, signal) => {
         const version = document.revision();
         const png = await document.picturePage!(page, signal);

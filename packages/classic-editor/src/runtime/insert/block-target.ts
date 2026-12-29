@@ -9,7 +9,7 @@ import type { ClassicEditorRenderContext } from "../../types";
  * @returns Whether the complete insertion is admitted and handled.
  */
 export function runClassicEditorInsertion(
-  context: ClassicEditorRenderContext,
+  context: Pick<ClassicEditorRenderContext, "editor" | "blockInsertion">,
   command: (commands: SingleCommands, state: CommandProps["state"]) => boolean,
   check = false
 ): boolean {

@@ -21,7 +21,7 @@ readonly QuireFontSubstitutionRule[] = Object.freeze([
     ["宋体", "SimSun", "NSimSun", "新宋体", "Songti SC"],
     "Noto Serif SC"
   ),
-  createSubstitutionRule("方正小标宋简体", "Noto Serif SC"),
+  ...createAliasRules(["方正小标宋简体", "方正小标宋_GBK"], "Noto Serif SC"),
   ...createAliasRules(
     ["黑体", "SimHei", "微软雅黑", "Microsoft YaHei", "等线", "DengXian"],
     "Noto Sans SC"

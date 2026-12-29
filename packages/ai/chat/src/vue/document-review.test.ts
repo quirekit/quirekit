@@ -61,6 +61,20 @@ describe("document review card", () => {
     developer.unmount();
   });
 
+  it("says why a closed review was not applied and offers the next step", async () => {
+    const redo: string[] = [];
+    const review = { messageId: "m", state: "approved", preview: { id: "p", sourceText: "", candidateText: "", changes: [{ kind: "inserted", excerpt: "第 3 节：A4 横向", formats: [], emptyBlocks: 1 }] } } as unknown as AiChatReview;
+    const host = document.createElement("div");
+    const app = createApp({ render: () => h(DocumentReview, { review, locale: "zh-CN", outcome: { kind: "stale", label: "未写入", reason: "批准前文档又有改动。" }, onRedo: () => redo.push("redo") }) });
+    app.mount(host);
+    expect(host.querySelector('[role="status"]')?.textContent).toBe("未写入");
+    expect(host.textContent).toContain("1 处修改");
+    expect(host.textContent).toContain("批准前文档又有改动。");
+    [...host.querySelectorAll("button")].find(button => button.textContent?.includes("重新修改"))!.click();
+    expect(redo).toEqual(["redo"]);
+    app.unmount();
+  });
+
   it("asks the host to show a change when one is clicked", async () => {
     const located: unknown[] = [];
     const mounted = await mountReview("pending", false, change => located.push(change));

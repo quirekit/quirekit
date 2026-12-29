@@ -144,7 +144,7 @@ function handleChange(event: MsfeChangeEvent): void {
 ```tsx
 import { useRef } from 'react'
 import { StarterKit } from '@quirekit/msfe-starter-kit'
-import { useMsfeEditor, ReactNodeViewHost } from '@quirekit/msfe-react'
+import { useMsfeEditor, useMsfeState, ReactNodeViewHost } from '@quirekit/msfe-react'
 
 /** @returns 自定义挂载区域与对应的组件视图宿主。 */
 export function CustomEditor() {
@@ -154,10 +154,14 @@ export function CustomEditor() {
     mode: 'live',
     extensions: [StarterKit],
   }))
+  const lineCount = useMsfeState(session?.editor, {
+    select: state => state.doc.lines,
+  })
 
   return (
     <section>
       <button type="button" disabled={!session} onClick={() => session?.editor.undo()}>撤销</button>
+      <output>{lineCount ?? "–"} 行</output>
       <div ref={parent} />
       {session && <ReactNodeViewHost host={session.host} />}
     </section>
@@ -167,13 +171,15 @@ export function CustomEditor() {
 
 `session` 在挂载前为 `null`。Hook 负责每次 effect 生命周期的创建与销毁，`ReactNodeViewHost` 渲染组件视图。不要在 ref 回调中反复创建实例，也不要手动销毁从 Hook 借用的实例。
 
+传入编辑器时，`useMsfeState` 返回最近一次提交的状态。示例只读取行数，行数未变的编辑不会触发额外渲染。选择函数应保持纯净、开销可控。结果默认用 `Object.is` 比较，返回对象时可以提供 `equal`。挂载前和销毁后返回 `undefined`，更换实例或卸载会解除订阅。
+
 ## 和其他包的关系
 
 | 包 | 分工 |
 | --- | --- |
 | [@quirekit/msfe-core](../core/README.zh-CN.md) | Markdown、命令、历史、文档身份与版本 |
 | [@quirekit/msfe-starter-kit](../starter-kit/README.zh-CN.md) | 默认语法与呈现，可逐项关闭或替换 |
-| `@quirekit/msfe-react` | `MsfeEditorContent`、`useMsfeEditor` 与 React 组件视图适配 |
+| `@quirekit/msfe-react` | `MsfeEditorContent`、`useMsfeEditor`、`useMsfeState` 与 React 组件视图适配 |
 | [@quirekit/msfe-vue](../vue/README.zh-CN.md) | Vue 接入；不需要在 React 应用中安装 |
 
 ## 当前限制
@@ -181,7 +187,7 @@ export function CustomEditor() {
 - peer 范围是 React / React DOM `^19.3.0`，不承诺更早版本兼容。
 - 不是受控输入框；没有每次输入都返回完整 Markdown 的 `value` / `onChange` 协议，也没有自动更新 options 的行为。
 - 浏览器 effect 才创建编辑器；服务端渲染不会得到完整的静态 Markdown 阅读正文。
-- 无效扩展配置等初始化错误可能抛到 React；应用应使用自己的错误边界，不能把 `onError` 当作涵盖所有初始化异常的捕获器。
+- 创建编辑器失败时，Hook 先释放组件宿主，再调用配置中的 `onError`，此时 `session` 为 `null`。未提供 `onError` 时异常交给 React。配置工厂和 `onReady` 自身抛出的异常也交给 React。
 - 工具栏、存储、上传和资源权限由应用提供。自定义组件视图不能接管 CodeMirror 的正文 DOM；具体语法限制见 Core / StarterKit。
 
 ## 许可

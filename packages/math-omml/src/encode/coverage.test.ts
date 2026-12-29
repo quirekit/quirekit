@@ -26,7 +26,7 @@ describe("Word OMML encoding coverage", () => {
     expect(encode("a\\!b").losses).toEqual(["negative-space"]);
     expect(encode("\\big( x").losses).toEqual(["delimiter-size"]);
     expect(encode("\\displaystyle x").losses).toEqual(["style-switch"]);
-    expect(encode("x \\tag{1}").losses).toEqual(["equation-marker"]);
+    expect(encode("x \\label{a}").losses).toEqual(["equation-marker"]);
     expect(encode("\\begin{array}{c|c} a & b \\end{array}").losses).toEqual(["array-rules"]);
     expect(encode("\\frac{a}{b}+\\sqrt{x}").losses).toEqual([]);
   });

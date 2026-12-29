@@ -1,21 +1,11 @@
 import { Underline, isUnderlineActive } from "@quirekit/extension-underline";
 import { createClassicUnderlineToolbar } from "./underline/toolbar";
-import { getBuiltinClassicEditorText } from "../../localization";
-import type { ClassicEditorActionDefinition } from "../../types";
+import { createTextAction } from "./action";
 import {
   createClassicEditorSelectionPopupAction
 } from "../surfaces";
 
-export const underlineAction: ClassicEditorActionDefinition = {
-  id: "format.underline",
-  label: getBuiltinClassicEditorText("underline"),
-  icon: "underline",
-  group: "formatting",
-  order: 123,
-  run: ({ editor }) => editor.commands.toggleUnderline(),
-  canExecute: ({ editor }) => editor.isEditable && editor.can().toggleUnderline(),
-  isActive: ({ editor }) => isUnderlineActive(editor.state.pm)
-};
+export const underlineAction = createTextAction("underline", ({ editor }) => isUnderlineActive(editor.state.pm));
 
 /** Classic-aware Underline Mark with its existing action and ribbon placement. */
 export const ClassicEditorUnderline = Underline.extend({

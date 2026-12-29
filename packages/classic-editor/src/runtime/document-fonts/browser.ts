@@ -53,11 +53,45 @@ export async function probeClassicRegisteredFontFace(
       matchingFaces.push(face);
     }
   });
-  if (matchingFaces.length === 0) return false;
-  const results = await Promise.allSettled(
-    matchingFaces.map(async (face) => await face.load())
-  );
-  return results.some((result) => result.status === "fulfilled");
+  // One loaded face proves the family; loading every face would download each weight and subset of a CJK family.
+  for (const face of matchingFaces.sort((left, right) => probeFacePreference(left) - probeFacePreference(right))) {
+    try {
+      await face.load();
+      return true;
+    } catch {
+      // Try the next face of the family.
+    }
+  }
+  return false;
+}
+
+/**
+ * Ranks a face for the availability probe; smaller is tried first.
+ * Regular faces whose subset holds basic Latin text are the cheapest to load.
+ *
+ * @param face - Registered face of the probed family.
+ * @returns Preference rank.
+ */
+function probeFacePreference(face: FontFace): number {
+  const style = face.style === undefined || face.style === "normal" ? 0 : 1;
+  const weight = Math.abs((Number.parseInt(face.weight ?? "400", 10) || 400) - 400);
+  return style * 10_000 + weight * 10 + (coversBasicLatin(face.unicodeRange) ? 0 : 1);
+}
+
+/**
+ * Tells whether a face's unicode range includes the letter A.
+ *
+ * @param range - CSS `unicode-range` value; empty or absent means every character.
+ * @returns Whether the range covers basic Latin.
+ */
+function coversBasicLatin(range: string | undefined): boolean {
+  if (!range) return true;
+  return range.split(",").some((part) => {
+    const [start, end = start] = part.trim().replace(/^U\+/iu, "").split("-");
+    const low = Number.parseInt(start!.replaceAll("?", "0"), 16);
+    const high = Number.parseInt(end!.replaceAll("?", "F"), 16);
+    return low <= 0x41 && 0x41 <= high;
+  });
 }
 
 /**

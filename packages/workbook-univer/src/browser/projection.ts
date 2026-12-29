@@ -12,7 +12,6 @@ import { gridStyle, workbookNormalFontMetrics } from "./presentation/styles";
 import { projectWorkbookGridView, workbookGridFiltersChanged } from "./presentation/view/geometry";
 import { projectGridWorksheetVisibility } from "./presentation/view/worksheet";
 import type { WorkbookGridOptions } from "./types";
-import { toGridArrayValue } from "./values";
 
 /**
  * @param options - Authoritative workbook and file display data.

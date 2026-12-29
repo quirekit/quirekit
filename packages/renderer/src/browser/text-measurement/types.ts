@@ -1,3 +1,13 @@
+/** Vertical box of one font at a font size, free of the browser's rounding to whole pixels. */
+export interface QuireBrowserFontFaceMetrics {
+  /** Extent above the baseline. */
+  readonly ascent: number;
+  /** Extent below the baseline. */
+  readonly descent: number;
+  /** Normal line height, including the font's line gap. */
+  readonly lineHeight: number;
+}
+
 /** Host font metrics in logical CSS pixels, independent of editor or layout. */
 export interface QuireBrowserTextMetrics {
   /** Measured inline advance. */
@@ -8,6 +18,8 @@ export interface QuireBrowserTextMetrics {
   readonly descent?: number;
   /** Browser normal line height for the text's script. */
   readonly lineHeight?: number;
+  /** Unrounded box of the font that paints the text's script. */
+  readonly face?: QuireBrowserFontFaceMetrics;
   /** Extra advance per glyph when the font has no bold face and bold is synthesized. */
   readonly syntheticBoldAdvance?: number;
 }
@@ -33,15 +45,18 @@ export interface QuireBrowserTextMeasurerOptions {
   readonly cacheSize?: number | undefined;
 }
 
+/** Line metrics of one font and script. */
+export type BrowserFontLineMetrics = Pick<QuireBrowserTextMetrics, "lineHeight" | "face">;
+
 /** Internal script-aware normal-line-height reader. */
 export interface BrowserNormalLineHeightReader {
   /**
-   * Reads one script's browser-normal line height.
+   * Reads one script's browser-normal line height and unrounded font box.
    * @param font - CSS font shorthand.
    * @param text - Text selecting the fallback script face.
-   * @returns Positive line height, or undefined when unavailable.
+   * @returns Metrics the browser can supply; absent fields are unavailable.
    */
-  measure(font: string, text: string): number | undefined;
+  measure(font: string, text: string): BrowserFontLineMetrics;
   /** Clears cached font/script metrics. */
   clear(): void;
 }

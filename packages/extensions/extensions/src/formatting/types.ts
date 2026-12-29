@@ -107,7 +107,7 @@ export interface QuireFormatPainterState {
 export interface FormattingOptions {
   /** Milliseconds in which a second press promotes single-use mode to continuous mode. */
   readonly doublePressDelay: number;
-  /** Mark names preserved by character-format application and clearing. */
+  /** Mark names preserved by character-format application and clearing, besides marks in the `annotation` schema group. */
   readonly preservedMarks: readonly string[];
   /** textStyle attribute names preserved by character-format application and clearing. */
   readonly preservedTextStyleAttributes: readonly string[];

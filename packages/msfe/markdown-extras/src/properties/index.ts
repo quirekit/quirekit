@@ -3,3 +3,4 @@ export { documentPropertiesEnabled, setDocumentPropertiesEnabled, documentProper
 export { readDocumentProperties, DOCUMENT_PROPERTIES_LIMIT } from "./read";
 export { planDocumentProperty } from "./write";
 export type { DocumentPropertiesOptions, DocumentPropertiesProps, DocumentPropertiesData, DocumentProperty, DocumentPropertyScalar, DocumentPropertyValue, DocumentPropertyChange } from "./types";
+export { propertyFormEditable, propertyDraft, propertyFormValue } from "./values";

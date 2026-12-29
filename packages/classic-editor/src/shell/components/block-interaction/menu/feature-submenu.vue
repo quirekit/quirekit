@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { classicBlockAlignmentLabel } from "../../../../runtime/block-interaction/presentation";
 import { QuireIcon, QuireMenuItem, QuireMenuItems, QuireMenuSeparator, QuireMenuSubmenu } from "@quirekit/ui/vue";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent } from "@quirekit/ui";
 import type { QuireKitToolbarRendererScope } from "@quirekit/ui/vue";
@@ -21,7 +22,7 @@ const emit = defineEmits<{
 }>();
 const alignment = computed(() => props.item.kind === "menu");
 const label = computed(() => alignment.value
-  ? (props.adapter.model.locale === "en" ? "Alignment and indentation" : "对齐与缩进") : props.item.label);
+  ? classicBlockAlignmentLabel[props.adapter.model.locale] : props.item.label);
 const contentProps = computed(() => ({ ...props.item.overlayProps?.contentAttributes,
   style: { transitionProperty: "opacity" }, "data-block-format": props.item.value }));
 /** @param expanded - Native submenu open state, admitted by the existing Classic owner. */

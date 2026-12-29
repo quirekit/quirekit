@@ -39,7 +39,7 @@ export const QuireScrollArea = /* @__PURE__ */ withRef(function QuireScrollArea(
     <div ref={viewport} data-scope="scroll-area" data-part="viewport" role={label === undefined ? "presentation" : "region"}
       aria-label={label} tabIndex={label === undefined ? undefined : 0} className={cx("qk-scroll-area__viewport", viewportClass)}>
       <div ref={content} data-scope="scroll-area" data-part="content" role="presentation"
-        className={cx("qk-scroll-area__content", contentClass)} style={axis === "vertical" ? undefined : { minWidth: "fit-content" }}>
+        className={cx("qk-scroll-area__content", contentClass)} data-horizontal={axis !== "vertical" || undefined}>
         {children}
       </div>
     </div>

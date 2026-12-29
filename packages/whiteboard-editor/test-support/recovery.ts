@@ -7,10 +7,11 @@ export async function recoverWhiteboardInsertion(page: Page, open: () => Promise
   await expect(page.getByRole("status").filter({ hasText: "草稿已备份到本机" })).toBeVisible({ timeout: 15_000 });
   page.once("dialog", dialog => dialog.accept()); await page.reload();
   await open();
-  const recovery = page.getByRole("region", { name: "本机草稿恢复" });
+  const recovery = page.getByRole("button", { name: "本机草稿", exact:true });
   await expect(recovery).toBeVisible();
   await expect(page.getByRole("button", { name: "保存白板", exact: true })).toBeDisabled();
-  await page.getByRole("button", { name: "恢复草稿", exact: true }).click();
+  await recovery.click();
+  await page.getByRole("menuitem", { name: "恢复草稿", exact: true }).click();
   await expect(recovery).toBeHidden();
   expect((await exportWhiteboard(page)).elements.some(element => element.text === "三端刷新恢复验证")).toBe(true);
   await saveWhiteboard(page);

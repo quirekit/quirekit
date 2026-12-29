@@ -1,22 +1,21 @@
+import { bisectQuadratic, cubicPoint, midpoint, quadraticPoint } from "../bezier";
 import type { DrawingGeometryPoint as Point, DrawingGeometrySegment as Segment } from "../evaluation/types";
 import { projectDrawingWarpPoint } from "./projection";
 import type { DrawingWarpBox, DrawingWarpGeometry } from "./types";
-
-/** @param a - First point. @param b - Next point. @returns Their midpoint. */
-function mid(a: Point, b: Point): Point {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-}
 
 /**
  * @param points - Control polygon including both endpoints.
  * @returns Two Bézier control polygons of the original degree at t = 1/2.
  */
 function split(points: Point[]): [Point[], Point[]] {
-  const a = points[0]!, b = points[1]!, ab = mid(a, b);
-  if (points.length === 2) return [[a, ab], [ab, b]];
-  const c = points[2]!, bc = mid(b, c), abc = mid(ab, bc);
+  const a = points[0]!, b = points[1]!;
+  if (points.length === 2) {
+    const ab = midpoint(a, b);
+    return [[a, ab], [ab, b]];
+  }
+  const c = points[2]!, [ab, abc, bc] = bisectQuadratic(a, b, c);
   if (points.length === 3) return [[a, ab, abc], [abc, bc, c]];
-  const d = points[3]!, cd = mid(c, d), bcd = mid(bc, cd), m = mid(abc, bcd);
+  const d = points[3]!, cd = midpoint(c, d), bcd = midpoint(bc, cd), m = midpoint(abc, bcd);
   return [[a, ab, abc, m], [m, bcd, cd, d]];
 }
 
@@ -29,9 +28,7 @@ function sample(points: Point[], t: number): Point {
   const s = 1 - t;
   const a = points[0]!, b = points[1]!, c = points[2], d = points[3];
   if (!c) return { x: s * a.x + t * b.x, y: s * a.y + t * b.y };
-  if (!d) return { x: s * s * a.x + 2 * s * t * b.x + t * t * c.x, y: s * s * a.y + 2 * s * t * b.y + t * t * c.y };
-  const p = s * s * s, q = 3 * s * s * t, r = 3 * s * t * t, u = t * t * t;
-  return { x: p * a.x + q * b.x + r * c.x + u * d.x, y: p * a.y + q * b.y + r * c.y + u * d.y };
+  return d ? cubicPoint(a, b, c, d, t) : quadraticPoint(a, b, c, t);
 }
 
 /**

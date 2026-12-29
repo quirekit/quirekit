@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from "vue";
-import { QuireIconButton, QuireIcon, QuireMenu, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent, quireBlockHandleHeight, quireBlockHandleRadius } from "@quirekit/ui/vue";
+import { QuireIconButton, QuireIcon, QuireMenu, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui/vue";
 import type { SourceInsertionControls } from "@quirekit/msfe-core";
 import type { MdEditorLocale } from "../../types";
-import { projectMdLayerRect, useMdDocumentLayer, useMdOverlayTarget } from "../../overlays/context";
+import { useMdDocumentLayer, useMdOverlayTarget } from "../../overlays/context";
+import { chooseMdEntry, mdEmptyEntry, mdEntryLabels } from "../../../workspace/blocks/entry";
 import { blockLabels } from "../labels";
-import { blockInsertionSource } from "./catalog";
-import { blockInsertionCommand } from "./command";
 import type { MdBlockInsertionRequest, MdBlockInsertionTarget } from "./types";
 import InsertList from "./list.vue";
 import MobileInsertion from "../../mobile/insertion.vue";
@@ -27,16 +26,10 @@ const emit = defineEmits<{
 const mobile = ref(false), entry = shallowRef<HTMLElement | null>(null), narrow = useNarrowToolbar(() => props.controls.editor);
 watch(() => props.open, open => { if (open) mobile.value = narrow.value; }, { immediate: true, flush: "sync" });
 const portal = useMdOverlayTarget(), error = ref("");
-const label = computed(() => props.locale === "en" ? "Insert at empty line" : "在空行插入");
-const menuLabel = computed(() => props.locale === "en" ? "Insert content" : "插入内容");
+const labels = computed(() => mdEntryLabels(props.locale));
 const target = computed<MdBlockInsertionTarget>(() => ({ controls: props.controls, side: "at" }));
 const layer = useMdDocumentLayer();
-// Square of the block handle's fixed height and radius, so both rail entries keep one shape under any theme.
-const size = quireBlockHandleHeight;
-const boxStyle = { width: `${size}px`, height: `${size}px`, minWidth: `${size}px`, minHeight: `${size}px`, borderRadius: `${quireBlockHandleRadius}px` };
-// Client position anchors the floating menu; the button itself lives in the scrolling document layer.
-const position = computed(() => ({ left: Math.max(4, props.controls.rect.left - size - 10), top: props.controls.rect.top + (props.controls.rect.height - size) / 2 }));
-const local = computed(() => projectMdLayerRect(layer.value, { ...position.value, width: 0, height: 0 }));
+const geometry = computed(() => mdEmptyEntry(props.controls,layer.value));
 /** @param open - Shared menu lifecycle; source is unchanged until selecting a capability. */
 function menu(open: boolean): void {
   props.controls.pin(open); emit("update:open", open); error.value = "";
@@ -44,21 +37,20 @@ function menu(open: boolean): void {
 }
 /** @param value - Installed insertion identity from the common catalog. */
 function insert(value: string): void {
-  const source = blockInsertionSource(props.controls.editor, props.locale, value);
-  if (source !== null) {
-    if (props.controls.editor.run(blockInsertionCommand(target.value, source), props.controls.target).ok) menu(false);
-    else error.value = blockLabels(props.locale).stale;
-  } else { emit("insert", { ...target.value, value }); menu(false); }
+  const action = chooseMdEntry(target.value,props.locale,value);
+  if (action === "conflict") { error.value = blockLabels(props.locale).stale; return; }
+  if (action !== "close") emit("insert",action);
+  menu(false);
 }
 </script>
 <template>
-  <div ref="entry" class="md-empty-insert" data-md-empty-insert data-qk-not-prose :style="{ left: `${local.left}px`, top: `${local.top}px` }">
+  <div ref="entry" class="md-empty-insert" data-md-empty-insert data-qk-not-prose :style="geometry.style">
     <QuireTooltipRoot :disabled="open" placement="top"><QuireTooltipTrigger as-child>
-      <QuireIconButton :label="label" size="xs" color="neutral" variant="outline" :aria-expanded="open" :aria-haspopup="narrow ? 'dialog' : 'menu'"
-        class="md-empty-insert__button" :style="boxStyle" @pointerdown.prevent @click="menu(!open)"><QuireIcon name="plus" :size="16" /></QuireIconButton>
-    </QuireTooltipTrigger><QuireTooltipContent :content="menuLabel" /></QuireTooltipRoot>
-    <QuireMenu v-if="open && !mobile" :portal-target="portal ?? 'body'" :open="true" :anchor-point="{ x: position.left, y: position.top + size + 2 }"
-      placement="bottom-start" width="224px" :aria-label="menuLabel" initial-focus="menu" :close-on-select="false" :lang="locale" @update:open="!$event && menu(false)">
+      <QuireIconButton :label="labels.button" size="xs" color="neutral" variant="outline" :aria-expanded="open" :aria-haspopup="narrow ? 'dialog' : 'menu'"
+        class="md-empty-insert__button" :style="geometry.button" @pointerdown.prevent @click="menu(!open)"><QuireIcon name="plus" :size="16" /></QuireIconButton>
+    </QuireTooltipTrigger><QuireTooltipContent :content="labels.menu" /></QuireTooltipRoot>
+    <QuireMenu v-if="open && !mobile" :portal-target="portal ?? 'body'" :open="true" :anchor-point="geometry.point"
+      placement="bottom-start" width="224px" :aria-label="labels.menu" initial-focus="menu" :close-on-select="false" :lang="locale" @update:open="!$event && menu(false)">
       <InsertList :target="target" :locale="locale" :mentions="mentions" @select="insert" />
       <p v-if="error" role="status" class="m-0 p-qk-inline qk-type-helper text-qk-text-secondary">{{ error }}</p>
     </QuireMenu>

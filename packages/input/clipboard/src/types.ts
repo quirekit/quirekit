@@ -1,4 +1,5 @@
 import type {
+  QuireClipboardCarriedContent,
   QuireClipboardResource,
   QuireClipboardResourcePasteContribution,
   QuireEditor,
@@ -150,4 +151,6 @@ export interface QuireClipboardResourcePastePreparation {
   readonly slice: Slice;
   /** Metadata mutations applied after the final slice replacement. */
   readonly contributions: readonly QuireClipboardResourcePasteContribution[];
+  /** Remapped content of the carried resources, when any resource carries content. */
+  readonly carried?: QuireClipboardCarriedContent | undefined;
 }

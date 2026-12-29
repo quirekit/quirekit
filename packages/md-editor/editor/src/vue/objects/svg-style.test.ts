@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, it } from "vitest";
 import { PREVIEW_STYLE_ATTRIBUTE } from "@quirekit/msfe-markdown-extras";
-import { svgImageUrl } from "./svg";
+import { svgImageUrl } from "../../objects/svg";
 
 it("puts a hoisted diagram stylesheet back into the standalone image", () => {
   const host = document.createElement("div");

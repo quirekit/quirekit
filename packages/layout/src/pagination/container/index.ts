@@ -2,7 +2,7 @@ export { findQuireMeasuredBreakReadEnd } from "./break/read-end";
 export { areQuireMeasuredItemsMovable, placeQuireMeasuredItem } from "./movable";
 export { createQuireListedMeasuredContainer, readQuireMeasuredItemList } from "./item-list";
 export { startQuireMeasuredContainerAtOrigin } from "./stream-start";
-export { registerQuireMeasuredContainerNotes } from "./notes";
+export { hasQuirePendingNotes, registerQuireMeasuredContainerNotes } from "./notes";
 export { paginateQuireMeasuredContainer } from "./paginate";
 export type {
   QuireMeasuredContainer,

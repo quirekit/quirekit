@@ -1,4 +1,5 @@
-import type { QuireRect } from "@quirekit/renderer";
+import type { QuireRect, QuireTextLineSlot } from "@quirekit/renderer";
+import { createQuireTextLineSlotSignature } from "../../inline/page-feedback/slots";
 import type { QuireInlineExclusionGeometry } from "../../inline/flow-region/exclusion-geometry";
 import type { QuirePageColumnTemplate } from "../geometry/types";
 import type { QuirePageFragment } from "../types";
@@ -45,6 +46,23 @@ export function resolveQuireColumnWidthDeficits(pages: readonly QuirePageFragmen
     }
   }
   return deficits;
+}
+
+/**
+ * Finds the width of the narrowest column holding part of a block that is laid out as a whole, such as a table.
+ *
+ * @param deficits - Deficit bands in source-flow coordinates.
+ * @param columns - Section column template the source flow was measured with.
+ * @param box - Block rectangle in source-flow coordinates.
+ * @returns One row as wide as that column, or undefined when no narrower column holds the block.
+ */
+export function resolveQuireColumnWidthSlots(deficits: readonly QuireColumnWidthDeficit[], columns: QuirePageColumnTemplate | undefined,
+  box: QuireRect): { readonly rows: readonly (readonly QuireTextLineSlot[])[]; readonly signature: string } | undefined {
+  // Rounding must not let a column the block only touches decide its width.
+  const held = deficits.filter(band => band.y < box.y + box.height - 0.5 && band.y + band.height > box.y + 0.5);
+  if (!held.length || columns === undefined) return undefined;
+  const rows = [[{ x: 0, width: columns.measureWidth - Math.max(...held.map(band => band.deficit)) }]];
+  return { rows, signature: createQuireTextLineSlotSignature(rows) };
 }
 
 /**

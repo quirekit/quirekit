@@ -1,5 +1,5 @@
 import type { QuireDocumentRange, QuireRect } from "@quirekit/renderer";
-import { paginateQuireMeasuredContainer, readQuireMeasuredItemList } from "../container";
+import { hasQuirePendingNotes, paginateQuireMeasuredContainer, readQuireMeasuredItemList } from "../container";
 import type {
   QuireMeasuredContainer,
   QuireMeasuredContainerAcceptedResult,
@@ -106,6 +106,13 @@ export function paginateQuireColumnPage(
     // this column only, as on single-column pages, and must not carry into later columns.
     endInfo = result.endInfo;
 
+    // A page before text that has to start a new one, or after the last text, holds nothing but notes:
+    // they go on through its columns.
+    if (result.nextIndex === startIndex && result.notes !== undefined && hasQuirePendingNotes(endInfo)) {
+      done = result.kind === "done";
+      continue;
+    }
+
     if (result.kind === "done") {
       done = true;
       startIndex = result.nextIndex;
@@ -114,7 +121,7 @@ export function paginateQuireColumnPage(
 
     // Indivisible items always advance, so a non-advancing spill is forced
     // forward to keep the column loop total, as the page driver does.
-    startIndex = result.nextIndex > startIndex ? result.nextIndex : startIndex + 1;
+    startIndex = result.nextIndex > startIndex || result.notes !== undefined ? result.nextIndex : startIndex + 1;
     if (startIndex >= items.length) {
       done = true;
       break;

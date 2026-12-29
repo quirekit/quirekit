@@ -32,6 +32,7 @@ export const commonMathTemplates = [
   t('determinant-2x2', '二阶行列式', 'Two by two determinant', 'common', String.raw`\begin{vmatrix}a&b\\c&d\end{vmatrix}=ad-bc◊`, ['矩阵', '行列式']),
   t('identity-matrix', '单位矩阵', 'Identity matrix', 'common', String.raw`I=\begin{bmatrix}1&0&0\\0&1&0\\0&0&1\end{bmatrix}◊`, ['矩阵']),
   t('piecewise-example', '绝对值分段函数', 'Absolute value piecewise', 'common', String.raw`f(x)=\begin{cases}x&x\ge0\\-x&x<0\end{cases}◊`, ['分段', '函数']),
+  t('equation-number', '公式编号', 'Equation number', 'common', String.raw`E=mc^{2}◊\tag{1}`, ['编号', 'tag', 'number']),
   t('mass-energy', '质能关系', 'Mass energy equivalence', 'common', 'E=mc^{2}◊', ['物理']),
   t('newton', '牛顿第二定律', 'Newton second law', 'common', 'F=ma◊', ['物理']),
   t('ohm', '欧姆定律', 'Ohm law', 'common', 'U=IR◊', ['物理']),

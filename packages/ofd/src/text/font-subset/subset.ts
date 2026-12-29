@@ -1,4 +1,5 @@
 import { subsetWithHarfBuzz } from "./runtime";
+import { encodeCatalogProgram } from "./cff/embedding";
 import { copyFontBytes, detectSfntType, normalizeCodePoints } from "./sfnt";
 import type { OFDFontSubsetOptions } from "./types";
 import { validateSubset } from "./validation";
@@ -19,6 +20,14 @@ export async function subsetOFDFont(
   data: Uint8Array | ArrayBuffer,
   options: OFDFontSubsetOptions
 ): Promise<Uint8Array> {
+  return (await subsetWithEvidence(data, options)).bytes;
+}
+
+/** @param data - Standalone source program.
+ * @param options - Required characters, glyphs and retention options.
+ * @returns Subset bytes and the existing independent parse for archive checks.
+ */
+export async function subsetWithEvidence(data: Uint8Array | ArrayBuffer, options: OFDFontSubsetOptions) {
   const source = copyFontBytes(data);
   const sourceType = detectSfntType(source);
 
@@ -32,11 +41,14 @@ export async function subsetOFDFont(
   const glyphIds = normalizeGlyphIds(options.glyphIds ?? []);
   const retainGlyphIds = options.retainGlyphIds ?? false;
 
+  // Retained indices must start with the desired charset, so a second archive pass
+  // can reproduce the exact subset without a second postprocessing step.
+  const input = sourceType === "otf" && retainGlyphIds ? encodeCatalogProgram(source, source) : source;
   let subset: Uint8Array;
 
   try {
     subset = new Uint8Array(await subsetWithHarfBuzz(
-      source,
+      input,
       codePoints,
       preserveHinting,
       preserveKerning,
@@ -49,8 +61,9 @@ export async function subsetOFDFont(
     });
   }
 
-  validateSubset(source, subset, sourceType, codePoints, retainGlyphIds ? glyphIds : []);
-  return subset;
+  if (sourceType === "otf" && !retainGlyphIds) subset = encodeCatalogProgram(source, subset);
+  const face = validateSubset(source, subset, sourceType, codePoints, retainGlyphIds ? glyphIds : []);
+  return { bytes: subset, face };
 }
 
 /**

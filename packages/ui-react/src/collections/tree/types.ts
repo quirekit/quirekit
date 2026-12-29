@@ -4,7 +4,7 @@ import type {
   QuireKitTreeViewLoadErrorDetails, QuireKitTreeViewNodeSlotProps, QuireKitTreeViewSelectionAppearance,
   QuireKitTreeViewSelectionChangeDetails, QuireKitTreeViewSelectionMode
 } from "@quirekit/ui/shared";
-import type { ReactNode } from "react";
+import type { PointerEventHandler, ReactNode } from "react";
 
 /** Hierarchical navigation, selection, recursive checking and lazy child loading. */
 export interface QuireTreeViewProps {
@@ -38,6 +38,8 @@ export interface QuireTreeViewProps {
   onSelectionChange?: (details: QuireKitTreeViewSelectionChangeDetails) => void;
   /** Row activation including reactivating the selected node. */
   onNodeActivate?: (node: QuireKitTreeNode) => void;
+  /** Pointer presses on the tree root, for hosts that retain input focus until activation. */
+  onPointerDown?: PointerEventHandler<HTMLDivElement>;
   /** Single or multiple row selection. */
   selectionMode?: QuireKitTreeViewSelectionMode;
   /** Highlight a row or only its text. */

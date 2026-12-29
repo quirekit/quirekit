@@ -61,7 +61,7 @@ function measureBreakUnit(
   }
   return shapedData.has(unit.run)
     ? measureRunGraphemes(unit.graphemes, measureText, shapedData)
-    : unit.graphemes.some((grapheme) => grapheme.letterSpacing !== undefined)
+    : unit.graphemes.some((grapheme) => grapheme.letterSpacing !== undefined || grapheme.kerning === false)
       ? measureRunGraphemes(unit.graphemes, measureText, shapedData)
       : readMeasuredAdvance(measureText(unit.text, unit.font).width * (unit.graphemes[0]?.horizontalScale ?? 1), "break unit");
 }

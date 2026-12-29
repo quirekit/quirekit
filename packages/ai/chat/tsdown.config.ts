@@ -5,7 +5,7 @@ import { defineConfig } from "tsdown";
 const packageSourceRoot = fileURLToPath(new URL("./src", import.meta.url));
 
 export default defineConfig({
-  entry: { index: "src/index.ts", vue: "src/vue/index.ts" },
+  entry: { session: "src/session/index.ts", index: "src/index.ts", vue: "src/vue/index.ts" },
   format: "esm",
   platform: "browser",
   fixedExtension: true,

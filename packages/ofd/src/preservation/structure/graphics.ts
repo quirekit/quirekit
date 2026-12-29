@@ -71,7 +71,7 @@ export function insertSourceGraphic(
     throw new OFDSourceError("Insertion requires an editable page drawing parent.");
   }
 
-  const document = editableSourceDocument(base, anchor.object.documentPath);
+  editableSourceDocument(base, anchor.object.documentPath);
   const id = Number(change.id);
   const first = nextSourceObjectId(base, anchor.object.documentPath);
 

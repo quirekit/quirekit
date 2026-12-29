@@ -1,5 +1,5 @@
-import { resolveSourceLocation } from "../archive";
-import { sourceChild, sourceChildren } from "../xml/parse";
+import { sourceDocumentBody } from "../document-info/read";
+import { sourceChild } from "../xml/parse";
 import type { SourceBase } from "./types";
 
 /**
@@ -9,13 +9,7 @@ import type { SourceBase } from "./types";
  * @returns Trimmed Creator text, or undefined when absent.
  */
 export function readSourceCreator(base: SourceBase, documentPath: string): string | undefined {
-  const root = base.xml.get("OFD.xml")?.root;
-  const body =
-    root &&
-    sourceChildren(root, "DocBody").find(node => {
-      const location = sourceChild(node, "DocRoot")?.text.trim();
-      return location !== undefined && resolveSourceLocation("OFD.xml", location) === documentPath;
-    });
-  const info = body && sourceChild(body, "DocInfo");
+  if (!base.documents.has(documentPath)) return undefined;
+  const info = sourceChild(sourceDocumentBody(base, documentPath), "DocInfo");
   return (info && sourceChild(info, "Creator")?.text.trim()) || undefined;
 }

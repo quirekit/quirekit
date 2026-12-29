@@ -90,7 +90,8 @@ export function webLinkCommands(): Pick<RawCommands, "setBlockLinkView" | "setBl
     },
     resizeBlockWebCard: (position, node, height) => ({ editor, tr, dispatch }) => {
       if (!editor.isEditable || !Number.isInteger(position) || position < 0 || position >= tr.doc.content.size || tr.doc.nodeAt(position) !== node || node.type.name !== "webCard" || !Number.isFinite(height) || height < 160 || height > 800) return false;
-      if (dispatch) { closeHistory(tr); tr.setNodeMarkup(position, undefined, { ...node.attrs, height: Math.round(height) }); }
+      // A height-only edit must preserve the selected atom and its live guest browsing context.
+      if (dispatch) { closeHistory(tr); tr.setNodeAttribute(position, "height", Math.round(height)); }
       return true;
     }
   };

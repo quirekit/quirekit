@@ -26,11 +26,9 @@ export const WordPageBreak = Node.create({
   addAiCapabilities() {
     return [{ kind: "block" as const, node: this.name, label: () => "分页符" }];
   },
-  /** @returns Revision policy for a run-level atomic leaf. */
-  addWordRevisions() {
-    return [{ id: "word-page-break.revision", nodePolicies: [{
-      nodeType: this.name, insertion: "mark", deletion: "mark", docx: "native"
-    }] }];
+  /** @returns The break is inserted and deleted whole, as the run content it is. */
+  addWordRevisionSockets() {
+    return { content: { wordPageBreak: { landing: "whole", clause: "17.3.3.1, 17.13.5.14" } } };
   },
   /** @returns Page shortcut ahead of the generic hard-break fallback. */
   addKeyboardShortcuts() {

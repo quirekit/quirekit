@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { controlEntryKey } from "../../../components/control/entry-key";
 import type { QuireKitToolbarEntry, QuireKitToolbarExecuteEvent, QuireKitToolbarOpenChangeEvent } from "../../../components/toolbar/types";
 import type { QuireKitToolbarRendererScope, QuireKitToolbarRenderers } from "./types";
 import QuireToolbarGroup from "../toolbar-group.vue";
@@ -42,7 +43,7 @@ function spanOf(item: QuireKitToolbarEntry): number | null {
 }
 </script>
 <template>
-  <template v-for="item in items.filter(entry => !entry.hidden)" :key="item.value">
+  <template v-for="(item, index) in items.filter(entry => !entry.hidden)" :key="controlEntryKey(item, index)">
     <QuireToolbarSeparator v-if="item.kind === 'separator'" />
     <QuireToolbarGroup v-else-if="item.kind === 'group'" :label="item.label">
       <ToolbarItems :items="item.children ?? []" :path="[...path, item.value]" :disabled="disabled || !!item.disabled"

@@ -23,14 +23,14 @@ export function putEdge(elements: Map<string, DiagramElement>, request: Whiteboa
 }
 
 /** @param node - Shape. @param other - Opposite shape. @returns Border connection point in scene space. */
-function border(node: DiagramElement, other: DiagramElement): readonly [number, number] {
+export function border(node: DiagramElement, other: DiagramElement): readonly [number, number] {
   const cx = node.x + node.width / 2, cy = node.y + node.height / 2;
   const angle = Number(node.angle ?? 0), cos = Math.cos(angle), sin = Math.sin(angle);
   const sceneX = other.x + other.width / 2 - cx, sceneY = other.y + other.height / 2 - cy;
   const dx = cos * sceneX + sin * sceneY, dy = -sin * sceneX + cos * sceneY;
   const nx = dx / (node.width / 2), ny = dy / (node.height / 2);
   const divisor = node.type === "ellipse" ? Math.hypot(nx, ny) : node.type === "diamond" ? Math.abs(nx) + Math.abs(ny) : Math.max(Math.abs(nx), Math.abs(ny));
-  if (divisor === 0) return [cx, cy];
+  if (!Number.isFinite(divisor) || divisor === 0) return [cx, cy];
   return [cx + (cos * dx - sin * dy) / divisor, cy + (sin * dx + cos * dy) / divisor];
 }
 

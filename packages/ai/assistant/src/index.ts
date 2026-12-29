@@ -26,3 +26,6 @@ export { createQuireAiPicturePort, quireAiAvatarPictures, quireAiDecorationPictu
 export type { QuireAiPictureDefinition, QuireAiPictureFile, QuireAiPicturePalette, QuireAiPicturePortOptions } from "./pictures";
 export { createQuireAiDashScopeImages, dashScopeImageSize, quireAiImageGenerator } from "./images";
 export type { QuireAiDashScopeImageOptions, QuireAiImageGenerator, QuireAiImageRequest } from "./images";
+export { chooseQuireAiOcr } from "./ocr/choose";
+export { createQuireAiProviderHost } from "./connection/provider";
+export { resolveQuireAiVisionModel } from "./connection/saved";

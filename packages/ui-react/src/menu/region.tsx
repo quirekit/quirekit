@@ -1,8 +1,7 @@
-import { Menu, useMenuContext } from "@ark-ui/react/menu";
-import { collectContextMenuSurfaces, contextMenuKeyboardPoint, isContextMenuKey, trackContextMenuRegion } from "@quirekit/ui/shared";
+import { useMenuContext } from "@ark-ui/react/menu";
+import { bindContextMenuPress, contextMenuRegionBindings, collectContextMenuSurfaces, contextMenuKeyboardPoint, firstEnabledMenuValue, isContextMenuKey, trackContextMenuRegion } from "@quirekit/ui/shared";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../shared/classes";
-import { firstValue } from "./surface";
 import type { QuireContextMenuProps } from "./types";
 
 /** @param props - Focusable context region. @returns A target for Shift+F10, right click and long press. */
@@ -30,7 +29,7 @@ export function ContextRegion({ label, disabled = false, restoreFocus, triggerId
         surfaces.current = collectContextMenuSurfaces(panel);
         if (keyboard.current) {
           keyboard.current = false;
-          const first = firstValue(panel);
+          const first = firstEnabledMenuValue(panel);
           if (first !== undefined) api.setHighlightedValue(first);
         }
       });
@@ -53,7 +52,12 @@ export function ContextRegion({ label, disabled = false, restoreFocus, triggerId
     });
     return () => win.cancelAnimationFrame(frame);
   }, [api.open, revision, contentId, disabled, restoreFocus]);
-  const node = <div {...attrs} id={triggerId} ref={region} className={cx("qk-menu__context-trigger", className)} role="group"
+  useLayoutEffect(() => {
+    const target = region.current;
+    if (target && !disabled) return bindContextMenuPress(target);
+  }, [disabled]);
+  const bindings = contextMenuRegionBindings(api.getContextTriggerProps());
+  return <div {...bindings} {...attrs} id={triggerId} ref={region} className={cx("qk-menu__context-trigger", className)} role="group"
     tabIndex={disabled ? -1 : 0} aria-label={label} aria-haspopup="menu" aria-expanded={api.open} aria-controls={contentId}
     aria-disabled={disabled || undefined} data-disabled={disabled || undefined}
     onPointerDown={event => { onPointerDown?.(event); if (event.pointerType !== "mouse") origin.current = "pointer"; }}
@@ -61,6 +65,7 @@ export function ContextRegion({ label, disabled = false, restoreFocus, triggerId
       onContextMenu?.(event);
       if (disabled) return;
       event.stopPropagation();
+      bindings.onContextMenu?.(event);
       origin.current = keyboard.current ? "region" : "pointer";
       if (api.open) refresh(value => value + 1);
     }}
@@ -76,5 +81,4 @@ export function ContextRegion({ label, disabled = false, restoreFocus, triggerId
       keyboard.current = true;
       target.dispatchEvent(new win.MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }));
     }}>{typeof trigger === "function" ? trigger({ open: api.open, disabled }) : trigger}</div>;
-  return disabled ? node : <Menu.ContextTrigger asChild>{node}</Menu.ContextTrigger>;
 }

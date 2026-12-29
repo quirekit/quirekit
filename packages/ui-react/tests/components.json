@@ -229,6 +229,7 @@
     "QuireToolbarGroup",
     "QuireToolbarSelector",
     "QuireToolbarSeparator",
+    "QuireToolbarSheetActions",
     "QuireToolbarSplitButton",
     "QuireToolbarToggle",
     "QuireTooltipContent",

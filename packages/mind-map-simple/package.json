@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/mind-map-simple",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -43,6 +43,7 @@
     "test:browser:matrix": "playwright test --config test-support/matrix.config.ts"
   },
   "dependencies": {
+    "@quirekit/drawing-geometry": "workspace:*",
     "@quirekit/ime": "workspace:*",
     "@quirekit/mind-map": "workspace:*",
     "simple-mind-map": "0.14.0-fix.3",

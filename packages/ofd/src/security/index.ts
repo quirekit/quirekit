@@ -22,6 +22,13 @@ export type {
   OFDSignatureVerifierImplementation
 } from "./algorithms/types";
 export { verifyOFDSignatures } from "./verification/verify";
+export { prepareOFDDocumentSeal, requestOFDDocumentSeal } from "./document-service/request";
+export type {
+  OFDDocumentSealOptions,
+  OFDDocumentSealRequest,
+  OFDDocumentSealResult,
+  OFDDocumentSealUpload
+} from "./document-service/types";
 export { ofdSignaturesBrokenBy, readOFDSignatureProtection } from "./verification/protection";
 export type {
   OFDCertificateCheckRequest,

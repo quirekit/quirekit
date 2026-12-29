@@ -151,7 +151,7 @@ const optionalRootBindings = computed(() => ({
   ...(props.form === undefined ? {} : { form: props.form })
 }));
 // The root contains the absolutely positioned native select, so it never extends a scrolling ancestor.
-const triggerStyle = computed(() => ({ width: props.width, position: "relative" as const }));
+const triggerStyle = computed(() => ({ width: props.width }));
 const contentStyle = computed(() => ({ width: props.contentWidth ?? props.width }));
 const surface = computed(() => selectSurface(props, ownedByModal));
 const positioning = computed(() => ({
@@ -180,7 +180,7 @@ function updateValue(values: string[]): void {
 </script>
 
 <template>
-  <Select.Root :style="triggerStyle"
+  <Select.Root class="qk-layout-relative" :style="triggerStyle"
     v-bind="optionalRootBindings"
     :collection="collection"
     :model-value="selectedValues"

@@ -1,5 +1,6 @@
+import { groupOFDGlyphTransforms } from "../text/glyphs";
 import { ofdXmlElement, type OFDXmlElement } from "../xml";
-import type { OFDGraphicObjectState } from "../model/types";
+import type { OFDGraphicObjectState, OFDMatrix } from "../model/types";
 import { encodeOFDText, formatOFDBox, formatOFDColor, formatOFDMatrix, formatOFDNumber } from "./format";
 import type { OFDAssignedDocument, OFDAssignedGraphic } from "./types";
 import { resolveOFDDrawParamId, appendGraphicActions, appendColor, appendClips } from "./graphics/paint";
@@ -53,33 +54,22 @@ function compileText(
   appendClips(children, source.options.clips, source.options.ctm);
   appendColor(children, "ofd:FillColor", source.options.fillColor);
   appendColor(children, "ofd:StrokeColor", source.options.strokeColor);
-  children.push(
-    ...(source.options.glyphTransforms ?? []).map(transform =>
-      ofdXmlElement(
-        "ofd:CGTransform",
-        {
-          CodePosition: transform.codePosition,
-          CodeCount: transform.codeCount,
-          GlyphCount: transform.glyphs.length
-        },
-        [ofdXmlElement("ofd:Glyphs", {}, [transform.glyphs.map(String).join(" ")])]
-      )
-    )
-  );
-  children.push(
-    ...source.options.codes.map(code =>
-      ofdXmlElement(
-        "ofd:TextCode",
-        {
-          X: formatOFDNumber(code.x),
-          Y: formatOFDNumber(code.y),
-          DeltaX: code.deltaX?.map(formatOFDNumber).join(" "),
-          DeltaY: code.deltaY?.map(formatOFDNumber).join(" ")
-        },
-        [encodeOFDText(code.text)]
-      )
-    )
-  );
+  const transforms = groupOFDGlyphTransforms(source.options.codes, source.options.glyphTransforms ?? []);
+  for (const [index, code] of source.options.codes.entries()) {
+    for (const transform of transforms[index]!) {
+      children.push(ofdXmlElement("ofd:CGTransform", {
+        CodePosition: transform.codePosition,
+        CodeCount: transform.codeCount,
+        GlyphCount: transform.glyphs.length
+      }, [ofdXmlElement("ofd:Glyphs", {}, [transform.glyphs.join(" ")])]));
+    }
+    children.push(ofdXmlElement("ofd:TextCode", {
+      X: formatOFDNumber(code.x),
+      Y: formatOFDNumber(code.y),
+      DeltaX: code.deltaX?.map(formatOFDNumber).join(" "),
+      DeltaY: code.deltaY?.map(formatOFDNumber).join(" ")
+    }, [encodeOFDText(code.text)]));
+  }
   return ofdXmlElement(
     "ofd:TextObject",
     {
@@ -88,6 +78,9 @@ function compileText(
       Font: font.id,
       DrawParam: resolveOFDDrawParamId(document, source.options.drawParam),
       Size: formatOFDNumber(source.options.size),
+      HScale: source.options.horizontalScale,
+      LineWidth: source.options.lineWidth === undefined ? undefined : formatOFDNumber(source.options.lineWidth),
+      DashPattern: source.options.dashPattern?.map(formatOFDNumber).join(" "),
       Stroke: source.options.strokeColor ? "true" : "false",
       Fill: source.options.fillColor || !source.options.strokeColor ? "true" : "false",
       Weight: source.options.weight,
@@ -120,9 +113,12 @@ function compileImage(
   }
 
   const boundary = source.options.boundary;
+  // Image coordinates start at a unit square. Compensate the actual scaling of the
+  // image so a caller's clip stays in boundary millimetres even without an explicit CTM.
+  const matrix: OFDMatrix = source.options.ctm ?? [boundary.width, 0, 0, boundary.height, 0, 0];
   const children: OFDXmlElement[] = [];
   appendGraphicActions(children, document, source.options.actions);
-  appendClips(children, source.options.clips, source.options.ctm);
+  appendClips(children, source.options.clips, matrix);
   const border = source.options.border;
 
   if (border) {
@@ -153,7 +149,7 @@ function compileImage(
       Boundary: formatOFDBox(boundary),
       ResourceID: image.id,
       DrawParam: resolveOFDDrawParamId(document, source.options.drawParam),
-      CTM: formatOFDMatrix(source.options.ctm ?? [boundary.width, 0, 0, boundary.height, 0, 0]),
+      CTM: formatOFDMatrix(matrix),
       Alpha: source.options.alpha
     },
     children

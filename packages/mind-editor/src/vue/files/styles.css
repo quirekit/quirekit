@@ -27,7 +27,9 @@
 .qk-mind-editor__files:not(.qk-mind-editor__files--preview) .qk-mind-editor__file-detail { display: none; }
 @container (max-width: 800px) {
   .qk-mind-editor__files-body { grid-template-columns: minmax(0, 1fr); }
-  .qk-mind-editor__file-detail { display: none; border-left: none; }
+  .qk-mind-editor__file-detail { display: none; border-left: none; padding: 12px; gap: 8px; }
+  .qk-mind-editor__file-detail .qk-mind-editor__template-preview { flex: 1 1 260px; min-height: 96px; max-height: 260px; }
+  .qk-mind-editor__file-apply { padding-top: 0; gap: 8px; }
   .qk-mind-editor__files--preview .qk-mind-editor__gallery { display: none; }
   .qk-mind-editor__files--preview .qk-mind-editor__file-detail { display: flex; }
   .qk-mind-editor__files-header { padding: 10px 12px; gap: 8px; }

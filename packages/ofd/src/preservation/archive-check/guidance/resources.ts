@@ -1,6 +1,5 @@
 import type { SourceBase } from "../../model/types";
 import { ofdNamespace, sourceChild, sourceChildren } from "../../xml/parse";
-import type { SourceElement } from "../../xml/types";
 import type { ArchivePart, ArchiveFinding } from "../types";
 
 /** @param value - Optional XML ID. @returns Canonical positive unit ID or zero. */

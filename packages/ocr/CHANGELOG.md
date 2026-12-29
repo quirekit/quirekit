@@ -1,5 +1,13 @@
 # @quirekit/ocr
 
+## 0.5.0
+
+### Patch Changes
+
+- Allow hosts to offer a choice of vision and local recognition for explicit PDF and OFD OCR actions. The demos prefer a compatible vision model, require confirmation before sending page images, and keep local OCR available.
+
+  PDF 和 OFD 的主动文字识别支持选择视觉模型或本地引擎。演示应用优先提供可用视觉模型，发送页面图像前需用户确认，也可使用本地识别。
+
 ## 0.4.0
 
 ## 0.3.3

@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState, useLayoutEffect, type CSSProperties } from "react";
-import { toolbarDefaults, scrollLeftIcon, scrollRightIcon } from "@quirekit/ui/shared";
+import { toolbarDefaults, toolbarMoreEntries, scrollLeftIcon, scrollRightIcon } from "@quirekit/ui/shared";
 import { QuireIcon } from "../providers/icon";
 import { useQuireKitMessages } from "../providers/context";
 import { MobileToolbar, Orientation, ownedItem, useNavigation } from "./navigation";
 import { useScroll } from "../shared/scroll";
 import { ToolbarMore } from "./more";
+import { ToolbarMoreMenu } from "./menu/more";
 import { useToolbarLayout } from "./collapse";
 import { ToolbarBody } from "./entries";
 import type { ToolbarConfig, QuireToolbarProps } from "./types";
@@ -24,8 +25,9 @@ export function QuireToolbar(props: QuireToolbarProps) {
   const { mobile, units, shownRows } = layout;
   const [sheet, freeze] = useState(mobile);
   useLayoutEffect(() => { if (!open && !panel) freeze(mobile); }, [open, panel, mobile]);
-  useLayoutEffect(() => { if (!layout.collapsed.length && open) { change(false); onOverflowOpenChange?.(false, null); } },
-    [layout.collapsed.length, open, onOverflowOpenChange]);
+  const more = useMemo(() => toolbarMoreEntries(layout.collapsed, layout.fixed), [layout.collapsed, layout.fixed]);
+  useLayoutEffect(() => { if (!more.length && open) { change(false); onOverflowOpenChange?.(false, null); } },
+    [more.length, open, onOverflowOpenChange]);
   const orientation = shownRows ? "horizontal" : requested;
   const horizontal = orientation === "horizontal";
   const enabled = horizontal && !units && (overflow ?? "scroll") === "scroll";
@@ -88,8 +90,10 @@ export function QuireToolbar(props: QuireToolbarProps) {
         <Orientation.Provider value={orientation}>
           <MobileToolbar.Provider value={mobile}>
             {children ?? <ToolbarBody items={layout.visible} rows={shownRows} config={config} />}
-            {!!layout.collapsed.length && <ToolbarMore items={layout.collapsed} config={config} parent={props} open={open}
-              mobile={open || panel ? sheet : mobile} change={change} mount={mount} />}
+            {!!more.length && (layout.menu ? <ToolbarMoreMenu collapsed={layout.collapsed} fixed={layout.fixed} separated={layout.visible.length > 0}
+              config={config} onActiveChange={(active, trigger) => { change(active); onOverflowOpenChange?.(active, trigger); }} />
+              : <ToolbarMore items={more} config={config} parent={props} open={open}
+              mobile={open || panel ? sheet : mobile} change={change} mount={mount} />)}
           </MobileToolbar.Provider>
         </Orientation.Provider>
       </div>

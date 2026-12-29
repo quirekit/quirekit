@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import type { EditorUISearchResults } from "./types";
+import { editorSearchPart, editorSearchRowId, editorSearchRows, revealEditorSearchRow,
+  searchRowHeight as rowHeight, searchViewportHeight as viewportHeight } from "../../controls/search/window";
 import "./styles.css";
 
 const props = defineProps<{
@@ -10,39 +12,21 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ /** Requests one match by index. */ select: [index: number] }>();
 
-/** Fixed row height in CSS pixels; windowing depends on it. */
-const rowHeight = 28;
-/** Rows rendered above and below the visible window. */
-const overscan = 6;
-/** Context characters on each side, short enough to keep the match visible in one row. */
-const snippetRadius = 12;
-/** Maximum list viewport height in CSS pixels. */
-const viewportHeight = 320;
-
 const viewport = ref<HTMLElement>();
-/** @param suffix - Class suffix. @returns Shared class plus the product's existing class. */
-const part = (suffix = ""): string => props.legacyClassPrefix ? `qk-editor-search-results${suffix} ${props.legacyClassPrefix}-results${suffix}` : `qk-editor-search-results${suffix}`;
-/** @param index - Match index. @returns Row element id. */
-const rowId = (index: number): string => `${props.legacyClassPrefix ?? "qk-editor-search"}-result-${index}`;
 const scrollTop = ref(0);
-// Only rows inside the scrolled window read snippets, so long result sets stay cheap.
+/** @param suffix - Result element. @returns Shared and product classes. */
+const part = (suffix = "") => editorSearchPart(props.legacyClassPrefix, "-results" + suffix);
+/** @param index - Result ordinal. @returns Stable active descendant id. */
+const rowId = (index:number) => editorSearchRowId(props.legacyClassPrefix, index);
 const visibleRows = computed(() => {
   void props.results.version;
-  const first = Math.max(0, Math.floor(scrollTop.value / rowHeight) - overscan);
-  const last = Math.min(props.results.count, Math.ceil((scrollTop.value + viewportHeight) / rowHeight) + overscan);
-  return Array.from({ length: Math.max(0, last - first) }, (_, offset) => ({ index: first + offset, snippet: props.results.read(first + offset, snippetRadius) }));
+  return editorSearchRows(props.results, scrollTop.value);
 });
 
-/** @param event - Scroll event of the list viewport. */
+/** @param event - Scroll within the virtual result list. */
 function handleScroll(event: Event): void { scrollTop.value = (event.target as HTMLElement).scrollTop; }
-
 watch([viewport, () => props.results.activeIndex], ([element, index]) => {
-  if (!element) { scrollTop.value = 0; return; }
-  if (index < 0) return;
-  const top = index * rowHeight;
-  if (top < element.scrollTop) element.scrollTop = top;
-  else if (top + rowHeight > element.scrollTop + element.clientHeight) element.scrollTop = top + rowHeight - element.clientHeight;
-  scrollTop.value = element.scrollTop;
+  scrollTop.value = revealEditorSearchRow(element,index);
 }, { flush: "post" });
 </script>
 
@@ -50,7 +34,7 @@ watch([viewport, () => props.results.activeIndex], ([element, index]) => {
   <div v-if="results.count > 0" ref="viewport" :class="part()" role="listbox" :aria-label="label"
     :aria-activedescendant="results.activeIndex >= 0 ? rowId(results.activeIndex) : undefined"
     :style="{ maxHeight: `${viewportHeight}px` }" @scroll="handleScroll">
-    <div :style="{ height: `${results.count * rowHeight}px`, position: 'relative' }">
+    <div class="qk-layout-relative" :style="{ height: `${results.count * rowHeight}px` }">
       <button v-for="row in visibleRows" :id="rowId(row.index)" :key="row.index" type="button" role="option"
         :class="part('__row')" :aria-selected="row.index === results.activeIndex"
         :style="{ top: `${row.index * rowHeight}px`, height: `${rowHeight}px` }" @click="emit('select', row.index)">

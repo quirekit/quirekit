@@ -35,7 +35,7 @@ export interface ResolveQuireTextblockLineSlotsOptions {
 export interface ResolveQuireTextblockIndentationGeometryOptions {
   /** Effective indentation token after direct formatting and inherited defaults merge. */
   readonly indentation?: unknown;
-  /** Effective paragraph character pitch in CSS pixels used by relative values. */
+  /** Size of the paragraph's first text in CSS pixels, in which relative values count. */
   readonly characterPitch?: number | undefined;
   /** Container constraint consumed by the document model for relative indentation. */
   readonly characterGrid?: QuireCharacterGrid | null | undefined;
@@ -46,15 +46,9 @@ export interface ResolveQuireTextblockIndentationGeometryOptions {
 }
 
 /**
- * Resolves the relative indentation pitch from effective paragraph typography.
+ * Resolves the pitch character-relative indentation counts in: the size of the paragraph's first text.
  *
- * Character-relative indentation follows paragraph typography rather than one
- * product-wide constant. Uniform direct formatting across every text run
- * establishes the paragraph pitch. Mixed inline sizes deliberately fall back
- * to the node-level font so one enlarged word cannot move the paragraph body
- * or invalidate wrapping.
- *
- * @param font - Node-level effective paragraph CSS font shorthand.
+ * @param font - Node-level effective paragraph CSS font shorthand, used without text.
  * @param runs - Mark-resolved inline runs owned by the paragraph.
  * @returns One character pitch in CSS pixels.
  */
@@ -62,23 +56,7 @@ export function resolveQuireTextblockCharacterPitch(
   font: string,
   runs: readonly Pick<QuireInlineTextRun, "font">[] = []
 ): number {
-  const paragraphFontSize = parseValidFontSize(font);
-  const paragraphPitch = paragraphFontSize ?? quireDefaultCharacterPitch;
-  let uniformRunFontSize: number | undefined;
-
-  for (const run of runs) {
-    const runFontSize = parseValidFontSize(run.font);
-    if (runFontSize === null) return paragraphPitch;
-    if (uniformRunFontSize === undefined) {
-      uniformRunFontSize = runFontSize;
-      continue;
-    }
-    if (Math.abs(uniformRunFontSize - runFontSize) > Number.EPSILON) {
-      return paragraphPitch;
-    }
-  }
-
-  return uniformRunFontSize === undefined ? paragraphPitch : uniformRunFontSize;
+  return parseValidFontSize(runs[0]?.font ?? font) ?? parseValidFontSize(font) ?? quireDefaultCharacterPitch;
 }
 
 /**

@@ -485,7 +485,7 @@ export interface AnimationItem {
    * `'emphasis'` animates a shape that is already on the slide and leaves it
    * there, so unlike the other two it never decides whether the shape is shown.
    */
-  readonly kind: 'entrance' | 'exit' | 'emphasis';
+  readonly kind: 'entrance' | 'exit' | 'emphasis' | 'motion';
   /** Milliseconds from the start of the stop. */
   readonly begin: number;
   /** Null when the tree states no length. */
@@ -576,6 +576,7 @@ const styled = (el: Element): StyledElement | null =>
 
 /** Whether a step reveals its target, hides it, or neither; null when we cannot tell. */
 const kindOf = (step: SlideAnimationStep): AnimationItem['kind'] | null => {
+  if (step.presetClass === 'path' && step.linearMotion) return 'motion';
   if (step.effect === null || step.presetClass === null) return null;
   return PRESET_CLASS_KINDS[step.presetClass] ?? null;
 };
@@ -637,7 +638,13 @@ export const buildAnimationStops = (
     // 'withPrevious' joins the group in hand: same start, same end so far.
     const kind = step.playable ? kindOf(step) : null;
     const duration = kind === null ? null : durationOf(step);
-    const delay = step.delayMs;
+    // A number on the native parallel group is relative to the click.
+    // Adding the previous duration here would count the same interval twice.
+    if (step.groupOffsetMs !== undefined) {
+      groupStart = step.groupOffsetMs;
+      if (step.start !== 'withPrevious') groupEnd = groupStart;
+    }
+    const delay = step.groupOffsetMs === undefined ? step.delayMs : 0;
     if (kind === null || delay === null || groupStart === null) {
       // Its place in the click order is still known — it keeps its stop — but
       // its moment, or what it does, is not. Nothing may be chained onto it.
@@ -814,8 +821,8 @@ interface Movement {
  * movement of `null` means "not read yet" rather than "nothing to run".
  */
 const needsGeometry = (item: AnimationItem): boolean =>
-  item.step.effect !== null &&
-  (motionOf(item.step.effect) === 'fly' || trackOf(item) !== undefined);
+  item.kind === 'motion' || (item.step.effect !== null &&
+  (motionOf(item.step.effect) === 'fly' || trackOf(item) !== undefined));
 
 /**
  * The keyframes one step runs on one element, or `null` when there is nothing
@@ -826,6 +833,14 @@ const needsGeometry = (item: AnimationItem): boolean =>
 const movementFor = (item: AnimationItem, el: StyledElement, root: ParentNode): Movement | null => {
   const effect = item.step.effect;
   const entering = item.kind === 'entrance';
+  if (item.kind === 'motion' && item.step.linearMotion) {
+    const [x,y,u,v] = item.step.linearMotion;
+    const geometry = geometryOf(el,root);
+    const start = geometry.shift(x,y);
+    const end = geometry.shift(u,v);
+    if (!start || !end) return null;
+    return {frames:[{translate:start},{translate:end}],aboutOwnCentre:false};
+  }
   if (effect === null) return null;
   switch (motionOf(effect)) {
     case 'none':
@@ -1285,7 +1300,12 @@ export const createAnimationPlayer = (options: AnimationPlayerOptions): Animatio
   // resolved once per drawing rather than per effect that finishes. A slide
   // drawn again — a transition handing its layer over, a re-render — gives a
   // different node or leaves the cached ones detached, and is indexed afresh.
+  // Translation persists independently of entrance/exit visibility. Keep
+  // the original inline value for a backwards seek and player disposal.
+  const translations = new Map<StyledElement,string>();
   interface Entry {
+    /** Final translation measured in this drawing's local units. */
+    readonly endTranslation?: string;
     readonly item: AnimationItem;
     readonly stopIndex: number;
     /** Its rank among the effects on its element; the higher one decides. */
@@ -1322,6 +1342,8 @@ export const createAnimationPlayer = (options: AnimationPlayerOptions): Animatio
     readonly gates: Entry[];
     /** The highest-priority gate that has run: the one that decides. */
     top: Entry | null;
+    /** Highest-priority completed line at the current stop. */
+    motion: Entry | null;
     /** Whether the first gate to begin — the lowest priority — has run. */
     firstPlayed: boolean;
   }
@@ -1354,6 +1376,8 @@ export const createAnimationPlayer = (options: AnimationPlayerOptions): Animatio
   const recompute = (): void => {
     for (const plan of plans.values()) {
       plan.top = null;
+      plan.motion = null;
+      for (const entry of plan.list) if (entry.endTranslation && hasPlayed(entry)) plan.motion = entry;
       for (const entry of plan.gates) if (hasPlayed(entry)) plan.top = entry;
       const first = plan.gates[0];
       plan.firstPlayed = first !== undefined && hasPlayed(first);
@@ -1378,12 +1402,14 @@ export const createAnimationPlayer = (options: AnimationPlayerOptions): Animatio
       for (const item of stop.items) {
         const spots: Placement[] = [];
         for (const el of targetsOf(current, item.step, blocked)) {
-          const plan = plans.get(el) ?? { list: [], gates: [], top: null, firstPlayed: false };
+          const plan = plans.get(el) ?? { list: [], gates: [], top: null, motion: null, firstPlayed: false };
           plans.set(el, plan);
-          const entry: Entry = { item, stopIndex, order: 0 };
-          plan.list.push(entry);
-          if (item.kind !== 'emphasis') plan.gates.push(entry);
           const movement = movementFor(item, el, current);
+          const end = item.kind === 'motion' ? movement?.frames.at(-1)?.translate : undefined;
+          const entry: Entry = { item, stopIndex, order: 0, ...(typeof end === 'string' && {endTranslation:end}) };
+          if (entry.endTranslation && !translations.has(el)) translations.set(el,el.style.translate);
+          plan.list.push(entry);
+          if (item.kind === 'entrance' || item.kind === 'exit') plan.gates.push(entry);
           if (movement === null && needsGeometry(item)) laidOut = false;
           spots.push({ el, plan, entry, movement });
         }
@@ -1416,6 +1442,7 @@ export const createAnimationPlayer = (options: AnimationPlayerOptions): Animatio
   /** An element an effect is animating is left to that effect until it ends. */
   const render = (el: StyledElement, plan: ElementPlan): void => {
     if (inFlight.has(el)) return;
+    if (translations.has(el)) el.style.translate = plan.motion?.endTranslation ?? translations.get(el)!;
     if (visibilityOf(plan)) show(el);
     else hide(el);
   };
@@ -1440,7 +1467,8 @@ export const createAnimationPlayer = (options: AnimationPlayerOptions): Animatio
    */
   const markPlayed = (spot: Placement): void => {
     const { plan, entry } = spot;
-    if (entry.item.kind !== 'emphasis') {
+    if (entry.endTranslation && (!plan.motion || entry.order > plan.motion.order)) plan.motion = entry;
+    if (entry.item.kind === 'entrance' || entry.item.kind === 'exit') {
       if (entry === plan.gates[0]) plan.firstPlayed = true;
       if (plan.top === null || entry.order > plan.top.order) plan.top = entry;
     }
@@ -1502,7 +1530,7 @@ export const createAnimationPlayer = (options: AnimationPlayerOptions): Animatio
       // — stays off the slide while it turns, rather than showing for as long
       // as the turn lasts. `render` cannot undo it either: it leaves an element
       // an effect is animating to that effect until it ends.
-      if (item.kind !== 'emphasis') el.style.visibility = '';
+      if (item.kind === 'entrance' || item.kind === 'exit') el.style.visibility = '';
       if (movement.aboutOwnCentre) centreOn(el);
       inFlight.set(el, (inFlight.get(el) ?? 0) + 1);
       const animation = el.animate(movement.frames, { duration: length, fill: 'both' });
@@ -1657,6 +1685,8 @@ export const createAnimationPlayer = (options: AnimationPlayerOptions): Animatio
         el.style.opacity = '';
         uncentre(el);
       }
+      for (const [el,original] of translations) el.style.translate = original;
+      translations.clear();
       touched.clear();
     },
   };

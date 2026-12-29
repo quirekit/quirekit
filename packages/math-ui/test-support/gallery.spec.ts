@@ -30,7 +30,9 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 360, height: 540 
     await expect(panel.locator('.qk-math-input')).toHaveAttribute('data-ready', 'true');
     const initial = await panel.locator('.qk-math-input [data-mml-node="math"]').evaluate(element => element.outerHTML);
     const heights: Record<string, number> = {};
-    for (const button of await toolbar.locator('[data-qk-toolbar-item]').all()) {
+    const categories = toolbar.locator('[data-qk-toolbar-item][aria-haspopup="dialog"]');
+    await expect(categories.first()).toBeVisible();
+    for (const button of await categories.all()) {
       const label = (await button.getAttribute('aria-label'))!;
       await button.click();
       const gallery = page.locator('.qk-math-gallery[data-state="open"]');
@@ -59,6 +61,8 @@ test('matrix illustrations remain local and insertion still creates empty editab
   await expectPreviewsReady(gallery);
   await expect(gallery.getByRole('button', { name: '方括号矩阵', exact: true }).locator('svg')).not.toHaveAttribute('aria-label', /□/u);
   await gallery.getByRole('button', { name: '方括号矩阵', exact: true }).click();
+  const search = gallery.getByRole('textbox', { name: '搜索所有公式模板' });
+  await search.press('Enter');
   await expectPreviewsReady(page.getByLabel('矩阵预览'));
   await expect(page.getByLabel('矩阵预览').locator('svg')).not.toHaveAttribute('aria-label', /□/u);
   await expect(panel.locator('.qk-math-input [data-mml-node="mtable"]')).toHaveCount(0);

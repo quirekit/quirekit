@@ -29,7 +29,7 @@ export interface ClassicEditorObjectWorkspaceContribution {
   readonly actions: readonly ClassicEditorObjectActionContribution[];
   /** Optional native Toolbar configuration; omitted objects retain the generic action bar. */
   readonly toolbar?: ClassicEditorObjectToolbarFactory;
-  /** Additional direct action objects retained by the configured Toolbar, without inflating legacy task menus. */
+  /** Additional direct action objects retained by the configured Toolbar. */
   readonly toolbarActions?: readonly ClassicEditorActionDefinition[];
   /** Optional plugin-owned Inspector definition rendered in the unique panel or Sheet. */
   readonly inspector?: ClassicEditorObjectInspectorDefinition;

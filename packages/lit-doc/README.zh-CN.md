@@ -44,13 +44,15 @@ if (file.format === 'encrypted-docx') {
 }
 ```
 
-当前支持 MS-OFFCRYPTO Agile 4.4、单一密码封装、AES-256-CBC、SHA-512、16 字节盐和块，最多一百万次迭代。
+当前支持 MS-OFFCRYPTO Agile 4.4、单一密码封装、AES-CBC（128、192 或 256 位密钥）、SHA-1/256/384/512、16 字节盐和块，最多一百万次迭代。
 错误码 `incorrect-password` 表示可重新输入，`invalid-encryption` 表示描述、长度或完整性检查失败，`unsupported-encryption` 表示加密方式不受支持。
-Standard、证书加密及旧 DOC 的打开密码均在本次支持范围之外。编辑限制继续由解密后的文档设置决定。
+证书加密及旧 DOC 的打开密码均在本次支持范围之外；Standard AES 见下文。编辑限制继续由解密后的文档设置决定。
 
 ## 沿用 Office 文件的打开密码
 
 `@quirekit/lit-doc/open` 的 `inspectOfficePackageEncryption(bytes)` 识别同一 Agile 配置的 Office 封装。调用 `unlock(password, signal)` 取得 `bytes`，再交由宿主的 DOCX 或 XLSX 解析器验证内部格式。保存时用 `protect(editedZip, signal)` 重新封装已编辑的 ZIP，沿用打开密码并更新包盐和完整性校验。宿主关闭文件时调用 `release()` 清除保留的包密钥。读取与写出均限制为 64 MiB 的 CFB 文件。
+
+ECMA-376 Standard AES 加密（Office 2007）同样可以解锁，`scheme` 为 `standard`，`protect` 用同一密码写成 Agile 4.4。要给未加密文件设置或替换密码，调用 `await createOfficePackageProtection(password, signal)`，保存时用它的 `protect`，`release()` 清除密钥。RC4、外部提供程序、证书加密及其他套件返回 `unsupported-encryption`。
 
 ## Node / 同步读取
 

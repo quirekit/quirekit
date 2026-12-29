@@ -22,7 +22,7 @@ export function textboxShape(box: SourceFloatingTextbox, blocks: DocxXmlElementP
   return element('wps', 'wsp', {}, [...(identity ? [element('wps', 'cNvPr', identity)] : []), element('wps', 'cNvSpPr', box.textbox ? { txBox: '1' } : {},
     identity ? [element('a', 'spLocks', { noChangeAspect: box.lockAspect ? '1' : '0' })] : []),
     element('wps', 'spPr', {}, [element('a', 'xfrm', { rot: Math.round(rotation), flipH: box.flipX ? '1' : '0', flipV: box.flipY ? '1' : '0' },
-      [element('a', 'off', { x: Math.round(offset[0]), y: Math.round(offset[1]) }), element('a', 'ext', extent)]), shapeGeometry(element, box.geometry, box.path, context),
+      [element('a', 'off', { x: Math.round(offset[0]), y: Math.round(offset[1]) }), element('a', 'ext', extent)]), shapeGeometry(element, box.geometry, box.path, box.adjustments, context),
     paint(box.fill), element('a', 'ln', { w: box.lineWidth }, [paint(box.stroke), element('a', 'prstDash', { val: box.dash }),
       ...box.lineEnds.flatMap((end, index) => end === undefined ? [] : [element('a', index ? 'tailEnd' : 'headEnd', { type: end.type, w: end.width, len: end.length })])])]),
     ...(link && link.sequence > 0 ? [element('wps', 'linkedTxbx', { id: link.id, seq: link.sequence })]

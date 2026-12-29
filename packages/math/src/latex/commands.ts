@@ -17,6 +17,9 @@ export const mathOperatorCommands: Readonly<Record<MathOperatorName, readonly [s
   bigvee: ['⋁', 'above-below'], bigwedge: ['⋀', 'above-below'],
   bigoplus: ['⨁', 'above-below'], bigotimes: ['⨂', 'above-below'], bigodot: ['⨀', 'above-below'],
   biguplus: ['⨄', 'above-below'], bigsqcup: ['⨆', 'above-below'],
+  fint: ['⨍', 'side'], sqint: ['⨖', 'side'], intclockwise: ['∱', 'side'],
+  varointclockwise: ['∲', 'side'], ointctrclockwise: ['∳', 'side'],
+  bigsqcap: ['⨅', 'above-below'], bigtimes: ['⨉', 'above-below'], mathop: ['', 'above-below'],
   lim: ['lim', 'above-below'], limsup: ['lim sup', 'above-below'], liminf: ['lim inf', 'above-below'],
   max: ['max', 'above-below'], min: ['min', 'above-below'], sup: ['sup', 'above-below'], inf: ['inf', 'above-below'],
   det: ['det', 'above-below'], gcd: ['gcd', 'above-below'], Pr: ['Pr', 'above-below'],
@@ -32,7 +35,7 @@ export const mathAccentCommands: Readonly<Record<MathAccentName, readonly [strin
   hat: ['^', false, false], widehat: ['^', false, true], check: ['ˇ', false, false],
   grave: ['`', false, false], acute: ['´', false, false], tilde: ['~', false, false],
   widetilde: ['~', false, true], breve: ['˘', false, false], bar: ['¯', false, false],
-  overline: ['¯', false, true], underline: ['_', true, true], vec: ['→', false, false],
+  overline: ['¯', false, true], underline: ['_', true, true], vec: ['⃗', false, false],
   overrightarrow: ['→', false, true], overleftarrow: ['←', false, true],
   overleftrightarrow: ['↔', false, true], dot: ['˙', false, false], ddot: ['¨', false, false],
   dddot: ['⃛', false, false], mathring: ['˚', false, false],
@@ -40,18 +43,30 @@ export const mathAccentCommands: Readonly<Record<MathAccentName, readonly [strin
   overset: ['', false, false], underset: ['', true, false], stackrel: ['', false, false],
   underrightarrow: ['→', true, true], underleftarrow: ['←', true, true], underleftrightarrow: ['↔', true, true],
   xrightarrow: ['→', false, true], xleftarrow: ['←', false, true],
+  ddddot: ['⃜', false, false], overparen: ['⏜', false, true], underparen: ['⏝', true, true],
+  overbracket: ['⎴', false, true], underbracket: ['⎵', true, true],
+  xleftrightarrow: ['↔', false, true], xLeftarrow: ['⇐', false, true], xRightarrow: ['⇒', false, true],
+  xLeftrightarrow: ['⇔', false, true], xrightleftharpoons: ['⇌', false, true], xmapsto: ['↦', false, true],
+});
+/** Accents whose own script is an annotation, as in `\underbrace{x}_{n}`. */
+export const mathAnnotatedAccents: Readonly<Partial<Record<MathAccentName, '^' | '_'>>> = Object.freeze({
+  overbrace: '^', overbracket: '^', overparen: '^', underbrace: '_', underbracket: '_', underparen: '_',
 });
 /** Accents whose first argument is the annotation and second the base. */
 export const mathAnnotationFirstAccents: ReadonlySet<MathAccentName> = new Set(['overset', 'underset', 'stackrel']);
 /** Extensible arrows: the required argument sits above, an optional bracket argument below. */
-export const mathExtensibleArrows: ReadonlySet<MathAccentName> = new Set(['xrightarrow', 'xleftarrow']);
+export const mathExtensibleArrows: ReadonlySet<MathAccentName> = new Set([
+  'xrightarrow', 'xleftarrow', 'xleftrightarrow', 'xLeftarrow', 'xRightarrow', 'xLeftrightarrow', 'xrightleftharpoons', 'xmapsto',
+]);
 
 /** Fraction display style, rule and enclosing parentheses for each fraction-like command. */
-export const mathFractionCommands: Readonly<Record<MathFractionCommand, { readonly style?: 'display' | 'text'; readonly rule: boolean; readonly parentheses: boolean }>> = Object.freeze({
+export const mathFractionCommands: Readonly<Record<MathFractionCommand, { readonly style?: 'display' | 'text'; readonly rule: boolean; readonly parentheses: boolean; readonly slash?: 'skewed' | 'linear' }>> = Object.freeze({
   frac: { rule: true, parentheses: false }, dfrac: { style: 'display', rule: true, parentheses: false },
   tfrac: { style: 'text', rule: true, parentheses: false }, cfrac: { style: 'display', rule: true, parentheses: false },
   binom: { rule: false, parentheses: true }, dbinom: { style: 'display', rule: false, parentheses: true },
   tbinom: { style: 'text', rule: false, parentheses: true },
+  sfrac: { rule: true, parentheses: false, slash: 'skewed' }, nicefrac: { rule: true, parentheses: false, slash: 'skewed' },
+  flatfrac: { rule: true, parentheses: false, slash: 'linear' },
   over: { rule: true, parentheses: false }, choose: { rule: false, parentheses: true }, atop: { rule: false, parentheses: false },
 });
 /** Infix fraction commands split their enclosing group. */
@@ -83,10 +98,12 @@ export const mathEnvironments: Readonly<Record<MathMatrixEnvironment, MathEnviro
   Bmatrix: { ...matrix, open: '{', close: '}' }, vmatrix: { ...matrix, open: '|', close: '|' },
   Vmatrix: { ...matrix, open: '‖', close: '‖' }, smallmatrix: { ...matrix, small: true },
   cases: { open: '{', close: '', align: ['left', 'left'], maxColumns: 2 },
-  aligned, split: { ...aligned, maxColumns: 2 }, align: aligned, 'align*': aligned,
+  aligned, alignedat: { ...aligned, spacing: '0em 0em' }, split: { ...aligned, maxColumns: 2 }, align: aligned, 'align*': aligned,
   gathered, gather: gathered, 'gather*': gathered,
   equation: { ...gathered, maxRows: 1 }, 'equation*': { ...gathered, maxRows: 1 },
   array: matrix, substack: { ...gathered, small: true },
 });
+/** Environments that accept a `[t]` or `[b]` baseline option. */
+export const mathBaselineEnvironments: ReadonlySet<MathMatrixEnvironment> = new Set(['array', 'aligned', 'alignedat', 'gathered']);
 /** Row and column bounds for parsed environments; authoring templates stay within eight. */
-export const mathEnvironmentLimits = Object.freeze({ rows: 100, columns: 32 });
+export const mathEnvironmentLimits = Object.freeze({ rows: 256, columns: 64 });

@@ -5,7 +5,7 @@ import type {
   QuireMountedEditorView
 } from "@quirekit/core";
 import type { HtmlMountedViewRuntimeOptions } from "@quirekit/view-html";
-import type { BlockEditorPresetOptions } from "../preset";
+import type { BlockEditorPresetOptions } from "../preset/types";
 import type { BlockEditorLocale, BlockLocaleListener } from "../localization/types";
 
 /** Creation options for one continuous-flow Block Editor document session. */

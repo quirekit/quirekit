@@ -5,6 +5,7 @@ export {
 } from "./font-size";
 export {
   getNextFontSize,
+  type InheritedFontSizeResolver,
   normalizeFontSize,
   wordFontSizeSteps
 } from "./commands";

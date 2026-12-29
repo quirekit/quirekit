@@ -14,7 +14,8 @@ export function collectClassicHiddenTextRanges(editor: QuireEditor): readonly Cl
   editor.state.doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
     const contentStart = pos + 1;
-    node.forEach((child, offset) => {
+    // Inline containers such as content controls hold text of the same line.
+    node.descendants((child, offset) => {
       if (!child.isText) return;
       const styles = collectClassicSelectedCanvasStyles(editor, [{ text: child.text ?? "", marks: child.marks, textblock: node, contentStart }]);
       if (projectHiddenText(styles) !== true) return;

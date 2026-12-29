@@ -1,10 +1,10 @@
 import {
-  configureTextStyleAttributeExtension,
   createTextStyleAttributeExtension,
   type TextStyleAttributeExtensionOptions,
   unsetTextStyleAttributeCommand
 } from "../attribute-extension";
 import type { QuireAnyExtension } from "@quirekit/core";
+import type { InheritedFontSizeResolver } from "./commands";
 import {
   changeFontSizeCommand,
   setValidatedComplexScriptFontSizeCommand,
@@ -13,7 +13,10 @@ import {
 import { describeComplexScriptFontSizeCommand, describeComplexScriptUnsetCommand } from "../complex-script/descriptors";
 
 /** Options for the fontSize extension. */
-export type FontSizeOptions = TextStyleAttributeExtensionOptions;
+export interface FontSizeOptions extends TextStyleAttributeExtensionOptions {
+  /** The size text without a direct size is shown at; growing and shrinking such text start from 12 pt without it. */
+  readonly resolveInheritedFontSize: InheritedFontSizeResolver | null;
+}
 
 const FontSizeAttribute = createTextStyleAttributeExtension({
   name: "fontSize",
@@ -26,7 +29,12 @@ const FontSizeAttribute = createTextStyleAttributeExtension({
 });
 
 /** FontSize extension with validated set, unset, grow, and shrink commands. */
-export const FontSize = FontSizeAttribute.extend({
+export const FontSize = FontSizeAttribute.extend<FontSizeOptions>({
+  /** @returns Attribute options with no inherited-size resolver. */
+  addOptions() {
+    return { types: ["textStyle"], resolveInheritedFontSize: null };
+  },
+
   /**
    * Creates all direct font-size commands.
    *
@@ -40,8 +48,8 @@ export const FontSize = FontSizeAttribute.extend({
       unsetComplexScriptFontSize: describeComplexScriptUnsetCommand(unsetTextStyleAttributeCommand(
         "fontSizeComplexScript"
       ), "font size"),
-      increaseFontSize: changeFontSizeCommand(true),
-      decreaseFontSize: changeFontSizeCommand(false)
+      increaseFontSize: changeFontSizeCommand(true, this.options.resolveInheritedFontSize),
+      decreaseFontSize: changeFontSizeCommand(false, this.options.resolveInheritedFontSize)
     };
   }
 });
@@ -53,5 +61,5 @@ export const FontSize = FontSizeAttribute.extend({
  * @returns Extension that adds fontSize commands and attributes.
  */
 export function fontSizeExtension(options: Partial<FontSizeOptions> = {}): QuireAnyExtension {
-  return configureTextStyleAttributeExtension(FontSize, options);
+  return FontSize.configure(options);
 }

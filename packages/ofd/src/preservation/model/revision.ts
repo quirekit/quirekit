@@ -162,7 +162,11 @@ function applyObjectOperation(
     ) {
       return object;
     }
-    if (!text.editable) {
+    // A tighter frame can rebase a run without interpreting its partial substitutions.
+    const movesOrigin = text.originOnly && object.editable &&
+      operation.glyphs === undefined && angle === undefined &&
+      sameSourceTextCode(original, { ...code, x: original.x, y: original.y });
+    if (!text.editable && !movesOrigin) {
       throw new OFDSourceError(text.restrictions.join(" "));
     }
     return Object.freeze({

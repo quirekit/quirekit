@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { LabelHTMLAttributes, ReactNode } from "react";
 import type {
   QuireKitCheckboxGroupContext, QuireKitCheckboxGroupItem, QuireKitCheckboxGroupProps,
   QuireKitCheckboxSize, QuireKitCheckboxState, QuireKitRadioGroupItem, QuireKitRadioGroupOrientation,
@@ -26,7 +26,9 @@ interface ChoiceOptions {
 }
 
 /** One checkable input with its own label and description. */
-interface CheckOptions<State, Size> extends ChoiceOptions {
+interface CheckOptions<State, Size> extends ChoiceOptions, Pick<LabelHTMLAttributes<HTMLLabelElement>, "style"> {
+  /** Host metadata for the visible control, including prose exclusion markers. */
+  [attribute: `data-${string}`]: string | number | boolean | undefined;
   /** Controlled checked state. */
   checked?: State;
   /** Initial checked state. */
@@ -44,7 +46,8 @@ interface CheckOptions<State, Size> extends ChoiceOptions {
 }
 
 /** Native checkbox, including mixed state. */
-export type QuireCheckboxProps = CheckOptions<QuireKitCheckboxState, QuireKitCheckboxSize>;
+export type QuireCheckboxProps = CheckOptions<QuireKitCheckboxState, QuireKitCheckboxSize> &
+  Pick<LabelHTMLAttributes<HTMLLabelElement>, "inert" | "aria-hidden" | "title" | "onDoubleClick">;
 /** Two-state switch. */
 export type QuireSwitchProps = CheckOptions<boolean, QuireKitSwitchSize>;
 

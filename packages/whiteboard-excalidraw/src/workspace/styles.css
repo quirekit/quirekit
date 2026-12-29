@@ -1,0 +1,92 @@
+.excalidraw .qk-board-panel,
+.excalidraw .qk-board-web {
+  --board-fg: var(--qk-color-text-primary, var(--color-on-surface));
+  --board-muted: var(--qk-color-text-secondary, var(--color-on-surface));
+  --board-base: var(--qk-color-surface-page, var(--island-bg-color));
+  --board-soft: var(--qk-color-surface-hover, var(--button-hover-bg));
+  --board-brand: var(--qk-color-action-primary, var(--color-primary));
+  --board-edge: var(--qk-color-border-subtle, var(--sidebar-border-color));
+  color: var(--board-fg);
+  background: var(--board-base);
+  font: 14px/1.5 var(--ui-font);
+  max-width: 100%;
+}
+.excalidraw .qk-board-panel { padding-block-end: env(safe-area-inset-bottom); }
+.excalidraw .qk-board-gallery {
+  flex: 1; display: flex; flex-direction: column; min-height: 0; gap: 12px; padding: 14px 12px;
+}
+.excalidraw .qk-board-gallery button,
+.excalidraw .qk-board-web button {
+  min-height: 32px; border-radius: var(--qk-radius-control, 6px); border: 0; color: inherit;
+  background: var(--board-soft); font: inherit; cursor: pointer; padding: 4px 10px;
+}
+.excalidraw .qk-board-gallery button:disabled { cursor: default; opacity: .5; }
+.excalidraw .qk-board-gallery button:enabled:hover,
+.excalidraw .qk-board-web button:hover { background: var(--qk-color-surface-pressed, var(--button-gray-1)); }
+.excalidraw .qk-board-gallery :is(input,button):focus-visible,
+.excalidraw .qk-board-web button:focus-visible { outline: 2px solid var(--board-brand); outline-offset: -2px; }
+.excalidraw .qk-board-gallery button.qk-board-primary,
+.excalidraw .qk-board-web button.qk-board-primary {
+  background: var(--board-brand); color: var(--qk-color-text-on-accent, white); font-weight: 500;
+}
+.excalidraw :is(.qk-board-gallery,.qk-board-web) button.qk-board-primary:enabled:hover {
+  background: var(--qk-color-action-primary-hover, var(--color-primary-darker));
+}
+.excalidraw .qk-board-tabs, .excalidraw .qk-board-row { display: flex; gap: 6px; }
+.excalidraw .qk-board-tabs { gap: 2px; padding: 3px; background: var(--board-soft); border-radius: 9px; }
+.excalidraw .qk-board-tabs button, .excalidraw .qk-board-row button { flex: 1; font-size: 13px; padding-inline: 3px; }
+.excalidraw .qk-board-tabs button { color: var(--board-muted); background: transparent; }
+.excalidraw .qk-board-tabs button[aria-pressed=true] {
+  background: var(--board-base); box-shadow: 0 1px 3px #0002; color: var(--board-fg); font-weight: 600;
+}
+.excalidraw .qk-board-gallery input[type=search] {
+  width: 100%; flex: none; height: 34px; border: 1px solid var(--board-edge); border-radius: var(--qk-radius-control, 6px);
+  padding: 0 10px; background: var(--board-base); color: inherit; font: inherit;
+}
+.excalidraw .qk-board-gallery__list, .excalidraw .qk-board-help {
+  overflow: auto; overscroll-behavior: contain; min-height: 0; flex: 1;
+}
+.excalidraw .qk-board-gallery__list p, .excalidraw .qk-board-help p {
+  color: var(--board-muted); font-size: 13px; margin: 0 0 12px; line-height: 1.65;
+}
+.excalidraw .qk-board-gallery__list [role=alert] { color: var(--qk-color-danger-text, #c33430); }
+.excalidraw .qk-board-tiles { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.excalidraw .qk-board-tile { position: relative; }
+.excalidraw .qk-board-tile > button:first-child {
+  display: grid; width: 100%; min-width: 0; gap: 5px; padding: 6px; border-radius: 8px;
+  background: transparent; font-size: 12px; text-align: center;
+}
+.excalidraw .qk-board-tile > button:first-child:hover { background: var(--board-soft); }
+.excalidraw .qk-board-tile span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.excalidraw .qk-board-tile__image {
+  display: grid; place-items: center; height: 82px; background: #f6f8fb; border-radius: 6px;
+}
+.excalidraw .qk-board-tile__image img { width: 100%; height: 78px; object-fit: contain; }
+.excalidraw .qk-board-tile button.qk-board-tile__remove {
+  position: absolute; top: 5px; right: 5px; width: 26px; min-height: 26px; padding: 0; font-size: 18px;
+  background: var(--board-base);
+}
+.excalidraw .qk-board-tile__confirm {
+  position: absolute; inset: 0; display: grid; padding: 6px; gap: 4px; background: var(--board-base);
+}
+.excalidraw .qk-board-help { padding: 0 16px 14px; }
+.excalidraw .qk-board-help h3 { font-size: 14px; margin: 18px 0 6px; }
+.excalidraw .qk-board-help dl { margin: 0; }
+.excalidraw .qk-board-help dl div { display: flex; align-items: center; justify-content: space-between; padding-block: 5px; }
+.excalidraw .qk-board-help dd { margin: 0; }
+.excalidraw .qk-board-help kbd { font: 12px/1.6 var(--ui-font); padding: 3px 7px; border-radius: 5px; background: var(--board-soft); }
+.excalidraw .qk-board-web {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 6px; width: 100%; height: 100%; overflow: hidden; text-align: center;
+}
+.excalidraw .qk-board-web > strong { font-size: 18px; max-width: 95%; overflow-wrap: anywhere; }
+.excalidraw .qk-board-web span { max-width: 90%; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.excalidraw .qk-board-web small, .excalidraw .qk-board-web span { color: var(--board-muted); font-size: 13px; }
+.excalidraw .qk-board-web__bar { width: 100%; display: flex; align-items: center; justify-content: space-evenly; gap: 8px; font-size: 12px; }
+.excalidraw .qk-board-web__bar :is(a,button) { flex: none; }
+.excalidraw .qk-board-web iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+@media (pointer: coarse) {
+  .excalidraw .qk-board-gallery button, .excalidraw .qk-board-web button { min-height: 44px; }
+  .excalidraw .qk-board-tile button.qk-board-tile__remove { width: 44px; min-height: 44px; }
+  .excalidraw .qk-board-gallery input[type=search] { height: 44px; font-size: 16px; }
+}

@@ -75,6 +75,30 @@ for (const path of adapters) {
       await expect(trigger).toBeFocused();
     });
 
+    test.describe("touch feedback", () => {
+      test.use({ hasTouch: true });
+      test("tapping a portalled option leaves no native highlight on dismissal", async ({ page, browserName }) => {
+        for (const width of [320, 390]) {
+          await page.setViewportSize({ width, height: 740 });
+          const errors = await load(page, path);
+          const trigger = page.getByRole("combobox", { name: "可见范围" });
+          await trigger.tap();
+          const row = page.getByRole("option", { name: "团队可见" });
+          await expect(row).toBeVisible();
+          if (browserName !== "firefox") {
+            for (const target of [trigger, row]) {
+              await expect(target).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+            }
+          }
+          await row.tap();
+          await expect(row).toBeHidden();
+          await expect(trigger).toHaveText("团队可见");
+          await expect(page.locator('select[name="access"]')).toHaveValue("team");
+          expect(errors).toEqual([]);
+        }
+      });
+    });
+
     test("selects by keyboard and isolates the modal's form and focus", async ({ page }) => {
       const errors = await load(page, path);
       const trigger = page.getByRole("combobox", { name: "可见范围" });

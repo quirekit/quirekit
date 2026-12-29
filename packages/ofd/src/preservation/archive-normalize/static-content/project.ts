@@ -4,6 +4,8 @@ import { applySourceEdits } from "../../xml/edits";
 import { ofdNamespace, parseSourceXml, sourceChildren } from "../../xml/parse";
 import type { OFDArchiveProjection } from "../types";
 import { appendDocuments, normalizeAttachmentIds } from "../attachments/project";
+import { projectArchiveIdentity } from "../entry/identity";
+import { projectRedundantCrops } from "../entry/crop";
 import { retireExtensions } from "../extensions/project";
 import { writeAnnotations } from "./annotations";
 import { placePageScans } from "./scans";
@@ -70,8 +72,13 @@ export function projectArchiveContent(base: SourceBase, graph: ReturnType<typeof
       plan.blockers.push({ clause: "7.5 表 6", path: documentPath, message: "MaxUnitID 重复或取值无效。" });
       return plan;
     }
+    clause = "7.4 表 4";
+    if (!evidence.retainSignatures && !evidence.forAppend) projectArchiveIdentity(plan);
     const initial = highestId(graph, declared);
     plan.maximum = initial;
+    clause = "6.2.3 a";
+    projectRedundantCrops(plan);
+    if (plan.blockers.length) return plan;
     clause = "6.12";
     retireExtensions(plan, evidence.resolveExtension);
     if (plan.blockers.length) return plan;
@@ -87,10 +94,10 @@ export function projectArchiveContent(base: SourceBase, graph: ReturnType<typeof
     clause = "6.13";
     projectSignatures(plan, evidence);
     if (plan.blockers.length) return plan;
-    clause = "6.10.1";
-    writeAnnotations(plan);
     clause = "6.2.1 c";
-    if (evidence.documents?.length) appendDocuments(plan, evidence.documents);
+    const imported = evidence.documents?.length ? appendDocuments(plan, evidence.documents) : [];
+    clause = "6.10.1";
+    writeAnnotations(plan, imported);
     if (!maximum) {
       // Reconstruct only the document counter. Existing object IDs and references never change.
       const value = '<ofd:MaxUnitID xmlns:ofd="' + ofdNamespace + '">' + plan.maximum + "</ofd:MaxUnitID>";

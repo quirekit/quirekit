@@ -1,6 +1,6 @@
+import type { NumberLanguage } from "@quirekit/numbering";
 import type {
   WordNumberingLevel,
-  WordNumberingLanguage,
   WordNumberingMarkerFonts,
   WordNumberingMarkerStyle
 } from "../types";
@@ -166,9 +166,9 @@ function mergeMarkerStyle(
  * @returns Canonical marker language or omission.
  */
 function mergeMarkerLanguage(
-  base: WordNumberingLanguage | undefined,
+  base: NumberLanguage | undefined,
   override: WordNumberingTemplateLanguageOverride | null | undefined
-): WordNumberingLanguage | undefined {
+): NumberLanguage | undefined {
   if (override === undefined || (override !== null && Object.keys(override).length === 0)) return base;
   if (override === null) return undefined;
   return {

@@ -52,6 +52,14 @@ describe("Hunspell provider", () => {
     expect(engine.supportsLanguage("fr-FR")).toBe(false);
   });
 
+  it("checks a bare or uncommon regional tag through the primary language's fallback", () => {
+    const engine = createHunspellWordEngine({ dictionaries: { "en-US": loadEnUs }, fallbacks: { en: "en-US" } });
+
+    expect(engine.supportsLanguage("en")).toBe(true);
+    expect(engine.supportsLanguage("en-SG")).toBe(true);
+    expect(engine.supportsLanguage("fr")).toBe(false);
+  });
+
   it("accepts user words without deleting dictionary words when the list changes", async () => {
     const engine = createHunspellWordEngine({ dictionaries: { "en-US": loadEnUs } });
     await engine.setUserWords!(["QuireKit", "the"]);

@@ -37,14 +37,11 @@ it("retains a factory across context refreshes, renders individual controls and 
       openChange: event => { open.value = event.expanded; }
     };
   });
-  const legacy = vi.fn(() => ({ element: null, update: vi.fn(), destroy: vi.fn() }));
-  const contribution: ClassicEditorRibbonWidgetContribution = { kind: "ribbon-widget", id: "font", groupId: "format", toolbar: factory, mount: legacy };
+  const contribution: ClassicEditorRibbonWidgetContribution = { kind: "ribbon-widget", id: "font", groupId: "format", toolbar: factory };
   const fixture = await mountClassicToolbar([contribution]);
   cleanup.push(fixture.dispose);
   expect(factory).toHaveBeenCalledTimes(1);
-  expect(legacy).not.toHaveBeenCalled();
   expect(fixture.host.querySelectorAll("[data-qk-toolbar-item]")).toHaveLength(2);
-  expect(fixture.host.querySelector("[data-ribbon-widget]")).toBeNull();
   expect(fixture.host.querySelector("[data-feature-surface]")?.closest('[role="toolbar"]')).toBeNull();
   const action = fixture.host.querySelector<HTMLButtonElement>("[data-feature-apply-trigger]")!;
   fixture.model.context = { ...fixture.model.context!, locale: "zh-CN" };

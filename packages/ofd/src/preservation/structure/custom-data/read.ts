@@ -16,12 +16,14 @@ export function readSourceCustomTags(base: SourceBase, documentPath: string): re
   const file = sourceTagList(base, documentPath);
   if (!file) return Object.freeze([]);
   return Object.freeze(sourceChildren(file.list.root, "CustomTag").flatMap(tag => {
-    const namespace = tag.attributes.get("NameSpace")?.value;
+    const typeId = tag.attributes.get("TypeID")?.value;
+    const namespace = tag.attributes.get("NameSpace")?.value ?? typeId;
+    if (typeId !== undefined && tag.attributes.has("NameSpace")) throw new OFDSourceError("Ambiguous custom-tag dialect.");
     if (namespace === undefined) return [];
     const filePath = resolveSourceLocation(file.path, sourceChild(tag, "FileLoc")?.text.trim() ?? "");
     const schemaLocation = sourceChild(tag, "SchemaLoc")?.text.trim();
     const schemaPath = schemaLocation ? resolveSourceLocation(file.path, schemaLocation) : undefined;
-    return [Object.freeze(schemaPath ? { namespace, filePath, schemaPath } : { namespace, filePath })];
+    return [Object.freeze({ namespace, filePath, ...(typeId !== undefined && { typeId }), ...(schemaPath && { schemaPath }) })];
   }));
 }
 

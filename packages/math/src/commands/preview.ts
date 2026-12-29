@@ -31,7 +31,7 @@ function parameter(slot: MathVisualSlot, document: MathDocument, slots: Readonly
   if (role === 'denominator') return 'b';
   if (role === 'degree' || role === 'superscript' || role === 'annotation') return 'n';
   if (role === 'subscript') return owner?.kind === 'function' ? 'b' : 'i';
-  if (owner?.kind === 'accent' && ['widehat', 'widetilde', 'overbrace', 'underbrace', 'overline', 'underline'].includes(owner.name)) return 'a+b';
+  if (owner?.kind === 'accent' && ['widehat', 'widetilde', 'overbrace', 'underbrace', 'overparen', 'underparen', 'overbracket', 'underbracket', 'overline', 'underline'].includes(owner.name)) return 'a+b';
   if (template.id.includes('derivative')) return 'f(x)';
   return 'x';
 }

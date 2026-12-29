@@ -157,6 +157,7 @@ function formatSvgTextAttributes(command: QuireTextCommand | QuireGlyphRunComman
     attributes.push(
       `stroke="${escapeSvgAttribute(resolveSvgTextPaint(command, command.strokeStyle ?? command.fillStyle))}"`,
       `stroke-width="${formatSvgNumber(command.lineWidth ?? 1)}"`,
+      ...(command.lineDash === undefined ? [] : [`stroke-dasharray="${formatSvgDashArray(command.lineDash)}"`]),
       // A differently colored stroke draws over the fill, as Canvas paints it.
       ...((command.strokeStyle ?? command.fillStyle) === command.fillStyle ? ["paint-order=\"stroke fill\""] : [])
     );

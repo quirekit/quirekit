@@ -15,3 +15,18 @@ export function formatCommentTime(value: string, locale: string, now = new Date(
     hour: "2-digit", minute: "2-digit", hour12: false,
   }).format(date);
 }
+
+/**
+ * @param message - Permission owner, absent before the first comment arrives.
+ * @param text - Active locale.
+ * @param busy - A pending action locks the menu.
+ * @param editing - Do not restart an edit already in progress.
+ * @returns Permitted per-message actions in their shared menu order.
+ */
+export function commentMessageActions(message: { editable?: boolean | undefined; deletable?: boolean | undefined } | undefined,
+  text: { edit: string; delete: string }, busy = false, editing = false) {
+  return [
+    ...(message?.editable && !editing ? [{ value: "edit", label: text.edit, icon: "edit", disabled: busy }] : []),
+    ...(message?.deletable ? [{ value: "delete", label: text.delete, icon: "trash", tone: "danger" as const, disabled: busy }] : [])
+  ];
+}

@@ -19,6 +19,8 @@ export interface QuirePageNoteSourceLayout extends QuireStorySourceLayout {
   readonly storyId: string;
   /** Absolute position of the body reference, when the note has one there. */
   readonly referencePosition?: number | undefined;
+  /** Height of the band above areas holding the document's notes. */
+  readonly separatorHeight: number;
   /** Measured notice shown below this note's part on a page it continues from. */
   readonly continuationNotice?: QuireStorySourceLayout["layout"] | undefined;
 }
@@ -34,10 +36,6 @@ export interface AttachQuirePageNoteInstancesOptions<Source extends QuirePageNot
   readonly documentNode: ProseMirrorNode;
   /** Measured note bodies in source order. */
   readonly sources: readonly Source[];
-  /** Band height above an area's first note. */
-  readonly separatorHeight: number;
-  /** Band height above an area continuing notes from an earlier fragment. */
-  readonly continuationSeparatorHeight: number;
   /** Section owning these pages, when laid out per section. */
   readonly section?: QuirePageSection | undefined;
   /** Final physical page count. */

@@ -1,5 +1,25 @@
 # @quirekit/extensions
 
+## 0.5.0
+
+### Patch Changes
+
+- Typing a web address such as `https://…` at the start of a sentence no longer capitalizes it to `Https`.
+
+  在句首键入 `https://…` 这类网址时，不再被自动改成 `Https` 开头。
+
+- A block that cannot be dropped where the pointer is says why on the drag preview, including when it is carried out of its own cell, text box or header.
+
+  拖动的块放不到指针处时，拖动预览上写明原因，包括拖出所在的单元格、文本框或页眉页脚。
+
+- `changeTextCase` now returns false for a mode it does not know, in both `can()` and execution, instead of throwing.
+
+  `changeTextCase` 收到不认识的模式时，`can()` 和执行都返回 false，不再抛出异常。
+
+- The format painter stays on after a click that changes no text, instead of being used up by a click on blank space; the next selection still gets the format. Trees no longer fade the text color of the selected row, so scrolling never shows two outline headings highlighted at once.
+
+  点空白处或只移动光标时，格式刷不再被用掉，下一次选中文字仍会刷上格式。树形列表的选中文字不再做颜色渐变，滚动时大纲不会出现两项同时变蓝。
+
 ## 0.4.0
 
 ## 0.3.3

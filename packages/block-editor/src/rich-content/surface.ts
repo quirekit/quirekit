@@ -3,7 +3,7 @@ import type { Editor, QuireNodeViewRendererProps } from "@quirekit/core";
 import { NodeSelection } from "@quirekit/pm";
 import type { RichContentRenderer, RichContentSurface } from "./types";
 const renderers = new WeakMap<Editor, RichContentRenderer>();
-/** @param editor - Owner. @param render - Provider-preserving Vue portal factory. @returns Release. */
+/** @param editor - Owner. @param render - Provider-preserving portal factory. @returns Release. */
 export function registerRichContentRenderer(editor: Editor, render: RichContentRenderer): () => void {
   renderers.set(editor, render); return () => { if (renderers.get(editor) === render) renderers.delete(editor); };
 }

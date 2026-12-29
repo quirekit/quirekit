@@ -9,6 +9,8 @@ export interface ToolbarCollapseOptions {
   readonly enabled: () => boolean;
   /** Configured top-level entries. */
   readonly items: () => readonly QuireKitToolbarEntry[];
+  /** Whether "more" stays in the row even when every entry fits. */
+  readonly fixed?: () => boolean;
   /** Retain the current split until the operation surface has physically exited. */
   readonly paused?: () => boolean;
   /** Density/version whose change invalidates cached advances, never pressed or editor state. */

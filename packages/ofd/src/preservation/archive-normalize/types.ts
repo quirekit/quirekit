@@ -33,10 +33,14 @@ export interface OFDArchiveProjection {
   readonly selfContainedData?: ReadonlySet<string>;
   /** Original signature list in order, freshly verified by the archive orchestrator. */
   readonly signatures: readonly OFDSignatureVerification[];
+  /** Signature description paths whose referenced files could not be checked with the original digest algorithm. */
+  readonly uncheckedReferences?: ReadonlySet<string>;
   /** Stage active signature records for separate final verification by the archive orchestrator. */
   readonly retainSignatures?: boolean;
   /** Exact original page appearances for visible stamps. */
   readonly signedScene?: OFDSceneDocument | undefined;
+  /** Stage missing named stamp faces for mandatory host binding and glyph checks before release. */
+  readonly deferStampFontBinding?: boolean;
 }
 
 /** An original attachment transferred to static pages or to a companion file. */

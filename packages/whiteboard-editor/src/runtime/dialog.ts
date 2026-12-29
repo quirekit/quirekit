@@ -10,7 +10,7 @@ export function openWhiteboardDialog(options: WhiteboardDialogOptions): Whiteboa
     release: () => options.request.release()
   }, async close => {
     const [{ createApp, h }, { QuireLocaleProvider }, { default: WhiteboardDialog }] = await Promise.all([import("vue"), import("@quirekit/ui/vue"), options.mode === "rename" ? import("../vue/rename.vue") : import("../vue/dialog.vue")]);
-    const app = createApp({ render: () => h(QuireLocaleProvider as Component, { locale: options.locale ?? "zh-CN" }, { default: () => h(WhiteboardDialog, { request: options.request, theme: options.theme, ...(options.mode === "rename" ? {} : { drafts: options.drafts, uploadPreview: options.uploadPreview }), onClose: close }) }) });
+    const app = createApp({ render: () => h(QuireLocaleProvider as Component, { locale: options.locale ?? "zh-CN" }, { default: () => h(WhiteboardDialog, { request: options.request, theme: options.theme, ...(options.mode === "rename" ? {} : { extensions:options.extensions, embedOrigins: options.embedOrigins, fileSource: options.fileSource, drafts: options.drafts, uploadPreview: options.uploadPreview }), onClose: close }) }) });
     app.config.idPrefix = `whiteboard-${uuidv4()}`;
     return app;
   });

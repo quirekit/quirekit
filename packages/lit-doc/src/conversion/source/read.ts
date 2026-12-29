@@ -1,12 +1,13 @@
-import { ByteView } from '../../binary/bytes'
 import { readDocumentSource } from '../../word/document/read'
 import { createFormattingContext } from '../../word/formatting/context'
-import { readFontRecords } from '../../word/fonts/read'
+import { readFontTable } from '../../word/fonts/read'
 import { createParagraphStyles } from '../../word/paragraphs/formatting/styles'
 import type { DocConversionOptions } from '../types'
 import { readStorySource } from './story'
 import { createFieldState } from '../fields/source'
 import { readBookmarkRecords } from '../../word/bookmarks'
+import type { DocBookmarksSource } from '../../word/bookmarks'
+import { readOrDefault } from '../../word/recovery'
 import type { ConversionSource } from './types'
 import type { WordDocumentSource } from '../../word/document/types'
 
@@ -30,11 +31,12 @@ export function createConversionSource(source: WordDocumentSource, recover = fal
   const { container, word, table, header, storage, limits } = source
   const data = container.readRootStream('Data')
   const context = createFormattingContext(table, data, header, limits, true, recover)
-  const range = header.records[15]!
-  const fonts = readFontRecords(new ByteView(table, 'invalid-formatting-data').slice(range.offset, range.length))
+  const recovery = recover ? context.diagnostics : undefined
+  const fonts = readFontTable(table, header, recovery)
   const paragraphStyles = createParagraphStyles(context, limits, true)
   const allocations = { paragraphs: { remaining: limits.maxParagraphs }, characterRuns: { remaining: limits.maxCharacterRuns },
     tables: { remaining: limits.maxTables } }
   return readStorySource({ ...source, data, context, fonts, paragraphStyles, allocations, revisionState: { nextId: 0 }, fieldState: createFieldState(limits),
-    bookmarkState: { source: readBookmarkRecords(table, header, limits, context.diagnostics), attempted: new Set() } }, header.stories[0]!)
+    bookmarkState: { source: readOrDefault<DocBookmarksSource>(recovery, 'bookmarks',
+      () => readBookmarkRecords(table, header, limits, context.diagnostics), () => ({ scope: 'bookmark-source', entries: [] })), attempted: new Set() } }, header.stories[0]!)
 }

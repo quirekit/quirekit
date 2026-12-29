@@ -1,8 +1,6 @@
 import { concatBytes } from '@noble/hashes/utils'
-import { utils, write } from 'cfb'
+import { writeCompoundTree } from '../../compound/writer'
 
-const root = 'Root Entry/'
-const dataSpaces = '\u0006DataSpaces/'
 const dataSpaceName = 'StrongEncryptionDataSpace'
 const transformName = 'StrongEncryptionTransform'
 const packageName = 'EncryptedPackage'
@@ -38,13 +36,17 @@ export function writeAgileContainer(info: Uint8Array, payload: Uint8Array): Uint
   const transformId = unicode('{FF9A3F03-56EF-4613-BDD5-5A41C1D07246}')
   const transformHeader = concatBytes(dwords(8 + transformId.length, 1), transformId,
     unicode('Microsoft.Container.EncryptionTransform'), versions)
-  const container = utils.cfb_new({ root: 'Root Entry' })
-  utils.cfb_add(container, root + dataSpaces + 'Version', concatBytes(unicode('Microsoft.Container.DataSpaces'), versions))
-  utils.cfb_add(container, root + dataSpaces + 'DataSpaceMap', concatBytes(dwords(8, 1, 4 + mapEntry.length), mapEntry))
-  utils.cfb_add(container, root + dataSpaces + 'DataSpaceInfo/' + dataSpaceName, concatBytes(dwords(8, 1), unicode(transformName)))
-  utils.cfb_add(container, root + dataSpaces + 'TransformInfo/' + transformName + '/\u0006Primary',
-    concatBytes(transformHeader, dwords(0, 0, 0, 4)))
-  utils.cfb_add(container, root + 'EncryptionInfo', info)
-  utils.cfb_add(container, root + packageName, payload)
-  return new Uint8Array(write(container, { fileType: 'cfb', type: 'buffer' }))
+  /** @param name - Stream name. @param bytes - Stream content. @returns One stream member. */
+  const stream = (name: string, bytes: Uint8Array) => ({ name, bytes })
+  return writeCompoundTree([
+    { name: '\u0006DataSpaces', members: [
+      stream('Version', concatBytes(unicode('Microsoft.Container.DataSpaces'), versions)),
+      stream('DataSpaceMap', concatBytes(dwords(8, 1, 4 + mapEntry.length), mapEntry)),
+      { name: 'DataSpaceInfo', members: [stream(dataSpaceName, concatBytes(dwords(8, 1), unicode(transformName)))] },
+      { name: 'TransformInfo', members: [{ name: transformName, members: [
+        stream('\u0006Primary', concatBytes(transformHeader, dwords(0, 0, 0, 4)))] }] },
+    ] },
+    stream('EncryptionInfo', info),
+    stream(packageName, payload),
+  ], new Uint8Array(16))
 }

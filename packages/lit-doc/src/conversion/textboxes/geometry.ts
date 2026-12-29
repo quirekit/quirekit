@@ -9,11 +9,14 @@ import type { DrawingXmlFactory } from '../drawings/types'
  * @param element - Drawing XML factory.
  * @param geometry - Preset name or `custom`.
  * @param path - Freeform path when the geometry is custom.
+ * @param adjustments - Adjust values of the preset in guide order.
  * @param context - Output owner receiving approximation diagnostics.
  * @returns `a:prstGeom` or `a:custGeom`.
  */
-export function shapeGeometry(element: DrawingXmlFactory, geometry: string, path: FreeformPath | undefined, context: ProjectionContext): DocxXmlElementPlan {
-  if (geometry !== 'custom' || !path) return element('a', 'prstGeom', { prst: geometry }, [element('a', 'avLst')])
+export function shapeGeometry(element: DrawingXmlFactory, geometry: string, path: FreeformPath | undefined,
+  adjustments: readonly number[] | undefined, context: ProjectionContext): DocxXmlElementPlan {
+  if (geometry !== 'custom' || !path) return element('a', 'prstGeom', { prst: geometry }, [element('a', 'avLst', {},
+    adjustments?.map((value, index) => element('a', 'gd', { name: adjustments.length === 1 ? 'adj' : `adj${index + 1}`, fmla: `val ${value}` })) ?? [])])
   /** @param point - Path coordinate. @returns `a:pt`. */
   const pt = (point: readonly [number, number]) => element('a', 'pt', { x: point[0], y: point[1] })
   /** @param command - Source command. @returns Path command element. */

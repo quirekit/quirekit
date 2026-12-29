@@ -19,7 +19,8 @@ import { changedSourceEntries } from "./model/save";
 import { standardizeSourceNamespace, usesLegacySourceNamespace } from "./xml/parse";
 import { nextSourceObjectId } from "./structure/documents";
 import { readSourceCustomData, readSourceCustomTags } from "./structure/custom-data";
-import type { OFDSourceCustomTag } from "./structure/custom-data/types";
+import { readSourceObjectTags } from "./structure/custom-data/objects";
+import type { OFDObjectTags, OFDSourceCustomTag } from "./structure/custom-data/types";
 import { readSourceAnnotations } from "./structure/annotations/read";
 import type { OFDSourceAnnotation } from "./structure/annotations/types";
 import { readSourcePageArea } from "./page/read";
@@ -100,13 +101,13 @@ export class OFDSourceDocument {
   /**
    * Opens one independent original source.
    * @param bytes - Complete OFD package bytes, copied on entry.
-   * @param options - Optional ZIP limits.
+   * @param options - Optional ZIP limits and read-only version selection.
    * @returns Initial immutable source revision.
    */
   static open(bytes: Uint8Array, options: OFDSourceOptions = {}): OFDSourceDocument {
     const original = copySourceArchive(bytes, options);
     return new OFDSourceDocument(
-      readSourceBase(original, readSourceArchive(original, options)),
+      readSourceBase(original, readSourceArchive(original, options), undefined, false, options.versionId),
       new Map()
     );
   }
@@ -148,6 +149,26 @@ export class OFDSourceDocument {
     return this.#base.pages;
   }
 
+  /** @returns Immutable version catalog in declaration order. */
+  get versions() {
+    return this.#base.versions;
+  }
+
+  /** @returns Versions chosen for display. Direct main document roots are not version selections. */
+  get selectedVersions() {
+    return this.#base.selectedVersions;
+  }
+
+  /** @returns Why auxiliary history could not provide a unique valid default, if damaged. */
+  get versionIssue() {
+    return this.#base.versionIssue;
+  }
+
+  /** @returns Whether the retained version inventory prevents editing, independently of Permissions/Edit. */
+  get versionLocked(): boolean {
+    return this.versions.length > 0 || this.versionIssue !== undefined;
+  }
+
   /**
    * Reads effective native page geometry.
    * @param pagePath - Physical page entry.
@@ -184,6 +205,7 @@ export class OFDSourceDocument {
     if (!this.signatureLocked) {
       return this;
     }
+    if (this.versionLocked) throw new OFDSourceError("Versioned source editing is not supported.");
     return new OFDSourceDocument(
       readSourceBase(this.#base.original, this.#base.entries, this.#base, true),
       new Map(),
@@ -447,6 +469,16 @@ export class OFDSourceDocument {
   }
 
   /**
+   * Resolves a structured custom tag and checks each reference within its own document and page.
+   * @param documentPath - Document entry.
+   * @param identifier - Exact NameSpace or TypeID from the list.
+   * @returns A structured tree, or undefined when this identifier is absent.
+   */
+  readObjectTags(documentPath: string, identifier: string): OFDObjectTags | undefined {
+    return readSourceObjectTags(this.#base, documentPath, identifier);
+  }
+
+  /**
    * Lists a document's standard page annotations without their appearances.
    * @param documentPath - Owning Document entry.
    * @returns Annotations in index and file order.
@@ -568,6 +600,7 @@ export class OFDSourceDocument {
    * @returns New immutable source revision, or this revision for a no-op.
    */
   apply(changes: readonly OFDSourceChange[]): OFDSourceDocument {
+    if (changes.length && this.versionLocked) throw new OFDSourceError("Versioned source editing is not supported.");
     const reused = sourceApplyReuse ? this.#reuse(changes) : undefined;
     if (reused) {
       return reused;
@@ -776,7 +809,7 @@ export class OFDSourceDocument {
 /**
  * Opens an OFD package without rebuilding its original XML or ZIP.
  * @param bytes - Complete source package.
- * @param options - Optional unpacking limits.
+ * @param options - Optional unpacking limits and read-only version selection.
  * @returns Immutable source document.
  */
 export function openOFDSource(

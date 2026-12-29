@@ -5,6 +5,7 @@ import type {
   QuireMountedEditorView
 } from "@quirekit/core";
 import type { ResolvedPos, Slice } from "@quirekit/pm";
+import { collectCarriedResources } from "./carried";
 
 /**
  * Runs extension-owned copy transforms before serializing clipboard data.
@@ -30,7 +31,8 @@ export function transformQuireCopiedSlice(
 }
 
 /**
- * Collects extension-owned resources referenced by one transformed copied slice.
+ * Collects extension-owned resources referenced by one transformed copied slice, and by the content those
+ * resources carry, such as the text of a copied text box.
  *
  * @param slice - Slice after copied-content transforms have run.
  * @param view - Mounted view that owns clipboard prop lookup.
@@ -40,14 +42,14 @@ export function collectQuireClipboardResources(
   slice: Slice,
   view: QuireMountedEditorView
 ): readonly QuireClipboardResource[] {
-  const resources: QuireClipboardResource[] = [];
-
-  view.someProp("quireClipboardResources", (collect) => {
-    resources.push(...collect(slice, view));
-    return false;
+  return collectCarriedResources(slice, view, (content) => {
+    const resources: QuireClipboardResource[] = [];
+    view.someProp("quireClipboardResources", (collect) => {
+      resources.push(...collect(content, view));
+      return false;
+    });
+    return resources;
   });
-
-  return resources;
 }
 
 /**

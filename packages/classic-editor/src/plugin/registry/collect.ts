@@ -32,6 +32,7 @@ const extensionSurfaceHooks = Object.freeze([
   "addInsertItems",
   "addRibbonTabs",
   "addRibbonGroups",
+  "addRibbonLayouts",
   "addRibbonItems",
   "addRibbonWidgets",
   "addWorkspaceWidgets",

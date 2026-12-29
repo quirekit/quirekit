@@ -1,0 +1,6 @@
+.qk-editor-setting-row { min-height: var(--qk-control-default); justify-content: space-between; font-size: var(--qk-type-helper-font-size); }
+.qk-editor-setting-row__value { display: inline-flex; align-items: center; gap: var(--qk-space-inline); }
+.qk-editor-setting-row__value [data-part="control"] { display: flex; }
+.qk-editor-setting-row__swatch { display: block; width: 100%; height: 100%; border-radius: 3px; background: var(--qk-color-surface-page) center / 100% 100% no-repeat; }
+.qk-editor-setting-row__swatch svg { display: block; width: 100%; height: 100%; }
+.qk-editor-setting-popover { --qk-popover-padding: var(--qk-space-surface-compact); }

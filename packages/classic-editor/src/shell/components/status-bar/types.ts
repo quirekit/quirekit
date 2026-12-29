@@ -86,12 +86,20 @@ export type ClassicEditorStatusTarget =
   | ClassicEditorControlStatusTarget
   | ClassicEditorStoryStatusTarget;
 
+/** Selected content named and counted from the selection alone. */
+export interface ClassicEditorSelectionSummary {
+  /** Kind of the selected content. */
+  readonly kind: "caret" | "text" | "blocks" | "table" | "image" | "node";
+  /** Selected characters, blocks, cells or objects; zero at the caret. */
+  readonly count: number;
+}
+
 /** Final localized status projected into the shell. */
 export interface ResolvedClassicEditorTargetStatus {
   /** Semantic kind used by automation and responsive projections. */
-  readonly kind: ClassicEditorStatusTarget["kind"] | "blocks" | "unavailable";
+  readonly kind: ClassicEditorStatusTarget["kind"] | "blocks";
   /** Localized visible status sentence. */
   readonly text: string;
   /** Whether a feature controller supplied structured facts. */
-  readonly source: "semantic" | "text-selection" | "block-selection" | "fallback";
+  readonly source: "semantic" | "text-selection" | "block-selection" | "object-selection";
 }

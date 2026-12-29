@@ -9,7 +9,7 @@ import { mergeQuireMeasuredContainerEndInfo } from "./end-info";
 import { shouldSpillBeforeQuireMeasuredGroup } from "./group-policy";
 import { canQuirePageEndAfter } from "./break/trailing";
 import { readQuireMeasuredItemList } from "./item-list";
-import { addQuireItemNotes, startQuireNoteArea } from "./notes";
+import { addQuireItemNotes, hasQuirePendingNotes, startQuireNoteArea } from "./notes";
 import {
   appendQuireMeasuredContainerSourceContext,
   createQuireMeasuredContainerSourceContextBuilder,
@@ -41,6 +41,18 @@ export function paginateQuireMeasuredContainerCore(
   let acceptedRange: QuireDocumentRange | null = null;
   const sourceContext = createQuireMeasuredContainerSourceContextBuilder(options);
   const successorPrefixes = new Map<number, number>();
+
+  // Text that has to start a page waits for the notes carried onto it: they get a page of their own first.
+  const opening = items.at(startIndex);
+  if (options.isPageTop && opening?.breakBefore === "page" && hasQuirePendingNotes(endInfo)) {
+    return withQuireMeasuredContainerSourceContext({
+      kind: "spill",
+      range: createCollapsedQuireRange(opening.range.from),
+      consumedHeight: 0,
+      nextIndex: startIndex,
+      endInfo
+    }, sourceContext);
+  }
 
   for (let index = startIndex; index < items.length; index += 1) {
     const item = items.at(index)!;
@@ -92,8 +104,9 @@ export function paginateQuireMeasuredContainerCore(
     const itemHeight = Math.max(0, item.height);
     const nextHeight = consumedHeight + itemGap + itemHeight;
     // Notes grow from the fragment bottom; an item fits only when its notes
-    // fit too, or its first note can start here and continue.
-    const fitHeight = nextHeight - Math.max(0, item.pageEndOverhang ?? 0);
+    // fit too, or its first note can start here and continue. Nothing hangs into notes.
+    const overhang = noteArea.height === 0 && (item.notes?.length ?? 0) === 0 ? Math.max(0, item.pageEndOverhang ?? 0) : 0;
+    const fitHeight = nextHeight - overhang;
     const nextNoteArea = addQuireItemNotes(noteArea, item, fitHeight, options);
 
     if (nextNoteArea === null) {

@@ -74,6 +74,20 @@ describe('MathJax formula graphic and editing geometry', () => {
     }
   });
 
+  it('leaves the line height of Cambria Math characters but only the ink of grown signs', async () => {
+    const room = async (source: string, display: 'inline' | 'block' = 'block') => (await renderer.render(formula(source), { display })).line!;
+    expect(await room('x')).toEqual({ ascent: 0.9501953125, descent: 0.22216796875 });
+    expect(await room(String.raw`x\cdot`)).toEqual(await room('x'));
+    const raised = await room('a^2'), radical = await room(String.raw`\sqrt{x}`), inline = await room(String.raw`\sqrt{x}`, 'inline');
+    expect(raised.ascent).toBeGreaterThan(1);
+    expect(raised.descent).toBeCloseTo(0.2222, 4);
+    expect(radical.ascent).toBeCloseTo(0.9502 + 0.1685 + 0.1298 + 0.0113, 3);
+    expect(inline.ascent).toBeCloseTo(0.9502 + 0.0811 + 0.1298 + 0.0113, 3);
+    const sum = await renderer.render(formula(String.raw`\sum`), { display: 'block' });
+    expect(sum.line!.ascent).toBe(sum.baseline);
+    expect(sum.line!.descent).toBeCloseTo(sum.height - sum.baseline, 6);
+  });
+
   it('centers empty caret targets without creating an artificial boundary width', async () => {
     const value = await renderer.render(formula(String.raw`\frac{}{}`), { editable: true });
     for (const slot of value.slots.filter(slot => slot.id !== 'root')) {
@@ -196,3 +210,27 @@ describe('standalone SVG export', () => {
   });
 });
 
+
+describe('Word table spacing', () => {
+  /** @param attributes - Table attributes. @param cells - Rows of cell markup. @returns Laid out table. */
+  const table = async (attributes: string, cells: string[][]) => {
+    const renderer = createMathJaxRenderer();
+    const rows = cells.map(row => `<mtr>${row.map(cell => `<mtd>${cell}</mtd>`).join('')}</mtr>`).join('');
+    const layout = await renderer.renderMarkup(`<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mtable displaystyle="true" ${attributes}>${rows}</mtable></math>`, 'table');
+    renderer.dispose();
+    return layout;
+  };
+
+  it('keeps the distance between baselines and widens it only for tall rows', async () => {
+    const x = '<mi>x</mi>', tall = '<mfrac><mi>x</mi><mi>x</mi></mfrac>';
+    const one = await table('data-row-pitch="1.172"', [[x]]);
+    expect((await table('data-row-pitch="1.172"', [[x], [x]])).height - one.height).toBeCloseTo(1.172, 2);
+    expect((await table('data-row-pitch="2.344"', [[x], [x]])).height - one.height).toBeCloseTo(2.344, 2);
+    const fraction = await table('data-row-pitch="1.172"', [[tall]]);
+    expect((await table('data-row-pitch="1.172"', [[tall], [tall]])).height - 2 * fraction.height).toBeCloseTo(1 / 3, 2);
+  });
+
+  it('gives columns a smallest width', async () => {
+    expect((await table('columnspacing="1em" data-column-width="3"', [['<mi>a</mi>', '<mi>b</mi>']])).width).toBeCloseTo(7, 2);
+  });
+});

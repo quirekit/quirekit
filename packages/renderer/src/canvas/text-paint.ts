@@ -1,4 +1,5 @@
 import type { QuireTextPaintCommand } from "../core/display-list";
+import { segmentGraphemes } from "../widget/text-layout/segments";
 import { createCanvasGradient, paintCanvasShadowed } from "./path-paint";
 import type { Canvas2DRenderTarget } from "./types";
 
@@ -21,9 +22,47 @@ export function paintCanvasTextEffects(target: Canvas2DRenderTarget, command: Qu
   if (shadow === undefined || !paintCanvasShadowed(target, rect, shadow, layer => {
     layer.font = target.font;
     if (target.letterSpacing !== undefined) layer.letterSpacing = target.letterSpacing;
+    if (target.fontKerning !== undefined) layer.fontKerning = target.fontKerning;
     if (target.direction !== undefined) layer.direction = target.direction;
     paint(layer);
   })) paint(target);
+}
+
+/** Tracking too small to see that still makes browsers drop ligatures, which text without kerning must not form. */
+const ligatureBreakingSpacing = 0.001;
+
+/**
+ * Sets the tracking and kerning native text is painted with.
+ *
+ * @param target - Canvas target receiving the state.
+ * @param command - Text-like command.
+ */
+export function setCanvasTextSpacing(target: Canvas2DRenderTarget, command: QuireTextPaintCommand): void {
+  target.letterSpacing = `${command.letterSpacing || (command.kerning === false ? ligatureBreakingSpacing : 0)}px`;
+  if (target.fontKerning !== undefined) {
+    target.fontKerning = command.kerning === undefined ? "auto" : command.kerning ? "normal" : "none";
+  }
+}
+
+/**
+ * Splits text for a target that cannot turn kerning off, so each grapheme stands
+ * at the sum of the advances before it, where layout put it.
+ *
+ * @param target - Canvas target with the command's font set.
+ * @param command - Text-like command.
+ * @returns Text pieces with their offsets from the command's origin.
+ */
+export function splitCanvasText(target: Canvas2DRenderTarget, command: QuireTextPaintCommand): readonly { readonly text: string; readonly x: number }[] {
+  if (command.kerning !== false || target.fontKerning !== undefined || target.measureText === undefined || command.direction === "rtl") {
+    return [{ text: command.text, x: 0 }];
+  }
+  let x = 0;
+  return segmentGraphemes(command.text).map(({ text }) => {
+    const piece = { text, x };
+    // The measured width of one grapheme already carries the target's tracking.
+    x += target.measureText!(text).width;
+    return piece;
+  });
 }
 
 /**

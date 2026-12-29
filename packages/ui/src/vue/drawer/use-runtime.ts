@@ -1,6 +1,6 @@
 import { useDrawer, type UseDrawerProps } from "@ark-ui/vue/drawer";
 import { computed, provide, ref } from "vue";
-import { createDrawerCloseBoundary } from "../../components/drawer/close-boundary";
+import { createDrawerCloseBoundary, handleDrawerInteractOutside } from "../../components/drawer/close-boundary";
 import { drawerInteractionKey, drawerSideKey } from "./context";
 import type { DrawerRuntime, DrawerRuntimeEvents, DrawerRuntimeIdentity, DrawerRuntimeProps } from "./types";
 
@@ -58,8 +58,7 @@ export function useDrawerRuntime(props: DrawerRuntimeProps, events: DrawerRuntim
     },
     /** @param event - Outside interaction already filtered through Zag's nested layer stack. */
     onInteractOutside(event) {
-      if (!event.defaultPrevented && props.closeOnInteractOutside !== false) requestClose("outside");
-      event.preventDefault();
+      handleDrawerInteractOutside(event, props.closeOnInteractOutside !== false, requestClose);
     },
     /** @param details - Gesture or opening transition from the original machine. */
     onOpenChange(details) {

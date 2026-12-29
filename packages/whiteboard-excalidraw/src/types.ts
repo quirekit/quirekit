@@ -14,6 +14,8 @@ export interface WhiteboardSnapshot {
 }
 /** Browser mount inputs, isolated per instance. */
 export interface WhiteboardEditorOptions {
+  /** Optional exact HTTPS origins for interactive web cards. An empty list keeps every card static. */
+  readonly embedOrigins?: readonly string[] | undefined;
   /** Empty host owned by the caller. */ readonly container: HTMLElement;
   /** Detached initial document. */ readonly document: WhiteboardDocument;
   /** Host interface language; defaults to Simplified Chinese. */ readonly locale?: string;
@@ -31,6 +33,8 @@ export interface WhiteboardEditor {
   /** @param source - Native upstream file contents. @returns Completion after validation and replacement. */ importScene(source: string): Promise<void>;
   /** @param tool - Drawing mode. */ setTool(tool: WhiteboardTool): void;
   /** @param value - Current permission. */ setReadOnly(value: boolean): void;
+  /** @param origins - Exact HTTPS origins allowed for user-activated frames. */
+  setEmbedOrigins?(origins: readonly string[] | undefined): void;
   /** @param value - Presentation theme; never persisted in source. */ setTheme(value: "light" | "dark"): void;
   /** @param value - Host interface language; never changes document content. */ setLocale(value: string): void;
   /** Fits all content to the visible host. */ fit(): void;

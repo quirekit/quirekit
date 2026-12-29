@@ -18,7 +18,7 @@ export function createQuireWordShapePaintCommands(drawing: DrawingPayload, rect:
   return paths.flatMap((path, index): QuirePathCommand[] => {
     const style = createWordDrawingBoxStyle({ ...drawing.appearance, fill: { ...drawing.appearance.fill,
       color: resolveDrawingPathFill(drawing.appearance.fill.color, path.fillMode) } }), stroke = style.stroke, points: QuirePoint[] = [];
-    const { shadowOverflow, ...effects } = resolveDrawingPaintEffects(drawing.appearance, drawing.transform, rect);
+    const { shadowOverflow, ...effects } = resolveDrawingPaintEffects(drawing.appearance, drawing.transform, rect, path);
     // Path coordinates belong to the producer; frame coordinates belong to layout.
     /** @param point - Path-local point. @returns Final paint coordinate. */
     const project = (point: QuirePoint): QuirePoint => (points.push(projectDrawingFramePoint(rect, drawing.transform,

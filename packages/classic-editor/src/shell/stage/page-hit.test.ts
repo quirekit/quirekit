@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containsClassicEditorPagePoint, readClassicEditorPageRect } from "./page-hit";
+import { containsClassicEditorPagePoint, readClassicEditorPageRect, readClassicEditorPages } from "./page-hit";
 
 describe("Classic paper membership", () => {
   const pages = [
@@ -43,6 +43,19 @@ describe("Classic paper membership", () => {
     expect(readClassicEditorPageRect(pages, bounds, mount, NaN)).toBeUndefined();
     rect.width = 0;
     expect(readClassicEditorPageRect(pages, bounds, mount, -550)).toBeUndefined();
+  });
+
+  it("projects every sheet with its text from one read of the mount", () => {
+    let reads = 0;
+    const mount = { getBoundingClientRect: () => { reads += 1; return { left: -120, top: -900, width: 450 }; } } as unknown as HTMLElement;
+    const bounds = { x: 0, y: 0, width: 900, height: 2750 }, notes = [{ from: 90, to: 95 }];
+    const text = [{ range: { from: 0, to: 40 } }, { range: { from: 40, to: 60 }, noteRanges: notes }, { range: { from: 55, to: 80 } }];
+    const read = readClassicEditorPages(pages.map((page, index) => ({ ...page, ...text[index] })), bounds, mount);
+    expect(read.map(page => page.range)).toEqual(text.map(page => page.range));
+    expect(read[1]).toEqual({ pageIndex: 1, x: -60, y: -385, width: 300, height: 150, range: { from: 40, to: 60 }, noteRanges: notes });
+    expect(reads).toBe(1);
+    expect(readClassicEditorPages(undefined, bounds, mount)).toEqual([]);
+    expect(readClassicEditorPages(pages, bounds, mount)).toEqual([]);
   });
 
   it("bounds offscreen sheet lookup independently of document length", () => {

@@ -1,6 +1,7 @@
 import type { ConversionSource } from '../source/types'
 import type { DocxRelationshipPlan, DocxResourcePlan, DocxXmlElementPlan } from '@quirekit/lit-docx-contract'
 import type { DocReadDiagnostic } from '../../types'
+import type { EmbeddedObjectSource } from '../objects/types'
 import type { PictureReadContext, SourcePicture } from '../../word/pictures/types'
 import type { FloatingPictureReader } from '../../word/drawings/pictures/types'
 import type { ProjectionContext } from '../xml/types'
@@ -18,9 +19,10 @@ export interface PictureProjection {
    * Converts one displayed object character, with explicit refusal in best-effort mode.
    * @param position - Exact source character position.
    * @param runIndex - Canonical run owning the anchor.
+   * @param object - Embedded object that the picture previews.
    * @returns Complete drawing or an explicitly diagnosed omission.
    */
-  project(position: number, runIndex: number): DocxXmlElementPlan | undefined
+  project(position: number, runIndex: number, object?: EmbeddedObjectSource): DocxXmlElementPlan | undefined
   /** @param position - Exact floating character CP. @param runIndex - Original resolved character owner. @returns Complete ordinary floating picture or explicitly diagnosed omission. */
   projectFloating(position: number, runIndex: number): DocxXmlElementPlan | undefined
 }

@@ -1,5 +1,213 @@
 # @quirekit/editor-ui
 
+## 0.5.0
+
+### Patch Changes
+
+- Desktop assistants share keyboard and pointer resizing, including cancellation and per-layout width preferences. React also uses the same welcome tasks, template proportions and expanded template descriptions as Vue.
+
+  桌面助手共用键盘与拖拽调整宽度的逻辑，支持取消拖拽并为不同布局分别记住宽度。React 与 Vue 也共用欢迎任务、模板比例和展开后的模板说明。
+
+- Dragging a block on a page with columns drops it in the column under the pointer.
+
+  在分栏的页面里拖动段落或表格，会放到鼠标所在的那一栏。
+
+- Keep block selection and its drag rectangle aligned when initial focus creates a trailing paragraph. Both editors clear the rectangle on release.
+
+  块编辑器首次聚焦补齐尾段时保持框选范围与选框一致，松开后两端均清除选框。
+
+- A block that cannot be dropped where the pointer is says why on the drag preview, including when it is carried out of its own cell, text box or header.
+
+  拖动的块放不到指针处时，拖动预览上写明原因，包括拖出所在的单元格、文本框或页眉页脚。
+
+- React block tables now share Vue’s whole-table menu, keyboard navigation, insertion previews, row and column reordering, and edge resize handles. Both adapters use one table command catalog and toolbar context. Style and fill pickers remain available from the contextual toolbar.
+
+  React 块表格现与 Vue 共用整表菜单、键盘导航、插入预览、行列拖动排序和边界缩放手柄。两端使用同一份表格命令清单和工具栏上下文，表格样式和单元格底色仍从上下文工具栏打开。
+
+- ClassicEditor and ClassicEditorWorkspace now accept a shared preset for document extensions, a native React ribbon and on-demand file operations. The default editor stays lightweight. Collapsed menus and split buttons respect the React toolbar’s bottom sheet setting. Page controls, browser fonts and embedded drawing previews can reuse the same editor UI helpers across frameworks.
+
+  ClassicEditor 和 ClassicEditorWorkspace 可通过同一预设装配文档扩展、原生 React 功能区和按需加载的文件操作。默认编辑器继续使用轻量配置。React 工具栏折叠后的菜单和拆分按钮沿用底部弹出设置。两端可复用页面设置、浏览器字体和嵌入绘图预览的公共逻辑。
+
+- Classic in React now previews the installed bullet and numbering presets and lets you customize the marker, starting number, indentation and font. Vue and React share the preview and editing rules. Closing the editor returns focus to the originating control, and both actions fit on narrow screens.
+
+  React 版 Classic 现在可以预览已安装的项目符号和编号预设，并自定义标记、起始编号、缩进和字体。Vue 和 React 共用预览和编辑规则。关闭编辑器后，焦点回到原来的按钮。窄屏下也能完整显示移除列表和自定义按钮。
+
+- Classic shares its font loading, page layout, zoom and outline tracking between Vue and React. The React workspace keeps the review column aligned with the paper, uses the same touch editing tasks and shows symbol and rule choices from the shared models.
+
+  Classic 在 Vue 和 React 间复用字体加载、页面布局、缩放与大纲跟随逻辑。React 工作区的修订栏跟随纸张定位，手机端复用编辑任务栏，符号和分隔线选项来自同一份数据。
+
+- Use ClassicEditor for an embedded React ribbon or ClassicEditorWorkspace for document naming, local files and zoom. Both support paged Canvas and SVG editing, formatting, insertion and search. Import the Classic React stylesheet alongside UI and Editor UI. DOCX actions are available when a host supplies a converter. Vue and React share text command definitions and search rules.
+
+  React 嵌入版 ClassicEditor 和带文档标题、本地文件菜单与缩放的 ClassicEditorWorkspace 共用分页编辑、文字格式、插入和查找替换功能。除 UI 和 Editor UI 样式外还需引入 Classic React 的样式。宿主提供转换器后可使用 DOCX 文件操作。Vue 与 React 共用文字命令定义和查找规则。
+
+- Keep Vue and React drawers open when iPhone Mirroring sends an off-screen mouse press before a tap inside the drawer. Tapping the backdrop still closes dismissible drawers. Stabilize the mobile Font Hub layout when editing a tested source address.
+
+  修复 iPhone 镜像在触摸前发送屏幕外鼠标事件，导致点按面板内控件时 Vue 和 React 抽屉意外关闭的问题。允许点击遮罩关闭的抽屉仍可正常关闭。修复移动端字体中心重新编辑已测试的字体源地址时面板高度跳动的问题。
+
+- Object handles and signature controls support English labels. Seal forms, search, page grid, symbol and table panels fit narrow containers. Context cards accept native DOM rectangles, and embedded search panels can opt out of initial focus.
+
+  对象手柄和签章控件支持英文标签。印章表单、查找、页面网格、符号和表格面板适配窄容器。引用卡片可以读取浏览器原生矩形，嵌入式查找面板可关闭初始自动聚焦。
+
+- Vue and React now share Classic ribbon groups, ruler sizing and color actions. The React Word preset uses the same highlighter palette and repeat action as Vue. React editor surfaces and shared UI controls use the distributed layout styles. Load the Editor UI stylesheet after the base UI stylesheet.
+
+  Vue 与 React 共用 Classic 功能区分组、标尺尺寸和颜色操作。React 的 Word 预设采用与 Vue 相同的荧光笔色板和重复应用行为。React 编辑器和公共控件复用随包发布的布局样式。请在基础 UI 样式之后加载 Editor UI 样式。
+
+- Use EditorToolDialog for editing tasks on desktop and touch screens. Presentation tools open from the bottom on narrow screens. Both adapters support keeping the document interactive for non-modal tasks.
+
+  桌面和触屏的工具弹窗统一使用 EditorToolDialog。窄屏上的演示文稿工具从底部打开。两端均支持非模态任务，方便操作文档。
+
+- Use the shared signature review list in Vue and React, including the overview, previous and next controls, one expanded report and slots for the host's evidence.
+
+  Vue 和 React 共用签名核查列表，提供验签总览、上一项和下一项、单项展开及宿主证据展示。
+
+- Editors can reuse the workspace translator, graph editing dialog and assistant controls. The React workspace retains a conversation when its panel is hidden and keeps document actions available after the first message.
+
+  编辑器可以复用工作区翻译、图形编辑对话框和助手控件。React 工作区收起助手时保留会话，发送第一条消息后仍能使用文档操作。
+
+- On phones the font hub opens as a bottom sheet. Configure or add sources inside the Font sources tab on all screen sizes. Classic also opens file results in a bottom sheet on phones. Font sources now offer only connection formats supported by the host. Both editors confirm removal, validate required settings and mask secrets in the same font workspace. React keeps failed edits available for retry and restores focus when settings close.
+
+  手机端字体中心从底部展开。桌面和手机都在“字体源”页内添加和配置来源，不再叠加弹窗。Classic 的文件操作结果也会在手机底部展开。字体中心只提供宿主支持的接入方式。两个框架都在同一布局中确认移除、校验必填设置并遮罩密钥。React 保存失败后保留输入以便重试，关闭设置后焦点返回原入口。
+
+- Keep diagram drafts editable after a save conflict in Vue and React. Mind maps restore the selected topics or annotation, including multiple visible topics through the optional selectTopics method. Both adapters use the same preview upload and revision checks for mind maps, flowcharts and whiteboards.
+
+  Vue 和 React 嵌入式图形保存发生冲突时，草稿仍可继续编辑。思维导图会恢复选中的主题或标注，宿主也可通过可选的 selectTopics 方法同时选中多个可见主题。两套框架在思维导图、流程图和白板上共用预览上传和版本校验。
+
+- Selecting a column by clicking or tapping its handle now skips headings shared with other columns. Copying, clearing or formatting the selected cells leaves neighboring columns and shared headings intact.
+
+  点击或轻触列选择条时，会跳过与其他列共用的合并标题。复制、清空和设置单元格格式都只作用于选中格，保留相邻列和共享标题。
+
+- Vue and React now share activity filters, grouped changes, inline comparisons and live updates. Markdown can locate a change in the current document and explain when the original text moved or was deleted. A viewer change discards pending pages and unsubscribes from unrestricted events.
+
+  Vue 和 React 现已共用活动筛选、分组、行内对比与实时更新逻辑。Markdown 可在当前文档中定位改动，并在原文移动或删除时提供说明。切换查看者时会丢弃旧分页结果，并取消订阅未经筛选的事件。
+
+- Markdown version history now uses the same paged list, optional snapshot names, read-only preview, comparison, copy and restore actions in Vue and React. Embedded React documents follow their content height. Restoration rejects mismatched records and keeps edits made while the recovery copy was being saved.
+
+  Vue 和 React 的 Markdown 版本历史现已共用分页列表，支持选填版本名称、只读预览、对比、复制与恢复。React 嵌入的文档按内容撑开高度。恢复时会核对版本归属，并保留写入恢复副本期间新增的编辑。
+
+- Add find and replace to the mind map editor. Ctrl/⌘+F opens a floating bar over the canvas that searches topic text by default, with checkboxes for labels, notes, links, relationship text and summary or boundary titles, match case, whole word and the selected branch. Enter and Shift+Enter step through matches, which open folded branches only while the bar is open and never mark the map changed; replace all is one undo step and reports skipped values. The outline search uses the same matching, and the shared search panel accepts extra product options.
+
+  为思维导图编辑器加入查找替换。Ctrl/⌘+F 在画布右上角打开浮动查找栏，默认只查主题文字，可勾选标签、备注、链接、关联线文字和概要与外框标题，支持区分大小写、全字匹配和仅在选中分支。Enter 与 Shift+Enter 在匹配间跳转，折叠分支只在查找栏打开期间临时展开，不会把导图标为已修改；全部替换是一步撤销，并说明跳过的内容。大纲搜索使用同一套匹配规则，公共查找面板支持产品自带的额外选项。
+
+- Use the same shape previews, color menu focus behavior and model settings in both editors. React Classic now supports reopening, editing and removing phonetic guides and East Asian text layouts, plus table styles, border settings and AutoFit. Markdown version dialogs report busy state consistently.
+
+  两端共用形状预览、颜色菜单焦点处理和模型设置。React Classic 支持回填、编辑及移除拼音指南与中文排版，补齐表格样式、边框设置和自动调整。Markdown 版本对话框同步显示忙碌状态。
+
+- React OFD workspaces can now import forms in batches, manage document and hospital templates, and preview printed samples. Vue and React share the template workflows, link fields and context card behavior. React also exposes the font catalog controls, restores keyboard focus when switching dialogs and keeps Vue out of the Classic DOCX file service and Word Pro React declarations.
+
+  React OFD 工作区支持批量导入表单、管理文档和院级模板、预览打印样张。Vue 和 React 共用模板流程、链接字段和上下文卡片交互。React 还开放了字体库页签和结果区组件，修复了切换弹窗时焦点丢失的问题。Classic 的 DOCX 文件服务和 Word Pro 的 React 类型声明已移除对 Vue 的依赖。
+
+- Use shared file menus, appearance preferences and renderer choices in Classic. Word conversion notices no longer displace the document title. React workspaces now use the product toolbars, outlines and layout styles for block documents, Markdown, diagrams and tables. The React stylesheet entry points reuse the corresponding product CSS. The editor components remain available for embedding without a workspace.
+
+  Classic 共用文件菜单、外观偏好与渲染方式，Word 转换提示不再挤占文档标题。React 的块文档、Markdown、图形及表格工作区复用产品工具栏、目录与布局样式。React 样式入口直接使用对应产品的 CSS，仍可单独嵌入不带工作区的编辑器。
+
+- Keep the document title and primary file actions within reach on phones. Format selected OFD text in the bottom bar without a second floating toolbar. Keep the evaluation link clear of the controls and restore touch access to typing, read-only mode and zoom on WebKit.
+
+  手机上保留文档名，优先显示常用文件操作。选中 OFD 文字后可在底栏设置格式，取消重复的浮动工具栏。开发版链接避开操作区，修复 WebKit 触摸返回键盘、切换只读和缩放按钮失效的问题。
+
+- Select and edit OFD table rows and columns in React with the same resize handles, contextual toolbar, borders, styles and cell settings as in Vue. Both workspaces now keep menus above the table and wait for matching row and column geometry when undo restores a selection.
+
+  React 支持在 OFD 表格中选择行列，使用与 Vue 共用的调整手柄、选区工具栏、边框、样式和单元格设置。两端的菜单都显示在表格上方，撤销恢复选区时会等对应行列的坐标就绪后再绘制。
+
+- Vue and React OFD editors now share font choices, color targets, line spacing, named paragraph styles, ruler interactions and status information. React users can check fonts, compare replacement pages and adjust tab stops. Office ribbons can also expose contextual tabs from the active editor.
+
+  Vue 与 React 的 OFD 编辑器共用字体选项、颜色目标、行距、命名段落样式、标尺交互和状态信息。React 版支持缺字检查、字体替换前后预览和制表位调整。办公编辑器功能区可根据编辑状态显示上下文选项卡。
+
+- The React OFD workspace now uses shared document actions, formatting, search, zoom and mobile tools, with a document assistant that keeps the active OFD file in context.
+
+  React OFD 工作区复用文件操作、格式、查找、缩放和手机工具，文档助手可读取当前 OFD 文件的上下文。
+
+- Office workspaces can display contextual tabs after core tasks, use product layout classes and share the PDF header on phones. A product toolbar with its own history controls no longer gets a second undo and redo group.
+
+  办公编辑器可在常规任务之后显示上下文选项卡，复用产品布局和手机 PDF 顶栏。已提供历史操作的工具栏不会再重复显示撤销与重做。
+
+- Every panel of the Page tab says what it applies to in the same place and the same words: a first row "Apply to" with This section and Whole document. It is left out when the document has one section. Page borders can now be applied to the whole document, and a border color takes effect as soon as it is picked. On phones the panels fill the width of the bottom sheet. `EditorUIDocumentGrid` accepts a panel without `scopes`.
+
+  “页面”页签的各个面板统一写明应用范围：最上面一行“应用到”，选本节或整篇文档；文档只有一节时不显示。页面边框可以应用到整篇文档，边框颜色选中即生效。手机上各面板铺满底部面板的宽度。`EditorUIDocumentGrid` 可以不传 `scopes`。
+
+- PDF text selection now shares geometry, menus, link checks and annotation commands across React and Vue. React hosts can supply diagram generation, open the four drawing workspaces and edit a figure again after saving it.
+
+  PDF 选区共用定位、菜单、链接校验和批注命令。React 宿主可接入选文生成图表，打开四类绘图工作区，并在保存后再次编辑图表。
+
+- Shortcuts read the same everywhere: `⌘⇧S` on a Mac, `Ctrl+Shift+S` elsewhere. `QuireKbd`, menus and tooltips share the rule, and `Mod` stands for the platform's command key. In Classic, alignment buttons and ⌘L / ⌘R now name and use the side of the page in right-to-left paragraphs too. Page background swatches have color names, the breaks menu says which group inserts a break and which changes where the current section starts, and "Distribute columns" and "Same as previous" are used throughout.
+
+  快捷键写法统一：Mac 用 `⌘⇧S`，其他系统用 `Ctrl+Shift+S`；`QuireKbd`、菜单和提示共用同一规则，`Mod` 代表平台命令键。Classic 里从右到左的段落，对齐按钮和 ⌘L、⌘R 也按页面左右命名和生效。页面背景色块有了颜色名称，“分页”菜单写清哪组是插入分节符、哪组是修改本节起始位置，“平均分布各列”“与上一节相同”全部统一。
+
+- Presentation review now shares comments, notes export, accessibility checks and document statistics across Vue and React. Comment markers keep their own focus and selection styles.
+
+  Vue 和 React 演示文稿共用批注、导出到备注、辅助功能检查及文稿统计。批注标记保留独立的焦点和选中样式。
+
+- Share slide selection, snapping and object controls in Vue and React. Use the same context menus, paste choices and selection editing on desktop and compact screens.
+
+  Vue 和 React 共用幻灯片选区、吸附和对象工具。桌面与窄屏可使用相同的上下文菜单、选择性粘贴和选区编辑操作。
+
+- Presentation hosts share note editing, font choices and ribbon actions. React uses the same tablet breakpoint, mobile license positioning and localized command labels as Vue.
+
+  演示文稿共用备注编辑、字体选项和功能区命令。React 与 Vue 使用相同的平板断点、手机许可位置和本地化命令名称。
+
+- Use the shared editor controls in React for object selection, table gestures, search, file menus, page settings, signature and seal appearances, and font management. Classic now shares its icon catalog across frameworks. Import `@quirekit/editor-ui-react/styles.css` after the base UI stylesheet for editor controls.
+
+  React 新增对象选框、表格手势、查找、文件菜单、页面设置、签名与印章图样和字体管理等编辑器控件。Classic 在两个框架中共用图标目录。使用编辑器控件时，请在基础组件样式之后引入 `@quirekit/editor-ui-react/styles.css`。
+
+- Add native React workspaces for rich text, Markdown, diagrams, whiteboards and data views, with shared editor controls, chat, storage and math integrations. Reuse toolbar projections, field conversions and session contracts across frameworks. Block table commands now bind to the current document after a history boundary, including when a trailing paragraph is appended.
+
+  新增富文本、Markdown、图形、白板和多维表格的原生 React 工作区，以及共享编辑器控件、对话、存储和公式组件。Vue 与 React 共用工具栏状态、字段转换和会话契约。块表格在划分撤销记录后使用最新文档执行命令，修复自动补齐末尾段落时首次插行失败的问题。
+
+- The Home, Insert, Page and View tabs of the Classic editor show their common tools in one row and keep the rest in a labelled "More" menu, in the same order in Vue and React. Contents, captions, bookmarks and notes share a References menu, page and section breaks share a Breaks menu, paper orientation and size share one panel, and invisible characters, hidden text, bookmarks and field shading share Show marks. Edit note and Return to reference are in the context menu, and Document properties is in the ☰ menu. Font scope, superscript, subscript, text background color and distributed alignment stand in the Home row beside a narrower font box. On a narrower window the less used tools move into "More" first and the others follow from right to left; the ribbon no longer scrolls sideways, and the `shell.ribbonOverflow` option is removed. Watermark, paragraph shading and the note commands have their own icons. Plugin buttons stay beside "More" by default or go straight into it with `collapse: "always"`; `addRibbonLayouts` sets the order of a tab, and its `collapseFirst` lists what leaves the row first. The Toolbar component gains `overflow="menu"` and `collapse: "first"`.
+
+  Classic 编辑器的开始、插入、页面、视图四个页签把常用工具放在一行，其余收进带文字的“更多”菜单，Vue 与 React 次序一致。目录、题注、书签和注释合成“引用”，分页符和分节符合成“分页”，纸张方向和大小在同一个面板，不可见字符、隐藏文字、书签和域底纹合成“显示标记”。“编辑注释”“返回引用”在右键菜单，“文档属性”在 ☰ 菜单。“开始”平铺字体应用到、上标、下标、文字背景色和分散对齐，字体框改窄。窗口变窄时较少用的几项先收进“更多”，其余从右往左收，工具栏不再左右滚动，`shell.ribbonOverflow` 选项已删除。水印、段落底纹和注释命令有了各自的图标。插件按钮默认放在“更多”旁边，也可用 `collapse: "always"` 直接放进去；`addRibbonLayouts` 可设定页签次序，其中 `collapseFirst` 写明哪些先收。Toolbar 组件新增 `overflow="menu"` 和 `collapse: "first"`。
+
+- Use the same seal library cards and menus in both frameworks, including host actions that share a name with built-in actions.
+
+  Vue 与 React 使用相同的签名和印章卡片、操作菜单，宿主扩展与内置操作同名时也能正确区分。
+
+- Share seal library writes across frameworks. Retry failed saves without creating a second item or overwriting a more recent edit.
+
+  两端共用印章库写入逻辑。保存失败后重试会保留原条目，避免重复创建或覆盖较新的修改。
+
+- Keep Classic history when switching renderers and use the same chart data editor, table positioning choices, review layout and block drag feedback in Vue and React. Keep the same review card mounted while typing into an inserted table, and apply decisions to all current members of the change. Restore OFD text editing, preserve fonts when updating annotations, return to the active PDF page after cancelling an edit, and follow spreadsheet formula references across multiple cells. Existing imports and plugin registrations continue to work.
+
+  Classic 切换渲染方式时保留编辑历史。Vue 与 React 共用图表数据编辑、表格定位选项、审阅布局和块拖动反馈。在带修订的新表格里连续输入会保留同一张审阅卡片，接受和拒绝时处理组内全部改动。OFD 可重新接管文字，更新批注时保留字体。PDF 取消编辑后回到当前页，电子表格可以逐级追踪公式引用。原有导入路径和插件注册方式继续可用。
+
+- Vue and React now apply the same editing rules for read-only search, comments, authorization, document fields, page orientation, diagram playback and Markdown insertion. OFD indent controls work in React. Both hosts share guards for PDF text movement, slide history and transitions, worksheet visibility, pivot fields and print settings. Existing imports and plugin entry points remain available.
+
+  Vue 和 React 统一了只读查找、评论、授权、文档域、页面方向、流程图播放和 Markdown 插入规则。修复 React 版 OFD 缩进按钮不生效的问题。两端共用 PDF 文字移动、幻灯片历史与切换、工作表可见性、透视表字段和打印设置的操作条件。保留原有导入路径与插件入口。
+
+- Use the same file detection for Word imports in Vue and React, including legacy DOC files with a DOCX extension when a conversion worker is supplied. React workspaces gain shared toolbar commands and plugin contributions, a Classic outline and document status, and additional spreadsheet, presentation, PDF, OFD, Markdown and diagram controls.
+
+  Vue 和 React 共用 Word 文件识别逻辑，接入转换 Worker 后也能打开误用 DOCX 后缀的旧版 DOC。React 工作区支持共享工具栏命令和插件扩展，补充了 Classic 大纲与文档状态，以及表格、演示、PDF、OFD、Markdown 和图形编辑工具。
+
+- Use the same font catalog, signature and seal drafts, anchored overlay positioning and formula controls in Vue and React. The React font picker loads remote fonts on demand and supports managing custom sources.
+
+  Vue 和 React 复用字体目录、签名与印章草稿、浮层定位及公式控件。React 字体选择器支持按需加载远程字体和管理自定义字体源。
+
+- Classic shares font target and size commands across frameworks. The font library now uses the same localized labels, tab order, live counts and preview settings in Vue and React.
+
+  Classic 在两个框架中共用字体目标和字号命令。Vue 与 React 的字体库统一了中英文文案、页签顺序、实时数量和预览设置。
+
+- Share Office header icons and style names across Vue and React. Workbook hosts can supply quick file commands with the same labels, loading and access states as the file menu. Dashboard sheets hide cell tools until a worksheet is active again.
+
+  Vue 与 React 共用办公编辑器顶栏的图标和样式名称。表格宿主可传入与文件菜单一致的快捷操作名称、加载和权限状态。仪表盘会收起单元格工具，切回工作表时恢复。
+
+- Use the same scrolling result list, match settings and keyboard navigation in Vue and React. Large searches only request snippets for the visible rows and a small buffer.
+
+  Vue 与 React 使用相同的滚动结果列表、匹配选项和键盘导航。大量匹配时只读取可见区域和少量缓冲行的摘要。
+
+- Use the same underline gallery, line spacing choices and mobile split-button behavior in both frameworks. Touch controls preserve their primary action when opening a menu.
+
+  两个框架使用相同的下划线样式预览、行距选项和手机分组按钮规则。触屏展开菜单时仍可使用按钮的主操作。
+
+- Bottom sheets on phones say what leaving does: Done when changes already apply, Cancel when nothing has been written yet. Apply now sits beside Cancel at the bottom of the sheet. Toolbar entries can declare `dismissal`, and custom panels place their own confirming buttons with `QuireToolbarSheetActions`. `externalCancel` on the React document grid panel is removed.
+
+  手机底部面板的按钮说明离开后会怎样：改动点了就生效时显示“完成”，还没有写入时显示“取消”；“应用”与“取消”并排放在面板底部。工具栏条目可用 `dismissal` 声明，自定义面板用 `QuireToolbarSheetActions` 放置确认按钮。React 文档网格面板的 `externalCancel` 已移除。
+
+- WordArt fill, outline and shadow are set in the Text panel. Each is one line that shows the current value and opens its settings: gradient stops, type, angle or starting point, a preset for each theme color of the document, outline width, dash and transparency, and the shadow's color, blur, distance and angle. Rectangular and path gradients are drawn as such instead of as radial ones.
+
+  艺术字的填充、轮廓和阴影在“文本”面板设置。每项一行，显示当前值，点开后设置：渐变的色标、类型、角度或起点，每个文档主题色一个预设，轮廓的粗细、线型和透明度，阴影的颜色、模糊、距离和角度。矩形和路径渐变按各自的样子绘制，不再画成径向渐变。
+
+- Indents set in characters are as wide as in Word: left and right indents count in the size of the default paragraph style, the first line and hanging amount in the size of the first text. Paragraphs that only say "zero characters" keep the indent of their list or style instead of losing it.
+
+  按“字符”设置的缩进与 Word 一样宽：左右缩进按默认段落样式的字号算，首行与悬挂按段首文字的字号算。只写了“0 字符”的段落沿用编号或样式的缩进，不再被清掉。
+
 ## 0.4.0
 
 ### Patch Changes

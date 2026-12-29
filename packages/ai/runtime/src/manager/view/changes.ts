@@ -6,6 +6,7 @@ import { readQuireAiFormats } from "./inline";
 import { compareCharacters, compareValues } from "./change-formats";
 import { compareQuireAiObjects, listQuireAiObjects, presentQuireAiNode } from "./change-objects";
 import { renderBlockLine } from "./render";
+import { describeQuireAiPartChanges, foldQuireAiEmptyBlocks, type QuireAiBlockPair } from "./parts";
 import { describeQuireAiSettingChanges } from "./settings";
 import { diffQuireAiSequences, type QuireAiDiffStep } from "./sequence";
 import type { QuireAiChangeBlock, QuireAiChangeObject } from "./types";
@@ -19,7 +20,9 @@ const excerptLength = 60;
  *
  * Blocks are matched by their view line and the images they show, so unchanged blocks pair
  * exactly and a run of changed blocks pairs in order within one section: a pair is an edited
- * block, the rest are added or removed. Edited blocks compare text character by character,
+ * block, the rest are added or removed. The line leaves out where a container child stands, such
+ * as a table cell's row and column, so content stays matched when rows or columns are added or
+ * removed; blocks in container children pair as edits only when they stand in the same place. Edited blocks compare text character by character,
  * formats on the characters both sides keep, and their images. Objects read as people see
  * them, never as their view label.
  *
@@ -29,9 +32,15 @@ const excerptLength = 60;
  * @returns Changes in document order.
  */
 export function describeQuireAiChanges(source: Node, candidate: Node, registry: QuireAiRegistry): QuireDocumentChange[] {
+  // An edit that only decides tracked changes is listed as those decisions.
+  const decided = registry.removals.flatMap(fact => fact.decided?.(source, candidate) ?? []);
+  if (decided.length > 0) {
+    return decided.map(({ excerpt, ...decision }) => ({ kind: "edited", excerpt, formats: [], decision }));
+  }
   const before = collectEntries(source, registry);
   const after = collectEntries(candidate, registry);
-  const changes: QuireDocumentChange[] = describeQuireAiSettingChanges(source, candidate, registry);
+  const changes: QuireDocumentChange[] = [];
+  const kept: QuireAiBlockPair[] = [];
   let removed: QuireAiChangeBlock[] = [];
   let inserted: QuireAiChangeBlock[] = [];
   // Points after the last block passed on each side, where an unpaired block of the other side goes.
@@ -43,8 +52,10 @@ export function describeQuireAiChanges(source: Node, candidate: Node, registry: 
     for (let index = 0; index < Math.max(removed.length, inserted.length); index += 1) {
       const a = removed[index];
       const b = inserted[index];
-      if (index < pairs && a!.sectionKey === b!.sectionKey) changes.push(describeEdit(a!, b!, registry));
-      else {
+      if (index < pairs && a!.sectionKey === b!.sectionKey && a!.owner === b!.owner) {
+        changes.push(describeEdit(a!, b!, registry));
+        kept.push({ before: a!, after: b! });
+      } else {
         if (a !== undefined) changes.push(describeWhole("removed", a, { from: candidatePoint, to: candidatePoint }));
         if (b !== undefined) changes.push(describeWhole("inserted", b, { from: sourcePoint, to: sourcePoint }));
       }
@@ -57,13 +68,18 @@ export function describeQuireAiChanges(source: Node, candidate: Node, registry: 
   for (const step of diffQuireAiSequences(before, after, (left, right) => left.key === right.key)) {
     if (step.kind === "same") {
       flush();
+      kept.push({ before: before[step.a]!, after: after[step.b]! });
       sourcePoint = before[step.a]!.range.to;
       candidatePoint = after[step.b]!.range.to;
     } else if (step.kind === "removed") removed.push(before[step.a]!);
     else inserted.push(after[step.b]!);
   }
   flush();
-  return changes;
+  // Settings of numbered parts pair by content, which only the block pairs above can tell.
+  const body = kept.filter(pair => pair.after.section === undefined);
+  const settings = registry.settings.flatMap(setting => describeQuireAiPartChanges(setting, source, candidate, body)
+    ?? describeQuireAiSettingChanges(source, candidate, [setting]));
+  return foldQuireAiEmptyBlocks(settings, changes, after);
 }
 
 /**
@@ -73,36 +89,43 @@ export function describeQuireAiChanges(source: Node, candidate: Node, registry: 
  * @returns Blocks in view order.
  */
 function collectEntries(doc: Node, registry: QuireAiRegistry): QuireAiChangeBlock[] {
-  return collectQuireAiSections(doc, registry).flatMap(section => collectQuireAiBlocks(section, registry).map((block): QuireAiChangeBlock => {
-    const chars: string[] = [];
-    const charFormats: ReadonlyMap<string, unknown>[] = [];
-    const objects: QuireAiChangeObject[] = [];
-    let paragraphFormats: ReadonlyMap<string, unknown> = new Map();
-    if (block.node.isTextblock) {
-      paragraphFormats = readQuireAiFormats(registry.paragraphFormats, format => format.read({ level: "paragraph", node: block.node, doc, pos: block.pos }));
-      flattenInline(block.node, registry, chars, charFormats, objects, doc);
-    } else {
-      const presented = presentQuireAiNode(block.node, registry.blocks.get(block.node.type.name)?.label?.(block.node) ?? block.node.type.name, registry);
-      if (presented.object !== undefined) objects.push(presented.object);
-      for (const char of presented.label) {
-        chars.push(char);
-        charFormats.push(new Map());
+  return collectQuireAiSections(doc, registry).flatMap(section => {
+    // Captions of the container children open at each depth; a caption marks the first block of a child.
+    const captions: string[] = [];
+    return collectQuireAiBlocks(section, registry).map((block): QuireAiChangeBlock => {
+      captions.length = block.depth;
+      if (block.caption !== undefined) captions[block.depth - 1] = block.caption;
+      const chars: string[] = [];
+      const charFormats: ReadonlyMap<string, unknown>[] = [];
+      const objects: QuireAiChangeObject[] = [];
+      let paragraphFormats: ReadonlyMap<string, unknown> = new Map();
+      if (block.node.isTextblock) {
+        paragraphFormats = readQuireAiFormats(registry.paragraphFormats, format => format.read({ level: "paragraph", node: block.node, doc, pos: block.pos }));
+        flattenInline(block.node, registry, chars, charFormats, objects, doc);
+      } else {
+        const presented = presentQuireAiNode(block.node, registry.blocks.get(block.node.type.name)?.label?.(block.node) ?? block.node.type.name, registry);
+        if (presented.object !== undefined) objects.push(presented.object);
+        for (const char of presented.label) {
+          chars.push(char);
+          charFormats.push(new Map());
+        }
       }
-    }
-    // Body blocks pair across sections, whose numbered titles shift on a split or merge reported as a setting change;
-    // stories pair by id, as their numbered titles shift when one is inserted before them.
-    const id = block.section.story ? block.section.container.attrs.id : undefined;
-    const sectionKey = !block.section.story ? "body" : typeof id === "string" && id !== "" ? `story:${id}` : block.section.title;
-    return {
-      section: block.section.story ? block.section.title : undefined,
-      sectionKey,
-      key: [`${sectionKey}\u0000${renderBlockLine(doc, block, null, registry)}`, ...objects.map(object => object.key)].join("\u0000"),
-      chars, charFormats, paragraphFormats, objects,
-      range: block.node.isTextblock
-        ? { from: block.pos + 1, to: block.pos + block.node.nodeSize - 1 }
-        : { from: block.pos, to: block.pos + block.node.nodeSize }
-    };
-  }));
+      // Body blocks pair across sections, whose numbered titles shift on a split or merge reported as a setting change;
+      // stories pair by id, as their numbered titles shift when one is inserted before them.
+      const id = block.section.story ? block.section.container.attrs.id : undefined;
+      const sectionKey = !block.section.story ? "body" : typeof id === "string" && id !== "" ? `story:${id}` : block.section.title;
+      return {
+        section: block.section.story ? block.section.title : undefined,
+        sectionKey,
+        key: [`${sectionKey}\u0000${renderBlockLine(doc, { ...block, caption: undefined }, null, registry)}`, ...objects.map(object => object.key)].join("\u0000"),
+        owner: captions.join("\u0000"),
+        chars, charFormats, paragraphFormats, objects,
+        range: block.node.isTextblock
+          ? { from: block.pos + 1, to: block.pos + block.node.nodeSize - 1 }
+          : { from: block.pos, to: block.pos + block.node.nodeSize }
+      };
+    });
+  });
 }
 
 /**

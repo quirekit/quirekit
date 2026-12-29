@@ -1,3 +1,4 @@
+import { connectMarker } from "./providers/connect";
 import { describe, expect, it } from "vitest";
 import {
   clearQuireAiProviderSettings,
@@ -23,6 +24,15 @@ describe("local AI provider settings", () => {
     expect(loaded.configured).toBe(true);
     expect(loaded.draft.profiles).toEqual([]);
     expect(() => validateQuireAiProviderSettings({ mode: "browser", profiles: [], defaultProfileId: "", hostUrl: "" })).toThrow();
+  });
+
+  it("retains extension routing across reloads without persisting a session credential", () => {
+    const local = new MemoryStorage();
+    const draft = createDraft();
+    Object.assign(draft.profiles[0]!, { sessionOnly: true, apiKey: connectMarker, providerLabel: "Open WebUI", baseUrl: "http://10.10.12.10/api" });
+    saveQuireAiProviderSettings({ local }, draft);
+    expect([...local.values()].join("")).not.toContain(connectMarker);
+    expect(loadQuireAiProviderSettings({ local }, "").draft.profiles[0]).toMatchObject({ sessionOnly: true, apiKey: connectMarker });
   });
 
   it("keeps profile credentials separate from public configuration", () => {

@@ -1,4 +1,4 @@
-import type { AiChatModelDescriptor, AiChatResponder } from "@quirekit/ai-chat";
+import type { AiChatModelDescriptor, AiChatResponder } from "@quirekit/ai-chat/session";
 
 /** Honest descriptor shown before a model provider is configured. */
 export const quireAiDisconnectedModel: AiChatModelDescriptor = Object.freeze({

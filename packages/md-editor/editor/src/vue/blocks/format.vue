@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { QuireToolbar, QuireMenuSeparator } from "@quirekit/ui/vue";
-import { withSourceOperation, type SourceBlockControls } from "@quirekit/msfe-core";
-import { convertMdBlock } from "../../commands/block";
+import type { SourceBlockControls } from "@quirekit/msfe-core";
+import { convertMdBlockFromMenu } from "../../workspace/blocks/menu";
 import type { MdEditorLocale } from "../types";
 import { blockLabels } from "./labels";
 import { blockFormatRows } from "./formats";
@@ -17,7 +17,7 @@ const emit = defineEmits<{ /** Successful style conversion. */ close: [] }>();
 const rows = computed(() => blockFormatRows(props.controls, props.locale));
 /** @param kind - One supported conversion. */
 function convert(kind: string): void {
-  if (props.controls.run(withSourceOperation(convertMdBlock(props.controls.block, kind), { kind: "block.convert", facts: { to: kind } }))) { emit("close"); props.controls.focus(); }
+  if (convertMdBlockFromMenu(props.controls, kind)) { emit("close"); props.controls.focus(); }
 }
 </script>
 <template>

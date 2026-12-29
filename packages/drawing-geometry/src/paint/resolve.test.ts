@@ -32,8 +32,19 @@ describe("drawing paint effects", () => {
     };
     const effects = resolveDrawingPaintEffects(appearance, transform, rect);
     expect(effects.fillPattern?.rows.slice(0, 4)).toEqual([0xcc, 0x66, 0x33, 0x99]);
-    expect(effects.strokeCompound).toEqual([6, 2]);
+    expect(effects.strokeCompound).toEqual([{ offset: -2, width: 2 }, { offset: 2, width: 2 }]);
     expect(effects.shadow).toEqual({ color: "rgba(0, 0, 0, 0.4)", blur: 4, offsetX: 3, offsetY: 0 });
     expect(effects.shadowOverflow).toBe(7);
+  });
+
+  it("keeps the thick line of a thick-thin stroke outside, also when the shape is mirrored", () => {
+    /** @param compound - Style. @param flip - Mirroring. @returns Offset and width of each line, from the outside in for a clockwise outline. */
+    const lines = (compound: "thickThin" | "thinThick" | "tri", flip = {}) => resolveDrawingPaintEffects({ fill: { kind: "none", color: null, opacity: 1 },
+      stroke: { ...stroke, width: 12, compound } }, { ...transform, ...flip }, rect).strokeCompound!.map(line => [line.offset, line.width].map(value => Math.round(value * 10) / 10));
+    expect(lines("thickThin")).toEqual([[-2.4, 7.2], [4.8, 2.4]]);
+    expect(lines("thinThick")).toEqual([[-4.8, 2.4], [2.4, 7.2]]);
+    expect(lines("tri")).toEqual([[-5, 2], [0, 4], [5, 2]]);
+    expect(lines("thickThin", { flipHorizontal: true })).toEqual([[2.4, 7.2], [-4.8, 2.4]]);
+    expect(lines("thickThin", { flipHorizontal: true, flipVertical: true })).toEqual(lines("thickThin"));
   });
 });

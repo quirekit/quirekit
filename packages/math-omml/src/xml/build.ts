@@ -35,6 +35,17 @@ export function properties(tag: string, ...properties: readonly (OmmlElement | u
 }
 
 /**
+ * Replaces the children of an element, keeping its attributes.
+ * @param node - Original element.
+ * @param children - New children.
+ * @returns New element.
+ */
+export function withChildren(node: OmmlElement, children: readonly OmmlNode[]): OmmlElement {
+  const tag = Object.keys(node).find(key => key !== ":@")!;
+  return { ...node, [tag]: children };
+}
+
+/**
  * Builds one math run.
  * @param text - Run text.
  * @param style - Math run properties.
@@ -47,8 +58,18 @@ export function run(text: string, style: OmmlRunStyle = {}): OmmlElement {
     style.scr === undefined ? undefined : property("m:scr", style.scr),
     style.sty === undefined ? undefined : property("m:sty", style.sty)
   ].filter((item): item is OmmlElement => item !== undefined);
-  return element("m:r", [...(runProperties.length === 0 ? [] : [element("m:rPr", runProperties)]), wordRunProperties, element("m:t", [{ "#text": text }])]);
+  return element("m:r", [...(runProperties.length === 0 ? [] : [element("m:rPr", runProperties)]), wordRunProperties, textElement("m:t", text)]);
+}
+
+/**
+ * Builds a text element; Word drops spaces at its ends unless they are marked as content.
+ * @param tag - `m:t` or `w:t`.
+ * @param text - Exact text.
+ * @returns Text element.
+ */
+export function textElement(tag: string, text: string): OmmlElement {
+  return element(tag, [{ "#text": text }], /^[ \t\r\n]|[ \t\r\n]$/u.test(text) ? { "xml:space": "preserve" } : undefined);
 }
 
 /** Word's routine font binding on every math run and control-property element. */
-const wordRunProperties = element("w:rPr", [element("w:rFonts", [], { "w:ascii": "Cambria Math", "w:hAnsi": "Cambria Math" })]);
+export const wordRunProperties = element("w:rPr", [element("w:rFonts", [], { "w:ascii": "Cambria Math", "w:hAnsi": "Cambria Math" })]);

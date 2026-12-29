@@ -12,7 +12,7 @@ const context = computed(() => props.scope.context as BlockToolbarProps);
 </script>
 
 <template>
-  <BlockInsertPicker :editor="context.editor" :open="scope.expanded" @update:open="scope.setExpanded" @close="scope.setExpanded(false)">
+  <BlockInsertPicker :editor="context.editor" :open="scope.expanded" @update:open="scope.setExpanded" @close="scope.setExpanded(false)" @accepted="scope.execute()">
     <template #trigger>
       <QuireToolbarDisclosure :toggle-on-click="false" :label="t(scope.item.label)" :text="scope.item.text ?? scope.item.label" popup="menu"
         :expanded="scope.expanded" :disabled="scope.disabled" @update:expanded="scope.setExpanded">

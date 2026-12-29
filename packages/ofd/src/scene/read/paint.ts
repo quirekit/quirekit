@@ -64,8 +64,7 @@ export function readScenePaint(
     blendModes[
       effective.attributes.get("BlendMode")?.value ?? node.attributes.get("BlendMode")?.value ?? ""
     ];
-  // A pattern fill tiles its cell and axial or radial gradients are drawn; other shadings this preview cannot draw,
-  // such as Gouraud shading, are left out instead of covering what lies below.
+  // Pattern cells, one-dimensional gradients and triangle meshes have distinct paint servers.
   const fillColor = sourceChild(effective, "FillColor");
   const pattern = fillColor && sourceChild(fillColor, "Pattern");
   const filled = sceneBoolean(node, "Fill", text);
@@ -88,8 +87,8 @@ export function readScenePaint(
     opacity: alpha / 255,
     ...(blend ? { blendMode: blend } : {}),
     ...(fillPattern ? { fillPattern } : {}),
-    ...(typeof fill === "object" ? { fillShading: fill } : {}),
-    ...(typeof stroke === "object" ? { strokeShading: stroke } : {})
+    ...(typeof fill === "object" && ("triangles" in fill ? { fillMesh: fill } : { fillShading: fill })),
+    ...(typeof stroke === "object" && ("triangles" in stroke ? { strokeMesh: stroke } : { strokeShading: stroke }))
   });
 }
 

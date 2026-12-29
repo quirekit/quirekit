@@ -1,11 +1,9 @@
 import type { QuireRect } from "@quirekit/renderer";
 import { resolveQuireTextFragmentRunRect } from "../../text/run-geometry";
+import { resolveTouchingFragments } from "../../text/touching";
 import type { QuireTextFragment } from "../../text";
 import { resolveQuireBorderBoxStrokes } from "./strokes";
 import type { QuireBorderBoxEdge, QuireBorderBoxStroke } from "./types";
-
-/** Horizontal tolerance, in CSS pixels, for fragments that touch on one line. */
-const touching = 0.5;
 
 /**
  * Resolves the character-border strokes one text fragment paints. Fragments that touch on one line and carry an equal
@@ -20,11 +18,7 @@ export function resolveQuireTextBorderStrokes(fragments: readonly QuireTextFragm
   const fragment = fragments[index]!;
   const edge = fragment.textBorder;
   if (edge === undefined || fragment.rect.width <= 0) return [];
-  // Group phase: walk outwards while neighbours continue the same box on the same line.
-  let first = index;
-  while (first > 0 && continuesBox(fragments[first - 1]!, fragments[first]!)) first -= 1;
-  let last = index;
-  while (last < fragments.length - 1 && continuesBox(fragments[last]!, fragments[last + 1]!)) last += 1;
+  const { first, last } = resolveTouchingFragments(fragments, index, sameBorder);
   let top = Infinity;
   let bottom = -Infinity;
   for (let at = first; at <= last; at += 1) {
@@ -37,14 +31,9 @@ export function resolveQuireTextBorderStrokes(fragments: readonly QuireTextFragm
     ...(index === last ? { right: edge } : {}) }, rect);
 }
 
-/**
- * @param left - Earlier fragment. @param right - Following fragment.
- * @returns Whether both sit side by side on one line with an equal border.
- */
-function continuesBox(left: QuireTextFragment, right: QuireTextFragment): boolean {
-  return left.textBorder !== undefined && right.textBorder !== undefined && left.baseline === right.baseline
-    && Math.abs(left.rect.x + left.rect.width - right.rect.x) <= touching
-    && encodeQuireBorderBoxEdge(left.textBorder) === encodeQuireBorderBoxEdge(right.textBorder);
+/** @param left - One fragment. @param right - Another. @returns Whether both have an equal border. */
+function sameBorder(left: QuireTextFragment, right: QuireTextFragment): boolean {
+  return left.textBorder !== undefined && right.textBorder !== undefined && encodeQuireBorderBoxEdge(left.textBorder) === encodeQuireBorderBoxEdge(right.textBorder);
 }
 
 /**

@@ -65,14 +65,17 @@ export function decideArchiveItems(facts: ArchiveFacts): OFDArchiveCheckItem[] {
   add("doc-type", "6.2.1 a", "主入口文档类型为 OFD-A", "required", facts.declared ? "pass" : "not-archived",
     facts.declared ? "主入口已声明 DocType=\"OFD-A\"。" : "当前是普通 OFD，尚未归档。编辑阶段的文档本应如此，这一项不算错误。",
     "归档时把主入口的 DocType 设为 OFD-A；其余必做项都通过后才应声明。");
-  const missing = facts.references.filter(reference => !reference.target).map(reference => ({ path: reference.path, note: `${reference.kind} ${reference.location}` }));
+  const missing = facts.references.filter(reference => !reference.target).map(reference => ({
+    path: reference.path, note: reference.kind + " " + (reference.imageIssue ?? reference.location)
+  }));
   check("self-contained", "6.1", "显示、打印、交互用到的文件都在包内", missing, "{n} 处引用指向包内不存在的文件。",
-    "资源、字体、图像、附件、自定义数据、签名等引用的文件都在包内。", "补齐缺失的文件，或去除引用它们的对象与条目。");
+    "资源、字体、图像、附件、自定义数据、签名等引用的文件都在包内。", "核对声明路径和大小写，向文件提供方索取缺失的原始资源或修正后的文件。");
   check("single-document", "6.2.1 c", "不使用多文档机制", facts.docBodies > 1 ? ["OFD.xml"] : [], `文件包含 ${facts.docBodies} 个文档。`, "文件只有一个文档。", "按文档拆成多个文件，或合并为一个文档。");
   add("versions", "6.2.1 d、6.14", "保留多版本信息", "required", facts.versions.length ? "unverified" : "pass",
     facts.versions.length ? "文件含多版本信息，归档处理须原样保留，无法从当前文件判断是否已完整保留。" : "文件没有多版本信息。", "归档处理保留 Versions 及其文件。", facts.versions);
   const { disconnected, uncertain, unreadableGraphics } = facts.reachability;
-  const unrelated = disconnected.length ? uncertain.length ? "unverified" : "fail" : "pass";
+  const unresolvedImage = facts.references.some(edge => edge.imageIssue && facts.reachability.structural.has(edge.path));
+  const unrelated = disconnected.length ? uncertain.length || unresolvedImage ? "unverified" : "fail" : "pass";
   const reachabilityDetail = unrelated === "pass" ? "包内条目均能由主入口引出。"
     : unrelated === "fail" ? `${disconnected.length} 个文件无法由主入口引出。`
       : `${disconnected.length} 个文件尚未找到引用，存在缺失、无法读取或未解释的部件，无法确认这些文件无关。`;
@@ -81,9 +84,9 @@ export function decideArchiveItems(facts: ArchiveFacts): OFDArchiveCheckItem[] {
   check("permissions", "6.2.2 a", "去除权限声明 Permissions", facts.permissions, "文档声明了权限 Permissions。", "没有权限声明。", "归档时删除 Permissions。");
   check("view-preferences", "6.2.2 b", "去除视图首选项 VPreferences", facts.preferences, "文档声明了视图首选项 VPreferences。", "没有视图首选项。", "归档时删除 VPreferences。");
   check("document-actions", "6.2.2 c", "去除非文档内跳转（Goto）的文档动作", nonGoto("document"), "有 {n} 个不是 Goto 的文档动作。", "文档动作只有 Goto 或没有。", "归档时删除这些文档动作。");
-  const binary = facts.attachments.filter(item => !/^(txt|xml|text\/plain|application\/xml)$/iu.test(item.format)).map(item => ({ path: item.path, note: `${item.name}（${item.format || "未声明格式"}）` }));
-  check("attachments", "6.2.2 d、6.15", "不予保留的附件以附件信息页或外部附件记录摘要", binary, "有 {n} 个非文本附件，按 6.15 应转换或移出。",
-    facts.attachments.length ? "附件都是文本格式，可以保留。" : "没有附件。", "按附录 A 转换，或移出并在文档后附附件信息页（名称、格式、大小、摘要值）。");
+  const pending = facts.attachments.filter(item => !item.text).map(item => ({ path: item.path, note: `${item.name}（${item.format || "未声明格式"}）` }));
+  check("attachments", "6.2.2 d、6.15", "不予保留的附件以附件信息页或外部附件记录摘要", pending, "有 {n} 个附件尚未通过自包含文本核验，需核对保留依据、转换或移出。",
+    facts.attachments.length ? "附件已通过自包含文本核验。" : "没有附件。", "按附录 A 转换，或移出并在文档后附附件信息页（名称、格式、大小、摘要值）。");
   check("extensions", "6.2.2 e、6.12", "去除扩展信息 Extensions", facts.extensions, "文档带有扩展信息。", "没有扩展信息。", "归档时删除扩展信息；影响显示的先固化到页面内容。");
   const { defaultMismatch, defaultUnverified, repeated, omissionUnverified } = facts.pageAreas;
   const defaultStatus = defaultMismatch.length ? "fail" : defaultUnverified.length ? "unverified" : "pass";
@@ -154,7 +157,9 @@ export function decideArchiveItems(facts: ArchiveFacts): OFDArchiveCheckItem[] {
         : "可达图元部件的图像均省略了插值属性或设为 false。",
     "归档时将显式的 Interpolate 设为 false。", [...interpolation, ...unreadableGraphics]);
   const objectActions = facts.actions.filter(action => action.scope === "object").map(action => ({ path: action.path, note: action.kind }));
-  check("object-actions", "6.3.3 b", "去除图元动作，文档内跳转改为链接注释", objectActions, "有 {n} 个图元带动作（如链接）。", "图元不带动作。", "归档时删除图元动作；其中的文档内跳转改写为链接注释。");
+  check("object-actions", "6.3.3 b", "去除图元动作，文档内跳转改为链接注释", [...objectActions, ...facts.invalidLinks],
+    facts.invalidLinks.length ? "有 {n} 处图元动作或无法确认目标的链接注释。" : "有 {n} 个图元带动作（如链接）。",
+    "图元不带动作，已识别的链接目标可核对。", "去除图元动作，将文档内跳转改写为链接注释，并核对其原文档目标。");
   const external = facts.actions.filter(action => ["URI", "Sound", "Movie"].includes(action.kind)).map(action => ({ path: action.path, note: action.kind }));
   check("external-actions", "6.9 a", "不保留依赖外部资源的动作", external, "有 {n} 个依赖外部资源的动作（网址、声音或影片）。", "没有依赖外部资源的动作。", "归档时删除这些动作，宜在自定义参数中保留摘要（6.9 b）。");
   const loose = facts.annotations.filter(item => !item.fixed || item.blocks).map(item => ({ path: item.path, note: `批注 ${item.id}${item.blocks ? "（外观含页块）" : ""}` }));

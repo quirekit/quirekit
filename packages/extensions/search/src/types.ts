@@ -15,6 +15,16 @@ export interface SearchOptions {
   readonly ignoreWidth: boolean;
 }
 
+/** Pending query options before search is explicitly invoked. */
+export interface SearchDraft extends SearchOptions {
+  /** Literal query, empty to clear active results. */
+  readonly findText: string;
+  /** Whether to limit the search to the captured range. */
+  readonly inSelection: boolean;
+  /** Current selection range, mapped by the host through edits. */
+  readonly scopeRange?: SearchRange | null;
+}
+
 /** Committed query text and its matching options. */
 export interface SearchQuery {
   /** Literal text to find; never empty for an active query. */

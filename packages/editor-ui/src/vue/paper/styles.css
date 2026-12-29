@@ -1,4 +1,13 @@
+.qk-editor-grid-form,
+.qk-editor-page-background {
+  display: grid;
+  gap: var(--qk-space-surface-compact);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+}
 .qk-editor-grid-form { width: min(300px, calc(100vw - 48px)); }
+.qk-editor-page-background { width: min(352px, calc(100vw - 48px)); }
 .qk-editor-form-actions { display: flex; justify-content: flex-end; gap: var(--qk-space-inline); }
 .qk-editor-properties { display: grid; gap: 14px; min-width: 0; }
 .qk-editor-properties__notice {

@@ -4,6 +4,7 @@ import type { DocParagraphBaseFormat } from '../../../types'
 import type { PropertyOperation, PropertyReader } from '../../properties/types'
 import type { ParagraphNumberingState } from '../../numbering/types'
 import type { ParagraphPropertyKey, ParagraphStyleResolver } from './types'
+import { applyFrameOperation } from './frame'
 import { applyTabOperation } from './tabs'
 import { validateLegacyNumberingDescriptor } from './legacy-numbering'
 import { replaceParagraphStyle } from './reset'
@@ -17,11 +18,12 @@ const outsideScope = new Set([0x260a, 0x460b, 0x240c, 0xc60d, 0xc615, 0x2416, 0x
   0x242a, 0x442b, 0x442c, 0x842e, 0x842f, 0x2430, 0x2433, 0x2434,
   0x2435, 0x2436, 0x4439, 0x443a, 0x2443, 0xc645, 0x6646,
   0x2447, 0x2448, 0x6649, 0x664a, 0x244b, 0x244c,
-  0x6654, 0x4455, 0x4456, 0x4457, 0x4458, 0x4459, 0x245a, 0x245b,
-  0x245c, 0x2462, 0x2664, 0x6465, 0xc666, 0x6467, 0xc669, 0xc66c, 0x246d, 0xc66f, 0x2470, 0x2471])
-const booleans = new Map<number, 'keepLines' | 'keepNext' | 'pageBreakBefore' | 'widowControl' | 'bidi' | 'autoSpaceLatin' | 'autoSpaceNumber'>([
+  0x6654, 0x4455, 0x4456, 0x4457, 0x4458, 0x4459, 0x245a,
+  0x2462, 0x2664, 0x6465, 0xc666, 0x6467, 0xc669, 0xc66c, 0x246d, 0xc66f, 0x2470, 0x2471])
+const booleans = new Map<number, 'keepLines' | 'keepNext' | 'pageBreakBefore' | 'widowControl' | 'bidi' | 'autoSpaceLatin' | 'autoSpaceNumber'
+  | 'autoSpacingBefore' | 'autoSpacingAfter'>([
   [0x2405, 'keepLines'], [0x2406, 'keepNext'], [0x2407, 'pageBreakBefore'], [0x2431, 'widowControl'], [0x2441, 'bidi'],
-  [0x2437, 'autoSpaceLatin'], [0x2438, 'autoSpaceNumber'],
+  [0x2437, 'autoSpaceLatin'], [0x2438, 'autoSpaceNumber'], [0x245b, 'autoSpacingBefore'], [0x245c, 'autoSpacingAfter'],
 ])
 
 /**
@@ -43,12 +45,15 @@ export function applyParagraphProperties(format: DocParagraphBaseFormat, operati
     const value = new ByteView(operand, 'invalid-formatting-data')
     if (numbering && opcode === 0x460b) { numbering.rawIndex = value.u16(0); numbering.referenceChanged = true }
     if (numbering && opcode === 0x260a) { numbering.rawLevel = value.u8(0); numbering.levelChanged = true }
-    const boolean = booleans.get(opcode)
+    const boolean = booleans.get(opcode), frame = applyFrameOperation(format.frame, operation)
     if (opcode === 0x4600) {
       segment++
       requireDoc(styles, 'unsupported-formatting', 'Paragraph style replacement requires a direct paragraph source')
       replaceParagraphStyle(format, value.u16(0), styles, fields, numbering)
       for (const code of format.unsupportedOpcodes) unsupported.add(code)
+    } else if (frame) {
+      format.frame = frame
+      fields?.add('frame')
     } else if (opcode === 0xc60d || opcode === 0xc615) {
       format.tabs = applyTabOperation(format.tabs, operation, reader)
       fields?.add('tabs')

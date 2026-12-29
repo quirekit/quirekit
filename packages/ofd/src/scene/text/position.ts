@@ -4,6 +4,21 @@ import { ofdTextCodeAdvancesNaturally } from "../../text/natural-advance";
 import type { PositionedOFDGlyph } from "./types";
 
 /**
+ * Converts the selected glyph's horizontal advance to object-local millimetres.
+ * @param text - Drawing size and horizontal scale, before its CTM.
+ * @param width - Glyph advance in font units, independent of its ink bounds.
+ * @param unitsPerEm - Font units per em in the drawing face.
+ * @returns The step used for compatibility rendering and the final caret edge.
+ */
+export function ofdGlyphAdvance(
+  text: Pick<OFDSceneText, "size" | "horizontalScale">,
+  width: number,
+  unitsPerEm: number
+): number {
+  return (width / unitsPerEm) * text.size * text.horizontalScale;
+}
+
+/**
  * @param text - Character or source cluster without available physical metrics.
  * @param size - Font size in local page units.
  * @returns Natural advance used by the headless renderer when a host cannot measure the text.

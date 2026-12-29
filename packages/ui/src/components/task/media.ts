@@ -1,5 +1,6 @@
 import type { QuireKitResolvedTaskPresentation } from "./types";
 
+const desktop = "(min-width: 768px)";
 const owners = new WeakMap<Document, ReturnType<typeof createChannel>>();
 
 /** @param query - Viewport condition inside one browsing context. @returns A single listener shared by both adapters. */
@@ -25,7 +26,7 @@ function createChannel(query: MediaQueryList) {
 export function subscribeTaskViewport(owner: Document, update: (value: QuireKitResolvedTaskPresentation) => void) {
   const win = owner.defaultView;
   if (!win?.matchMedia) return undefined;
-  const channel = owners.get(owner) ?? createChannel(win.matchMedia("(min-width: 768px)"));
+  const channel = owners.get(owner) ?? createChannel(win.matchMedia(desktop));
   owners.set(owner, channel);
   const listener = (value: QuireKitResolvedTaskPresentation) => update(value);
   channel.consumers.add(listener);
@@ -38,4 +39,9 @@ export function subscribeTaskViewport(owner: Document, update: (value: QuireKitR
       owners.delete(owner);
     }
   };
+}
+
+/** @param owner - Document hosting a surface. @returns The presentation its viewport calls for right now. */
+export function readTaskViewport(owner: Document): QuireKitResolvedTaskPresentation {
+  return owner.defaultView?.matchMedia?.(desktop).matches === false ? "bottom" : "desktop";
 }

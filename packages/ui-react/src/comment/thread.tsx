@@ -1,4 +1,4 @@
-import { formatCommentTime, type QuireKitCommentMessage } from "@quirekit/ui/shared";
+import { commentMessageActions, formatCommentTime, type QuireKitCommentMessage } from "@quirekit/ui/shared";
 import { useEffect, useRef } from "react";
 import { QuireButton, QuireIconButton } from "../button/button";
 import { QuireAvatar, QuireTag } from "../display";
@@ -43,10 +43,7 @@ export function QuireCommentThread(props: QuireCommentThreadProps) {
   function actions(message: QuireKitCommentMessage) {
     const main = message === root;
     if (!main && editing === message.id) return null;
-    const items = [
-      ...(message.editable && editing !== message.id ? [{ value: "edit", label: text.edit, icon: "edit", disabled: busy }] : []),
-      ...(message.deletable ? [{ value: "delete", label: text.delete, icon: "trash", tone: "danger" as const, disabled: busy }] : [])
-    ];
+    const items = commentMessageActions(message, text, busy, editing === message.id);
     if (!items.length) return null;
     /** @param action - Permitted operation. */
     function select(action: string) {
@@ -88,10 +85,12 @@ export function QuireCommentThread(props: QuireCommentThreadProps) {
       placeholder={text.replyPlaceholder} label={text.reply} submit={text.send} busy={busy} mentions={mentions}
       onCancel={clear} onSubmit={(body, people) => { props.onReply?.(body, people); if (props.replyDraft === undefined) clear(); }} />
   </div>;
-  return <QuireCard as="article" variant={variant === "plain" ? "plain" : "outline"} density="compact"
-    className={cx("qk-comment-thread", variant === "plain" && "qk-comment-thread--plain")} aria-label={root?.author.name}
+  return <QuireCard {...props.rootProps} as="article" variant={variant === "plain" ? "plain" : "outline"} density="compact"
+    className={cx("qk-comment-thread", variant === "plain" && "qk-comment-thread--plain", props.rootProps?.className)}
+    aria-label={props.rootProps?.["aria-label"] ?? root?.author.name}
     data-active={active || undefined} data-resolved={resolved || undefined} header={header} footer={footer} onClick={e => {
-      if (!active && !(e.target as Element).closest("button, a, input, textarea, [contenteditable], [role=menu]")) onActivate?.();
+      props.rootProps?.onClick?.(e);
+      if (!e.defaultPrevented && !active && !(e.target as Element).closest("button, a, input, textarea, [contenteditable], [role=menu]")) onActivate?.();
     }}>
     {quoteState !== "none" && <button type="button" className="qk-comment-thread__quote" data-state={quoteState}
       disabled={quoteState === "unavailable"} title={quote} aria-label={text.goToQuote(quote)} onClick={onActivate}>{quote}</button>}

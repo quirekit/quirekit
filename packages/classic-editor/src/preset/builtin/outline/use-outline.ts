@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from "vue
 import type { QuireEditorTransactionEvent } from "@quirekit/core";
 import type { QuireKitTreeNode, QuireKitTreeViewExpandedChangeDetails } from "@quirekit/ui";
 import type { ClassicEditorRenderContext } from "@classic/types";
+import { navigateToOutlineHeading, projectOutlineBranches } from "./navigation";
 import { sortOutlineAnchors } from "./active-heading";
 import { createClassicEditorOutlineOccurrences } from "./occurrences";
 import { useClassicEditorOutlineHostVisible } from "./use-host-visible";
@@ -49,8 +50,7 @@ export function useClassicEditorOutline(
   let previousBranches = new Set<string>();
   watch(tree, current => {
     const branches = new Set(current.defaultExpandedValue);
-    const expanded = expandedValue.value.filter(id => branches.has(id));
-    for (const id of branches) if (!previousBranches.has(id)) expanded.push(id);
+    const expanded = projectOutlineBranches(expandedValue.value, previousBranches, branches);
     expandedValue.value = retainValues(expandedValue.value, expanded);
     selectedValue.value = retainValues(selectedValue.value, selectedValue.value.filter(id => current.positions.has(id)));
     previousBranches = branches;
@@ -73,9 +73,7 @@ export function useClassicEditorOutline(
     if (position === undefined) return;
     selectedValue.value = retainValues(selectedValue.value, [node.id]);
     follow.pauseForNavigation();
-    // Like a navigation pane, the heading lands near the top rather than at the nearest edge.
-    editor.value.commands.focus(position + 1, { scrollIntoView: false });
-    editor.value.view.scrollRangeIntoView({ from: position + 1, to: position + 1 }, { block: "start", margin: 24 });
+    navigateToOutlineHeading(editor.value, position);
   }
   return { nodes, expandedValue, selectedValue, changeExpanded, selectHeading };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/block-editor",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -46,6 +46,14 @@
     "./ai": {
       "types": "./dist/ai.d.mts",
       "import": "./dist/ai.mjs"
+    },
+    "./ai-model": {
+      "types": "./dist/ai-model.d.mts",
+      "import": "./dist/ai-model.mjs"
+    },
+    "./controls": {
+      "types": "./dist/controls.d.mts",
+      "import": "./dist/controls.mjs"
     },
     "./vue": {
       "types": "./dist/vue.d.mts",

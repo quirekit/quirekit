@@ -49,3 +49,11 @@ export interface ClassicMobileShellController {
   /** Releases viewport, touch and resize resources. */
   destroy(): void;
 }
+
+/** Keyboard ownership for a compact editing panel. */
+export interface ClassicEditBarInputGuard {
+  /** Allow the editor's input to regain focus on an explicit keyboard request. */
+  readonly returnToTyping: (focus: () => void) => void;
+  /** Release document listeners before replacing the view. */
+  readonly destroy: () => void;
+}

@@ -2,6 +2,8 @@ import type { AutoCorrectEntry, AutoCorrectMatch } from "./types";
 
 const wordCharacter = /[\p{L}\p{N}_]/u;
 const sentenceEnd = /[.!?。！？]/u;
+// A colon after one of these starts an address being typed, not the end of a word.
+const addressSchemes = new Set(["http", "https", "ftp", "ftps", "mailto", "file", "tel", "news"]);
 
 /**
  * Finds the table entry the text before the caret now ends with.
@@ -41,6 +43,7 @@ export function findAutoCorrectReplacement(text: string, entries: readonly AutoC
 export function findSentenceCapitalization(text: string, exceptions: ReadonlySet<string>): AutoCorrectMatch | null {
   const match = /([a-z][A-Za-z'’-]*)([ ,;:!?])$/u.exec(text);
   if (match === null || /[A-Z]/u.test(match[1]!.slice(1))) return null;
+  if (match[2] === ":" && addressSchemes.has(match[1]!)) return null;
   const before = text.slice(0, match.index);
   if (before.length > 0 && wordCharacter.test(before.at(-1)!)) return null;
   const lead = before.replace(/[\s"'“‘(（\[【]*$/u, "");

@@ -15,7 +15,7 @@ import QuireTooltipTrigger from "../tooltip/trigger.vue";
 import QuireCommentAction from "./action.vue";
 import CommentField from "./field.vue";
 import CommentMessage from "./message.vue";
-import { formatCommentTime } from "../../components/comment/presentation";
+import { commentMessageActions, formatCommentTime } from "../../components/comment/presentation";
 import type { QuireKitCommentMention, QuireKitCommentMessage, QuireKitCommentThreadProps } from "../../components/comment/types";
 
 const props = withDefaults(defineProps<QuireKitCommentThreadProps>(), {
@@ -55,10 +55,8 @@ const expanded = computed(() => props.active || replying.value || editing.value 
 const visible = computed(() => expanded.value ? props.messages : props.messages.slice(0, 1));
 const quoteText = computed(() => props.quoteState === "text" ? props.quote ?? "" : props.quoteState === "none" ? ""
   : props.quoteLabel ?? { point: text.value.point, deleted: text.value.quoteDeleted, unavailable: text.value.quoteUnavailable }[props.quoteState]);
-const rootActions = computed<readonly QuireKitMenuEntry[]>(() => [
-  ...(root.value?.editable && editing.value !== root.value.id ? [{ value: "edit", label: text.value.edit, icon: "edit", disabled: props.busy }] : []),
-  ...(root.value?.deletable ? [{ value: "delete", label: text.value.delete, icon: "trash", tone: "danger" as const, disabled: props.busy }] : []),
-]);
+const rootActions = computed<readonly QuireKitMenuEntry[]>(() =>
+  commentMessageActions(root.value, text.value, props.busy, editing.value === root.value?.id));
 // A thread that loses focus keeps its reply draft but closes the field when the draft is empty.
 watch(() => props.active, active => { if (!active && !reply.value.trim()) replying.value = false; });
 

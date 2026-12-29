@@ -7,6 +7,10 @@ const classicSourceRoot = fileURLToPath(new URL("./src", import.meta.url));
 export default defineConfig({
   entry: {
     index: "src/distribution/standalone.ts",
+    icons: "src/icons/index.ts",
+    media: "src/distribution/media.ts",
+    shared: "src/distribution/shared.ts",
+    presentation: "src/types/host/presentation.ts",
     headless: "src/distribution/headless.ts",
     vue: "src/distribution/vue.ts"
   },
@@ -34,7 +38,7 @@ export default defineConfig({
   plugins: [Vue({ isProduction: true })],
   deps: {
     dts: {
-      neverBundle: [/^vue$/, /^@vue\//]
+      neverBundle: ["@quirekit/classic-editor/presentation", /^vue$/, /^@vue\//]
     },
     neverBundle: [/^vue$/, /^@vue\//]
   }

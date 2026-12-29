@@ -6,7 +6,8 @@ import type { QuireTextLayoutOptions } from "../types";
  * Measures a grapheme sequence. A grapheme whose run was shaped contributes the
  * shaper's cluster advance (already kerned; the same value buildLayout uses, so
  * line breaks match the rendered geometry); contiguous unshaped graphemes fall
- * back to a same-font `measureText` segment, which keeps within-run kerning.
+ * back to a same-font `measureText` segment, which keeps within-run kerning
+ * unless the run turned it off.
  *
  * @param graphemes - Run-tagged graphemes to measure.
  * @param measureText - Measurer used for unshaped runs.
@@ -48,7 +49,7 @@ export function measureRunGraphemes(
       total += adjustGraphemeAdvance(shaped, grapheme);
       continue;
     }
-    if (segmentFont !== null && (grapheme.font !== segmentFont || grapheme.run !== segment[0]?.run)) {
+    if (segmentFont !== null && (grapheme.font !== segmentFont || grapheme.run !== segment[0]?.run || grapheme.kerning === false)) {
       flush();
     }
     segmentFont = grapheme.font;

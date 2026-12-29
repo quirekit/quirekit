@@ -1,5 +1,5 @@
 import type { QuireMountedBlockFragment } from "@quirekit/core";
-import type { BlockFact } from "@quirekit/extensions";
+import type { BlockFact, BlockRejection } from "@quirekit/extensions";
 
 /** Semantic block joined to one exact visible occurrence. */
 export interface EditorBlockOccurrence {
@@ -23,4 +23,6 @@ export interface EditorBlockDragPreview {
   readonly text: string;
   /** Current valid insertion line, or null. */
   readonly line: { readonly x: number; readonly y: number; readonly width: number } | null;
+  /** Why the blocks cannot go where the pointer is, or null. */
+  readonly refusal?: BlockRejection | null;
 }

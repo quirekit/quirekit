@@ -74,7 +74,7 @@ describe('source font table records', () => {
     const source = container.readRootStream(header.tableStream)!
     const range = header.records[15]!
     const result = readFontRecords(source.subarray(range.offset, range.offset + range.length))
-    expect(result.map(value => value.name)).toEqual(['Times New Roman', 'Symbol', 'Arial', 'DengXian', '等线 Light', 'Cambria Math'])
+    expect(result.map(value => value?.name)).toEqual(['Times New Roman', 'Symbol', 'Arial', 'DengXian', '等线 Light', 'Cambria Math'])
     expect(result[3]?.alternateName).toBe('等线')
   })
 })

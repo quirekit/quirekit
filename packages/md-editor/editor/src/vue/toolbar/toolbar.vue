@@ -11,7 +11,6 @@ import { compactToolbarItems, readMdSelection, sameToolbarItems, selectionAction
 import { dispatchChromeIntent } from "./intent";
 import StyleField from "./style-field.vue";
 import InsertionMenu from "./insertion-menu.vue";
-import FileMenu from "../files/menu.vue";
 import type { MdMentionSource } from "../../commands/types";
 import type { MdToolbarContext } from "./types";
 import type { MdDialogKind } from "../dialogs/types";
@@ -66,7 +65,7 @@ const items = computed<readonly QuireKitToolbarEntry[]>(previous => {
   return previous && sameToolbarItems(previous, next) ? previous : next;
 });
 const context = computed<MdToolbarContext>(() => ({ editor: props.editor, get state() { return props.state; }, locale: props.locale, mentions: props.mentions, anchor: target.value, insert: request => emit("insert", request) }));
-const renderers = { style: StyleField, insertion: InsertionMenu, files: FileMenu };
+const renderers = { style: StyleField, insertion: InsertionMenu };
 onBeforeUnmount(() => target.value?.release());
 /** @param event - Capture a versioned selection before a public overlay takes focus. */
 function open(event: QuireKitToolbarOpenChangeEvent): void {
@@ -91,8 +90,8 @@ function execute(event: QuireKitToolbarExecuteEvent): void {
 }
 </script>
 <template>
- <div data-qk-not-prose>
-  <QuireToolbar :label="text.toolbar" :items="items" :context="context" :renderers="renderers" :variant="preset === 'selection' ? 'elevated' : narrow ? 'plain' : 'outlined'" :align="narrow || preset === 'selection' ? 'start' : 'center'" :overflow="preset === 'selection' ? 'visible' : narrow ? 'collapse' : 'scroll'" preserve-focus :class="preset === 'selection' ? undefined : 'w-full'"
+ <div :class="preset === 'selection' ? undefined : 'md-editor__toolbar-main'" data-qk-not-prose>
+  <QuireToolbar :label="text.toolbar" :items="items" :context="context" :renderers="renderers" :variant="preset === 'selection' ? 'elevated' : narrow ? 'plain' : 'outlined'" :align="narrow || preset === 'selection' ? 'start' : 'center'" :overflow="preset === 'selection' ? 'visible' : narrow ? 'collapse' : 'scroll'" preserve-focus :class="preset === 'selection' ? undefined : 'qk-layout-wide'"
     data-qk-not-prose @execute="execute" @open-change="open" />
   <p v-if="feedback" role="status" class="m-0 p-qk-inline qk-type-helper text-qk-text-secondary" data-qk-not-prose>{{ feedback }}</p>
  </div>

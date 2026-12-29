@@ -5,7 +5,6 @@ import {
 import { getNodeType } from "../helpers";
 import { toNodeAttrs } from "./node-attrs";
 import { runProseMirrorCommand } from "./pm-command";
-import { setListContainerSemanticOperation } from "./list-semantic-operation";
 import type { CommandSpec } from "../types";
 
 /**
@@ -23,16 +22,5 @@ export const wrapInList: CommandSpec = (typeOrName, attributes = {}) => (context
 
   const type = getNodeType(typeOrName as NodeType | string, context.state.schema);
 
-  const handled = runProseMirrorCommand(
-    {
-      ...context,
-      dispatch: context.dispatch
-        ? (transaction) => transaction && context.dispatch?.(
-            setListContainerSemanticOperation(transaction, "wrap")
-          )
-        : undefined
-    },
-    pmWrapInList(type, toNodeAttrs(attributes))
-  );
-  return handled;
+  return runProseMirrorCommand(context, pmWrapInList(type, toNodeAttrs(attributes)));
 };

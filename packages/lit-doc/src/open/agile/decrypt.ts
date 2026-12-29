@@ -1,44 +1,25 @@
-import { cbc } from '@noble/ciphers/aes'
 import { equalBytes } from '@noble/ciphers/utils'
 import { hmac } from '@noble/hashes/hmac'
-import { sha512 } from '@noble/hashes/sha2'
-import { concatBytes } from '@noble/hashes/utils'
 import { requireDoc } from '../../errors'
 import { agileHmacKeyBlock, agileHmacValueBlock, agilePayloadCipher, agileSegmentBytes, agileYieldBytes, yieldToOfficeHost } from './cipher'
+import { agilePackageKeyBlock, agilePasswordCipher, agileVerifierBlock, agileVerifierHashBlock, hashAgilePassword } from './password'
+import { agileHash } from './scheme'
 import type { AgileEncryption } from './types'
-
-// MS-OFFCRYPTO assigns distinct block keys to each field protected by the same password or package key.
-const verifierBlock = Uint8Array.of(0xfe, 0xa7, 0xd2, 0x76, 0x3b, 0x4b, 0x9e, 0x79)
-const verifierHashBlock = Uint8Array.of(0xd7, 0xaa, 0x0f, 0x6d, 0x30, 0x61, 0x34, 0x4e)
-const packageKeyBlock = Uint8Array.of(0x14, 0x6e, 0x0b, 0xe7, 0xab, 0xac, 0xd0, 0xd6)
 
 /** @param password - Exact Unicode password. @param info - Validated envelope. @param signal - Read lifetime. @returns Password-unwrapped package key. */
 async function unwrapPackageKey(password: string, info: AgileEncryption, signal?: AbortSignal): Promise<Uint8Array> {
-  signal?.throwIfAborted()
-  requireDoc(typeof password === 'string', 'invalid-input', 'Expected an opening password string')
-  const unicode = new Uint8Array(password.length * 2)
-  const units = new DataView(unicode.buffer)
-  for (let i = 0; i < password.length; i++) units.setUint16(i * 2, password.charCodeAt(i), true)
-  let hash = sha512.create().update(info.passwordSalt).update(unicode).digest()
-  unicode.fill(0)
-  const round = new Uint8Array(4 + hash.length)
-  const counter = new DataView(round.buffer)
-  for (let i = 0; i < info.spinCount; i++) {
-    counter.setUint32(0, i, true)
-    round.set(hash, 4)
-    hash = sha512(round)
-    if ((i + 1) % 2048 === 0) await yieldToOfficeHost(signal)
-  }
-
-  /** @param block - Field-specific key derivation constant. @param ciphertext - Complete encrypted field. @returns Unpadded raw bytes. */
-  function unwrap(block: Uint8Array, ciphertext: Uint8Array): Uint8Array {
-    const key = sha512(concatBytes(hash, block)).subarray(0, 32)
-    return cbc(key, info.passwordSalt, { disablePadding: true }).decrypt(ciphertext)
-  }
-  const verifier = unwrap(verifierBlock, info.verifier)
-  requireDoc(equalBytes(sha512(verifier), unwrap(verifierHashBlock, info.verifierHash)),
-    'incorrect-password', 'Incorrect Office opening password')
-  return unwrap(packageKeyBlock, info.packageKey)
+  const scheme = info.passwordScheme
+  const hash = await hashAgilePassword(scheme, password, info.passwordSalt, info.spinCount, signal)
+  const digest = agileHash(scheme.hash)
+  try {
+    /** @param block - Field-specific key derivation constant. @param ciphertext - Complete encrypted field. @returns Unpadded raw bytes. */
+    const unwrap = (block: Uint8Array, ciphertext: Uint8Array) => agilePasswordCipher(scheme, hash, info.passwordSalt, block).decrypt(ciphertext)
+    const verifier = unwrap(agileVerifierBlock, info.verifier)
+    // Encrypted hashes and keys are padded to whole AES blocks; compare and keep only their declared length.
+    const expected = unwrap(agileVerifierHashBlock, info.verifierHash).subarray(0, digest.size)
+    requireDoc(equalBytes(digest.hash(verifier), expected), 'incorrect-password', 'Incorrect Office opening password')
+    return unwrap(agilePackageKeyBlock, info.packageKey).slice(0, info.packageScheme.keyBytes)
+  } finally { hash.fill(0) }
 }
 
 /**
@@ -55,17 +36,19 @@ export async function decryptAgilePackage(info: AgileEncryption, stream: Uint8Ar
   const key = await unwrapPackageKey(password, info, signal)
   /** @param block - Integrity-field constant or little-endian segment number. @param ciphertext - Block-aligned field or segment. @returns Raw bytes. */
   function decryptField(block: Uint8Array, ciphertext: Uint8Array): Uint8Array {
-    return agilePayloadCipher(key, info.packageSalt, block).decrypt(ciphertext)
+    return agilePayloadCipher(info.packageScheme, key, info.packageSalt, block).decrypt(ciphertext)
   }
+  const digest = agileHash(info.packageScheme.hash)
 
   try {
     // Authenticate the complete stream before creating any clear workbook data.
-    const mac = hmac.create(sha512, decryptField(agileHmacKeyBlock, info.hmacKey))
+    const integrityKey = decryptField(agileHmacKeyBlock, info.hmacKey)
+    const mac = hmac.create(digest.hash, integrityKey.subarray(0, Math.min(integrityKey.length, digest.size)))
     for (let i = 0; i < stream.length; i += agileYieldBytes) {
       if (i) await yieldToOfficeHost(signal)
       mac.update(stream.subarray(i, i + agileYieldBytes))
     }
-    requireDoc(equalBytes(mac.digest(), decryptField(agileHmacValueBlock, info.hmacValue)),
+    requireDoc(equalBytes(mac.digest(), decryptField(agileHmacValueBlock, info.hmacValue).subarray(0, digest.size)),
       'invalid-encryption', 'Encrypted Office package integrity check failed')
 
     // Every segment restarts CBC with its own IV. Discard padding after the declared clear length.

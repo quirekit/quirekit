@@ -1,4 +1,4 @@
-import type { MathDocument, MathCommandFamily, MathCommand } from '@quirekit/math';
+import type { MathMatrixEnvironment, MathDocument, MathCommandFamily, MathCommand } from '@quirekit/math';
 
 /** Finite formula families shared by category pickers and the toolbar. */
 export type FormulaFamily = MathCommandFamily;
@@ -57,8 +57,6 @@ export interface FormulaGridProps {
 export interface TemplatePaletteProps {
   /** Accessible trigger name. */
   readonly label: string;
-  /** Compact category glyph; full formula previews belong inside the gallery. */
-  readonly trigger: string;
   /** Starting family, defaulting to basic. */
   readonly initialGroup?: FormulaFamily;
   /** Suspends insertion while a host operation owns editing. */
@@ -70,5 +68,5 @@ export interface TemplatePaletteProps {
 /** Bounded matrix setup preview before atomic insertion. */
 export interface MatrixPickerProps {
   /** Selected admitted shape identity. */
-  readonly value: string;
+  readonly value: MathMatrixEnvironment;
 }

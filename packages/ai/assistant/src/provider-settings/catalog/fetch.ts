@@ -1,3 +1,4 @@
+import { connectFetch, connectMarker } from "../providers/connect";
 import type { QuireAiBrowserModelDraft } from "../types";
 import type { QuireAiProviderModelInfo } from "./types";
 
@@ -46,13 +47,18 @@ export async function fetchQuireAiProviderModels(profile: QuireAiBrowserModelDra
   const { url, headers } = modelsRequest(profile);
   let response: Response;
   try {
+    if (profile.sessionOnly && profile.apiKey === connectMarker) fetchImpl = connectFetch(profile.baseUrl);
     response = await fetchImpl(url, { headers, ...(signal ? { signal } : {}) });
   } catch {
+    if (profile.sessionOnly) throw new QuireAiProviderModelsError("请检查扩展中授权的两个页面和服务地址。", "Check the paired tabs and server address in QuireKit Connect.");
     throw new QuireAiProviderModelsError(
       "无法连接服务商，请检查地址与网络，或该服务商不允许浏览器直接访问。",
       "Couldn’t connect. Check the address and network, and make sure this provider allows browser access."
     );
   }
+  if (profile.sessionOnly && (response.status === 401 || response.status === 403)) throw new QuireAiProviderModelsError(
+    "请在 Open WebUI 页面检查登录状态和模型权限，再重新配对。", "Check your Open WebUI login and model permissions, then pair again."
+  );
   if (response.status === 401 || response.status === 403) throw new QuireAiProviderModelsError(
     `API Key 无效或没有权限（${response.status}）。`, `Invalid API key or insufficient permissions (${response.status}).`
   );

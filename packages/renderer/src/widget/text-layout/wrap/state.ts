@@ -2,7 +2,7 @@ import { resolveQuireTextLineSlots } from "../row-slots";
 import type { QuireTextLayoutOptions, QuireTextAnchor, QuireTextLineEnding } from "../types";
 import type { RunGrapheme } from "../units";
 import type { LineRun, LineSlotRun, TextWrapState } from "./types";
-import { sumPunctuationCapacity } from "./punctuation";
+import { addPunctuationRoom, emptyPunctuationRoom, resolvePunctuationReduction } from "./punctuation";
 import { appendCharacterGrid, createCharacterGridMeter } from "../character-grid/meter";
 
 /**
@@ -21,7 +21,7 @@ export function createTextWrapState(
   let slots = resolveQuireTextLineSlots(lineIndex, maxWidth, lineSlots, baseDirection);
   let slotIndex = 0;
   let width = 0;
-  let capacity = 0;
+  let room = emptyPunctuationRoom;
   let grid = options.characterGrid ? createCharacterGridMeter() : undefined;
   const state: TextWrapState = {
     lines,
@@ -35,6 +35,10 @@ export function createTextWrapState(
       return slot !== undefined && slotIndex === slots.length - 1 && slot.x + slot.width >= maxWidth - 1e-6;
     },
     fallback: { run: 0, offset: 0 },
+    /** @param graphemes - Candidate group. @returns Reduction the slot may take with the group added. */
+    reducible(graphemes) {
+      return options.punctuation === undefined ? 0 : resolvePunctuationReduction(addPunctuationRoom(room, graphemes, options.punctuation));
+    },
     /** @param grapheme - Final appended grapheme; the overfull width forces the next group onto a new row. */
     hang(grapheme) {
       const occupied = occupiedSlots.at(-1);
@@ -49,7 +53,7 @@ export function createTextWrapState(
       slots = resolveQuireTextLineSlots(lineIndex, maxWidth, lineSlots, baseDirection);
       slotIndex = 0;
       width = 0;
-      capacity = 0;
+      room = emptyPunctuationRoom;
       if (grid) grid = createCharacterGridMeter();
     },
     /**
@@ -75,10 +79,10 @@ export function createTextWrapState(
         // Choose the nearest feasible natural break. Once the line needs
         // compression, adding another group only increases the adjustment.
         if (options.punctuation && graphemes && width <= slot.width && advance <= slot.width - width
-          + capacity + sumPunctuationCapacity(graphemes, options.punctuation) + 1e-6) return;
+          + state.reducible(graphemes) + 1e-6) return;
         slotIndex++;
         width = 0;
-        capacity = 0;
+        room = emptyPunctuationRoom;
         if (grid) grid = createCharacterGridMeter();
       }
     },
@@ -96,7 +100,7 @@ export function createTextWrapState(
         current.push(grapheme);
         occupied.graphemes.push(grapheme);
       }
-      if (options.punctuation) capacity += sumPunctuationCapacity(graphemes, options.punctuation);
+      if (options.punctuation) room = addPunctuationRoom(room, graphemes, options.punctuation);
       width += grid ? appendCharacterGrid(grid, graphemes)
         : advance - (width === 0 ? graphemes[0]?.spacingBefore ?? 0 : 0);
     }

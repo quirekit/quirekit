@@ -41,6 +41,7 @@ function createStyledEditor() {
 describe("table style commands", () => {
   it("applies a built-in style, installs its chain, and clears direct formatting", () => {
     const editor = createStyledEditor();
+    const originalStyles = editor.state.doc.attrs.wordTableStyleRegistry;
     editor.dispatchTransaction(editor.state.pm.tr.setSelection(TextSelection.create(editor.state.doc, 4)));
 
     expect(editor.commands.applyWordTableStyle({
@@ -56,7 +57,7 @@ describe("table style commands", () => {
     expect(table.child(0).child(0).attrs).toMatchObject({ borders: null, shading: null });
 
     editor.commands.undo();
-    expect(editor.state.doc.attrs.wordTableStyleRegistry).toBeNull();
+    expect(editor.state.doc.attrs.wordTableStyleRegistry).toEqual(originalStyles);
     expect(editor.state.doc.child(0).attrs.tableStyle).toBeNull();
   });
 

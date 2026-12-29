@@ -50,10 +50,10 @@ export function readSceneResources(
       resources = readResourceFile(context, path);
       context.resources.set(path, resources);
     }
-    for (const name of ["fonts", "images", "composites", "drawParams", "colorSpaces"] as const) {
+    for (const name of ["fonts", "images", "media", "composites", "drawParams", "colorSpaces"] as const) {
       const target = result[name] as Map<string, unknown>;
       for (const [key, value] of resources[name]) {
-        if (target.has(key)) {
+        if (target.has(key) || (name === "media" && result.images.has(key)) || (name === "images" && result.media.has(key))) {
           throw new OFDSourceError(`资源标识重复 ${key}。`);
         }
         target.set(key, value);
@@ -81,6 +81,7 @@ function emptyResources(): SceneResources {
   return {
     fonts: new Map(),
     images: new Map(),
+    media: new Map(),
     composites: new Map(),
     drawParams: new Map(),
     colorSpaces: new Map()
@@ -147,7 +148,18 @@ function readResourceFile(context: SceneContext, path: string): SceneResources {
         }
         case "MultiMedia": {
           const location = sourceChild(node, "MediaFile")?.text.trim();
-          if (location) {
+          const type = node.attributes.get("Type")?.value;
+          if (type === "Audio" || type === "Video") {
+            if (!location || sourceChildren(node, "MediaFile").length !== 1) break;
+            const format = node.attributes.get("Format")?.value;
+            // Invalid playback references are diagnosed at their actions. Never let a broken
+            // sound or movie prevent drawing the rest of the page, including its poster.
+            try {
+              result.media.set(id, { type, path: resolveSourceLocation(base, location), ...(format && { format }) });
+            } catch (error) {
+              if (!(error instanceof OFDSourceError)) throw error;
+            }
+          } else if (location) {
             result.images.set(id, resolveSourceLocation(base, location));
           }
           break;

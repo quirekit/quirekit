@@ -2,12 +2,12 @@
 import { computed, ref, watch } from "vue";
 import { QuireIcon } from "@quirekit/ui/vue";
 import type { BlockWebLinkMetadata } from "../../web-card/types";
-import { webLinkTitle } from "../../web-card/metadata";
+import { webCardDomain, webLinkTitle } from "../../web-card/metadata";
 const props = defineProps<{
   /** Valid portable information, independent of selection or playback. */ metadata: BlockWebLinkMetadata;
 }>();
 const coverFailed = ref(false), iconFailed = ref(false);
-const domain = computed(() => new URL(props.metadata.url).hostname.replace(/^www\./u, ""));
+const domain = computed(() => webCardDomain(props.metadata));
 watch(() => props.metadata.cover, () => { coverFailed.value = false; });
 watch(() => props.metadata.icon, () => { iconFailed.value = false; });
 </script>

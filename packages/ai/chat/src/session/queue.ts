@@ -40,7 +40,7 @@ export function queueRows(state: ChatState): readonly AiChatQueuedRequest[] {
  * @returns Whether the draft became a queued request.
  */
 export function enqueueDraft(state: ChatState, options: AiChatWorkspaceOptions, submit?: AiChatSubmitInput): boolean {
-  if (state.destroyed || state.resetting || (!state.active && !state.queue.size) || !hasDraftContent(state, submit)) return false;
+  if (state.destroyed || state.resetting || (!state.active && !state.compacting && !state.queue.size) || !hasDraftContent(state, submit)) return false;
   const input = readDraftTurn(state, submit);
   if (input.attachments?.length && (options.attachments === false || attachmentIssue(input.attachments, policy(options.attachments), input.model.id))) return false;
   let requestId: string;

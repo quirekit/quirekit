@@ -16,7 +16,7 @@ export function captureDataViewTarget(editor: QuireEditor, position?: number, in
   const state = editor.state.pm, original = position === undefined ? null : state.doc.nodeAt(position);
   if (position !== undefined && original?.type.name !== "dataView") return null;
   let value;
-  try { value = original ? readDataView(original.attrs.dataView) : createDataView(uuidv4()); } catch { return null; }
+  try { value = original ? readDataView(original.attrs.dataView) : createDataView(uuidv4(), editor.mountedView?.elements.root.closest<HTMLElement>("[lang]")?.lang); } catch { return null; }
   const base = serializeDataView(value);
   let start = position ?? insertion?.from ?? state.selection.from, end = position === undefined ? insertion?.to ?? state.selection.to : position + 1;
   const selected = state.doc.slice(start, end).content;

@@ -65,3 +65,11 @@ export interface WorkbookCollectionSubmission {
   /** Literal answers in the order of the published questions. */
   readonly answers: readonly string[];
 }
+
+/** Host functions available to a submit-only form page. */
+export interface SheetCollectionResponseHost {
+  /** @param signal - Page lifetime. @returns Public title and fields. */
+  read(signal: AbortSignal): Promise<WorkbookCollectionForm>;
+  /** @param submission - Literal responses and request ID. @param signal - Page lifetime. @returns Completion after the workbook accepts the answers. */
+  submit(submission: WorkbookCollectionSubmission, signal: AbortSignal): Promise<void>;
+}

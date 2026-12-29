@@ -23,7 +23,8 @@ export const quireAiLineBreak = "\u2028";
 
 /**
  * Parses the inline markup of the document view: `**bold**`, `*italic*`,
- * `[text]{name:value, ...}`, `<br/>` line breaks and `\\` escapes. Unmatched delimiters stay literal.
+ * `[text]{name:value, ...}`, `<br/>` line breaks and `\\` escapes. Unmatched delimiters, and openings
+ * nested deeper than 32 levels, stay literal.
  *
  * @param source - Marked-up text.
  * @returns Plain text and requested formats.
@@ -32,6 +33,11 @@ export const quireAiLineBreak = "\u2028";
 export function parseQuireAiInline(source: string): QuireAiInlineText {
   const spans: QuireAiInlineSpan[] = [];
   let text = "";
+  // Whether a construct closes depends only on the source, so each unmatched opening is parsed once.
+  const unmatched = new Set<string>();
+  // Deeper nesting is never meaningful markup; it stays literal instead of exhausting the stack.
+  const maxDepth = 32;
+  let depth = 0;
 
   /**
    * Parses until a closing delimiter.
@@ -74,12 +80,17 @@ export function parseQuireAiInline(source: string): QuireAiInlineText {
    * @returns Index after the construct, or -1 to treat the delimiter literally.
    */
   const tryNested = (index: number, delimiter: "**" | "*" | "["): number => {
+    const key = `${index}:${delimiter}`;
+    if (unmatched.has(key) || depth >= maxDepth) return -1;
     const textStart = text.length;
     const spanCount = spans.length;
+    depth += 1;
     const inner = parse(index + delimiter.length, delimiter === "[" ? "]" : delimiter);
+    depth -= 1;
     if (inner === -1 || text.length === textStart) {
       text = text.slice(0, textStart);
       spans.length = spanCount;
+      unmatched.add(key);
       return -1;
     }
     if (delimiter !== "[") {
@@ -89,6 +100,7 @@ export function parseQuireAiInline(source: string): QuireAiInlineText {
     if (source[inner] !== "{") {
       text = text.slice(0, textStart);
       spans.length = spanCount;
+      unmatched.add(key);
       return -1;
     }
     const end = findRecordEnd(source, inner);

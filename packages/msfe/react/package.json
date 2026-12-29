@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-react",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "React bindings for the MSFE Markdown source editor: hooks, editor content and React node views.",
   "license": "MIT",
   "author": {
@@ -42,6 +42,7 @@
     "@quirekit/msfe-core": "workspace:*"
   },
   "devDependencies": {
+    "happy-dom": "20.10.6",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",

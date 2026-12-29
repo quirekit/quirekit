@@ -60,7 +60,7 @@ export function readTableRoles(paragraphs: readonly ParagraphSourceRecord[], sto
     // that absence only after direct overrides, retaining explicit zero and inner
     // flags for the normal structural checks rather than repairing their values.
     const implicitDepth = member && !explicitDepth && !innerCell && !innerRow && (version === 0xc1 || version === 0xd9)
-    if (implicitDepth) level = 1
+    if (implicitDepth || omitted && member && level === 0) level = 1
     requireDoc(level <= limits.maxTableDepth, 'limit-exceeded', 'Table nesting depth limit exceeded')
     requireDoc(member || level === 0, 'invalid-table-data', 'Table depth requires direct membership')
     requireDoc(!member || level > 0, 'unsupported-table', 'Table membership without a nonzero depth is not admitted')
@@ -68,7 +68,7 @@ export function readTableRoles(paragraphs: readonly ParagraphSourceRecord[], sto
     const row = level === 1 ? outerRow : innerRow
     requireDoc((!outerRow || level === 1) && (!(innerCell || innerRow) || level > 1),
       'invalid-table-data', 'Table end flags disagree with the source depth')
-    requireDoc(level !== 0 || mark !== 7, 'invalid-table-data', 'Cell marker outside a table')
+    requireDoc(omitted || level !== 0 || mark !== 7, 'invalid-table-data', 'Cell marker outside a table')
     requireDoc(level === 0 || (level === 1 ? mark === 7 || mark === 13 : mark === 13),
       'invalid-table-data', 'Table paragraph has an invalid source marker')
     requireDoc(!row || paragraph.end - paragraph.start === 1 && mark === (level === 1 ? 7 : 13),

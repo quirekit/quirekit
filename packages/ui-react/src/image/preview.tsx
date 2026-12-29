@@ -81,7 +81,7 @@ export function QuireImagePreview({ items, open, defaultOpen = false, index, def
     <Dialog.Root open initialFocusEl={() => close.current} finalFocusEl={finalFocusEl ?? (() => opener.current)}
       restoreFocus={owner.open} closeOnInteractOutside={false} onOpenChange={event => change(event.open)}>
       <ThemePortal {...(portalTarget && { portalTarget })}>
-        <div style={{ ...previewColors[scheme], display: "contents" }}>
+        <div className="qk-layout-contents" style={previewColors[scheme]}>
           <Dialog.Content className="qk-image-preview" data-qk-scheme={scheme} style={palette}
             onPointerDownCapture={e => mask.down(e.nativeEvent)} onPointerMoveCapture={e => mask.move(e.nativeEvent)}
             onPointerUpCapture={e => mask.up(e.nativeEvent)} onPointerCancelCapture={e => mask.cancel(e.nativeEvent)}

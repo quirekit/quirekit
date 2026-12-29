@@ -12,3 +12,9 @@ export function admitsWordStyleBase(registry: WordParagraphStyleRegistry, id: st
   }
   return true;
 }
+
+/** @param registry - Document definitions. @param name - Requested display name. @param id - Edited identity, absent for a new style. @returns Whether no other paragraph or character style has the name. */
+export function admitsWordStyleName(registry: WordParagraphStyleRegistry, name: string, id?: string): boolean {
+  return ![...Object.values(registry.styles), ...Object.values(registry.characterStyles ?? {})]
+    .some(style => style.id !== id && style.name === name.trim());
+}

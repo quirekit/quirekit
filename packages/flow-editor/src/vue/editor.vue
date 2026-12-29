@@ -1,14 +1,18 @@
 <script setup lang="ts">
+import { bindEditorToolbar } from "@quirekit/editor-ui/workspace";
 import { useFlowMessages } from "./messages";
 import { computed, nextTick, ref, watch } from "vue";
 import { createTheme, quireIconRegistry, type QuireKitToolbarOpenChangeEvent, type QuireKitToolbarExecuteEvent } from "@quirekit/ui";
 import { QuireDialogRoot, QuireButton, QuireTaskPanel, useQuireNarrowLayout, QuireIcon, QuireIconProvider, QuireThemeProvider, QuireToolbar } from "@quirekit/ui/vue";
-import type { FlowchartNode, FlowchartNodeContent, FlowchartShape } from "@quirekit/flowchart";
+import type { FlowchartShape } from "@quirekit/flowchart";
 import type { FlowEditorEmits, FlowEditorHandle, FlowEditorProps } from "./types";
 import type { FlowchartTemplateId } from "../templates/types";
 import { useFlowEditorSession } from "./session";
 import { localizeFlowEntries } from "../locale/projection";
+import type { FlowNavigation } from "../ui/navigation/types";
+import { toggleFlowNavigation } from "../ui/navigation/panels";
 import { flowEditorToolbar, flowViewportToolbar } from "../ui/toolbar";
+import { flowGridStyle, insertFlowShape } from "../ui/workspace";
 import { executeFlowAction } from "../ui/execute";
 import ContextMenu from "./context/menu.vue";
 import LibraryPanel from "./library/panel.vue";
@@ -17,18 +21,18 @@ import TemplateGallery from "./templates/gallery.vue";
 import { createFlowchartTemplate } from "../templates/catalog";
 import ColorControl from "./formatting/color-control.vue";
 import StyleMenu from "./formatting/style-menu.vue";
-import ClassMembers from "./modeling/classes.vue";
 import Members from "./modeling/members.vue";
 import ObjectPanel from "./formatting/object-panel.vue";
 import TextPanel from "./formatting/text-panel.vue";
 import AlignmentPanel from "./geometry/alignment.vue";
-import { applyFlowFormattingIntent } from "./formatting/intent";
+import { applyFlowFormattingIntent } from "../ui/formatting/intent";
 import ExportPanel from "./export/panel.vue";
 import { useFlowExportDialog } from "./export/session";
 import SearchPanel from "./navigation/search.vue";
 import OverviewPanel from "./navigation/overview.vue";
 import ShortcutsHelp from "./help/shortcuts.vue";
 import RichTextPanel from "./text/panel.vue";
+import { guardFlowDialogEscape } from "../ui/text/target";
 import { useFlowTextDialog } from "./text/session";
 import MediaPanel from "./media/panel.vue";
 import { useFlowMediaDialog } from "./media/session";
@@ -51,7 +55,7 @@ const { open: playbackOpen, visible: playbackVisible, state: runState, trace: pl
 const { request: exportRequest, open: openExport } = useFlowExportDialog(editor, contentVersion);
 const { request: pageRequest, open: openPages, apply: applyPages, close: closePages } = useFlowPageDialog(editor, contentVersion);
 watch([editor, () => props.document, () => state.readOnly], closePages, { flush: "sync" });
-const { request: textRequest, open: openRichText, apply: applyRichText } = useFlowTextDialog(editor, contentVersion);
+const { request: textRequest, open: openRichText, apply: applyRichText, memberRequest, openMembers, applyMembers } = useFlowTextDialog(editor, contentVersion);
 watch([editor, () => props.document, () => state.readOnly], () => { textRequest.value = undefined; });
 const { request: mediaRequest, open: openMedia, apply: applyMedia } = useFlowMediaDialog(editor, contentVersion);
 watch([editor, () => props.document, () => state.readOnly], () => { mediaRequest.value = undefined; });
@@ -64,15 +68,7 @@ function fileTrigger(): HTMLElement | null { return container.value?.closest(".q
 watch([() => props.document, () => props.libraryStore, () => editor.value, () => state.readOnly, () => state.composing], () => { libraryOpen.value = false; });
 /** @returns Live toolbar focus owner or canvas fallback after dismissing the library. */
 function libraryFocus(): HTMLElement | null { return libraryReturn.value?.isConnected ? libraryReturn.value : container.value?.querySelector<HTMLElement>("[role=application]") ?? null; }
-const memberNode = ref<FlowchartNode>();
-let memberEditor: typeof editor.value;
-watch([() => editor.value, () => JSON.stringify(state.selectedIds), () => state.readOnly, () => state.selectionLocked, () => props.document], () => { memberNode.value = undefined; });
-/** @param content - Dialog draft. Guards the captured source owner before a single mutation. */
-function applyMembers(content: FlowchartNodeContent): void {
-  const node = memberNode.value;
-  if (!node || memberEditor !== editor.value || state.readOnly || state.selectionLocked || state.selectedIds.length !== 1 || state.selectedIds[0] !== node.id) throw new Error("编辑目标已改变，请重新打开");
-  current().setNodeContent(node.id, content, node);
-}
+watch([() => editor.value, () => JSON.stringify(state.selectedIds), () => state.readOnly, () => state.selectionLocked, () => props.document], () => { memberRequest.value = undefined; });
 watch(() => [props.document, props.readOnly, state.readOnly, loading.value, state.composing], () => { templateOpen.value = false; });
 /** @returns Valid focus owner after dismissing or applying a template. */
 function templateFocus(): HTMLElement | null {
@@ -94,36 +90,29 @@ const objectOpen = ref(false), objectTab = ref("shape");
 function toolbarOpen(event: QuireKitToolbarOpenChangeEvent): void { if (event.item.value === "object") { objectOpen.value = event.expanded; if (!event.expanded) objectTab.value = "shape"; } }
 const formatRenderers = { object: ObjectPanel, color: ColorControl, style: StyleMenu, typography: TextPanel, alignment: AlignmentPanel };
 const formatContext = computed(() => ({ editor: editor.value, state, contentVersion: contentVersion.value }));
-const items = computed(() => localizeFlowEntries(flowEditorToolbar(state, available.value), locale.value).map(item => item.value === "object" ? { ...item, expanded: objectOpen.value, meta: objectTab.value } : item));
-const searchOpen = ref(false), overviewOpen = ref(false);
+const catalog = computed(() => localizeFlowEntries(flowEditorToolbar(state, available.value), locale.value).map(item => item.value === "object" ? { ...item, expanded: objectOpen.value, meta: objectTab.value } : item));
+const tools = computed(() => bindEditorToolbar(catalog.value, props.toolbarPlugins, "home",
+  !available.value || state.composing || state.presenting || state.readOnly || !!props.readOnly || props.mode === "presentation"));
+const navigation = ref<FlowNavigation>({});
 watch(() => state.presenting, value => {
   if (!value) return;
   templateOpen.value = libraryOpen.value = objectOpen.value = false;
-  memberNode.value = textRequest.value = mediaRequest.value = undefined; contextPoint.value = undefined;
+  memberRequest.value = textRequest.value = mediaRequest.value = undefined; contextPoint.value = undefined;
 });
-watch(editor, () => { searchOpen.value = false; overviewOpen.value = false; });
-const viewItems = computed(() => localizeFlowEntries(flowViewportToolbar(state, available.value), locale.value).map(item => item.value === "view-search" ? { ...item, pressed: searchOpen.value } : item.value === "view-overview" ? { ...item, pressed: overviewOpen.value } : item));
-const background = computed(() => {
-  const step = 24 * state.scale * 2 ** Math.ceil(Math.log2(1 / state.scale));
-  return { backgroundSize: `${step}px ${step}px`, backgroundPosition: `${state.x}px ${state.y}px` };
-});
+watch(editor, () => { navigation.value = {}; });
+const viewItems = computed(() => localizeFlowEntries(flowViewportToolbar(state, available.value, navigation.value), locale.value));
+const background = computed(() => flowGridStyle(state));
 /** @returns The initialized neutral controller. */
 function current() { if (!editor.value) throw new Error("流程图尚未就绪"); return editor.value; }
-/** @param event - Public dialog Escape event. Preserves native candidate cancellation before dismissing a draft. */
-function guardNativeEscape(event: KeyboardEvent): void { if (event.isComposing || event.keyCode === 229) event.preventDefault(); }
 const workspace = ref<HTMLElement>();
 const compact = useQuireNarrowLayout(workspace);
 const shapesOpen = ref(false);
 /** @param shape - Chosen palette entry. */
 function add(shape: FlowchartShape): void {
-  // Desktop opens the caption for typing. Touch insertion leaves the canvas visible until the user edits the label.
   try {
-    current().addNode(shape);
+    insertFlowShape(current(), shape, compact.value);
     error.value = "";
-    // Preserve the new selection without bringing the phone keyboard over it.
-    if (compact.value) { shapesOpen.value = false; return; }
-    current().focus();
-    current().execute("edit-text");
+    if (compact.value) shapesOpen.value = false;
   } catch (reason) { report(reason); }
 }
 /** @param shape - Palette source. @param event - Pointer press passed to the shared graph owner. */
@@ -140,14 +129,24 @@ function focusConnected(instance: ReturnType<typeof current>): void {
 /** @param event - Public Toolbar intent. @returns Completion of the requested operation. */
 async function execute(event: Pick<QuireKitToolbarExecuteEvent, "value" | "nativeEvent"> & { readonly payload?: unknown }): Promise<void> {
   if (!available.value || state.composing) return;
+  const instance = current();
+  try { await tools.value.execute(instance, event.value, () => runToolbar(event)); }
+  catch (reason) { if (editor.value === instance) report(reason); }
+}
+/** @param event - Built-in action after plugin dispatch. @returns Local task completion. */
+async function runToolbar(event: Pick<QuireKitToolbarExecuteEvent, "value" | "nativeEvent"> & { readonly payload?: unknown }): Promise<void> {
   if (event.value === "playback") { playbackOpen.value = true; return; }
   if (event.value === "page-setup") { try { await openPages(); } catch (reason) { report(reason); } return; }
   if (event.value === "object" && event.payload === "edit-members") { objectOpen.value = false; event = { ...event, value: "edit-members" }; }
   if (event.value === "object" && event.payload === "media-edit") { objectOpen.value = false; event = { ...event, value: "media-edit" }; }
   if (event.value === "font" && event.payload === "rich-text") event = { ...event, value: "rich-text" };
   if (event.value === "rich-text") { try { await openRichText(); } catch (reason) { report(reason); } return; }
-  if (event.value === "view-search") { searchOpen.value = !searchOpen.value; if (!searchOpen.value) current().focus(); return; }
-  if (event.value === "view-overview") { overviewOpen.value = !overviewOpen.value; return; }
+  const view = toggleFlowNavigation(navigation.value, event.value);
+  if (view) {
+    navigation.value = view;
+    if (event.value === "view-search" && !view.search) current().focus();
+    return;
+  }
   if (["media-upload", "media-icons", "media-edit"].includes(event.value)) {
     try { await openMedia(event.value === "media-icons" ? "icons" : "upload", event.value === "media-edit"); } catch (reason) { report(reason); }
     return;
@@ -163,16 +162,7 @@ async function execute(event: Pick<QuireKitToolbarExecuteEvent, "value" | "nativ
     libraryReturn.value = (event.nativeEvent?.target as HTMLElement | null)?.closest("button") ?? fileTrigger() ?? undefined;
     libraryOpen.value = true; return;
   }
-  if (event.value === "edit-members") {
-    if (state.readOnly || state.selectionLocked || state.selectedIds.length !== 1) return;
-    const owner = current(), id = state.selectedIds[0];
-    try {
-      const source = await owner.getDocument();
-      if (owner !== editor.value || state.readOnly || state.selectedIds[0] !== id) return;
-      memberEditor = owner; memberNode.value = source.nodes.find(n => n.id === id);
-    } catch (reason) { report(reason); }
-    return;
-  }
+  if (event.value === "edit-members") { try { await openMembers(); } catch (reason) { report(reason); } return; }
   if (event.value === "templates") {
     if (state.readOnly) return;
     templateReturn.value = (event.nativeEvent?.target as HTMLElement | null)?.closest("button") ?? fileTrigger() ?? undefined;
@@ -216,7 +206,7 @@ defineExpose(handle);
             </QuireButton></template>
             <FlowPalette compact :disabled="!available || state.readOnly || state.composing || state.presenting" @insert="add" />
           </QuireTaskPanel>
-          <QuireToolbar :label="t('流程图工具栏')" :items="items" :renderers="formatRenderers" :context="formatContext" variant="outlined" align="start" preserve-focus :overflow="compact ? 'collapse' : 'scroll'" class="qk-flow-editor__format-toolbar" @execute="execute" @open-change="toolbarOpen" />
+          <QuireToolbar :label="t('流程图工具栏')" :items="tools.items" :renderers="formatRenderers" :context="formatContext" variant="outlined" align="start" preserve-focus :overflow="compact ? 'collapse' : 'scroll'" :popup-presentation="compact ? 'bottom' : 'anchored'" class="qk-flow-editor__format-toolbar" @execute="execute" @open-change="toolbarOpen" />
         </div>
         <div class="qk-flow-editor__workspace">
           <FlowPalette v-if="!compact && !playbackVisible && mode !== 'presentation'" :disabled="!available || state.readOnly || state.composing || state.presenting" @insert="add" @drag="drag" />
@@ -224,8 +214,10 @@ defineExpose(handle);
             <div ref="container" class="qk-flow-editor__surface"></div>
             <div v-if="loading" class="qk-flow-editor__loading">{{ t('正在打开流程图…') }}</div>
             <div v-if="error" class="qk-flow-editor__error" role="alert">{{ failure(error) }}</div>
-            <SearchPanel v-if="searchOpen && editor" :editor="editor" @close="searchOpen = false; current().focus()" />
-            <OverviewPanel v-if="overviewOpen && editor" :editor="editor" @close="overviewOpen = false; current().focus()" />
+            <div v-if="editor && (navigation.search || navigation.overview)" class="qk-flow-navigation-stack">
+              <SearchPanel v-if="navigation.search" :editor="editor" @close="navigation = { ...navigation, search: false }; current().focus()" />
+              <OverviewPanel v-if="navigation.overview" :editor="editor" @close="navigation = { ...navigation, overview: false }; current().focus()" />
+            </div>
           </div>
           <PlaybackPanel v-if="playbackVisible && editor" :editor="editor" :state="runState" :trace="playbackTrace" :editor-state="state" :presentation-only="mode === 'presentation'" @close="closePlayback" @start="playPlayback()" @edit="editPlayback" @snapshot="snapshotPlayback" @error="report" />
         </div>
@@ -247,17 +239,16 @@ defineExpose(handle);
       <QuireDialogRoot :open="!!exportRequest" :final-focus-el="fileTrigger" @update:open="!$event && (exportRequest = undefined)">
         <ExportPanel v-if="exportRequest" :request="exportRequest" :theme="theme" @close="exportRequest = undefined" />
       </QuireDialogRoot>
-      <QuireDialogRoot :open="!!pageRequest" :final-focus-el="fileTrigger" @escape-key-down="guardNativeEscape" @update:open="!$event && closePages()">
+      <QuireDialogRoot :open="!!pageRequest" :final-focus-el="fileTrigger" @escape-key-down="guardFlowDialogEscape" @update:open="!$event && closePages()">
         <PagePanel v-if="pageRequest" :request="pageRequest" :read-only="state.readOnly || state.presenting" :apply="applyPages" @close="closePages" />
       </QuireDialogRoot>
-      <QuireDialogRoot :open="!!memberNode" @update:open="!$event && (memberNode = undefined)">
-        <ClassMembers v-if="memberNode?.uml" :node="memberNode" :apply="applyMembers" @close="memberNode = undefined" />
-        <Members v-else-if="memberNode" :node="memberNode" :apply="applyMembers" @close="memberNode = undefined" />
+      <QuireDialogRoot :open="!!memberRequest" @escape-key-down="guardFlowDialogEscape" @update:open="!$event && (memberRequest = undefined)">
+        <Members v-if="memberRequest" :node="memberRequest.node" :apply="applyMembers" @close="memberRequest = undefined" />
       </QuireDialogRoot>
-      <QuireDialogRoot :open="!!textRequest" @escape-key-down="guardNativeEscape" @update:open="!$event && (textRequest = undefined)">
+      <QuireDialogRoot :open="!!textRequest" @escape-key-down="guardFlowDialogEscape" @update:open="!$event && (textRequest = undefined)">
         <RichTextPanel v-if="textRequest" :request="textRequest" :apply="applyRichText" @close="textRequest = undefined; current().focus()" />
       </QuireDialogRoot>
-      <QuireDialogRoot :open="!!mediaRequest" @escape-key-down="guardNativeEscape" @update:open="!$event && (mediaRequest = undefined)">
+      <QuireDialogRoot :open="!!mediaRequest" @escape-key-down="guardFlowDialogEscape" @update:open="!$event && (mediaRequest = undefined)">
         <MediaPanel v-if="mediaRequest" :request="mediaRequest" :theme="theme" :apply="applyMedia" @close="mediaRequest = undefined; current().focus()" />
       </QuireDialogRoot>
     </QuireIconProvider>

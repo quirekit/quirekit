@@ -11,6 +11,18 @@ export function isQuireRectEmpty(rect: QuireRect): boolean {
 }
 
 /**
+ * Grows a rectangle by the same amount on opposite sides.
+ *
+ * @param rect - Rectangle to grow.
+ * @param x - Added to the left and to the right.
+ * @param y - Added to the top and to the bottom.
+ * @returns The grown rectangle.
+ */
+export function outsetQuireRect(rect: QuireRect, x: number, y: number): QuireRect {
+  return { x: rect.x - x, y: rect.y - y, width: rect.width + 2 * x, height: rect.height + 2 * y };
+}
+
+/**
  * Checks whether a rectangle contains finite coordinates and non-negative extents.
  *
  * Negative extents are rejected instead of normalized because the geometry

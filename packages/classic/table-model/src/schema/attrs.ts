@@ -17,7 +17,8 @@ type WordTableAttributeMap<Attrs extends object> = {
 
 /** Schema attributes installed on `wordTable`. */
 export const wordTableAttributes = {
-  wordTablePropertyRevisions: { default: null, rendered: false },
+  wordTablePropertyRevision: { default: null, rendered: false },
+  wordTableGridRevision: { default: null, rendered: false },
   tableStyle: { default: null, rendered: false },
   styleProperties: { default: null, rendered: false },
   width: {
@@ -50,7 +51,6 @@ export const wordTableAttributes = {
   tableLook: { default: null, rendered: false },
   bidiVisual: { default: null, rendered: false },
   grid: { default: null, rendered: false },
-  legacyColumns: { default: null, rendered: false },
   borders: { default: null, rendered: false },
   shading: { default: null, rendered: false },
   cellSpacing: { default: null, rendered: false },
@@ -62,8 +62,9 @@ export const wordTableAttributes = {
 
 /** Schema attributes installed on `wordTableRow`. */
 export const wordTableRowAttributes = {
-  wordTablePropertyRevisions: { default: null, rendered: false },
-  wordTableStructuralRevision: { default: null, rendered: false },
+  wordNodeRevision: { default: null, rendered: false },
+  wordTableRowPropertyRevision: { default: null, rendered: false },
+  wordTableRowExceptionRevision: { default: null, rendered: false },
   isHeader: { default: false, rendered: false },
   height: { default: null, rendered: false },
   cantSplit: { default: false, rendered: false },
@@ -78,8 +79,9 @@ export const wordTableRowAttributes = {
 
 /** Schema attributes installed on `wordTableCell`. */
 export const wordTableCellAttributes = {
-  wordTablePropertyRevisions: { default: null, rendered: false },
-  wordTableStructuralRevision: { default: null, rendered: false },
+  wordTableCellPropertyRevision: { default: null, rendered: false },
+  wordTableCellMergeRevision: { default: null, rendered: false },
+  wordNodeRevision: { default: null, rendered: false },
   width: { default: null, rendered: false },
   colspan: {
     default: 1,

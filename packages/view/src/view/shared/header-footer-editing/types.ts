@@ -13,14 +13,6 @@ export type MountedHeaderFooterPointerSelectionPreparation =
   | "block"
   | "transition";
 
-/** DOM nodes owned by one active header/footer editing chrome instance. */
-export interface MountedHeaderFooterEditingChrome {
-  /** Root decoration containing inactive-area masks and the active band. */
-  readonly element: HTMLElement;
-  /** Active band projected from the retained hit rectangle. */
-  readonly band: HTMLElement;
-}
-
 /** Inputs used to create transient header/footer editing chrome. */
 export interface CreateMountedHeaderFooterEditingChromeOptions {
   /** Document used to create transient DOM elements. */
@@ -39,10 +31,6 @@ export interface CreateMountedHeaderFooterEditingChromeOptions {
 
 /** Page-scoped rectangles used by transient editing chrome. */
 export interface MountedHeaderFooterEditingChromeGeometry {
-  /** Concrete page containing the active visual instance. */
-  readonly pageRect?: QuireRect | undefined;
-  /** Measured body area identified by four transient corner marks. */
-  readonly bodyRect?: QuireRect | undefined;
   /** Header or footer area that remains visually active. */
   readonly activeRect: QuireRect;
   /** Remaining page area that receives a light inactive wash. */
@@ -152,6 +140,13 @@ export interface MountedHeaderFooterEditingController {
    * @returns Whether commands may route to the target.
    */
   matchesTarget(target: QuireInteractionSelectionTarget | null): boolean;
+  /**
+   * Moves the active session to the story its page shows now, keeping the mounted toolbar.
+   *
+   * @param target - Retained target inside that story.
+   * @returns Nothing.
+   */
+  follow(target: QuireInteractionSelectionTarget): void;
   /**
    * Reprojects active chrome from the latest paginated layout snapshot.
    *

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, watch } from "vue";
+import { nextTick, shallowRef, watch } from "vue";
+import { focusDocumentComment } from "./anchors";
 import { QuireCommentDraft, type QuireKitCommentMention, type QuireKitCommentMentionSource } from "@quirekit/ui/vue";
 import type { CommentsController } from "@quirekit/msfe-comments";
 import CommentCard from "./card.vue";
@@ -22,13 +23,10 @@ const emit = defineEmits<{
   /** A thread was resolved from its row. */ resolve: [id: string];
 }>();
 const root = shallowRef<HTMLElement | null>(null);
-// Open discussions first; resolved ones stay below.
-const ordered = computed(() => [...props.cards.filter(card => !card.resolved), ...props.cards.filter(card => card.resolved)]);
 watch(() => props.drafting, async drafting => {
   if (!drafting) return;
   await nextTick();
-  const field = root.value?.querySelector<HTMLTextAreaElement>(".qk-comment-draft--plain textarea");
-  field?.scrollIntoView({ block: "center", behavior: "smooth" }); field?.focus({ preventScroll: true });
+  focusDocumentComment(root.value);
   emit("focused");
 });
 </script>
@@ -38,7 +36,7 @@ watch(() => props.drafting, async drafting => {
     <!-- Like a document page's comment area: a title and flat rows once there are comments, otherwise just the input. -->
     <h2 v-if="cards.length" class="md-editor__document-comments-title">{{ labels.title }}</h2>
     <div v-if="cards.length" class="md-editor__document-comments-list qk-layout-field-tight">
-      <CommentCard v-for="card in ordered" :key="card.id" variant="plain" :card="card" :active="active === card.id" :controller="controller" :mentions="mentions"
+      <CommentCard v-for="card in cards" :key="card.id" variant="plain" :card="card" :active="active === card.id" :controller="controller" :mentions="mentions"
         @activate="emit('activate', $event)" @resolve="emit('resolve', $event)" />
     </div>
     <QuireCommentDraft v-if="author" variant="plain" :autofocus="false" :placeholder="labels.placeholder" :mentions="mentions"

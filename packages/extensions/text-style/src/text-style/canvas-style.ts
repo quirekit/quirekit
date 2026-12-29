@@ -20,6 +20,7 @@ export function resolveTextStyleCanvasStyle(mark: Mark): QuireMarkCanvasStyle | 
   const inlineFit = readRunWidthGroup(preserved?._rPrPreservation);
   if (inlineFit) style.inlineFit = inlineFit;
   if (hint !== undefined) style.fontSelectionHint = hint;
+  if (typeof preserved?.kern === "number") style.kerning = preserved.kern > 0;
   const fontFamily = mark.attrs.fontFamily;
   const fontFamilyLatin = mark.attrs.fontFamilyLatin;
   const fontFamilyEastAsia = mark.attrs.fontFamilyEastAsia;
