@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import BookShelf from "./books.vue";
+import { bookMessages } from "../books/messages";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { createTheme, quireIconRegistry, type QuireKitToolbarExecuteEvent } from "@quirekit/ui";
-import { QuireAlert, QuireButton, QuireIcon, QuireMenu, QuireIconProvider, QuireThemeProvider, QuireToolbar, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui/vue";
+import { QuireIconButton, QuireAlert, QuireButton, QuireIcon, QuireMenu, QuireIconProvider, QuireThemeProvider, QuireToolbar, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui/vue";
 import { createWhiteboardWorkspace } from "../board/entry";
 import type { WhiteboardContextMenu, WhiteboardEditor } from "../board/types";
 import type { WhiteboardEditorEmits, WhiteboardEditorHandle, WhiteboardEditorProps, WhiteboardEditorSlots } from "./types";
@@ -23,6 +25,15 @@ import "./styles.css";
 
 const props = withDefaults(defineProps<WhiteboardEditorProps>(), { header: true }), emit = defineEmits<WhiteboardEditorEmits>();
 defineSlots<WhiteboardEditorSlots>();
+const filesOpen = ref(false);
+watch([()=>props.library?.namespace,()=>props.library?.access,()=>props.document,readOnlySource], () => { filesOpen.value=false; });
+/** @returns Whether the outer host has locked this board. */
+function readOnlySource():boolean { return !!props.readOnly; }
+/** Restore focus to the originating command after closing the file view. */
+function dismissFiles():void{
+  filesOpen.value=false;
+  void nextTick(()=>shell.value?.querySelector<HTMLElement>("[data-book-launch]")?.focus());
+}
 const shell = ref<HTMLElement>(), compact = ref(false);
 const heading = ref<HTMLElement>();
 const showTitle = ref(false);
@@ -80,7 +91,7 @@ async function mount(): Promise<void> {
     if (ticket !== generation) return;
     const source = draft.opening(props.document, !props.embedded && !props.transport);
     const editor = await createWhiteboardWorkspace({ container: container.value, document: source, theme: theme.value.scheme, locale: locale.value,
-      extensions:props.extensions, embedOrigins: props.embedOrigins, transport:props.transport, fileSource: props.fileSource, readOnly: readOnly.value, signal: controller.signal,
+      bookPage:props.bookPage, extensions:props.extensions, embedOrigins: props.embedOrigins, transport:props.transport, fileSource: props.fileSource, readOnly: readOnly.value, signal: controller.signal,
       onContextMenu: menu => { if (ticket === generation) context.value = menu; },
       onControls: (group, controls) => {
         if (ticket !== generation) return;
@@ -176,14 +187,14 @@ watch(() => theme.value.scheme, value => runtime.value?.setTheme(value));
 watch(dirty, value => {
   releaseLeave?.(); releaseLeave = undefined;
   const owner = container.value?.ownerDocument.defaultView;
-  if (value && owner) releaseLeave = guardWhiteboardLeave(owner);
+  if (value && owner && !props.bookPage) releaseLeave = guardWhiteboardLeave(owner);
 }, { flush: "sync" });
 onBeforeUnmount(() => { generation++; releaseHeader?.(); draft.stop(); releaseLeave?.(); abort?.abort(); runtime.value?.destroy(); });
 </script>
 
 <template>
   <QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
-    <section ref="shell" :data-compact="compact || undefined" class="qk-whiteboard-editor qk-scrollbars" :data-embedded="embedded || undefined" :lang="locale" :aria-label="text.workspace" :aria-busy="loading || busy">
+    <section ref="shell" :inert="filesOpen" :aria-hidden="filesOpen || undefined" :data-compact="compact || undefined" class="qk-whiteboard-editor qk-scrollbars" :data-embedded="embedded || undefined" :lang="locale" :aria-label="text.workspace" :aria-busy="loading || busy">
       <header v-if="header !== false" class="qk-whiteboard-editor__header">
         <BoardMenu :files="compact ? controls.directory : []" :utilities="layout.entries"
           :state="draft.state.value" :disabled="!!props.readOnly || draft.working.value || !runtime" :error="draft.error.value"
@@ -201,6 +212,8 @@ onBeforeUnmount(() => { generation++; releaseHeader?.(); draft.stop(); releaseLe
         <div v-if="!embedded || $slots.actions" class="qk-whiteboard-editor__actions">
           <span v-if="!draft.state.value?.candidate && !embedded && ($slots.status || readOnly || dirty)" class="qk-whiteboard-editor__status" role="status"><slot name="status">{{ readOnly ? text.readOnly : text.unsaved }}</slot></span>
           <QuireButton v-if="ai && !readOnly && runtime" variant="ghost" :aria-label="text.assistant" :aria-pressed="assistant" @pointerenter="prepareAssistant" @focus="prepareAssistant" @click="toggleAssistant(!assistant)"><template #leading><QuireIcon name="bot" /></template>AI</QuireButton>
+          <QuireIconButton v-if="library && runtime && !readOnly && !library.access?.aborted" data-book-launch variant="ghost"
+            :label="bookMessages(locale).title" :title="bookMessages(locale).title" @click="filesOpen=true"><QuireIcon name="folderOpen" /></QuireIconButton>
           <slot name="actions" />
         </div>
       </header>
@@ -235,5 +248,10 @@ onBeforeUnmount(() => { generation++; releaseHeader?.(); draft.stop(); releaseLe
         <QuireToolbar :label="text.view" :items="controls.viewport" preserve-focus @execute="execute" />
       </footer>
     </section>
+    <BookShelf v-if="filesOpen && library && runtime" :options="library" :source="runtime" :title="document.title" :locale="locale" @dismiss="dismissFiles"
+      v-slot="{ page, ready, change }">
+      <Editor :key="page.key" :theme="theme" :document="page.document" :header="false" :book-page="page.info" :extensions="page.extensions"
+        :file-source="fileSource" :embed-origins="embedOrigins" @ready="ready" @change="change" />
+    </BookShelf>
   </QuireIconProvider></QuireThemeProvider>
 </template>

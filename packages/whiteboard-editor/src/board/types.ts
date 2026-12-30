@@ -75,6 +75,8 @@ export interface WhiteboardEditorOptions {
   /** Optional host transport. Content is shared only after explicit connection. */
   readonly transport?: import("./collaboration/types").WhiteboardTransport | undefined;
   /** Empty host owned by the caller. */ readonly container: HTMLElement;
+  /** Page identity and name owned by a paged file. Limit the canvas to editing that single scene. */
+  readonly bookPage?: Pick<WhiteboardPage, "id" | "title"> | undefined;
   /** Detached initial document. */ readonly document: WhiteboardDocument;
   /** Host interface language; defaults to Simplified Chinese. */ readonly locale?: string;
   /** Host color scheme. */ readonly theme?: "light" | "dark";
@@ -140,6 +142,8 @@ export interface WhiteboardEditor extends WorkspaceAPI<readonly []> {
   restoreViewport?(view: import("./model/types").ViewAnchor): void;
   /** Fits all content to the visible host. */ fit(): void;
   /** @param factor - Relative zoom multiplier. */ zoom(factor: number): void;
+  /** @param source - Exact document, page and current object revisions. @returns The result before changing selection. */
+  revealSource?(source:import("@quirekit/whiteboard-core").TaskSource):"shown"|"changed"|"missing";
   /** Returns keyboard input to the drawing surface. */ focus(): void;
   /** Releases the drawing surface and all input listeners. */ destroy(): void;
 }

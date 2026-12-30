@@ -35,6 +35,6 @@ export function useTextModel(options: Pick<QuireInputProps, "form" | "type" | "a
     native: { id: field?.ids.control, placeholder: hint, value, disabled, readOnly, required, "aria-invalid": invalid || undefined,
       // React focuses on mount without an autofocus attribute. Preserve the target for modal focus traps.
       "data-autofocus": options.autoFocus && !disabled ? "" : undefined,
-      "aria-errormessage": input?.["aria-errormessage"], "aria-describedby": input?.["aria-describedby"] }
+      "aria-describedby": input?.["aria-describedby"] }
   };
 }

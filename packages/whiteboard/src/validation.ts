@@ -14,7 +14,7 @@ export function whiteboardRecord(value: unknown): value is Record<string, unknow
 }
 
 /** @param value - JSON tree. @param depth - Current bounded nesting. */
-function validateJson(value: unknown, depth = 0): void {
+export function validateJson(value: unknown, depth = 0): void {
   if (depth > 64) throw new WhiteboardError("nested", "白板数据嵌套过深");
   if (value === null || typeof value === "string" || typeof value === "boolean") return;
   if (typeof value === "number" && Number.isFinite(value)) return;
@@ -104,7 +104,7 @@ function validPreviewImage(preview: Record<string, unknown>, version: unknown): 
 }
 
 /** @param text - Valid JSON text. @returns UTF-8 byte length, including surrogate pairs. */
-function utf8Size(text: string): number {
+export function utf8Size(text: string): number {
   let bytes = 0;
   for (const character of text) { const point = character.codePointAt(0)!; bytes += point < 128 ? 1 : point < 2048 ? 2 : point < 65536 ? 3 : 4; }
   return bytes;

@@ -178,4 +178,20 @@ describe("Classic Editor UI controller", () => {
     expect(() => controller.setSemanticSnapshot({ ...snapshot, freshness: 1.5 }))
       .toThrowError(/non-negative safe integer/u);
   });
+
+  it("opens, closes and toggles the right panel without touching the panel beside the paper", () => {
+    const controller = new ClassicEditorUiControllerRuntime(false, false);
+    controller.openSidebarPanel("document", "review", { targetId: "comment-1" });
+    const review = controller.state.documentSidebar;
+    controller.openSidebarPanel("right", "assistant");
+    controller.toggleSidebar("right");
+    controller.toggleSidebar("right");
+    controller.closeSidebar("right");
+    controller.openSidebarPanel("right", "format");
+
+    expect(controller.state.documentSidebar).toEqual(review);
+    expect(review).toMatchObject({ visible: true, activePanelId: "review", targetId: "comment-1", navigationRevision: 1 });
+    controller.closeSidebar("document");
+    expect(controller.state.rightSidebar).toMatchObject({ visible: true, activePanelId: "format" });
+  });
 });

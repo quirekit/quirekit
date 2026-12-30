@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/classic-table-model",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "license": "MIT",
   "author": {
     "name": "Wang Yishuai (王一帅)"
@@ -39,6 +39,7 @@
     "test": "vitest run src"
   },
   "dependencies": {
+    "@quirekit/classic-paragraph-model": "workspace:*",
     "@quirekit/classic-revision-contract": "workspace:*",
     "@quirekit/classic-styles-model": "workspace:*",
     "@quirekit/core": "workspace:*",

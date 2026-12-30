@@ -102,3 +102,55 @@ export interface QuireKitSplitterHandle {
   /** 调整指定面板尺寸。 */
   readonly resizePanel: (panelId: string, size: number) => void;
 }
+
+/** 可拖动分隔条当前的可调范围，单位为 CSS 像素。 */
+export interface QuireResizeGripLimits {
+  /** 最小宽度。 */
+  readonly min: number;
+  /** 最大宽度。 */
+  readonly max: number;
+  /** 当前宽度。 */
+  readonly now: number;
+  /** 用户已选定的宽度；未选定时为 undefined，表示使用默认宽度。 */
+  readonly chosen: number | undefined;
+}
+
+/** 分隔条对外报告的状态。 */
+export interface QuireResizeGripState {
+  /** 最小宽度。 */
+  readonly min: number;
+  /** 最大宽度。 */
+  readonly max: number;
+  /** 当前宽度。 */
+  readonly now: number;
+  /** 是否正被主指针拖动。 */
+  readonly dragging: boolean;
+}
+
+/** 绑定一条调整面板宽度的分隔条所需的宿主回调。 */
+export interface QuireResizeGripOptions {
+  /** 分隔条元素，接收指针、双击与键盘事件。 */
+  readonly grip: HTMLElement;
+  /** @returns 当前能否调整；返回 false 时分隔条不响应任何操作。默认始终可以。 */
+  readonly enabled?: (() => boolean) | undefined;
+  /** @returns 当前可调范围；只在按下指针、按键或复位时读取，拖动过程中不再测量布局。 */
+  readonly measure: () => QuireResizeGripLimits;
+  /** @returns 指针向右移动时宽度增加为 1，减少为 -1。 */
+  readonly direction: () => 1 | -1;
+  /**
+   * 写入宽度。
+   * @param width - 已限制在范围内的宽度；undefined 表示恢复默认宽度。
+   * @param commit - false 表示拖动中的预览，true 表示松开、按键或复位后的最终宽度。
+   */
+  readonly update: (width: number | undefined, commit: boolean) => void;
+  /** @param state - 范围、当前宽度或拖动状态变化后的状态。 */
+  readonly notify?: ((state: QuireResizeGripState) => void) | undefined;
+}
+
+/** 已绑定分隔条的控制句柄。 */
+export interface QuireResizeGripHandle {
+  /** @returns 是否有拖动正在进行。 */
+  readonly isDragging: () => boolean;
+  /** 取消进行中的拖动并移除全部监听。 */
+  readonly destroy: () => void;
+}

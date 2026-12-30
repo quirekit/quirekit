@@ -1,3 +1,4 @@
+import { findSourceEntryPath, resolveSourceLocation } from "../../archive";
 import { editSourceAttribute } from "../../xml/edits";
 import { ofdNamespace, sourceChild, sourceChildren } from "../../xml/parse";
 import type { StaticPlan } from "../static-content/types";
@@ -68,8 +69,11 @@ function transferAttachments(plan: StaticPlan, path: string, transfer: NonNullab
   let last = -1;
   for (const item of transfer.items) {
     const entry = root.children[item.index];
+    const file = entry && sourceChild(entry, "FileLoc");
+    const location = file?.text.trim();
+    const target = location && findSourceEntryPath(plan.base.entries, resolveSourceLocation(path, location));
     if (item.index <= last || !entry || entry.attributes.get("ID")?.value !== item.id || entry.children.length !== 1
-      || !sourceChild(entry, "FileLoc") || !plan.base.entries.has(item.path)) throw new Error("附件记录与移出清单不对应。");
+      || !file || file.children.length || !target || target !== item.path) throw new Error("附件记录与移出清单不对应。");
     last = item.index;
     if (item.pages) {
       if (sourceChild(common, "DefaultCS")) throw new Error("不能将附件合并到使用独立默认颜色空间的文档。");

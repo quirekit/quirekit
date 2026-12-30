@@ -8,7 +8,7 @@ import type { OFDPackageEntryData } from "./types";
  * @returns Complete OFD ZIP bytes.
  */
 export function createOFDArchive(entries: ReadonlyMap<string, OFDPackageEntryData>): Uint8Array {
-  const archive: Zippable = {};
+  const archive: Zippable = Object.create(null);
   const fixedTimestamp = new Date(1980, 0, 1, 0, 0, 0);
   const sortedEntries = [...entries].sort(([left], [right]) =>
     left < right ? -1 : left > right ? 1 : 0
@@ -38,6 +38,10 @@ export function createOFDArchive(entries: ReadonlyMap<string, OFDPackageEntryDat
 function validatePackagePath(path: string): void {
   if (
     path.length === 0 ||
+    path.includes("\0") ||
+    // Both ZIP headers store the member name length in bytes in a 16-bit field.
+    path.length > 0xffff ||
+    strToU8(path).length > 0xffff ||
     path.startsWith("/") ||
     path.includes("\\") ||
     path.split("/").some(segment => segment.length === 0 || segment === "." || segment === "..")

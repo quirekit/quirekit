@@ -63,7 +63,14 @@ export function resolveQuireTableTrackLayout(
       autoFit,
       fitToWidth: input.constraints.fitToWidth
     }, inlineMetricsSignature);
-    const ordered = input.source.direction === "rtl" ? mirrorQuireTableTracks(resolved) : resolved;
+    // Keep the cached grid independent of the enclosing table's floating position.
+    const tracks = input.source.floating != null && input.source.layoutMode === "fixed"
+      && placement.declaredWidth !== null && !cellSpacing && !rowCellSpacings.some(Boolean)
+      && input.source.columns.every(column =>
+        (resolveQuireTableWidthToCssPixels(column.width, placement.width) ?? 0) > 0)
+      ? expandFloatingTracks(resolved, placement.declaredWidth)
+      : resolved;
+    const ordered = input.source.direction === "rtl" ? mirrorQuireTableTracks(tracks) : tracks;
     tracksBySpacing.set(spacing, ordered);
     return ordered;
   };
@@ -71,6 +78,30 @@ export function resolveQuireTableTrackLayout(
   const rowTracks = input.source.rows.map((_, index) => resolveForSpacing(rowCellSpacings[index]));
 
   return { cellSpacing, rowCellSpacings, tracks, rowTracks };
+}
+
+/**
+ * Expands a complete floating grid from its first edge to its preferred width.
+ *
+ * @param tracks - Unmirrored column geometry from the shared resolver.
+ * @param width - Explicit table width in CSS pixels.
+ * @returns Tracks covering the preferred width without shrinking wider grids.
+ */
+function expandFloatingTracks(
+  tracks: readonly QuireTableGridTrack[],
+  width: number
+): readonly QuireTableGridTrack[] {
+  const first = tracks[0];
+  const last = tracks[tracks.length - 1];
+  if (!first || !last) return tracks;
+  const used = last.x + last.width - first.x;
+  if (used <= 0 || width <= used + 0.01) return tracks;
+  const ratio = width / used;
+  return tracks.map(track => ({
+    ...track,
+    x: first.x + (track.x - first.x) * ratio,
+    width: track.width * ratio
+  }));
 }
 
 /**

@@ -21,7 +21,7 @@ it("keeps all admitted tasks reachable from the toolbar or the context menu with
   for (const value of ["add-child", "add-sibling", "add-free", "add-parent", "edit-text", "remove", "indent", "outdent",
     "move-up", "move-down", "expand-selected", "collapse-selected", "expand-all", "collapse-all", "find", "format",
     "detail:image", "detail:link", "detail:note", "detail:marker", "detail:labels", "details", "annotation:relation", "annotation:summary", "annotation:boundary",
-    "annotations", "templates", "import", "pointer:marquee", "export-png", "export-svg", "export-json", "export-xmind", "export-markdown", "export-outline", "export-pdf", "print"])
+    "annotations", "templates", "import", "pointer:marquee", "export-qmind", "export-png", "export-svg", "export-json", "export-xmind", "export-markdown", "export-outline", "export-pdf", "print"])
     expect(items.some(item => item.value === value), value).toBe(true);
 });
 it("keeps invalid root operations disabled while permitting a child", () => {

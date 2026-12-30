@@ -1,8 +1,27 @@
 import { EditorState, Schema, TextSelection } from "@quirekit/pm";
 import { expect, it } from "vitest";
-import { QUIRE_SELECTION_NAVIGATION_META_KEY, readQuireSelectionNavigation, setQuireSelectionNavigation } from "./selection-navigation";
+import { isQuireSelectAll, markQuireSelectAll, readQuireSelectionCollapse, setQuireSelectionCollapse, QUIRE_SELECTION_NAVIGATION_META_KEY, readQuireSelectionNavigation, setQuireSelectionNavigation } from "./selection-navigation";
 
 const schema = new Schema({ nodes: { doc: { content: "text*" }, text: {} } });
+
+it("marks only the initiating Select All transaction without changing the selection", () => {
+  const state = EditorState.create({ schema });
+  const tr = state.tr;
+  expect(isQuireSelectAll(tr)).toBe(false);
+  expect(markQuireSelectAll(tr)).toBe(tr);
+  expect(isQuireSelectAll(tr)).toBe(true);
+  expect(isQuireSelectAll(state.tr)).toBe(false);
+  expect(tr.selectionSet || tr.docChanged || tr.scrolledIntoView).toBe(false);
+});
+
+it.each([-1, 1] as const)("distinguishes a range collapse toward %s from fixed-anchor navigation", direction => {
+  const tr = EditorState.create({ schema }).tr;
+  expect(readQuireSelectionCollapse(tr)).toBeUndefined();
+  expect(setQuireSelectionCollapse(tr, direction)).toBe(tr);
+  expect(readQuireSelectionCollapse(tr)).toBe(direction);
+  expect(readQuireSelectionNavigation(tr)).toBeUndefined();
+  expect(tr.steps).toHaveLength(0);
+});
 
 it.each([-1, 1] as const)("carries immutable navigation %s without a step or another transaction", direction => {
   const state = EditorState.create({ schema, doc: schema.node("doc", null, schema.text("example")) });

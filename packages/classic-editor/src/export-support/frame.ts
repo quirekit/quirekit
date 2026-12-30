@@ -1,5 +1,7 @@
+import { resolveQuirePageWritingModeFrame } from "@quirekit/layout/pagination";
 import {
   createQuireEditorDecorationSourceView,
+  resolveQuireDocumentProfile,
   createQuireViewEngineRuntime
 } from "@quirekit/view-engine";
 import { ClassicEditorFixedLayoutFrameError } from "./error";
@@ -46,14 +48,35 @@ export function buildClassicEditorFixedLayoutFrame(
     );
   }
 
-  // Body rectangles come from the same layout pass, so adapters can describe each page's content area.
-  const bodyRects = new Map((result.layoutSnapshot.pages ?? []).map(page => [page.pageIndex, page.bodyRect]));
+  // Content commands already carry the page turn. Its body box must refer to the same
+  // physical paper, even though layout measured the lines in logical coordinates.
+  const sheets = result.layoutSnapshot.pages ?? [];
+  // Keep the profile's omission ranges only on the sheet where layout applied them.
+  const terminal = sheets.at(-1)?.terminalPlacement;
+  const excluded = terminal?.precededByPadding
+    ? resolveQuireDocumentProfile(options.editor.extensionManager).pageModel
+        .listSections(options.editor.state.doc)
+        .find(section => section.position === terminal.sectionPosition)
+        ?.terminalRegion?.omitBandRangesAfterPadding
+    : undefined;
+  const bodyRects = new Map(sheets.map((page, index) => [page.pageIndex, {
+    bodyRect: resolveQuirePageWritingModeFrame(page)?.physical ?? page.bodyRect,
+    terminalSectionPosition: page.terminalPlacement?.fits ? page.terminalPlacement.sectionPosition : undefined,
+    omittedBandRanges: index === sheets.length - 1 ? excluded : undefined,
+    emptyContinuation: page.range.from === page.range.to && sheets[index - 1]?.range.to === page.range.from
+  }]));
   const pages = [...chunks]
     .sort((left, right) => left.pageIndex - right.pageIndex)
     .map((chunk) => {
-      const bodyRect = bodyRects.get(chunk.pageIndex);
+      const sheet = bodyRects.get(chunk.pageIndex);
+      const bodyRect = sheet?.bodyRect;
       return Object.freeze({
         pageIndex: chunk.pageIndex,
+        ...(sheet?.terminalSectionPosition !== undefined ? { terminalSectionPosition: sheet.terminalSectionPosition } : {}),
+        ...(sheet?.omittedBandRanges?.length ? {
+          omittedBandRanges: Object.freeze(sheet.omittedBandRanges.map(range => Object.freeze({ ...range })))
+        } : {}),
+        ...(sheet?.emptyContinuation ? { emptyContinuation: true as const } : {}),
         pageRect: Object.freeze({ ...chunk.pageRect }),
         ...(bodyRect ? { bodyRect: Object.freeze({ ...bodyRect }) } : {}),
         contentDisplayList: expandClassicEditorSmallCaps(chunk.contentDisplayList, options.textMeasurer)

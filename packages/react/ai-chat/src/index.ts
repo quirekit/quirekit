@@ -1,5 +1,5 @@
 export { createAiChatController, projectAiChatMessages } from "@quirekit/ai-chat/session";
-export type { AiChatController, AiChatWorkspaceOptions, AiChatReview, AiChatSnapshot } from "@quirekit/ai-chat/session";
+export type { AiChatController, AiChatWorkspaceOptions, AiChatReview, AiChatSnapshot, AiChatFailure, AiChatText, AiChatToolPresentation, AiChatToolProgress } from "@quirekit/ai-chat/session";
 export { AiChatModelSelect } from "./document/models";
 export { AiChatAuthorizationSelect } from "./controls";
 export { AiChatDocumentReview } from "./review/card";

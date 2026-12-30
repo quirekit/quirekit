@@ -2,58 +2,8 @@ import type { ClassicEditorStagePlacement } from "./types";
 
 const preferredStageGutterPixels = 48;
 const minimumStageGutterPixels = 16;
-const minimumRailWidthPixels = 240;
-const preferredRailWidthPixels = 340;
-/** Strip of marks in place of a rail there is no room for. */
-export const classicEditorMarksWidth = 28;
-/** Room between the paper and the marks. */
-export const classicEditorMarksGap = 4;
-
-/**
- * Resolves the document-scrolled review rail width from the space the paper leaves.
- *
- * The paper keeps its minimum gutters first. Below the minimum the rail keeps a
- * readable width and extends beyond the viewport instead.
- *
- * @param paperWidth - Scaled paper width in CSS pixels.
- * @param workspaceWidth - Available workspace width in CSS pixels.
- * @returns Rail width in CSS pixels.
- */
-export function calculateResponsiveRailWidth(
-  paperWidth: number,
-  workspaceWidth: number
-): number {
-  return Math.min(preferredRailWidthPixels, Math.max(minimumRailWidthPixels, readRoomBesidePaper(paperWidth, workspaceWidth)));
-}
-
-/**
- * Tells whether a readable rail fits beside the paper and its minimum gutters.
- * @param paperWidth - Scaled paper width in CSS pixels.
- * @param workspaceWidth - Available workspace width in CSS pixels.
- * @returns Whether the rail is completely in the window.
- */
-export function fitsResponsiveRail(paperWidth: number, workspaceWidth: number): boolean {
-  return readRoomBesidePaper(paperWidth, workspaceWidth) >= minimumRailWidthPixels;
-}
-
-/**
- * Tells whether the marks need a strip of the window of their own, because the paper would reach under them.
- * @param paperWidth - Scaled paper width in CSS pixels.
- * @param workspaceWidth - Available workspace width in CSS pixels.
- * @returns Whether the paper, its minimum gutters and the marks are wider than the window.
- */
-export function needsMarksStrip(paperWidth: number, workspaceWidth: number): boolean {
-  return readRoomBesidePaper(paperWidth, workspaceWidth) < classicEditorMarksWidth;
-}
-
-/**
- * @param paperWidth - Scaled paper width in CSS pixels.
- * @param workspaceWidth - Available workspace width in CSS pixels.
- * @returns Whole pixels that the paper and its minimum gutters leave; negative when they do not fit themselves.
- */
-function readRoomBesidePaper(paperWidth: number, workspaceWidth: number): number {
-  return Math.floor(Math.max(0, workspaceWidth) - Math.max(0, paperWidth) - minimumStageGutterPixels * 2);
-}
+/** Width of the panel beside the paper; it never narrows with the window, which scrolls instead. */
+export const classicEditorCompanionWidth = 340;
 
 /**
  * Resolves the product stage width without changing the View-owned paper size.
@@ -81,7 +31,8 @@ export function calculateResponsiveStageWidth(
  * The paper stays centered while the rail fits after it. When only the centered
  * position pushes the rail out of the workspace, the stage gives up its leading
  * free space and then its gutters, down to the minimum, so the rail adds no
- * horizontal scroll. A rail that cannot fit leaves the centered paper in place.
+ * horizontal scroll. A rail that cannot fit even then keeps the paper at the
+ * minimum gutter, and only the part of the rail past the workspace scrolls.
  *
  * @param paperWidth - Scaled paper width in CSS pixels.
  * @param workspaceWidth - Workspace width in CSS pixels.
@@ -96,9 +47,9 @@ export function placeResponsiveStage(
   const width = calculateResponsiveStageWidth(paperWidth, workspaceWidth);
   const start = Math.max(0, (workspaceWidth - width) / 2);
   const room = workspaceWidth - Math.max(0, railWidth);
-  if (start + width <= room || room < Math.max(0, paperWidth) + minimumStageGutterPixels * 2) return { width, start };
-  const fitted = Math.min(width, room);
-  return { width: fitted, start: room - fitted };
+  if (start + width <= room) return { width, start };
+  const fitted = Math.max(Math.min(width, room), Math.min(width, Math.max(0, paperWidth) + minimumStageGutterPixels * 2));
+  return { width: fitted, start: Math.max(0, room - fitted) };
 }
 
 /**

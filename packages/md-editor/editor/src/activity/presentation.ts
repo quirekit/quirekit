@@ -1,4 +1,4 @@
-import { unifiedPatch, type VersionRecord } from "@quirekit/edit-history";
+import { unifiedPatch, versionPeople, type VersionRecord } from "@quirekit/edit-history";
 import type { MdEditorLocale } from "../types";
 import type { MdVersionRefusal } from "./types";
 import { versionLabels } from "./labels";
@@ -14,7 +14,7 @@ export function mdVersionView(locale: MdEditorLocale) {
     tabs: [{ value:"preview", label:text.preview }, { value:"compare", label:text.compare }],
     title: (record: VersionRecord) => record.name ?? text.trigger[record.trigger],
     date: (record: VersionRecord) => time.format(new Date(record.createdAt)),
-    author: (record: VersionRecord) => record.actor ? " · " + (record.actor.name ?? record.actor.id) : "",
+    author: (record: VersionRecord) => { const people = versionPeople(record, locale); return people && ` · ${people}`; },
   };
 }
 

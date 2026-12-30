@@ -265,6 +265,10 @@ async function testStrictValidation(): Promise<void> {
     ["Doc_0\\escape.xml", "not allowed"]
   ]))).toThrow('Unsafe OFD package path');
 
+  for (const invalid of ["Doc_0/a\0b.xml", "a".repeat(65_536), "\u4e00".repeat(21_846)]) {
+    expect(() => createOFDArchive(new Map([[invalid, "entry"]]))).toThrow("Unsafe OFD package path");
+  }
+
   const document = OFDDocument.create();
   const page = document.addPage({ width: 210, height: 297 });
   const font = document.embedFont(undefined, { fontName: "Logical Font" });

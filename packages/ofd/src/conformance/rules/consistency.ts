@@ -73,8 +73,14 @@ export function checkConsistency(context: ClauseContext): void {
  * @param text - Decoded XML text of the element.
  */
 function checkEscapes(context: ClauseContext, site: IssueSite, text: string): void {
-  for (const [, hex] of text.matchAll(/\\([0-9A-Fa-f]{4})/gu)) {
-    const code = Number.parseInt(hex!, 16);
+  for (const match of text.matchAll(/\\([0-9A-Fa-f]{4})/gu)) {
+    const hex = match[1]!;
+    const code = Number.parseInt(hex, 16);
+    // Only an ambiguous literal backslash requires an escape even in XML.
+    const end = match.index + match[0].length;
+    if (code === 0x5c && /^[0-9A-Fa-f]{4}$/u.test(text.slice(end, end + 4))) {
+      continue;
+    }
     const xmlCarries =
       code === 0x9 ||
       code === 0xa ||
@@ -92,7 +98,7 @@ function checkEscapes(context: ClauseContext, site: IssueSite, text: string): vo
       "textcode-escape",
       `${site.ancestors.at(-1)?.local ?? ""}/TextCode#escape`,
       "11.2 表 45（通行做法）",
-      `TextCode 把 XML 能直接承载的字符 U+${hex!.toUpperCase()} 写成 \\${hex}，阅读器会按字面显示`
+      `TextCode 把 XML 能直接承载的字符 U+${hex.toUpperCase()} 写成 \\${hex}，阅读器会按字面显示`
     );
     return;
   }

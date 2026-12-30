@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { EditorUISideToggle } from "@quirekit/editor-ui/vue/workspace";
+import { EditorUIHostSlot, EditorUISideToggle } from "@quirekit/editor-ui/vue/workspace";
+import { resolveEditorEmbedding } from "@quirekit/editor-ui/workspace";
 import { useBlockLocale } from "./localization/use-locale";
 import "@quirekit/whiteboard-editor/styles.css";
 import "@quirekit/mind-editor/styles.css";
@@ -37,6 +38,7 @@ import BlockRichContentHost from "./rich-content/host.vue";
 const { t, localize, locale:language } = useBlockLocale();
 
 const props = defineProps<BlockEditorProps>();
+const embedding = computed(() => resolveEditorEmbedding(props.embedded));
 defineSlots<BlockEditorSlots>();
 const locale = useQuireKitLocale();
 const emit = defineEmits<{
@@ -150,14 +152,15 @@ onBeforeUnmount(() => { toaster.remove(); releaseLayout?.(); props.instance.unmo
         <BlockContainers :editor="instance.editor" :compact="compact" />
       </QuireOverlayProvider>
       <section ref="shell" :lang="locale" class="qk-block-editor qk-scrollbars qk-type-body" :data-editable="editable" :data-compact="compact || undefined" :class="{ 'is-full-width': fullWidth, 'is-focus-mode': focusMode }" @keydown="workspaceKey" :aria-label="t('Block Editor 文档工作区')">
-        <header class="qk-block-editor__header">
+        <header v-if="embedding.header" class="qk-block-editor__header">
           <div class="qk-block-editor__identity">
-            <BlockFiles :editor="instance.editor" :title="title" :editable="editable" @title="emit('update:title', $event)" @feedback="showFeedback" />
+            <BlockFiles :embedding="embedding" :editor="instance.editor" :title="title" :editable="editable" @title="emit('update:title', $event)" @feedback="showFeedback" />
           <div v-if="compact && !outlineOpen && !focusMode" ref="outlineButton" class="qk-block-editor__outline-trigger">
             <QuireIconButton :label="t('展开目录')" :title="t('展开目录')" variant="ghost" size="sm" @mousedown.prevent @click="setOutlineOpen(true)">
               <QuireIcon name="documentOutline" />
             </QuireIconButton>
           </div>
+            <template v-if="!embedding.embedded">
             <!-- QuireKit mark shared with Classic and the website: Q shell, ruled lines and quill on the brand tile. -->
             <span class="qk-block-editor__brand" aria-hidden="true"><svg :viewBox="blockBrand.viewBox" focusable="false">
               <path :d="blockBrand.text" fill="none" stroke="currentColor" stroke-width=".65" stroke-linecap="round" />
@@ -167,9 +170,11 @@ onBeforeUnmount(() => { toaster.remove(); releaseLayout?.(); props.instance.unmo
             <span class="qk-block-editor__product">QuireKit <span>Block</span></span>
             <span class="qk-block-editor__header-divider">/</span>
             <span class="qk-block-editor__filename">{{ title || t('未命名文档') }}</span>
+            </template>
+            <EditorUIHostSlot v-if="embedding.start" :mount="embedding.start" />
           </div>
           <div class="qk-block-editor__actions">
-            <QuireIconButton :label="t(dark ? '切换浅色' : '切换深色')" variant="ghost" @click="dark = !dark"><QuireIcon :name="dark ? 'sun' : 'moon'" /></QuireIconButton>
+            <QuireIconButton v-if="!embedding.embedded" :label="t(dark ? '切换浅色' : '切换深色')" variant="ghost" @click="dark = !dark"><QuireIcon :name="dark ? 'sun' : 'moon'" /></QuireIconButton>
             <QuireTooltipRoot placement="bottom">
               <QuireTooltipTrigger as-child>
                 <QuireIconButton :label="mode.label" size="sm" variant="ghost" @click="toggleEditable"><QuireIcon :name="mode.icon" /></QuireIconButton>
@@ -182,10 +187,11 @@ onBeforeUnmount(() => { toaster.remove(); releaseLayout?.(); props.instance.unmo
             </QuireMenu>
             <EditorUISideToggle v-if="compact && $slots.assistant && !focusMode" inline ref="assistantButton" icon="bot" :label="t('AI 助手')" :active="assistantOpen" @toggle="toggleAssistant" />
             <slot name="header-actions" />
-            <BlockLanguage :instance="instance" />
+            <BlockLanguage v-if="!embedding.embedded" :instance="instance" />
+            <EditorUIHostSlot v-if="embedding.end" :mount="embedding.end" />
           </div>
         </header>
-        <div v-show="!focusMode" class="qk-block-editor__toolbar">
+        <div v-show="!focusMode && embedding.header" class="qk-block-editor__toolbar">
           <BlockToolbar :compact="touchToolbar" :editor="instance.editor" :format="format" :editable="editable" :undo="undo" :redo="redo" @search="searchOpen = !searchOpen; replaceOpen = true" @feedback="showFeedback" />
         </div>
         <EditorUIFloatingPanel v-if="shell && viewport && hasSearch" :open="searchOpen" :root="shell" :viewport="viewport"
@@ -214,10 +220,12 @@ onBeforeUnmount(() => { toaster.remove(); releaseLayout?.(); props.instance.unmo
           <main ref="viewport" class="qk-block-editor__scrollport" @pointerdown.self="focusDocumentEnd">
             <div class="qk-block-editor__scroll-content" @pointerdown.self="focusDocumentEnd">
             <article class="qk-block-editor__document" @pointerdown.self="focusDocumentEnd">
+              <template v-if="!embedding.embedded">
               <div class="qk-block-editor__document-label qk-type-helper"><QuireIcon name="fileText" :size="16" /> {{ t("文档") }}</div>
               <input class="qk-block-editor__title qk-type-page-title" :aria-label="t('文档标题')" :value="title" :placeholder="t('未命名文档')" :readonly="!editable"
                 @input="emit('update:title', ($event.target as HTMLInputElement).value)" />
               <div class="qk-block-editor__subtitle qk-type-helper">{{ editable ? t('让想法自然展开。输入 / 插入内容块。') : t('阅读模式 · 内容已锁定') }}</div>
+              </template>
               <div ref="host" class="qk-block-editor__content qk-prose qk-prose--compact" @pointerdown.self="focusDocumentEnd" />
             </article>
             <div ref="documentOverlay" class="qk-block-editor__document-overlays" data-block-document-overlays />

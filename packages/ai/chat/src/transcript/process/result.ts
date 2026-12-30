@@ -1,6 +1,6 @@
 import type { QuireKitChatToolPart } from "@quirekit/ui";
-import type { AiChatDocumentOperation, AiChatExecutionTraceEntry } from "../../types";
-import { documentTools } from "./tools";
+import type { AiChatDocumentOperation, AiChatExecutionTraceEntry, AiChatToolProgress, AiChatWorkspaceOptions } from "../../types";
+import { describeTool } from "./tools";
 import type { ProcessStep, DocumentOutcome } from "./types";
 
 /** Fold authoritative commits into the existing tool disclosure, never a trailing alert.
@@ -11,9 +11,10 @@ import type { ProcessStep, DocumentOutcome } from "./types";
  * @param interrupted - Whether the turn ended without guaranteeing a final tool result.
  * @param locale - Product language.
  * @param progress - Latest progress the operation reported, when any.
+ * @param tools - How the host's own tools read.
  * @returns One step whose public Tool keeps inspectable results and commit receipts.
  */
-export function projectTool(id: string, entry: AiChatExecutionTraceEntry | undefined, operation: AiChatDocumentOperation | undefined, waiting: boolean, interrupted: boolean, locale: "zh-CN" | "en", progress?: { readonly done?: number; readonly total?: number }): ProcessStep {
+export function projectTool(id: string, entry: AiChatExecutionTraceEntry | undefined, operation: AiChatDocumentOperation | undefined, waiting: boolean, interrupted: boolean, locale: "zh-CN" | "en", progress?: AiChatToolProgress, tools?: AiChatWorkspaceOptions["tools"]): ProcessStep {
   const expiredReview = operation?.error?.code === "stale-preview";
   const status = entry?.status === "failed" || entry?.status === "cancelled"
     ? entry.status : operation?.status ?? entry?.status ?? "running";
@@ -29,14 +30,16 @@ export function projectTool(id: string, entry: AiChatExecutionTraceEntry | undef
   const zh = locale === "zh-CN";
   const outcome = expiredReview ? { label: zh ? "未写入" : "Not applied" }
     : state === "succeeded" && operation ? documentOutcome(operation, locale) : undefined;
-  const toolName = entry?.toolName ?? operation?.toolName;
-  const tool = toolName === undefined ? undefined : documentTools[toolName];
-  const title = tool?.[zh ? "zh" : "en"] ?? (zh ? "文档操作" : "Document operation");
+  const tool = describeTool(entry?.toolName ?? operation?.toolName, tools, locale);
+  const title = tool?.title ?? (zh ? "文档操作" : "Document operation");
+  // Built-in tools report progress in English for diagnostics, so only the host's own words are shown.
+  const saying = state === "running" && !counted && (tool?.own || entry?.progress) ? progress?.summary : undefined;
   const part: QuireKitChatToolPart = {
     id, kind: "tool", state, title,
-    ...(tool ? { icon: tool.icon } : {}),
+    ...(tool?.icon ? { icon: tool.icon } : {}),
     ...(waiting ? { stateLabel: locale === "zh-CN" ? "等待批准" : "Awaiting approval" }
       : counted ? { stateLabel: locale === "zh-CN" ? `已处理 ${progress.done}/${progress.total}` : `${progress.done} of ${progress.total} done` }
+      : saying ? { stateLabel: saying }
       : outcome?.label ? { stateLabel: outcome.label } : {}),
     ...(entry?.arguments === undefined ? {} : { input: stringify(entry.arguments)! }),
     ...(output === undefined ? {} : { output: stringify(output)! }),
@@ -45,7 +48,8 @@ export function projectTool(id: string, entry: AiChatExecutionTraceEntry | undef
   };
   return {
     part, activity: outcome?.activity ?? tool?.activity ?? "other",
-    current: (zh ? `正在${title}` : tool?.running ?? "Working on the document") + (counted ? ` ${progress.done}/${progress.total}` : ""),
+    ...(tool?.own ? { name: title } : {}),
+    current: (tool?.current ?? (zh ? "正在处理文档" : "Working on the document")) + (counted ? ` ${progress.done}/${progress.total}` : ""),
     attention: outcome?.partial === true || state === "failed" || state === "cancelled" || state === "interrupted"
   };
 }

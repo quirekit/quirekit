@@ -4,6 +4,7 @@ import { Dialog } from "@ark-ui/vue/dialog";
 import type { DialogOpenChangeDetails, DialogRootProps } from "@ark-ui/vue/dialog";
 import { computed, watch } from "vue";
 import type { QuireKitDialogRole } from "../../components/dialog/types";
+import { useSurfaceDismissal } from "../shared/surface/stack";
 import { usePointerRelease } from "../shared/surface/use-pointer-release";
 
 /** 模态对话框的属性。 */
@@ -64,6 +65,7 @@ const props = withDefaults(defineProps<Props>(), { ...dialogRootDefaults, open: 
 const emit = defineEmits<Emits>();
 defineSlots<Slots>();
 const releasePointer = usePointerRelease();
+const dismissWithOwner = useSurfaceDismissal();
 watch(() => props.open, open => { if (open === false) releasePointer(); }, { flush: "post" });
 
 const rootBindings = computed<DialogRootProps>(() => ({
@@ -102,6 +104,7 @@ function handleOpenChange(details: DialogOpenChangeDetails): void {
  */
 function handleRequestDismiss(event: Event): void {
   if (props.modal) event.preventDefault();
+  else dismissWithOwner(event);
 }
 </script>
 

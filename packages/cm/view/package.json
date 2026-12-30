@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/cm-view",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "DOM view component for the CodeMirror code editor",
   "license": "MIT",
   "repository": {

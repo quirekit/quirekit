@@ -5,6 +5,7 @@ import type { ClientCore } from "./core";
 import { integrateEntries } from "./integrate";
 import { fitBudget } from "./pending/budget";
 import { applyRemote, rebuild, reset, settle, type SettleOutcome } from "./recovery/recover";
+import { madeFor } from "../protocol/behalf";
 import type { AuthoritySnapshot, SubmissionBudget } from "./types";
 
 /**
@@ -25,7 +26,30 @@ export function buildSubmission(core: ClientCore, budget: SubmissionBudget | und
 }
 
 /**
- * Integrates accepted entries and the outcome of this client's submission.
+ * Integrates accepted entries and the outcome of this client's submission. Entries made on the member's behalf are
+ * integrated one at a time, as if each had arrived by itself, so that each is one step of the member's undo history.
+ *
+ * @param core - Client state.
+ * @param entries - Entries after the client's version, in order.
+ * @param result - Outcome of the last submission, if any.
+ * @param snapshot - Authority state for a reset, or null while the host fetches it.
+ */
+export function receiveEntries(core: ClientCore, entries: readonly LogEntry[], result: SubmitResult | undefined, snapshot: () => AuthoritySnapshot | null): void {
+  const { actor } = core.host, resets = core.counters.resets;
+  let start = 0;
+  if (actor !== undefined) for (const [index, entry] of entries.entries()) {
+    if (!madeFor(entry.client, actor)) continue;
+    if (index > start) receiveRun(core, entries.slice(start, index), undefined, snapshot);
+    start = index + 1;
+    if (core.counters.resets === resets) receiveRun(core, [entry], start === entries.length ? result : undefined, snapshot, true);
+    // The document of a reset has the entries after it already.
+    if (core.counters.resets !== resets) return;
+  }
+  if (start === 0 || start < entries.length) receiveRun(core, entries.slice(start), result, snapshot);
+}
+
+/**
+ * Integrates one run of entries and the outcome of this client's submission.
  * A rejected change, or a pending change that no longer fits after remote
  * changes, is dropped on its own and the changes after it stay pending;
  * only when that fails does the editor reset to the authority's document.
@@ -34,8 +58,9 @@ export function buildSubmission(core: ClientCore, budget: SubmissionBudget | und
  * @param entries - Entries after the client's version, in order.
  * @param result - Outcome of the last submission, if any.
  * @param snapshot - Authority state for a reset, or null while the host fetches it.
+ * @param undoable - Whether the entries were made on the member's behalf.
  */
-export function receiveEntries(core: ClientCore, entries: readonly LogEntry[], result: SubmitResult | undefined, snapshot: () => AuthoritySnapshot | null): void {
+function receiveRun(core: ClientCore, entries: readonly LogEntry[], result: SubmitResult | undefined, snapshot: () => AuthoritySnapshot | null, undoable = false): void {
   // While resetting, late results and entries describe a state the reset replaces.
   if (core.stopped || core.resetting) return;
   captureChange(core);
@@ -50,7 +75,7 @@ export function receiveEntries(core: ClientCore, entries: readonly LogEntry[], r
   }
   if (result !== undefined) core.pending.resolve(result);
   // One dispatch for the whole batch: plugins see the authority's normalized result, not intermediate states.
-  const broken = integrated.remote.length > 0 && !applyRemote(core, integrated.remote);
+  const broken = integrated.remote.length > 0 && !applyRemote(core, integrated.remote, undoable);
   // An unsent change the server would refuse once it follows these entries is withdrawn locally.
   const conflict = core.pending.takeConflict();
   const rejected = result?.rejected?.seq ?? conflict?.seq;

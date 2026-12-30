@@ -1,5 +1,13 @@
 # @quirekit/ai-chat-react
 
+## 0.5.1
+
+### Patch Changes
+
+- The AI chat can show an application's own tools and errors. `tools` gives each tool a name and an icon, `progress` on a trace shows how far it has come, and an error's `userMessage` appears under the answer that failed. The message of any other error stays hidden.
+
+  AI 对话可以显示应用自己的工具和错误。`tools` 写明每个工具的名称和图标，执行记录里的 `progress` 显示进度，错误里的 `userMessage` 显示在失败的回答下面。其他错误的内容仍不显示。
+
 ## 0.5.0
 
 ### Patch Changes

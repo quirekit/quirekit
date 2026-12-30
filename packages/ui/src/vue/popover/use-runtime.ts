@@ -3,6 +3,7 @@ import { usePopover, type PopoverOpenChangeDetails, type UsePopoverProps } from 
 import { computed, ref } from "vue";
 import { oppositePopoverPlacement } from "../../components/popover/placement";
 import { useModalSurfaceOwner } from "../shared/surface/modal/owner";
+import { useSurfaceDismissal } from "../shared/surface/stack";
 import type { PopoverRuntime, PopoverRuntimeEvents, PopoverRuntimeIdentity, PopoverRuntimeInput } from "./types";
 
 /**
@@ -15,6 +16,7 @@ import type { PopoverRuntime, PopoverRuntimeEvents, PopoverRuntimeIdentity, Popo
 export function usePopoverRuntime(props: PopoverRuntimeInput, events: PopoverRuntimeEvents, identity?: PopoverRuntimeIdentity): PopoverRuntime {
   const portal = useQuireOverlayHost();
   const owner = useModalSurfaceOwner();
+  const dismissWithOwner = useSurfaceDismissal();
   const internalOpen = ref(props.defaultOpen ?? false);
   const bindings = computed<UsePopoverProps>(() => ({
     ...(identity === undefined ? {} : { id: identity.id, ids: identity.ids }),
@@ -41,6 +43,7 @@ export function usePopoverRuntime(props: PopoverRuntimeInput, events: PopoverRun
     ...(props.initialFocusEl === undefined ? {} : { initialFocusEl: props.initialFocusEl }),
     ...(props.finalFocusEl === undefined ? {} : { finalFocusEl: props.finalFocusEl }),
     onOpenChange: handleOpenChange,
+    onRequestDismiss: dismissWithOwner,
     onEscapeKeyDown: events.escapeKeyDown,
     onInteractOutside: events.interactOutside
   }));

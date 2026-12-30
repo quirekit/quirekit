@@ -1,5 +1,17 @@
 # @quirekit/classic-styles-model
 
+## 0.5.1
+
+### Patch Changes
+
+- Content pasted from another Word document brings the paragraph, character and table styles it uses, with the styles they are based on and their numbering. Where the document already has a style of the same name, the content takes that style's look. DOCX export now also writes the numbering that belongs to a new style.
+
+  从另一篇 Word 文档粘贴内容时，会一并带来所用的段落、字符和表格样式，以及它们基于的样式和自带的编号；文档已有同名样式时，内容采用文档自己的样式。导出 DOCX 时，新样式自带的编号也会写入文件。
+
+- Classic now preserves the DOCX setting for underlining trailing spaces. Visible underlined blanks fit within the line when text is right-aligned, centered or justified. Turning off trailing underlines keeps the spaces editable.
+
+  Classic 现在会保留 DOCX 的行尾空格下划线设置。右对齐、居中和两端对齐时，可见的填空线会计入行宽。关闭行尾下划线后，空格仍可编辑。
+
 ## 0.5.0
 
 ### Patch Changes

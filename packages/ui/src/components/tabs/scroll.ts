@@ -11,7 +11,7 @@ export function connectTabReveal(list:HTMLElement):()=>void {
   function reveal():void {
     if (!view || !list.isConnected || !list.classList.contains("qk-tabs__list--horizontal") ||
         list.classList.contains("qk-tabs__list--wrap")) return;
-    const selected = list.querySelector<HTMLElement>(':scope > [role="tab"][aria-selected="true"]');
+    const selected = list.querySelector<HTMLElement>(':scope > [role="tab"][aria-selected="true"], :scope > .qk-tabs__item > [role="tab"][aria-selected="true"]');
     if (!selected) return;
     const root = list.parentElement;
     // External ribbons often place the scrollbar on the immediate wrapper of the tab set.
@@ -32,7 +32,7 @@ export function connectTabReveal(list:HTMLElement):()=>void {
   // Ark remains the single source of truth for both controlled and uncontrolled selection.
   const observer = view && new view.MutationObserver(records => {
     if (records.some(record => record.target === list ||
-        (record.type === "attributes" && record.target.parentNode === list))) reveal();
+        (record.type === "attributes" && (record.target as Element).closest('[role="tablist"]') === list))) reveal();
   });
   observer?.observe(list,{attributeFilter:["aria-selected"],childList:true,subtree:true});
   reveal();

@@ -42,6 +42,7 @@ export function mindEditorToolbar(state: MindMapEditorState, ready: boolean, t: 
       { value: "import", label: t("importMenu"), icon: "fileInput", disabled },
       { value: "file-export", label: "", kind: "separator" },
       { value: "export", label: t("export"), icon: "fileOutput", kind: "submenu", children: [
+        { value: "export-qmind", label: t("exportQmind"), fileKind: "code", suffix: ".qmind" },
         { value: "export-pdf", label: t("exportPdf"), fileKind: "pdf", suffix: ".pdf" },
         { value: "export-png", label: t("exportPng"), description: t("wholeMap"), fileKind: "image", suffix: ".png" },
         { value: "export-svg", label: t("exportSvg"), description: t("wholeMap"), fileKind: "image", suffix: ".svg" },

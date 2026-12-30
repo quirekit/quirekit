@@ -1,4 +1,5 @@
 import { loadSettings } from "./model/pen";
+import { boardWarning } from "./ui/dom";
 import {overviewMap} from "./ui/navigation/map";
 import { resolveKit } from "./extensions/preset";
 import type { CommandPort } from "@quirekit/whiteboard-core";
@@ -53,6 +54,8 @@ export class Board {
   get scene(): Scene {
     return this.book.current.scene;
   }
+  /** One verified passage, in scene units. Only the screen overlay consumes this. */
+  comparison?: { scene: Scene; box: Box } | undefined;
   preview?: Scene | undefined;
   previewCopies: Set<string> | undefined;
   pixelErase: Point[] | undefined;
@@ -78,6 +81,7 @@ export class Board {
   dismissPageDialog: (() => void) | undefined;
   dismissContext: (() => void) | undefined;
   panel: HTMLElement | undefined;
+  inspectSource: ((id: string) => boolean) | undefined;
   emptyLabel: Item | undefined;
   editing: HTMLTextAreaElement | undefined;
   /** Only the host may move the camera on a fixed writing surface. */
@@ -116,7 +120,9 @@ export class Board {
   private readonly presentation = schedulePresentation(this);
   readonly draw = this.presentation.draw;
   readonly state = this.presentation.state;
-  private timer = 0;
+  private readonly warning = boardWarning(this);
+  readonly warn = this.warning.show;
+  readonly clearWarning = this.warning.clear;
 
   /** @param options - Initial source and host. */
   constructor(readonly options: WhiteboardEditorOptions) {
@@ -131,7 +137,9 @@ export class Board {
     this.canvas.className = "qk-board-canvas";
     this.handles = resizeLayer(this.owner);
     this.root.append(this.canvas, this.handles);
-    this.book = new PageBook(validated(readWhiteboardDocument(options.document).scene));
+    // A library page has already passed its own byte budget. The transient file wrapper is not persisted.
+    const scene = options.bookPage ? options.document.scene : readWhiteboardDocument(options.document).scene;
+    this.book = new PageBook(validated(scene), options.bookPage);
     this.readOnly = !!options.readOnly;
     this.dark = options.theme === "dark";
     this.english = !!options.locale?.startsWith("en");
@@ -172,17 +180,6 @@ export class Board {
   t(zh: string, en: string): string {
     return this.english ? en : zh;
   }
-  /** @param message - Local feedback. */
-  warn(message: string): void {
-    this.win.clearTimeout(this.timer);
-    this.root.querySelector(".qk-board-warning")?.remove();
-    const alert = this.owner.createElement("div");
-    alert.className = "qk-board-warning";
-    alert.role = "alert";
-    alert.textContent = message;
-    this.root.append(alert);
-    this.timer = this.win.setTimeout(() => alert.remove(), 4500);
-  }
   /** Refresh the file map only when the asset inventory changes. */
   loadImages(): void {
     this.images = imagesFor(this.owner, this.scene);
@@ -199,7 +196,7 @@ export class Board {
     this.lifetime.abort();
     this.selectionListeners.clear();
     this.sources.clear();
-    this.win.clearTimeout(this.timer);
+    this.clearWarning();
     this.root.remove();
     this.book.past.length = this.book.future.length = 0;
   }

@@ -298,7 +298,7 @@ export type {
   ClassicEditorShellOptions,
   ClassicEditorSidebarOpenOptions,
   ClassicEditorSidebarPanelContribution,
-  ClassicEditorSidebarPanelScrollOwner,
+  ClassicEditorSidebarSide,
   ClassicEditorSidebarState,
   ClassicEditorStatusItemContribution,
   ClassicEditorSurfaceMode,

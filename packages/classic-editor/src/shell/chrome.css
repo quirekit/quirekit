@@ -214,8 +214,30 @@
 .qk-editor-workspace__body > .qk-classic-editor__sidebar--right { flex: 0 0 var(--qk-classic-right-sidebar-width); }
 .qk-editor-workspace__body > .qk-classic-editor__sidebar--right:empty { display: none; }
 .qk-editor-workspace__body > .qk-classic-editor__sidebar--left { flex: 0 0 var(--qk-classic-left-sidebar-width); }
+/* Divider at the outline's document edge, straddling its border. A drag moves only the divider; the columns change once, on release. */
+.qk-classic-editor__sidebar-resize {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-end: -4px;
+  inline-size: 7px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.qk-classic-editor__sidebar-resize::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 3px; inline-size: 2px; }
+.qk-classic-editor__sidebar-resize:is(:hover, :focus-visible, [data-dragging])::before { background: var(--qk-color-border-focus); }
 .qk-classic-editor__sidebar { position: relative; z-index: 3; min-width: 0; min-height: 0; overflow: auto; background: var(--qk-color-surface-raised); }
 .qk-classic-editor__sidebar--left { grid-column: 1; border-right: 1px solid var(--qk-color-border-subtle); }
+/* The outline's panel scrolls, so the divider at the edge of the unclipped sidebar never covers its scrollbar. */
+.qk-classic-editor__sidebar--left:not([hidden]):has(> .qk-classic-editor__sidebar-resize) { display: flex; flex-direction: column; overflow: visible; }
+.qk-classic-editor__sidebar--left:has(> .qk-classic-editor__sidebar-resize) > .qk-classic-editor__sidebar-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-inline-end: 3px;
+  overflow: auto;
+}
 .qk-classic-editor__sidebar--right { grid-column: 3; border-left: 1px solid var(--qk-color-border-subtle); }
 .qk-classic-editor__sidebar-panel { padding: var(--qk-space-surface-compact) var(--qk-space-surface); }
 .qk-classic-editor__global-settings-host { min-width: 0; }
@@ -273,7 +295,6 @@
 }
 
 .qk-classic-editor__document-scroll-content {
-  --qk-classic-right-sidebar-width: 0px;
   position: relative;
   display: grid;
   width: max-content;
@@ -282,7 +303,7 @@
   align-items: stretch;
   justify-content: start;
   padding-inline-start: var(--qk-classic-stage-start, 0px);
-  grid-template-columns: var(--qk-classic-stage-width, 100%) var(--qk-classic-right-sidebar-width, 0px);
+  grid-template-columns: var(--qk-classic-stage-width, 100%) var(--qk-classic-document-sidebar-width, 0px);
 }
 
 .qk-classic-editor__canvas-mount {
@@ -319,8 +340,8 @@
   background: var(--qk-color-surface-workspace);
 }
 .qk-classic-editor__workspace-toolbar:empty { display: none; }
-:is(.qk-classic-editor, .qk-editor-workspace)[data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"] .qk-classic-editor__workspace-toolbar {
-  inline-size: var(--qk-classic-companion-width, var(--qk-classic-right-sidebar-width));
+:is(.qk-classic-editor, .qk-editor-workspace)[data-document-sidebar="open"] .qk-classic-editor__workspace-toolbar {
+  inline-size: var(--qk-classic-companion-width, 340px);
   inset-inline-start: var(--qk-classic-companion-start, 100%);
   inset-inline-end: auto;
   transform: translateX(calc(-1 * var(--qk-classic-workspace-scroll-left, 0px)));
@@ -338,45 +359,6 @@
 
 .qk-classic-editor__document-sidebar[hidden] { display: none; }
 
-/* Where a panel has no room beside the paper, its marks stand over the gutter and stay in the window. */
-:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"]
-  .qk-classic-editor__document-scroll-content {
-  grid-template-columns: var(--qk-classic-stage-width, 100%) 0;
-  /* Marks held at the window edge still count where they would stand otherwise. */
-  overflow-x: clip;
-}
-:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"] .qk-classic-editor__canvas-mount { grid-area: 1 / 1 / 2 / 2; }
-:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"] .qk-classic-editor__document-sidebar {
-  position: sticky;
-  z-index: var(--qk-layer-overlay);
-  inset-inline-end: 0;
-  grid-area: 1 / 1 / 2 / 2;
-  justify-self: end;
-  inline-size: var(--qk-classic-marks-width, 28px);
-  margin-inline-end: calc(var(--qk-classic-marks-inset, 0px) - var(--qk-classic-marks-width, 28px));
-  pointer-events: none;
-}
-:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"] .qk-classic-editor__document-sidebar > .qk-classic-editor__sidebar-panel { padding: 0; }
-/* Paper that would reach under the marks ends at a strip of their own, beside which all of it can be scrolled into view. */
-:is(.qk-classic-editor, .qk-editor-workspace)[data-companion-strip][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"]
-  .qk-classic-editor__document-scroll-content { grid-template-columns: var(--qk-classic-stage-width, 100%) 28px; }
-:is(.qk-classic-editor, .qk-editor-workspace)[data-companion-strip] .qk-classic-editor__document-sidebar { grid-area: 1 / 1 / 2 / 3; margin-inline-end: 0; }
-:is(.qk-classic-editor, .qk-editor-workspace)[data-companion-strip] .qk-classic-editor__document-sidebar::before {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: 28px;
-  background: var(--qk-color-surface-workspace);
-  pointer-events: auto;
-}
-:is(.qk-classic-editor, .qk-editor-workspace)[data-companion="marks"][data-right-sidebar="open"][data-right-sidebar-scroll-owner="workspace"] .qk-classic-editor__workspace-toolbar {
-  /* The controls cover the end of the ruler, with its indent handles. */
-  z-index: 5;
-  inline-size: auto;
-  inset-inline: auto 0;
-  transform: none;
-}
 .qk-classic-editor__workspace-header:empty { display: none; }
 
 .qk-classic-selection-tools { width: max-content; max-width: 100%; }

@@ -6,6 +6,12 @@ export interface MindMapBounds {
   /** Positive world height. */ readonly height: number;
 }
 
+/** One selection and local obstacles for its floating controls. */
+export interface MindMapSelectionBounds extends MindMapBounds {
+  /** Nearby visible topics, in world coordinates. Omitted for grouped selections and annotations. */
+  readonly nearby?: readonly MindMapBounds[];
+}
+
 /** Small rendered topic silhouette with no text or source payload. */
 export interface MindMapOverviewTopic extends MindMapBounds {
   /** Stable topic identity. */ readonly id: string;

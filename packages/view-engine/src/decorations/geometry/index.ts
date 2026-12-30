@@ -3,7 +3,6 @@ export {
   resolveInlineDecorationRect
 } from "./inline";
 export {
-  findQuireDecorationNode,
   findQuireDecorationTableGeometries,
   type QuireDecorationNodeGeometry,
   type QuireDecorationTableGeometryKind

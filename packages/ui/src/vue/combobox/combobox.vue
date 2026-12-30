@@ -10,6 +10,7 @@ import type {
 } from "../../components/combobox/types";
 import QuireIcon from "../icon/icon.vue";
 import { useModalPortal } from "../shared/surface/modal/portal";
+import { useSurfaceDepth } from "../shared/surface/stack";
 import { useComboboxForm } from "./form";
 import { useComboboxModel } from "./use-combobox-model";
 import { useQuireKitMessages } from "../locale-provider/context";
@@ -72,6 +73,7 @@ const {
 const formField = shallowRef<HTMLInputElement | null>(null);
 useComboboxForm(props, formField, () => selectedValues.value[0], () => visibleInputValue.value, reset, () => text.value.required);
 const { hasModalOwner: ownedByModal, disabled: portalDisabled } = useModalPortal(() => props.portalled, () => comboboxOpen.value);
+const depthStyle = useSurfaceDepth();
 </script>
 
 <template>
@@ -127,7 +129,7 @@ const { hasModalOwner: ownedByModal, disabled: portalDisabled } = useModalPortal
 
     <Teleport :to="portal.target.value" :disabled="portalDisabled">
       <QuireThemePortal>
-        <Combobox.Positioner :class="['qk-combobox__positioner', ownedByModal && 'qk-combobox__positioner--modal']">
+        <Combobox.Positioner :class="['qk-combobox__positioner', ownedByModal && 'qk-combobox__positioner--modal']" :style="depthStyle">
           <Combobox.Content
             v-bind="contentProps"
             :style="[contentStyle, contentProps?.style as StyleValue]"

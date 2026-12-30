@@ -14,8 +14,6 @@ export interface QuireKitFieldControlProps {
   readonly id: string;
   /** 当前反馈通道的关联 id。 */
   readonly "aria-describedby"?: string | undefined;
-  /** 错误反馈通道的关联 id。 */
-  readonly "aria-errormessage"?: string | undefined;
   /** 控件当前是否处于错误状态。 */
   readonly "aria-invalid"?: "true" | undefined;
   /** 字段控件的部件标识。 */

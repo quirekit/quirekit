@@ -1,3 +1,4 @@
+import { classicParameterLinkNotice, isUnlinkedControl } from "../../service/parameter-links";
 import type {
   ClassicEditorDocumentServiceDiagnostic,
   ClassicEditorDocumentServiceErrorDetail,
@@ -19,6 +20,8 @@ export type ClassicEditorFeedbackMessageResolver = (
   parameters?: BuiltinClassicEditorMessageParameters
 ) => string;
 
+type ReportImpact = Exclude<ClassicEditorDocumentServiceIssue["impact"], "parameter-link">;
+
 const impactMessages = {
   content: ["documentResultContent", "documentResultContentDetail"],
   media: ["documentResultMedia", "documentResultMediaDetail"],
@@ -28,7 +31,7 @@ const impactMessages = {
   imprint: ["documentResultImprint", "documentResultImprintDetail"],
   feature: ["documentResultFeature", "documentResultFeatureDetail"],
   appearance: ["documentResultAppearance", "documentResultAppearanceDetail"]
-} as const satisfies Record<ClassicEditorDocumentServiceIssue["impact"], readonly BuiltinClassicEditorMessageKey[]>;
+} as const satisfies Record<ReportImpact, readonly BuiltinClassicEditorMessageKey[]>;
 
 /** Words for each kind of change, in the order they are told. */
 const revisionKindMessages = {
@@ -54,14 +57,15 @@ export function createDocumentServiceReportFeedback(
   message: ClassicEditorFeedbackMessageResolver,
   downloaded = false
 ): ClassicEditorDocumentServiceFeedback {
-  const effects = new Map<ClassicEditorDocumentServiceIssue["impact"], number | undefined>();
+  const effects = new Map<ReportImpact, number | undefined>();
+  const links = detail.operation === "import" && classicParameterLinkNotice(detail.diagnostics, message);
   const records: readonly ClassicEditorDocumentServiceDiagnostic[] = [...detail.warnings, ...detail.diagnostics];
   const revisions = new Map<ClassicEditorSettledRevisionKind, number>();
   let noteTextBoxes = 0;
   const items = records.flatMap(record => {
     const impact = record.impact ?? inferImpact(record);
     if (impact === "none") return [];
-    if (effects.get(impact) === undefined) effects.set(impact, record.position);
+    if (effects.get(impact) === undefined && !(links && isUnlinkedControl(record))) effects.set(impact, record.position);
     if (impact === "note-text-box") noteTextBoxes += 1;
     if (impact === "revision") {
       const kind = record.revisionKind ?? "format";
@@ -72,7 +76,8 @@ export function createDocumentServiceReportFeedback(
   });
 
   const issues: ClassicEditorDocumentServiceIssue[] = [];
-  for (const impact of Object.keys(impactMessages) as ClassicEditorDocumentServiceIssue["impact"][]) {
+  for (const impact of Object.keys(impactMessages) as ReportImpact[]) {
+    if (impact === "review" && links) issues.push({ impact: "parameter-link", ...links });
     if (!effects.has(impact)) continue;
     const [title, description] = impactMessages[impact];
     const words = impact === "revision" ? describeRevisions(revisions, message)
@@ -86,7 +91,8 @@ export function createDocumentServiceReportFeedback(
       items
     };
   }
-  const serious = main.impact === "content" || main.impact === "media" || main.impact === "revision" || main.impact === "review";
+  const serious = main.impact === "content" || main.impact === "media" || main.impact === "revision"
+    || main.impact === "parameter-link" || main.impact === "review";
   return {
     operation: detail.operation,
     serviceId: detail.serviceId,
@@ -117,7 +123,7 @@ function describeRevisions(
 }
 
 /** @param record - Generic parser or bridge record. @returns A conservative default when its producer supplied no impact. */
-function inferImpact(record: ClassicEditorDocumentServiceDiagnostic): ClassicEditorDocumentServiceIssue["impact"] | "none" {
+function inferImpact(record: ClassicEditorDocumentServiceDiagnostic): ReportImpact | "none" {
   if (record.severity === "info") return "none";
   if (record.disposition === "rejected" || record.severity === "error" && record.disposition === "approximated") return "content";
   return "review";

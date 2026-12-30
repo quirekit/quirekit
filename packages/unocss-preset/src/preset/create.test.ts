@@ -173,8 +173,8 @@ describe("QuireKit UnoCSS preset", () => {
       { preflights: true }
     );
 
-    expect(result.css).toContain("--z-index:calc(var(--qk-menu-layer) + var(--qk-menu-depth, 0)) !important");
-    expect(result.css).toContain("--z-index:var(--qk-popover-layer) !important");
+    expect(result.css).toContain("--z-index:calc(var(--qk-menu-layer) + var(--qk-surface-depth, 0)) !important");
+    expect(result.css).toContain("--z-index:calc(var(--qk-popover-layer) + var(--qk-surface-depth, 0)) !important");
   });
 
   it("keeps Segmented focus visible through text emphasis without an outline or ring", async () => {

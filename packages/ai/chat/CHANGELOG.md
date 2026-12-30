@@ -1,5 +1,21 @@
 # @quirekit/ai-chat
 
+## 0.5.1
+
+### Patch Changes
+
+- The AI chat can show an application's own tools and errors. `tools` gives each tool a name and an icon, `progress` on a trace shows how far it has come, and an error's `userMessage` appears under the answer that failed. The message of any other error stays hidden.
+
+  AI 对话可以显示应用自己的工具和错误。`tools` 写明每个工具的名称和图标，执行记录里的 `progress` 显示进度，错误里的 `userMessage` 显示在失败的回答下面。其他错误的内容仍不显示。
+
+- The PDF and OFD editors and the AI chat now start on a Vite dev server without extra configuration. Their workers ship with every dependency included, so `optimizeDeps.exclude` entries for these packages can be removed.
+
+  PDF、OFD 编辑器和 AI 对话在 Vite 开发服务器上不再需要额外配置。工作线程随包带上全部依赖，可以删除为这些包添加的 `optimizeDeps.exclude`。
+
+- The comment and revision panel beside the paper now stays open with the AI assistant and keeps its filters, selection and drafts when the assistant opens or closes. It is always 340 pixels wide; when the window is too narrow the workspace scrolls sideways, and choosing an item brings the panel into view. The narrow-window marker strip is removed. The outline can be resized by dragging its edge or with the arrow keys, double-click restores the default width, and the chosen width is remembered.
+
+  纸张旁的批注与修订面板现在可以和 AI 助手同时打开，开关助手不会改变它的筛选、选中项和草稿。面板固定 340 像素宽，窗口不够宽时工作区横向滚动，点选条目会把面板滚入视野；窄窗口下的标记条已移除。大纲可以拖动边缘或用方向键调整宽度，双击恢复默认，所选宽度会被记住。
+
 ## 0.5.0
 
 ### Patch Changes

@@ -1,21 +1,12 @@
 import type { QuireEditorState } from "@quirekit/core";
 import type { QuireLayoutRegionRef, QuireLayoutRoot } from "@quirekit/layout/identity";
-import {
-  collectQuireProseMirrorContainerBlockInputs,
-  type QuireProseMirrorBlockInputOptions
-} from "../../prosemirror";
+import { collectQuireProseMirrorContainerBlockInputs, type QuireProseMirrorBlockInputOptions } from "../../prosemirror";
 import { layoutQuireBlockContainer } from "../../../layout/engine";
 import type { QuireLayoutContainer } from "../../../layout/engine/types";
-import {
-  collectQuireInlineSourceLayoutAnchors
-} from "../../../layout/engine/inline/source-anchor";
-import {
-  collectQuireInlineSourceCapabilitySidecars
-} from "../../../layout/engine/inline/source-capability";
+import { collectQuireInlineSourceLayoutAnchors } from "../../../layout/engine/inline/source-anchor";
+import { collectQuireInlineSourceCapabilitySidecars } from "../../../layout/engine/inline/source-capability";
 import type { QuireLayoutProviderExecutionLifecycle } from "../../../layout/providers";
-import {
-  compileQuireRetainedRegionProductSet
-} from "../../../layout/region-products";
+import { compileQuireRetainedRegionProductSet } from "../../../layout/region-products";
 import {
   createQuireDefaultViewCapabilities,
   createQuireDefaultViewRegion,
@@ -23,6 +14,15 @@ import {
 } from "../../../layout/view-graph";
 import type { QuireAuxiliaryStory, QuirePageModelProfile } from "../../../document-profile/types";
 import type { QuirePageBandStorySourceLayout, QuireStorySourceLayout } from "./types";
+
+/**
+ * Story-local root indices never identify document body sections.
+ * @param options - Shared paragraph and provider services.
+ * @returns Story collection options without the body's root filter.
+ */
+export function storyBlockOptions(options: QuireProseMirrorBlockInputOptions): QuireProseMirrorBlockInputOptions {
+  return { ...options, includeTopLevelBlock: undefined };
+}
 
 /** Options for compiling page-band stories into canonical layout. */
 export interface CompileQuirePageBandStorySourcesOptions {
@@ -54,10 +54,8 @@ export function compileQuirePageBandStorySources(
   const sources: QuirePageBandStorySourceLayout[] = [];
 
   for (const story of options.pageModel.listStories(options.state.doc)) {
-    const band = story.kind;
-    if (band !== "header" && band !== "footer") {
-      continue;
-    }
+    const { kind: band } = story;
+    if (band !== "header" && band !== "footer") continue;
     sources.push({ storyId: story.id, kind: band, ...compileQuireStorySourceLayout(story, band, options) });
   }
   for (const band of ["header", "footer"] as const) for (const hasStory of [true, false]) {
@@ -84,39 +82,22 @@ export function compileQuireStorySourceLayout(
   kind: "header" | "footer" | "footnote" | "endnote",
   options: CompileQuirePageBandStorySourcesOptions
 ): QuireStorySourceLayout {
-  const namespace = options.pageModel.storyNamespace;
-  const band = kind;
+  const sourceId = `${options.pageModel.storyNamespace}:${story.id}`;
+  const range = { from: story.from, to: story.to };
   const inputs = collectQuireProseMirrorContainerBlockInputs(
-    {
-      node: story.node,
-      contentStart: story.from,
-      path: story.path
-    },
-    options.blockInputOptions
+    { node: story.node, contentStart: story.from, path: story.path },
+    storyBlockOptions(options.blockInputOptions)
   );
-  const source = {
-    sourceId: `${namespace}:${story.id}`,
-    range: {
-      from: story.from,
-      to: story.to
-    }
-  };
   const capabilities = createQuireDefaultViewCapabilities();
   const viewRoot = createQuireDefaultViewRoot({
-    rootId: `root:${namespace}:${story.id}`,
-    kind: band,
-    sourceId: source.sourceId,
-    range: source.range,
-    capabilities
+    rootId: `root:${sourceId}`, kind, sourceId, range, capabilities
   });
   const viewRegion = createQuireDefaultViewRegion({
-    rootId: viewRoot.id,
-    regionId: `region:${namespace}:${story.id}`,
-    kind: band
+    rootId: viewRoot.id, regionId: `region:${sourceId}`, kind
   });
   const baseLayout = layoutQuireBlockContainer({
-    id: `${namespace}:${story.id}`,
-    range: source.range,
+    id: sourceId,
+    range,
     rect: { x: 0, y: 0, width: options.width, height: 0 },
     blockHeight: options.blockHeight,
     blockGap: options.blockGap,

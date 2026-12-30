@@ -84,7 +84,7 @@ export function contextCommands(
           board.snap=board.snap===mode?"off":mode;
           board.draw();
         });
-      add({ value: "note", label: t("新建便签", "New sticky note"), icon: "notebook" }, () => {
+      add({ value: "note", label: t("新建便签", "New sticky note"), icon: "stickyNote" }, () => {
         const paper = createItem("note", at);
         paper.x -= paper.width / 2;
         paper.y -= paper.height / 2;

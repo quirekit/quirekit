@@ -27,10 +27,13 @@ export function processStepActive(step: ProcessStep): boolean {
  */
 export function processSummary(steps: readonly ProcessStep[], locale: "zh-CN" | "en"): string {
   const zh = locale === "zh-CN";
-  const named = phrases.flatMap(([activity, chinese, english]) => {
-    const count = steps.filter(step => step.activity === activity).length;
+  const own = new Map<string, number>();
+  for (const step of steps) if (step.name) own.set(step.name, (own.get(step.name) ?? 0) + 1);
+  const named = Array.from(own, ([name, count]) => zh ? `${name} ${count} 次` : count === 1 ? name : `${name} ×${count}`);
+  named.push(...phrases.flatMap(([activity, chinese, english]) => {
+    const count = steps.filter(step => step.name === undefined && step.activity === activity).length;
     return count ? [(zh ? chinese : english)(count)] : [];
-  });
+  }));
   if (!named.length) return zh ? "思考" : "Thought";
   return named.join(zh ? "，" : ", ");
 }

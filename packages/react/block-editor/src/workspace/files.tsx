@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { blockFileMenu, createBlockFileSession, type BlockFileState } from "@quirekit/block-editor/controls";
-import { EditorUIFileMenu, EditorToolDialog } from "@quirekit/editor-ui-react";
+import { embeddedFileMenu, EditorUIFileMenu, EditorToolDialog } from "@quirekit/editor-ui-react";
 import { QuireButton } from "@quirekit/ui-react";
 import { useBlockCopy } from "./copy";
 import type { BlockHeaderProps } from "./types";
@@ -16,8 +16,9 @@ export function BlockFiles(props: BlockHeaderProps) {
     ...latest.current, editor:latest.current.instance.editor, input:input.current
   }),update));
   const t = useBlockCopy();
+  const items = embeddedFileMenu(blockFileMenu(locale,editable,busy), props.embedding);
   return <>
-    <EditorUIFileMenu label={t("文件")} backLabel={t("返回文件菜单")} items={blockFileMenu(locale,editable,busy)} onSelect={session.select}/>
+    {props.embedding.fileMenu && !!items.length && <EditorUIFileMenu label={t("文件")} backLabel={t("返回文件菜单")} items={items} onSelect={session.select}/>}
     <input type="file" hidden ref={input} onChange={session.choose}/>
     {pending && <EditorToolDialog show locale={locale} size="small" title={t("替换当前正文？")} onClose={session.cancel}
       footer={<>

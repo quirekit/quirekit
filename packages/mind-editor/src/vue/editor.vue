@@ -210,7 +210,7 @@ defineExpose(handle);
           <div class="qk-mind-editor__header-actions"><slot name="actions" /></div>
         </header>
         <div ref="toolbar" class="qk-mind-editor__toolbar" @mousedown.stop @click.stop>
-          <input ref="importInput" type="file" :aria-label="t('importFile')" accept=".json,.xmind,.md,.markdown,.txt,application/json,text/markdown,text/plain" hidden @change="pickImport" />
+          <input ref="importInput" type="file" :aria-label="t('importFile')" accept=".qmind,.json,.xmind,.md,.markdown,.txt,application/json,text/markdown,text/plain" hidden @change="pickImport" />
           <QuireToolbar :label="t('toolbarLabel')" :items="tools.items" variant="outlined" align="start"
             preserve-focus overflow="collapse" :overflow-restore-focus="!find.state.open" :popup-presentation="compact ? 'bottom' : 'anchored'" class="qk-mind-editor__format-toolbar" @execute="execute" />
         </div>

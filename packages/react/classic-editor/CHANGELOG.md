@@ -1,5 +1,25 @@
 # @quirekit/classic-editor-react
 
+## 0.5.1
+
+### Patch Changes
+
+- The comment and revision panel beside the paper now stays open with the AI assistant and keeps its filters, selection and drafts when the assistant opens or closes. It is always 340 pixels wide; when the window is too narrow the workspace scrolls sideways, and choosing an item brings the panel into view. The narrow-window marker strip is removed. The outline can be resized by dragging its edge or with the arrow keys, double-click restores the default width, and the chosen width is remembered.
+
+  纸张旁的批注与修订面板现在可以和 AI 助手同时打开，开关助手不会改变它的筛选、选中项和草稿。面板固定 340 像素宽，窗口不够宽时工作区横向滚动，点选条目会把面板滚入视野；窄窗口下的标记条已移除。大纲可以拖动边缘或用方向键调整宽度，双击恢复默认，所选宽度会被记住。
+
+- Every document editor can hand its document name, opening, saving and interface language to the host page with `embedded`. Pass an object to leave out the header or the File menu, remove individual commands with `hiddenFileItems`, or place your own controls in the header with `start` and `end`.
+
+  各文档编辑器可用 `embedded` 把文档名、打开、保存和界面语言交给宿主页面。传入对象时，可以隐藏顶栏或“文件”菜单，用 `hiddenFileItems` 移除单个命令，用 `start` 和 `end` 在顶栏放置自己的控件。
+
+- Ordinary Word controls can share a tag with a parameter without changing its value when the document is reopened. When a link cannot be verified, the editor keeps the original text and explains how to link the control manually. Editable DOCX files retain extensions written by newer versions. Final copies keep ordinary controls and remove parameter metadata.
+
+  重新打开 DOCX 时，与参数标签相同的普通 Word 控件不再改写参数值。遇到无法确认归属的控件时，编辑器保留原文并提示手动关联的方法。保存可填写文档时保留新版写入的扩展信息。导出定稿副本时保留普通控件，清除参数数据及其扩展信息。
+
+- Insert a picture parameter from the Classic library. Set its maximum size in millimetres and choose whether to fit or crop the image. Select, replace or clear a picture in the document or panel. External forms can pass a file with `fillPicture` or use a registered media reference.
+
+  Classic 参数库可插入图片，按毫米设置最大宽高，选择完整显示或裁剪铺满。在正文和面板都可选图、换图或清空。外部表单可通过 `fillPicture` 传文件，也可直接填写已登记的图片资源。
+
 ## 0.5.0
 
 ### Patch Changes

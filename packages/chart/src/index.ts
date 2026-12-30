@@ -15,3 +15,4 @@ export { transposeChartData } from "./data-editor/transpose";
 export type { ChartDataDraft, ChartDataTextRow, ChartDataIdAllocator, ChartDataValue, ChartDataCellChange } from "./data-editor/types";
 
 export { changeChartFamily, changeChartGrouping } from "./model/change";
+export { addChartStack, chartStackFraction, chartHeatColor, chartHeatmap, chartHeatPalette, chartStockPrices } from "./preview/statistical";

@@ -16,6 +16,7 @@ function bearing(sample: PointerEvent): number {
 
 /** @param drag - New gesture. @param event - First contact. @param tilt - Record hardware angles when available. */
 export function beginInk(drag: Drag, event: PointerEvent, tilt: boolean): void {
+  if (Number.isFinite(event.timeStamp)) drag.clock = { down: event.timeStamp, now: event.timeStamp, times: [0] };
   const data = drag.item?.customData;
   if (whiteboardRecord(data) && data.quirekitNib === 1) {
     drag.motion = { time: event.timeStamp, previous: event.timeStamp, speeds: [0] };
@@ -34,6 +35,7 @@ export function beginInk(drag: Drag, event: PointerEvent, tilt: boolean): void {
 
 /** @param drag - Active freehand gesture. @param sample - One hardware or dispatched move. */
 function measure(drag: Drag, sample: PointerEvent): void {
+  if (drag.clock && Number.isFinite(sample.timeStamp)) drag.clock.now = sample.timeStamp;
   if (drag.tilts) drag.tilt = inclination(sample);
   if (sample.pressure > 0) drag.pressure = sample.pressure;
   if (drag.motion) {
@@ -74,6 +76,10 @@ export function appendInkPoint(drag: Drag, point: Point, zoom: number): void {
     motion.speeds.push(speed);
     motion.previous = motion.time;
     motion.axes?.push(motion.axis ?? 0);
+  }
+  if (drag.clock) {
+    const { times, now, down } = drag.clock;
+    times.push(Math.min(3600000, Math.max(times.at(-1)!, Math.round(now - down))));
   }
   drag.points.push(point);
   drag.pressures?.push(drag.pressure ?? 0.5);

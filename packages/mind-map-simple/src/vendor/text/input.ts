@@ -8,7 +8,21 @@ import { readSimplePlainInput } from "./value";
  */
 export function installSimplePlainInput(instance: SimpleInstance): void {
   const edit = instance.renderer.textEdit;
-  const read = edit.getEditText, show = edit.showEditTextBox;
+  const read = edit.getEditText, show = edit.showEditTextBox, open = edit.show;
+  let intent = 0;
+  /** @param options - Only a real double click should replace select-all with a caret. */
+  edit.show = async function openInput(options): Promise<void> {
+    const request = ++intent, { node, e } = options;
+    const before = e ? node._textData.node.node.getBoundingClientRect() : undefined;
+    await open.call(edit, options);
+    const input = edit.textEditNode;
+    if (!e || !before || request !== intent || !input || edit.getCurrentEditNode() !== node) return;
+    // Opening can pan the canvas. Carry only the offset from the old text origin.
+    const rect = input.getBoundingClientRect();
+    const x = Math.max(rect.left + 5, Math.min(rect.right - 5, rect.left + 5 + e.clientX - before.left));
+    const y = Math.max(rect.top + 3, Math.min(rect.bottom - 3, rect.top + 3 + e.clientY - before.top));
+    placeCaret(input, x, y);
+  };
   /** @returns Current native value, or the original reader before an input exists. */
   edit.getEditText = function readInput(): string {
     const input = edit.textEditNode;
@@ -37,4 +51,21 @@ export function installSimplePlainInput(instance: SimpleInstance): void {
       }
     }
   };
+}
+
+/**
+ * Resolves native line wrapping, font fallback and bidirectional text in the focused input.
+ * @param input - Current topic editor.
+ * @param x - Viewport coordinate along the text.
+ * @param y - Viewport coordinate down the text.
+ */
+function placeCaret(input: HTMLElement, x: number, y: number): void {
+  const owner = input.ownerDocument, selection = owner.getSelection();
+  const point = owner.caretPositionFromPoint?.(x, y);
+  if (point && input.contains(point.offsetNode)) {
+    selection?.collapse(point.offsetNode, point.offset);
+    return;
+  }
+  const range = owner.caretRangeFromPoint?.(x, y);
+  if (range && input.contains(range.startContainer)) selection?.collapse(range.startContainer, range.startOffset);
 }

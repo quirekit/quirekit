@@ -3,7 +3,7 @@ import { NS, allChildElements, elem, firstChildElement, qname, type XmlElement }
 import { a, p } from '../../internal/diagram/compatibility/branches.ts';
 import { portable } from '../../internal/diagram/compatibility/group.ts';
 import { dgm, descendants, dsp, get, put } from '../../internal/diagram/xml.ts';
-import { SHAPE_ELEMENT, SHAPE_SLIDE, SHAPE_SNAPSHOT, type SlideShapeData } from '../_internal-symbols.ts';
+import { SHAPE_ELEMENT, SHAPE_IMAGE_OWNER, SHAPE_SLIDE, SHAPE_SNAPSHOT, type SlideShapeData } from '../_internal-symbols.ts';
 import { outline } from '../../internal/diagram/tree.ts';
 import { linkBuilds, straightLink } from './links.ts';
 import { diagramData, diagramSource } from './source.ts';
@@ -53,16 +53,17 @@ function projectText(source: XmlElement, copy: XmlElement): boolean {
 
 /**
  * Project drawing primitives without exposing the package XML or assigning slide ids.
- * Only shape properties, styles and text are projected, never nested frames or links to other parts.
+ * Image fills retain the drawing as their relationship owner. Nested frames stay opaque.
  * @param shape - Original diagram frame.
  * @returns Read-only drawing views in local paint order. Missing drawings have no primitives.
  */
 export function getSmartArtPrimitives(shape: SlideShapeData): readonly { modelId: string; withNode?: string; shape: SlideShapeData; textFrame: boolean }[] {
   try {
     const source = diagramSource(shape);
-    const root = source?.cache?.doc.root;
+    const drawing = source?.cache;
+    const root = drawing?.doc.root;
     const tree = root && firstChildElement(root, qname('dsp', 'spTree', dsp));
-    if (!source || !tree) return [];
+    if (!source || !drawing || !tree) return [];
     const follows = linkBuilds(shape, source.data.doc.root);
     const items = allChildElements(tree, qname('dsp', 'sp', dsp));
     const explicit = new Set<XmlElement>();
@@ -86,7 +87,7 @@ export function getSmartArtPrimitives(shape: SlideShapeData): readonly { modelId
       const withNode = follows.get(modelId);
       return {
         modelId, ...(withNode && { withNode }), textFrame: explicit.has(child.element),
-        shape: { [SHAPE_SLIDE]: shape[SHAPE_SLIDE], [SHAPE_ELEMENT]: child.element, [SHAPE_SNAPSHOT]: child },
+        shape: { [SHAPE_SLIDE]: shape[SHAPE_SLIDE], [SHAPE_IMAGE_OWNER]: drawing.part.name, [SHAPE_ELEMENT]: child.element, [SHAPE_SNAPSHOT]: child },
       };
     });
   } catch { return []; }

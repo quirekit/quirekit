@@ -1,4 +1,5 @@
 import { FragmentAssembler, writeFrames } from "@quirekit/collab-service";
+import { isReservedClient } from "../protocol/behalf";
 import type { ClientMessage, ServerMessage } from "../protocol/types";
 import type { LinearRoom } from "./room";
 import type { ConnectionOptions, ConnectionOutput, LinearActor, LinearPeer } from "./types";
@@ -74,6 +75,7 @@ export class LinearConnection {
   private async hello(message: Extract<ClientMessage, { type: "hello" }>): Promise<void> {
     const actor = this.actor ?? await this.options.authenticate(message.token);
     if (this.closed) return;
+    if (isReservedClient(message.client)) { this.close("bad-client"); return; }
     if (actor === null) { this.send({ type: "welcome", generation: this.room.generation, request: message.request, version: this.room.version, hash: "", refused: "forbidden" }); return; }
     this.actor = actor;
     if (this.peer !== null) this.room.leave(this.peer);

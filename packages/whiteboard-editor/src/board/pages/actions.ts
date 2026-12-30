@@ -5,6 +5,7 @@ import type { Board } from "../session";
 import { button } from "../ui/dom";
 import { standalonePageTasks } from "./standalone";
 import { present as presentBoard } from "../show/present";
+import { replayInk } from "../show/playback";
 import { pageName } from "./tiles";
 import type { WhiteboardPageTask } from "./types";
 
@@ -120,6 +121,7 @@ function open(board: Board, trigger: HTMLButtonElement, inline: boolean): void {
       () => board.transition(() => book.change("duplicate", name.slice(0, 72) + t(" 副本", " copy")))
     );
   }
+  add({ value: "playback", label: t("笔迹回放", "Replay strokes"), icon: "history" }, () => replayInk(board));
   add({value:"present",label:t("开始演示","Present"),icon:"presentation"}, () => presentBoard(board));
   add({ value: "export", label: inline ? t("导出“" + name + "”", "Export “" + name + "”") : t("导出本页", "Export page"), icon: "download" }, () => {
     downloadWhiteboardFile(

@@ -2,6 +2,7 @@
 import { selectDefaults } from "../../shared/defaults";
 import { useQuireOverlayHost } from "../overlay-provider";
 import { selectSurface } from "../../shared/controls";
+import { useSurfaceDepth } from "../shared/surface/stack";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import type { QuireKitListDensity } from "../../components/control";
 
@@ -53,7 +54,7 @@ interface Props {
   readonly placement?: QuireKitSelectPlacement;
   /** 是否把浮层传送到 body。 */
   readonly portalled?: boolean;
-  /** 浮层相对自身普通或模态所属层的偏移；嵌套列表可使用 1。 */
+  /** 浮层在自身普通或模态层上额外抬高的层数；嵌套在其他浮层里时会自动抬高，通常不需要设置。 */
   readonly layerOffset?: number;
   /** 是否禁用整个控件。 */
   readonly disabled?: boolean;
@@ -154,6 +155,7 @@ const optionalRootBindings = computed(() => ({
 const triggerStyle = computed(() => ({ width: props.width }));
 const contentStyle = computed(() => ({ width: props.contentWidth ?? props.width }));
 const surface = computed(() => selectSurface(props, ownedByModal));
+const depthStyle = useSurfaceDepth();
 const positioning = computed(() => ({
   ...(portal.strategy.value ? { strategy: portal.strategy.value } : {}),
   placement: props.placement,
@@ -213,7 +215,7 @@ function updateValue(values: string[]): void {
 
     <Teleport :to="portal.target.value" :disabled="portalDisabled || !mounted">
       <QuireThemePortal>
-        <Select.Positioner :style="surface.positionerStyle" :class="surface.positionerClass">
+        <Select.Positioner :style="[depthStyle, surface.positionerStyle]" :class="surface.positionerClass">
           <Select.Content
             v-bind="contentProps"
             :aria-label="label"

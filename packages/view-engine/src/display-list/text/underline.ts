@@ -19,6 +19,13 @@ export function appendNativeUnderline(commands: QuireDisplayCommand[], id: strin
   fragment: QuireTextFragment, range: QuireDocumentRange, localX: number, width: number, color: string): void {
   const style = fragment.underline?.style ?? "single";
   if (style === "none" || width <= 0) return;
+  const endOffset = fragment.underline?.endOffset;
+  if (endOffset !== undefined && fragment.range.from + endOffset < range.to) {
+    const end = fragment.range.from + endOffset;
+    if (end <= range.from) return;
+    range = { from: range.from, to: end };
+    ({ localX, width } = resolveFragmentSegment(fragment, range));
+  }
   if (style === "words") {
     // Logical whitespace boundaries are projected through existing visual caret stops.
     // Never divide advances by UTF-16 length; RTL segments can run right to left.

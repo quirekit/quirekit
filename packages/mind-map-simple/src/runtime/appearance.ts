@@ -4,7 +4,7 @@ import type { MindMapAppearance } from "../types";
 export function projectMindMapAppearance(appearance: MindMapAppearance): Record<string, unknown> {
   const node = { fontFamily: appearance.fontFamily, color: appearance.text, fontSize: 14,
     fillColor: appearance.surface, borderColor: appearance.border, borderWidth: 1,
-    borderRadius: 6, hoverRectColor: appearance.primary, hoverRectRadius: 7 };
+    borderRadius: 6, hoverRectColor: appearance.primary, hoverRectRadius: 10 };
   return {
     backgroundColor: "transparent", lineColor: appearance.primary, lineWidth: 1.5,
     lineStyle: "curve", paddingX: 16, paddingY: 9,

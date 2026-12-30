@@ -11,6 +11,9 @@ export const tabsRecipeCatalog = Object.freeze([
   "qk-tabs__list--vertical",
   "qk-tabs__trigger",
   "qk-tabs__trigger--wrap",
+  "qk-tabs__trigger--closable",
+  "qk-tabs__item",
+  "qk-tabs__close",
   "qk-tabs__list--wrap",
   "qk-tabs__trigger--xs",
   "qk-tabs__trigger--sm",
@@ -41,6 +44,14 @@ export const tabsShortcuts = [
   ["qk-tabs__list--wrap", "flex-wrap justify-center", { layer: "qk-recipes" }],
   ["qk-tabs__trigger--wrap", "[&&]:h-auto [&&]:min-h-10 [&&]:px-0 [&&]:rounded-qk-group [&&]:data-[selected]:bg-qk-surface-selected", { layer: "qk-recipes" }],
   ...controlSizeShortcuts("qk-tabs__trigger"),
+  ["qk-tabs__item", "flex min-w-0 shrink-0 items-center", { layer: "qk-recipes" }],
+  // The trigger spans the whole tab so its hover, focus and indicator include the button drawn over its end.
+  ["qk-tabs__trigger--closable", "flex-1 [&&]:pe-8", { layer: "qk-recipes" }],
+  [
+    "qk-tabs__close",
+    "relative z-2 grid size-5 shrink-0 ms--6 me-1 place-items-center rounded-qk-control border-0 bg-transparent p-0 text-qk-text-tertiary cursor-pointer transition-colors hover:bg-qk-surface-pressed hover:text-qk-text-primary [@media(pointer:coarse)]:size-7 [@media(pointer:coarse)]:ms--8 motion-reduce:transition-none",
+    { layer: "qk-recipes" }
+  ],
   [
     "qk-tabs__indicator",
     [

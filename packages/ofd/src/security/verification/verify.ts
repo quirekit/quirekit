@@ -139,6 +139,9 @@ async function verifyOne(
   const result = {
     ...base,
     signedValuePath: description.signedValuePath,
+    ...(description.references.some(reference => reference.path === declaration.listPath)
+      ? { protectsSignatureList: true }
+      : {}),
     checkMethod: description.checkMethod,
     stamps: description.stamps,
     ...(description.signedAt ? { signedAt: description.signedAt } : {})

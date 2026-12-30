@@ -1,6 +1,8 @@
+import { chooseWhiteboardPages } from "../../files/exchange/append";
 import { extensionItems } from "../../extensions/panels";
+import { replayInk } from "../../show/playback";
 import { present } from "../../show/present";
-import { exportTopics, importTopics } from "../../files/topics/transfer";
+import { exportPassages, exportTopics, importTopics } from "../../files/topics/transfer";
 import type { QuireKitCommandPaletteGroup, QuireKitCommandPaletteItem } from "@quirekit/ui/shared";
 import { editableOutput, staticOutput } from "../../files/output";
 import { selectionAction } from "../../input/actions";
@@ -36,6 +38,8 @@ export function commands(board: Board): void {
   const root = selection.find((item) => !item.containerId);
   if (!board.readOnly) {
     group("insert", t("插入", "Insert"));
+    if (!board.fixedViewport)
+      add("append-pages", t("从文件追加白板页", "Append pages from file"), () => chooseWhiteboardPages(board));
     add("outline", t("粘贴 Markdown 大纲", "Paste Markdown outline"), () => void importTopics(board));
     board.services.conversion?.commands(board, add, root);
     add("library", t("素材库", "Library"), () => board.showLibrary?.());
@@ -56,6 +60,7 @@ export function commands(board: Board): void {
       () => collaboration.toggle(board)
     );
   if (workshop) add("workshop",t("工作坊","Workshop"),()=>workshop.open(board));
+  add("playback", t("笔迹回放", "Replay strokes"), () => replayInk(board));
   add("present", t("开始演示","Present"), () => present(board));
   if (!board.fixedViewport) {
     add("map", board.map.visible() ? t("隐藏小地图", "Hide minimap") : t("显示小地图", "Show minimap"), () => board.map.toggle());
@@ -76,11 +81,18 @@ export function commands(board: Board): void {
   group("output", t("导出", "Export"));
   const scope = selection.length ? t("选区", "selection") : t("本页", "page");
   for (const [key, name] of [
-    ["md", t("Markdown 大纲", "Markdown outline")], ["json", t("思维导图 JSON", "mind map JSON")],
+    ["qmind", "QMind"], ["md", t("Markdown 大纲", "Markdown outline")], ["json", t("思维导图 JSON", "mind map JSON")],
     ["xmind", "XMind"], ["block", t("可编辑白板文档", "editable Markdown board")]
   ] as const) {
-    if ((key === "json" || key === "xmind") && !board.services.conversion) continue;
+    if ((key === "qmind" || key === "json" || key === "xmind") && !board.services.conversion) continue;
     add("export-" + key, t("将" + scope + "导出为 " + name, "Export " + scope + " as " + name), () => void exportTopics(board, key));
+  }
+  if (!board.fixedViewport) {
+    if (board.services.conversion)
+      add("notes-qmind", t("全板关联文字导出为 QMind", "Export all linked text as QMind"), () => void exportPassages(board));
+    add("notes-md", t("全板关联文字导出为 Markdown", "Export all linked text as Markdown"), () => void exportPassages(board, "md"));
+    if (board.services.conversion)
+      add("notes-xmind", t("全板关联文字导出为 XMind", "Export all linked text as XMind"), () => void exportPassages(board, "xmind"));
   }
   add("svg", t("导出整页 SVG", "Export page as SVG"), () => void staticOutput(board, "svg", false));
   if (selection.length) add("vector", t("导出选区 SVG", "Export selection as SVG"), () => void staticOutput(board, "svg", true));

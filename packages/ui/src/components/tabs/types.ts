@@ -18,6 +18,8 @@ export interface QuireKitTabsItem {
   readonly label: string;
   /** 未提供 content 插槽时显示的面板文本。 */
   readonly content?: string;
+  /** 显示关闭按钮，并支持中键点击和 Delete 键关闭；由使用方移除该项。禁用的页签不能关闭。 */
+  readonly closable?: boolean;
   /** 是否禁止聚焦和选择当前页签。 */
   readonly disabled?: boolean;
 }

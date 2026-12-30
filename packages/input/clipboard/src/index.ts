@@ -7,7 +7,8 @@ export { closeQuireIsolatingEnds } from "./isolating";
 export {
   canvasInternalClipboardMime,
   normalizeQuireClipboardResources,
-  parseQuireInternalClipboardPayload
+  parseQuireInternalClipboardPayload,
+  serializeQuireInternalClipboardSlice
 } from "./internal";
 export {
   embedQuireClipboardPayload,

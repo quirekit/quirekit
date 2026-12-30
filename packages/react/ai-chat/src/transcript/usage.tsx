@@ -1,12 +1,12 @@
 import { Fragment, useMemo, useState } from "react";
-import { chatTaskDetails, chatTaskHeader, type AiChatLocale, type AiChatExecutionTraceEntry } from "@quirekit/ai-chat/session";
+import { chatTaskDetails, chatTaskHeader, type AiChatLocale, type AiChatExecutionTraceEntry, type AiChatWorkspaceOptions } from "@quirekit/ai-chat/session";
 import { QuireChatProcess } from "@quirekit/ui-react";
 
-/** @param props - Settled task and language. @returns Task usage, aggregating counters only when open. */
-export function TaskUsage({ task, locale }: { task: AiChatExecutionTraceEntry; locale: AiChatLocale }) {
+/** @param props - Settled task, language and how the host's own tools read. @returns Task usage, aggregating counters only when open. */
+export function TaskUsage({ task, locale, tools }: { task: AiChatExecutionTraceEntry; locale: AiChatLocale; tools?: AiChatWorkspaceOptions["tools"] }) {
   const [open, show] = useState(false);
   const header = chatTaskHeader(task, locale);
-  const details = useMemo(() => open ? chatTaskDetails(task, locale) : undefined, [open, task, locale]);
+  const details = useMemo(() => open ? chatTaskDetails(task, locale, tools) : undefined, [open, task, locale, tools]);
   return <QuireChatProcess open={open} onOpenChange={show} processId={task.id + "-usage"} state={task.status} title={header.title} meta={header.meta}>
     {details && <div className="qk-ai-usage">
       {details.report && <div>{details.report}</div>}

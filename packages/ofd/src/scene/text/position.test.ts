@@ -68,6 +68,16 @@ describe("positioned OFD glyphs", () => {
     expect(positionOFDGlyphs(value).map(({ x, sourceIndex }) => [x, sourceIndex])).toEqual([[0, 0], [2, 0], [4, 1]]);
   });
 
+  it("rejects two different glyph assignments to one scalar and invalid measurements", () => {
+    const value = text({ glyphTransforms: [
+      { codePosition: 0, codeCount: 2, glyphs: [1, 2] },
+      { codePosition: 1, codeCount: 1, glyphs: [3] }
+    ] });
+    expect(() => positionOFDGlyphs(value)).toThrow(/重叠/);
+    const plain = text({ codes: [{ text: "AB", x: 0, y: 0 }] });
+    expect(() => positionOFDGlyphs(plain, () => NaN)).toThrow(/有限/);
+  });
+
   it("rejects non-finite positioning and out-of-range glyph mappings", () => {
     expect(() => positionOFDGlyphs(text({ codes: [{ text: "AB", x: 0, y: 5, deltaX: [Infinity] }] }))).toThrow();
     expect(() => positionOFDGlyphs(text({ glyphTransforms: [{ codePosition: 9, codeCount: 1, glyphs: [2] }] }))).toThrow(/范围/);

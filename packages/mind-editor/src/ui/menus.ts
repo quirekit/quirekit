@@ -44,7 +44,7 @@ export function mindEditorAnnotateEntries(state: MindMapEditorState, ready: bool
     content: [
       button("detail:image", t("imageMenu"), t("imageShort"), "image", single, t("selectOne")),
       button("detail:link", t("linkMenu"), t("linkShort"), "link", single, t("selectOne")),
-      button("detail:note", t("noteMenu"), t("noteShort"), "notebook", single, t("selectOne")),
+      button("detail:note", t("noteMenu"), t("noteShort"), "stickyNote", single, t("selectOne")),
       button("detail:marker", t("markerMenu"), t("markerShort"), "flag", any, t("selectTopics")),
       button("detail:labels", t("labelsMenu"), t("labelsShort"), "tag", single, t("selectOne")),
       button("details", t("details"), t("detailsShort"), "panelRightOpen", !ready, t("processing")),

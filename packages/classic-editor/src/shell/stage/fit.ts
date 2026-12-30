@@ -3,16 +3,6 @@ import type { ClassicEditorZoomMode } from "../../types";
 import type { ClassicEditorStagePage } from "./types";
 
 /**
- * Reserves readable review space independently of the scale being calculated.
- * @param width - Workspace client width in CSS pixels.
- * @param visible - Whether the document companion rail is open.
- * @returns Unscaled rail width, with no scale/measurement feedback loop.
- */
-export function calculateFitRailWidth(width: number, visible: boolean): number {
-  return visible ? Math.min(340, Math.max(240, Math.floor(width / 4))) : 0;
-}
-
-/**
  * Fits canonical page dimensions into client space with a small reading gutter.
  * @param mode - Automatic reading strategy.
  * @param paperWidth - Unscaled full stage width, shared by mixed paper sizes.

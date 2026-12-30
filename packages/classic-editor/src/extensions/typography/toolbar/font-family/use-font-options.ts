@@ -54,8 +54,8 @@ export function useClassicFontOptions(
     requestedFamily: requestedFamily.value, renderedFamily: renderedFamily.value,
     status: status.value, source: source.value
   }));
-  // Families without imported or mounted bytes depend on the host. Rows ask for a probe when first
-  // projected; the probe runs after the projection so the computed never writes state it reads.
+  // The closed trigger also projects rows to find its label. Only a visible list needs
+  // host availability hints, especially when a selection toolbar is mounted during undo.
   const hostStatuses = ref<ReadonlyMap<string, ClassicEditorDocumentFontStatus>>(new Map());
   const probing = new Set<string>();
   /** @param family - Logical family to probe on this host once. */
@@ -88,7 +88,7 @@ export function useClassicFontOptions(
    * @returns One searchable picker item.
    */
   function projectOption(item: (typeof sources.value)[number]) {
-    if (item.imported === undefined && item.mounted === undefined) requestHostStatus(item.family);
+    if (open.value && item.imported === undefined && item.mounted === undefined) requestHostStatus(item.family);
     const notice = resolveFontOptionAvailabilityMessage(item.family, diagnostic.value, locale.value)
       || classicHostFontMessage(hostStatuses.value.get(normalizeFamily(item.family)),locale.value);
     return classicFontRow(item,notice,busyFamily.value !== "");

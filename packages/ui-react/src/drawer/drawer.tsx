@@ -3,6 +3,7 @@ import { createContext, useContext, useImperativeHandle, useMemo, type Component
 import { panelCloseClass, createDrawerCloseBoundary, handleDrawerInteractOutside, type QuireKitDrawerSide } from "@quirekit/ui/shared";
 import { inertAttribute, withRef } from "../shared/react";
 import { ThemePortal } from "../providers/portal";
+import { SurfaceScope, useSurfaceDismissal } from "../providers/surface";
 import { ModalScope } from "../providers/modal";
 import { QuireIcon } from "../providers/icon";
 import { useQuireKitMessages } from "../providers/context";
@@ -22,6 +23,8 @@ export const QuireDrawerRoot = /* @__PURE__ */ withRef(function QuireDrawerRoot(
   }), [visible, onCloseRequest, change]);
   useImperativeHandle(ref, () => boundary, [boundary]);
   const { requestClose } = boundary;
+  const dismissWithOwner = useSurfaceDismissal();
+  const modal = props.modal ?? true;
   const api: UseDrawerReturn = useDrawer({
     role: "dialog", modal: true, trapFocus: true, preventScroll: true, restoreFocus: true, preventDragOnScroll: true,
     snapPoints: [1], defaultSnapPoint: defaultSnapPoint ?? undefined, ...props, open: visible, swipeDirection: side === "bottom" ? "down" : side,
@@ -32,6 +35,11 @@ export const QuireDrawerRoot = /* @__PURE__ */ withRef(function QuireDrawerRoot(
     },
     onInteractOutside(event) {
       handleDrawerInteractOutside(event, closeOnInteractOutside, requestClose);
+    },
+    // A modal task outlives the menu that opened it.
+    onRequestDismiss(event) {
+      if (modal) event.preventDefault();
+      else dismissWithOwner(event);
     },
     onOpenChange: next => { if (next.open) change(true); else requestClose(api.dragging ? "swipe" : "programmatic"); },
     onSnapPointChange: next => onSnapPointChange?.(next.snapPoint),
@@ -85,7 +93,7 @@ export function QuireDrawerContent({ title, description, children, header, heade
     <Drawer.Positioner className={"qk-drawer__positioner qk-drawer__positioner--" + side}>
       <Drawer.Content {...contentAttributes} draggable={drag && (draggable ?? !bottom)} inert={inertAttribute(contentInert)} aria-hidden={contentInert || undefined}
         style={style} className={cx("qk-drawer__content", "qk-drawer__content--" + side, "qk-drawer__content--" + size, className)}>
-        <ModalScope open={api.open}>
+        <ModalScope open={api.open}><SurfaceScope id={api.getContentProps().id}>
           {header ?? <header className={cx("qk-drawer__header", bottom && "qk-drawer__header--bottom")}>
             {drag && (showGrabber ?? bottom) && <Drawer.Grabber aria-hidden="true" className="qk-drawer__grabber">
               <Drawer.GrabberIndicator className="qk-drawer__grabber-indicator" />
@@ -101,7 +109,7 @@ export function QuireDrawerContent({ title, description, children, header, heade
           </header>}
           <div className={cx("qk-drawer__body", bottom && "qk-drawer__body--bottom")} style={bodyStyle}>{children}</div>
           {footer && <footer className={cx("qk-drawer__footer", bottom && "qk-drawer__footer--bottom")}>{footer}</footer>}
-        </ModalScope>
+        </SurfaceScope></ModalScope>
       </Drawer.Content>
     </Drawer.Positioner>
   </ThemePortal>;

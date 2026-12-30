@@ -23,4 +23,12 @@ describe("paginated node decoration fragments", () => {
     expect(findQuireDecorationNodeFragments(snapshot, { from: 70, to: 80 })).toEqual([]);
     expect(findQuireDecorationNodeFragments(snapshot, { from: 12, to: 24 })).toEqual(first.children);
   });
+
+  it("surrounds a table hanging outside the text column, but not a floating one", () => {
+    const table = (id: string, x: number, width: number, floating?: object) =>
+      ({ ...fragment(id, 12, 24, 100), table: { floating, rect: { x, y: 100, width, height: 30 } } }) as unknown as QuireLayoutNode;
+    const wrap = (child: QuireLayoutNode) => ({ root: { ...fragment("root", 0, 100, 0), children: [{ ...fragment("control", 11, 39, 100), children: [child] }] } }) as unknown as QuireLayoutSnapshot;
+    expect(findQuireDecorationNodeFragments(wrap(table("body", 22, 516)), { from: 10, to: 40 }).map(item => item.rect)).toEqual([{ x: 22, y: 100, width: 516, height: 30 }]);
+    expect(findQuireDecorationNodeFragments(wrap(table("floating", 300, 900, {})), { from: 10, to: 40 }).map(item => item.rect)).toEqual([{ x: 30, y: 100, width: 500, height: 50 }]);
+  });
 });

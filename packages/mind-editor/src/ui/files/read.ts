@@ -1,8 +1,15 @@
-import { readMindMapDocument, readMindMapEmbed } from "@quirekit/mind-map";
+import { parseMindMapFile, readMindMapDocument, readMindMapEmbed } from "@quirekit/mind-map";
 import type { MindEditorFile } from "./types";
 
-/** @param file - Explicitly chosen local JSON or XMind archive. @returns All validated canvases and conversion differences. */
+/** @param file - Explicitly chosen QMind file, legacy document, outline or XMind archive. @returns All validated canvases and conversion differences. */
 export async function readMindEditorFile(file: File): Promise<MindEditorFile> {
+  if (/\.qmind$/iu.test(file.name)) {
+    // A UTF-16 code unit takes at most three UTF-8 bytes, plus an optional BOM.
+    if (file.size > 15_000_003) throw new RangeError("qmind: JSON budget exceeded");
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    const document = parseMindMapFile(text, "qmind");
+    return { name: file.name, sheets: [{ title: document.root.text, document }], diagnostics: [] };
+  }
   const archive = /\.xmind$/iu.test(file.name);
   const limit = archive ? 32000000 : 4000000;
   if (file.size > limit) throw new RangeError(archive ? "XMind 文件不能超过 32 MB" : "JSON 文件不能超过 4 MB");

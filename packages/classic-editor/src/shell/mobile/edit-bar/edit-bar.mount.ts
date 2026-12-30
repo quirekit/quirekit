@@ -58,6 +58,7 @@ async function mountShell(): Promise<{ host: HTMLElement; model: ClassicEditorSh
     backend: "canvas",
     theme: defaultTheme,
     options: {
+      embedded: false,
       menuBar: true,
       ribbon: true,
       toolbar: true,

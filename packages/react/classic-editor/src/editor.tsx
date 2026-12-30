@@ -7,6 +7,7 @@ import { WorkspaceWidgets } from "./widgets";
 import { createClassicSessionExtensions, openClassicSessionDocument, classicCanvasView, classicMobileWidth, handleClassicEditorPageKey, classicSvgView, releaseClassicInitialRender } from "@quirekit/classic-editor/shared";
 import { DocumentEditor, type Editor } from "@quirekit/core-react";
 import { resolveBuiltinClassicEditorMessage, ClassicEditorTaskFeedbackRuntime } from "@quirekit/classic-editor/shared";
+import { resolveEditorEmbedding } from "@quirekit/editor-ui-react";
 import { useAppearance } from "./ribbon/switches";
 import { QuireButton, useQuireNarrowLayout, defaultTheme, useQuireKitLocale, useQuireKitTheme } from "@quirekit/ui-react";
 import { resolveClassicEditorMediaServices } from "@quirekit/classic-editor/media";
@@ -39,7 +40,8 @@ function useClassicSurface(options: ClassicEditorProps, ref: ForwardedRef<Editor
   const [rulerHost, setRulerHost] = useState<HTMLDivElement | null>(null);
   const [outline, setOutline] = useState(true);
   const toggleOutline = () => setOutline(value => !value);
-  const chrome = workspace && options.header !== false;
+  const header = options.header !== false && (!workspace || resolveEditorEmbedding(options.embedded).header);
+  const chrome = workspace && header;
   const [shell, setShell] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => { if (shell) shell.lang = activeLanguage; }, [shell, activeLanguage]);
   const [editHost, setEditHost] = useState<HTMLDivElement | null>(null);
@@ -70,7 +72,7 @@ function useClassicSurface(options: ClassicEditorProps, ref: ForwardedRef<Editor
   // Plugins prepare the opened document before the editor holds it, so the change is not an edit.
   const opened = useMemo(() => openClassicSessionDocument(content, plugins.plugins,
     { now: options.now, editable: !options.readOnly, extensions }), [content, plugins.plugins]);
-  return <FontContext.Provider value={fonts.host}><DocumentEditor {...options} contentClassName="qk-classic-editor__document-scroll-content" theme={theme} locale={activeLanguage} {...opened !== undefined && {content: opened}} starterKit={false} ref={ref} mode={backend} extensions={extensions}
+  return <FontContext.Provider value={fonts.host}><DocumentEditor {...options} header={header} contentClassName="qk-classic-editor__document-scroll-content" theme={theme} locale={activeLanguage} {...opened !== undefined && {content: opened}} starterKit={false} ref={ref} mode={backend} extensions={extensions}
     onChange={editor => {
       fonts.update(editor);
       options.onChange?.(editor);
@@ -101,7 +103,7 @@ function useClassicSurface(options: ClassicEditorProps, ref: ForwardedRef<Editor
       editor.on("destroy", () => root?.removeEventListener("keydown", page, true));
       setShell(root);
       preset?.prepare?.(editor, en ? "en" : "zh-CN");
-      plugins.mount(editor, root);
+      plugins.mount(editor, root, media);
       options.onReady?.(editor);
       options.onDocumentReady?.(classicFileTarget(editor, media, pagination));
     }}

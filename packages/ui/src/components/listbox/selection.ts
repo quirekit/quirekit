@@ -63,7 +63,7 @@ export function withListboxGridLoop<Grid extends {
 }>(grid: Grid, loopFocus: boolean): Grid {
   const nextRow = grid.getNextRowValue;
   const previousRow = grid.getPreviousRowValue;
-  // Zag 1.43.3 omits loopFocus when calling these public methods; retain its selection machine.
+  // Zag omits loopFocus when calling these public methods; retain its selection machine.
   /**
    * @param value - 当前高亮值。
    * @param loop - 显式策略，省略时使用列表的 loopFocus。

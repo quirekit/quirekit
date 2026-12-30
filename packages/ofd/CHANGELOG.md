@@ -1,5 +1,33 @@
 # @quirekit/ofd
 
+## 0.5.1
+
+### Patch Changes
+
+- Report whether a signature protects its declared signature list. Signing preflight now detects a final signature even when the producer uses a custom index path or relative references.
+
+  验签结果标明签名是否保护文件中声明的签名列表。即使制作者使用自定义列表路径或相对引用，签署预检也能识别禁止继续加签的有效签名。
+
+- Preserve literal backslashes before hexadecimal digits and carriage returns when creating OFD files. Count escaped surrogate pairs as a single character when validating text positions.
+
+  新建 OFD 文件时保留十六进制数字前的反斜杠和回车符。校验文字定位时，将转义的代理对按一个字符计数。
+
+- Reject OFD member names containing a null character or exceeding the ZIP filename byte limit before writing a package.
+
+  写入 OFD 前检查包内文件名，拒绝含空字符或超出 ZIP 文件名字节上限的名称。
+
+- Removing an empty OFD page now clears its stored content box and keeps the margins of other pages intact. A page targeted by a drawing or a template action stays in the document so that the link keeps working.
+
+  删除 OFD 空白页时会清除该页的正文区域记录，并保留其他页面的页边距。其他页面的图元或模板动作仍指向该页时，会阻止删除，避免链接失效。
+
+- Check attachment transfers against the original OFD file reference and preserve bound text objects when regrouping lines for archiving.
+
+  OFD 归档时核对移出清单与原附件的实际文件路径，按行整理文字时保留编辑记录引用的图元。
+
+- Reading text with many individually positioned runs now counts each run once. Glyph positioning rejects overlapping assignments and non-finite coordinates.
+
+  读取含大量独立定位文字段的 OFD 时，每段只统计一次字符数。字形定位会拒绝重叠的映射和非有限坐标。
+
 ## 0.5.0
 
 ### Patch Changes

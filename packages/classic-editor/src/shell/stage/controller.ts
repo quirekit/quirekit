@@ -1,10 +1,8 @@
 import { containsQuirePoint, type QuireRect } from "@quirekit/renderer";
 import type { ClassicEditorZoomMode } from "../../types";
 import type { ClassicStageRegions } from "./types";
-import {
-  calculateResponsiveRailWidth, classicEditorMarksGap, classicEditorMarksWidth, fitsResponsiveRail, needsMarksStrip, placeResponsiveStage, projectResponsiveScrollLeft
-} from "./geometry";
-import { calculateFitRailWidth, calculateFitZoom, findReadingPage, findReadingStagePage, calculateContentFitZoom } from "./fit";
+import { classicEditorCompanionWidth, placeResponsiveStage, projectResponsiveScrollLeft } from "./geometry";
+import { calculateFitZoom, findReadingPage, findReadingStagePage, calculateContentFitZoom } from "./fit";
 import { containsClassicEditorPagePoint, readClassicEditorPageRect, readClassicEditorPages } from "./page-hit";
 import { createClassicEditorHeaderProjection } from "./header";
 import type { ClassicEditorFitZoomListener, ClassicEditorStageController, ClassicEditorStagePage } from "./types";
@@ -57,22 +55,6 @@ export function createClassicEditorStageController(elements: ClassicStageRegions
     header.sync();
   }
 
-  /**
-   * @param marks - Whether the panel beside the paper shows marks instead of its cards.
-   * @param strip - Whether they have a strip of the window of their own.
-   */
-  function showMarks(marks: boolean, strip = false): void {
-    const { root } = elements;
-    if (root === undefined) return;
-    if ((root.dataset.companion === "marks") !== marks) {
-      if (marks) root.dataset.companion = "marks";
-      else delete root.dataset.companion;
-    }
-    if ((root.dataset.companionStrip !== undefined) === strip) return;
-    if (strip) root.dataset.companionStrip = "";
-    else delete root.dataset.companionStrip;
-  }
-
   /** Tells companions once per change of the sheets or their place in the scrolled content. */
   function report(): void {
     const current = [layout, scale, paperStart, horizontalOffset];
@@ -101,14 +83,10 @@ export function createClassicEditorStageController(elements: ClassicStageRegions
     const automatic = automaticMode !== undefined;
     const compact = elements.root?.dataset.layout === "compact";
     const companion = !compact && elements.documentSidebar?.hidden === false;
-    // A fitted paper leaves room for the rail itself; at a chosen scale there may only be room for marks.
-    const marks = companion && !automatic && elements.documentSidebar?.dataset.narrow === "marks"
-      && !fitsResponsiveRail(width * requestedScale, viewportWidth);
-    const sidebar = !companion ? 0 : automatic ? calculateFitRailWidth(viewportWidth, true)
-      : marks ? classicEditorMarksWidth : calculateResponsiveRailWidth(width * requestedScale, viewportWidth);
-    const strip = marks && needsMarksStrip(width * requestedScale, viewportWidth);
+    // The panel beside the paper keeps its width; a window too narrow for both scrolls sideways.
+    const sidebar = companion ? classicEditorCompanionWidth : 0;
     /** Width at the end of the window that the stage never takes. */
-    const reserved = automatic || strip ? sidebar : 0;
+    const reserved = automatic ? sidebar : 0;
     const body = mode === "fit-content" ? readingBody() : undefined;
     const fitted = mode === "fit-content" ? calculateContentFitZoom(body, viewportWidth - sidebar)
       : automaticMode && automaticMode !== "fit-content" ? calculateFitZoom(automaticMode, width, paperHeight, viewportWidth, viewportHeight, sidebar) : undefined;
@@ -120,12 +98,11 @@ export function createClassicEditorStageController(elements: ClassicStageRegions
     // commit that centers them; a clamped, still-wide body must remain reachable.
     const scrollAxis = compact && body && fitted !== undefined && body.width * nextScale <= viewportWidth ? "y" : "both";
     if (viewport.dataset.scrollAxis !== scrollAxis) viewport.dataset.scrollAxis = scrollAxis;
-    if (sidebar > 0) elements.documentScrollContent.style.setProperty("--qk-classic-right-sidebar-width", `${sidebar}px`);
-    else elements.documentScrollContent.style.removeProperty("--qk-classic-right-sidebar-width");
+    if (sidebar > 0) elements.documentScrollContent.style.setProperty("--qk-classic-document-sidebar-width", `${sidebar}px`);
+    else elements.documentScrollContent.style.removeProperty("--qk-classic-document-sidebar-width");
     // Explicit fit modes reserve both columns inside the viewport. Manual reading
     // centers the paper and moves it toward the start only as far as a fitting
     // companion needs; a companion that cannot fit extends the trailing scroll range.
-    // Marks that the paper would reach under take a strip of the window instead.
     const availableWidth = viewportWidth - reserved;
     const { width: stageWidth, start: stageStart } = placeResponsiveStage(width * nextScale, availableWidth, sidebar - reserved);
     const nextPaperStart = stageStart + (stageWidth - width * nextScale) / 2;
@@ -138,9 +115,6 @@ export function createClassicEditorStageController(elements: ClassicStageRegions
     // offset as the cards, including when the column is outside the viewport.
     elements.workspaceToolbar?.style.setProperty("--qk-classic-companion-width", `${sidebar}px`);
     elements.workspaceToolbar?.style.setProperty("--qk-classic-companion-start", `${stageStart + stageWidth}px`);
-    showMarks(marks, strip);
-    // Marks stand over the gutter next to the paper, which ends this far before the end of the stage.
-    elements.documentScrollContent.style.setProperty("--qk-classic-marks-inset", `${(stageWidth - width * nextScale) / 2 - classicEditorMarksGap}px`);
     elements.documentScrollContent.style.setProperty("--qk-classic-view-width", `${width}px`);
     elements.documentScrollContent.style.setProperty("--qk-classic-stage-width", `${stageWidth}px`);
     elements.documentScrollContent.style.setProperty("--qk-classic-stage-start", `${stageStart}px`);
@@ -151,7 +125,7 @@ export function createClassicEditorStageController(elements: ClassicStageRegions
     elements.canvasMount.style.setProperty("--qk-classic-body-offset", `${-nextOffset / nextScale}px`);
     // Overlay geometry may settle later than the columns after resize. Its
     // transient overflow must not change the horizontal reading range.
-    const nextOverflow = Math.max(0, stageStart + stageWidth + (marks && !strip ? 0 : sidebar) - viewportWidth);
+    const nextOverflow = Math.max(0, stageStart + stageWidth + sidebar - viewportWidth);
     viewport.scrollLeft = scrollAxis === "y" ? 0 : fittedLeft !== undefined ? fittedLeft
       : anchor ? Math.max(0, nextPaperStart + anchor.documentX * nextScale - anchor.x)
       : projectResponsiveScrollLeft(scrollLeft, overflow, nextOverflow, center, nextCenter);
@@ -242,7 +216,6 @@ export function createClassicEditorStageController(elements: ClassicStageRegions
       viewport.removeEventListener("scroll", captureScroll);
       header.destroy();
       delete viewport.dataset.scrollAxis;
-      showMarks(false);
     }
   };
 }

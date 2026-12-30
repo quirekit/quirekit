@@ -51,6 +51,12 @@ export interface EditorHost {
    */
   isUndo?(transaction: Transaction): boolean;
   /**
+   * Actor id the server authenticated this member as. Changes the room made on the member's behalf (`LinearRoom.edit`),
+   * such as an assistant's, then each become a step of the member's undo history; without it they arrive like anyone
+   * else's.
+   */
+  readonly actor?: string | undefined;
+  /**
    * Describes a captured transaction for the collaboration record (11.2):
    * its operation id, input class or a command's proposed kind.
    *

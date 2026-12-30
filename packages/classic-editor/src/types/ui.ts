@@ -7,6 +7,15 @@ export type ClassicEditorSurfaceMode = "user" | "developer";
 /** Instance-owned reading strategy; automatic modes adapt to the workspace. */
 export type ClassicEditorZoomMode = "manual" | "fit-width" | "fit-page" | "fit-content";
 
+/**
+ * Where a product sidebar panel stands.
+ *
+ * `left` and `right` are docked at the window edges and scroll on their own;
+ * `document` stands beside the paper and scrolls with the document. Each place
+ * opens and closes independently, so a document panel stays open beside a right panel.
+ */
+export type ClassicEditorSidebarSide = "left" | "right" | "document";
+
 /** Immutable sidebar state owned by the product UI runtime. */
 export interface ClassicEditorSidebarState {
   /** Whether the sidebar region is visible. */
@@ -43,8 +52,10 @@ export interface ClassicEditorUiState {
   readonly hiddenTextVisible: boolean;
   /** Left product sidebar state. */
   readonly leftSidebar: ClassicEditorSidebarState;
-  /** Right product sidebar state. */
+  /** Right product sidebar state, docked at the window edge. */
   readonly rightSidebar: ClassicEditorSidebarState;
+  /** State of the panel beside the paper, which scrolls with the document. */
+  readonly documentSidebar: ClassicEditorSidebarState;
   /** Immutable semantic data shared by every product action surface. */
   readonly semantic: ClassicEditorUiSemanticSnapshot;
 }
@@ -131,13 +142,13 @@ export interface ClassicEditorUiController {
    * @param side - Product sidebar side.
    * @param visible - Requested visibility.
    */
-  setSidebarVisible(side: "left" | "right", visible: boolean): void;
+  setSidebarVisible(side: ClassicEditorSidebarSide, visible: boolean): void;
   /**
    * Toggles one sidebar's visibility.
    *
    * @param side - Product sidebar side.
    */
-  toggleSidebar(side: "left" | "right"): void;
+  toggleSidebar(side: ClassicEditorSidebarSide): void;
   /**
    * Opens one panel and its owning sidebar.
    *
@@ -146,7 +157,7 @@ export interface ClassicEditorUiController {
    * @param options - Optional semantic target inside the panel.
    */
   openSidebarPanel(
-    side: "left" | "right",
+    side: ClassicEditorSidebarSide,
     panelId: string,
     options?: ClassicEditorSidebarOpenOptions
   ): void;
@@ -155,7 +166,7 @@ export interface ClassicEditorUiController {
    *
    * @param side - Product sidebar side.
    */
-  closeSidebar(side: "left" | "right"): void;
+  closeSidebar(side: ClassicEditorSidebarSide): void;
   /**
    * Replaces the product semantic snapshot with an immutable value.
    *

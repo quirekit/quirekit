@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-markdown-extras",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Optional Markdown syntax for MSFE: frontmatter, footnotes, math, callouts, containers, definition lists, Mermaid, text diagrams, emoji and typographic marks.",
   "license": "MIT",
   "author": {
@@ -44,7 +44,7 @@
     "@quirekit/cm-state": "workspace:*",
     "@quirekit/lezer-markdown": "workspace:*",
     "katex": "0.16.47",
-    "mermaid": "12.1.0",
+    "mermaid": "12.4.1",
     "dompurify": "3.4.17",
     "@quirekit/cm-language": "workspace:*",
     "@lezer/common": "1.5.3",

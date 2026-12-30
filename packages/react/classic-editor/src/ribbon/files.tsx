@@ -1,7 +1,7 @@
-import { classicBrand, classicFileKey, classicFileMenu, classicOpenPasswordMenu, classicPropertiesMenu, builtinClassicEditorMenuContributions as builtin,
+import { classicParameterLinkNotice, classicBrand, classicEmbeddedFileMenu, classicFileKey, classicFileMenu, classicOpenPasswordMenu, classicPropertiesMenu, builtinClassicEditorMenuContributions as builtin,
   resolveClassicEditorText, resolveBuiltinClassicEditorMessage as message, readClassicJson, readClassicPackage } from "@quirekit/classic-editor/shared";
-import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { EditorUIDocumentTitle, EditorUIFileMenu, EditorWorkspaceDialog, useMenuTaskReady } from "@quirekit/editor-ui-react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { EditorUIDocumentTitle, EditorUIFileMenu, EditorUIHostSlot, EditorWorkspaceDialog, resolveEditorEmbedding, useMenuTaskReady } from "@quirekit/editor-ui-react";
 import { QuireToaster, createQuireKitToaster } from "@quirekit/ui-react";
 import { ProductSwitches } from "./switches";
 import { classicFileTarget, fileActions, SaveAs, saveFile, writeWord, useFileShortcuts } from "./persistence";
@@ -18,7 +18,10 @@ export function Files(props: RibbonProps & {
   const input = useRef<HTMLInputElement>(null);
   const opening = useRef<AbortController | null>(null);
   useEffect(() => () => opening.current?.abort(), [editor]);
-  const [toast] = useState(() => createQuireKitToaster({ placement:"bottom" }));
+  // Leave the compact editing bar and its safe area available while the notice is open.
+  const toast = useMemo(() => createQuireKitToaster(narrow ? {
+    placement: "top", offsets: { top: "4rem", left: "1rem", right: "1rem", bottom: "1rem" }
+  } : { placement: "bottom" }), [narrow]);
   const [panel, show] = useState<"templates" | "saveAs">();
   const ready = useMenuTaskReady(!!panel);
   const [busy, setBusy] = useState(false);
@@ -50,8 +53,9 @@ export function Files(props: RibbonProps & {
     const { label, order, icon } = classicPropertiesMenu;
     actions.push({ order, entry: { value: "properties", label: message(locale, label), icon } });
   }
-  const items = classicFileMenu(services, actions, value => resolveClassicEditorText(value,locale),
-    service => service.operation === "import" ? disabled : busy);
+  const embedding = resolveEditorEmbedding(options.embedded);
+  const items = classicEmbeddedFileMenu(classicFileMenu(services, actions, value => resolveClassicEditorText(value,locale),
+    service => service.operation === "import" ? disabled : busy), embedding);
   const accept = [".json", ".qdoc", ...extensions].join(",");
   /** @param action - File operation, reporting failures only to its original session. */
   async function run(action: () => Promise<void>) {
@@ -73,6 +77,7 @@ export function Files(props: RibbonProps & {
     /** @param write - Synchronous replacement prepared by the selected service. */
     function commit(write: () => boolean) {
       if (editor.isDestroyed || !editor.isEditable || editor.state.doc !== source || !write()) throw changed();
+      toast.remove("parameter-links");
     }
     if (/\.qdoc$/iu.test(file.name)) {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -92,7 +97,11 @@ export function Files(props: RibbonProps & {
         }},new Uint8Array(bytes),file.name);
         if (controller.signal.aborted || editor.isDestroyed) return;
         rename(file.name.replace(/\.[^.]+$/u, ""));
-        if (result) options.onImportReport?.(result);
+        if (result) {
+          const notice = classicParameterLinkNotice(result.diagnostics, (key, values) => message(locale, key, values));
+          if (notice) toast.create({ id: "parameter-links", type: "warning", ...notice, closable: true, duration: Infinity });
+          options.onImportReport?.(result);
+        }
       } catch (error) {
         if (controller.signal.aborted || error instanceof DOMException && error.name === "AbortError") return;
         throw explainEncryptedOpen(error, locale);
@@ -134,18 +143,18 @@ export function Files(props: RibbonProps & {
       else await saveFile(context, options, service?.service ?? value);
     });
   }
-  useFileShortcuts(input, select, !!options.onPrint);
+  useFileShortcuts(input, select, !!options.onPrint, embedding.embedded);
   return <>
     <div className="qk-classic-editor__task-left">
       <nav className="qk-classic-editor__menu-bar qk-control-group" aria-label={message(locale,"documentMenus")}>
-        <EditorUIFileMenu label={message(locale,"fileMenu")} backLabel={message(locale,"fileMenuBack")} items={items} onSelect={select}/>
+        {embedding.fileMenu && !!items.length && <EditorUIFileMenu label={message(locale,"fileMenu")} backLabel={message(locale,"fileMenuBack")} items={items} onSelect={select}/>}
       </nav>
       <input ref={input} type="file" hidden accept={accept} onChange={event => {
         const file = event.target.files?.[0];
         event.target.value = "";
         if (file && !disabled) void run(async () => { await open(file); detach(); });
       }}/>
-      <div className="qk-classic-editor__document-identity">
+      {!embedding.embedded && <div className="qk-classic-editor__document-identity">
         <span className="qk-classic-editor__brand-mark" aria-hidden="true">
           <svg viewBox={classicBrand.viewBox} focusable="false">
             <path d={classicBrand.text} fill="none" stroke="currentColor" strokeWidth=".65" strokeLinecap="round"/>
@@ -159,11 +168,14 @@ export function Files(props: RibbonProps & {
           filename={name} readOnly={disabled} onRename={rename}/>
           {Storage && status && <span className="qk-classic-editor__document-status" role="status" title={status}>{status}</span>}
         </div>
-      </div>
+      </div>}
+      {embedding.start && <EditorUIHostSlot mount={embedding.start}/>}
       {narrow && <>{props.history}<div className="qk-layout-row" ref={props.setActions}/></>}
+      {narrow && embedding.end && <EditorUIHostSlot mount={embedding.end}/>}
     </div>
     {children}
-    {!narrow && <div className="qk-classic-editor__task-right"><ProductSwitches {...props}/></div>}
+    {!narrow && <div className="qk-classic-editor__task-right">{!embedding.embedded && <ProductSwitches {...props}/>}
+      {embedding.end && <EditorUIHostSlot mount={embedding.end}/>}</div>}
     <QuireToaster toaster={toast}/>
     {passwordDialog}
     {protection && <PasswordSettings editor={editor} password={protection} locale={locale} close={() => editPassword(undefined)}
@@ -180,6 +192,7 @@ export function Files(props: RibbonProps & {
       {options.renderTemplates?.(instance => {
         if (!disabled && !editor.isDestroyed && editor.isEditable &&
           editor.commands.replaceDocument(instance.document, {errorOnInvalidContent:true})) {
+          toast.remove("parameter-links");
           detach();
           rename(instance.name);
           show(undefined);

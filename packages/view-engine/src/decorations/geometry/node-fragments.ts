@@ -1,9 +1,29 @@
-import type { QuireDocumentRange } from "@quirekit/renderer";
+import { unionQuireRects } from "@quirekit/layout/pagination";
+import type { QuireDocumentRange, QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutNode } from "../../layout";
 import type { QuireLayoutSnapshot } from "../../editor-layout";
 import type { QuireDecorationNodeGeometry } from "./node";
 
 const fragments = new WeakMap<QuireLayoutNode, Map<string, readonly QuireDecorationNodeGeometry[]>>();
+
+/** @param node - Retained subtree. @returns Outer rectangles of its in-flow tables. */
+function tableRects(node: QuireLayoutNode): QuireRect[] {
+  if (node.table) return node.table.floating ? [] : [node.table.rect];
+  return node.interactionRole === "source-geometry" ? [] : (node.children ?? []).flatMap(tableRects);
+}
+
+/**
+ * Fits a fragment around its tables. Their cell padding may hang outside the text column, and
+ * spacing before the next block is retained below a closing table.
+ * @param node - Outermost fragment of a decorated node.
+ * @returns The fragment, or its outline adjusted to the tables inside.
+ */
+function encloseTables(node: QuireLayoutNode): QuireDecorationNodeGeometry {
+  const tables = tableRects(node), last = node.children?.at(-1)?.table;
+  if (!tables.length) return node;
+  const height = last && !last.floating ? last.rect.y + last.rect.height - node.rect.y : node.rect.height;
+  return { id: node.id, range: node.range, rect: unionQuireRects([{ ...node.rect, height }, ...tables])! };
+}
 
 /**
  * Resolves a source node to its outermost retained physical fragments.
@@ -24,7 +44,7 @@ export function findQuireDecorationNodeFragments(snapshot: QuireLayoutSnapshot, 
   function visit(node: QuireLayoutNode): void {
     if (node.interactionRole === "source-geometry" || node.range.to <= range.from || node.range.from >= range.to) return;
     if (node !== snapshot.root && node.range.from >= range.from && node.range.to <= range.to) {
-      if (node.rect.width > 0 && node.rect.height > 0) result.push(node);
+      if (node.rect.width > 0 && node.rect.height > 0) result.push(encloseTables(node));
       return;
     }
     for (const child of node.children ?? []) visit(child);

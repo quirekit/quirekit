@@ -1,3 +1,4 @@
+import { fileMarks } from './marks';
 import type { QuireKitFileIconProps, QuireKitFileIdentity, QuireKitFileKind } from './types';
 
 const families: ReadonlyArray<readonly [QuireKitFileKind, string, string]> = [
@@ -16,9 +17,17 @@ const families: ReadonlyArray<readonly [QuireKitFileKind, string, string]> = [
   ['text', 'TXT', 'txt log readme'],
   ['design', 'DES', 'fig sketch psd ai eps xd afdesign'],
   ['font', 'Aa', 'ttf otf woff woff2 eot'],
+  ['block-document', '', ''],
+  ['mind-map', '', 'xmind mm opml'],
+  ['whiteboard', '', 'excalidraw'],
   ['file', 'FILE', '']
 ];
-const byExtension = new Map(families.flatMap(([kind, badge, extensions]) => extensions.split(' ').filter(Boolean).map(extension => [extension, { kind, badge }] as const)));
+/** @param kind - Stable family. @param badge - Its short letters. @returns The identity with a mark for families without letters. */
+function identify(kind: QuireKitFileKind, badge: string): QuireKitFileIdentity {
+  const mark = fileMarks[kind];
+  return mark ? { kind, badge, mark } : { kind, badge };
+}
+const byExtension = new Map(families.flatMap(([kind, badge, extensions]) => extensions.split(' ').filter(Boolean).map(extension => [extension, identify(kind, badge)] as const)));
 const ofdMediaTypes = new Set(['application/ofd', 'application/vnd.ofd', 'application/vnd.china-ofd']);
 
 /** Resolve an explicit family, known extension, then MIME; unknown files remain neutral.
@@ -27,7 +36,7 @@ const ofdMediaTypes = new Set(['application/ofd', 'application/vnd.ofd', 'applic
  */
 export function resolveQuireKitFileIdentity(file: QuireKitFileIconProps): QuireKitFileIdentity {
   const explicit = file.kind && families.find(([kind]) => kind === file.kind);
-  if (explicit) return { kind: explicit[0], badge: explicit[1] };
+  if (explicit) return identify(explicit[0], explicit[1]);
   const name = file.name?.toLowerCase().trim() ?? '';
   const extension = name.includes('.') ? name.split('.').at(-1)! : '';
   const known = byExtension.get(extension);
@@ -40,5 +49,5 @@ export function resolveQuireKitFileIdentity(file: QuireKitFileIconProps): QuireK
         : /zip|compressed|archive|tar$/.test(mime) ? 'archive' : /html|css/.test(mime) ? 'web'
           : /markdown/.test(mime) ? 'markdown' : /json|javascript|xml/.test(mime) ? 'code'
             : /font/.test(mime) ? 'font' : mime.startsWith('text/') ? 'text' : 'file';
-  return { kind, badge: families.find(([family]) => family === kind)![1] };
+  return identify(kind, families.find(([family]) => family === kind)![1]);
 }

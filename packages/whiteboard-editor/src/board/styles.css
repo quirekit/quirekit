@@ -85,6 +85,7 @@
 .qk-board button:disabled { opacity:.38; cursor:default; }
 .qk-board textarea.qk-board-text { z-index:3; position:absolute; resize:none; border:0; padding:0; margin:0; background:transparent; outline:none; overflow:hidden; white-space:pre; user-select:text;
   color:transparent; -webkit-text-fill-color:transparent; word-break:break-all; letter-spacing:normal; }
+.qk-board[data-comparing] .qk-board-style,
 .qk-board[data-editing] .qk-board-style { visibility:hidden; }
 .qk-board-text-frame {
   --edge-depth:14px; --edge-outset:4px; outline-offset:var(--edge-outset);

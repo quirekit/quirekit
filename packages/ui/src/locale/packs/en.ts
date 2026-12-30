@@ -76,6 +76,7 @@ import * as selectionHandles from "../components/selection-handles";
 import * as iconCatalog from "../components/icon-catalog";
 import * as fileUpload from "../components/file-upload";
 import * as jsonViewer from "../components/json-viewer";
+import * as tabs from "../components/tabs";
 
 /** Built-in English. */
 export const quireKitEn: QuireKitLocale = {
@@ -157,6 +158,7 @@ export const quireKitEn: QuireKitLocale = {
     iconCatalog: iconCatalog.en,
     fileUpload: fileUpload.en,
     htmlSandbox: htmlSandbox.en,
-    jsonViewer: jsonViewer.en
+    jsonViewer: jsonViewer.en,
+    tabs: tabs.en
   }
 };

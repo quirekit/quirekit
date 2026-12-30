@@ -10,6 +10,11 @@ export interface BlockEditorProps {
   readonly instance: BlockEditorInstance;
   /** Host-owned title, independent of the rich-text document. */
   readonly title: string;
+  /**
+   * The host page shows the title and chooses the appearance and language, so the workspace leaves those out together
+   * with its document heading. An object also adjusts the header.
+   */
+  readonly embedded?: import("@quirekit/editor-ui/workspace").EditorEmbeddingOption | undefined;
 }
 
 /** Host assistant receiving the current editor and workspace preferences. */

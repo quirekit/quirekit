@@ -11,6 +11,8 @@ export interface WhiteboardEditorHandle extends Engine {
 }
 /** Native whiteboard session. */
 export interface WhiteboardEditorProps extends EditorSurfaceProps<WhiteboardDocument, WhiteboardEditorHandle> {
+  /** Optional account-scoped local file manager. */ readonly library?: import("@quirekit/whiteboard-editor/controls").WhiteboardFilesOptions | undefined;
+  /** Restrict the workspace to an externally managed page. */ readonly bookPage?: import("@quirekit/whiteboard-editor/controls").WhiteboardEditorOptions["bookPage"];
   /** Enable the page-scoped assistant and its model settings. */ readonly ai?:boolean | undefined;
   /** Mount-time tool and command set. */ readonly extensions?: import("@quirekit/whiteboard-editor/controls").WhiteboardEditorOptions["extensions"];
   /** Optional host file access. Omission keeps all file references inert. */ readonly fileSource?: import("@quirekit/whiteboard-editor/controls").WhiteboardFileSource | null | undefined;

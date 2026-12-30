@@ -1,5 +1,21 @@
 # @quirekit/collab-linear
 
+## 0.5.1
+
+### Patch Changes
+
+- A server can now change a live document on a member's behalf with `LinearRoom.edit()`, for example for an assistant or a server-side button. Pass the member's id as `EditorHost.actor` and each such change is one step of their undo history; for everyone else it is an ordinary remote change. `LinearRoom.onCommit` listeners also receive the accepted entries.
+
+  服务端可以用 `LinearRoom.edit()` 代成员修改正在协作的文档，例如助手改写或由服务端处理的按钮。把成员的 id 作为 `EditorHost.actor` 传入后，每次这样的修改都是他撤销历史里单独的一步，对其他人仍是普通的远端修改。`LinearRoom.onCommit` 的监听函数还会收到本次接受的条目。
+
+- Undo now works after you change the alignment, style or other paragraph format of text a collaborator wrote. The undo guard used to refuse it, although nothing they wrote would have been removed.
+
+  给协作者写的段落改过对齐、样式等格式后，现在可以正常撤销。之前撤销保护会误拒，尽管撤销并不会删掉对方写的内容。
+
+- Versions now record everyone who changed the document since the version before (`contributors`), and version lists name them. `RoomVersions` fills this in by itself; a version store of your own has to keep the field. Comparing a Classic version with the current document also lists differences in formatting, tables, images and the page, which used to be reported as no difference.
+
+  历史版本会记录自上一版本以来修改过文档的所有人（`contributors`），版本列表随之显示他们的名字。`RoomVersions` 会自动填写；自己实现的版本存储需要保存这个字段。Classic 的版本与当前文档对比时，还会列出格式、表格、图片与页面的差别，以前这些会显示为没有差别。
+
 ## 0.5.0
 
 ## 0.4.0

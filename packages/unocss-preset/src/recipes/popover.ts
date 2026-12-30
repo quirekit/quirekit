@@ -27,8 +27,8 @@ export const popoverShortcuts = [
     [
       "z-qk-overlay",
       {
-        "--z-index": `${popoverVariableReferences.layer} !important`,
-        "z-index": popoverVariableReferences.layer
+        "--z-index": `calc(${popoverVariableReferences.layer} + var(--qk-surface-depth, 0)) !important`,
+        "z-index": "var(--z-index)"
       }
     ],
     { layer: "qk-recipes" }

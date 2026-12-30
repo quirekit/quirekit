@@ -96,6 +96,26 @@
   pointer-events: none;
 }
 
+/* Over close text the controls only darken the paper, so the glyphs under them stay whole. */
+.qk-editor-table__chrome:has(.qk-editor-table__column-rail.is-thinned) {
+  mix-blend-mode: multiply;
+}
+
+/* A column rail over close text above shows only its part along the table until the pointer is on it or its handle;
+   a handle left from an earlier hover is cut the same way and lets clicks through. */
+.qk-editor-table__column-rail.is-thinned:not(:hover) {
+  clip-path: inset(var(--qk-editor-table-column-rail-inset) 0 0 0);
+}
+
+.qk-editor-table__chrome:has(.qk-editor-table__column-bar:is(:hover, :focus-visible, :active)) .qk-editor-table__column-rail.is-thinned {
+  clip-path: none;
+}
+
+.qk-editor-table__chrome:has(.qk-editor-table__column-rail.is-thinned:not(:hover)) .qk-editor-table__column-bar:not(:hover, :focus-visible, :active) {
+  clip-path: inset(var(--qk-editor-table-column-rail-inset) 0 0 0);
+  pointer-events: none;
+}
+
 .qk-editor-table__column-bar {
   z-index: 1;
   height: var(--qk-editor-table-axis-size);

@@ -22,8 +22,9 @@ export function imagesFor(owner: Document, scene: Scene): Map<string, HTMLImageE
 
 /** @param owner - Explicit rendering document. @returns Independent, bounded PNG renderer.
  * @param inks - Optional brush renderers for this surface.
+ * @param maxScale - Optional pixel density cap for network previews. Full exports keep their normal resolution.
  */
-export function renderer(owner: Document, inks?: InkRenderers): WhiteboardSceneRenderer {
+export function renderer(owner: Document, inks?: InkRenderers, maxScale = Infinity): WhiteboardSceneRenderer {
   return async input => {
     const scene = validated(structuredClone(input)),
       images = imagesFor(owner, scene);
@@ -38,7 +39,7 @@ export function renderer(owner: Document, inks?: InkRenderers): WhiteboardSceneR
       box = area(scene.elements);
     const w = box.width + 48,
       h = box.height + 48;
-    const k = Math.min(3072 / Math.max(w, h), Math.max(2, Math.min(1440 / w, 920 / h)));
+    const k = Math.min(maxScale, 3072 / Math.max(w, h), Math.max(2, Math.min(1440 / w, 920 / h)));
     const visible = scene.elements.some(item => !item.isDeleted);
     canvas.width = visible ? Math.min(3072, Math.ceil(w * k)) : 720;
     canvas.height = visible ? Math.min(3072, Math.ceil(h * k)) : 420;

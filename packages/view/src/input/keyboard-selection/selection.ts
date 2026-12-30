@@ -1,5 +1,5 @@
 import { AllSelection, TextSelection, type Transaction } from "@quirekit/pm";
-import { setQuireSelectionNavigation } from "@quirekit/core";
+import { markQuireSelectAll, setQuireSelectionNavigation } from "@quirekit/core";
 import { isQuireOwnedNavigationKey, isDocumentNavigationShortcut } from "../keyboard-navigation";
 import { navigateDocumentBoundary, navigateLineBoundary } from "./boundary";
 import { dispatchHorizontalArrowKey } from "./horizontal";
@@ -42,13 +42,13 @@ function resolveQuireKeyboardSelectionTransaction(
     const boundary = options.selectionScopeBoundary
       ?? options.storyCommandBoundary;
 
-    return options.state.tr.setSelection(boundary === undefined
+    return markQuireSelectAll(options.state.tr.setSelection(boundary === undefined
       ? new AllSelection(options.state.doc)
       : TextSelection.between(
           options.state.doc.resolve(boundary.selectionFrom),
           options.state.doc.resolve(boundary.selectionTo),
           1
-        ));
+        )));
   }
 
   if (!isQuireOwnedNavigationKey(options.event)) {

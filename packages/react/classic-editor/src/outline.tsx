@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { bindOutlineScrollFollow, createClassicEditorOutlineOccurrences, navigateToOutlineHeading,
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { bindClassicSidebarResize, bindOutlineScrollFollow, createClassicEditorOutlineOccurrences, navigateToOutlineHeading,
   preserveOutlineFocus, projectOutlineBranches, resolveBuiltinClassicEditorMessage as message, sortOutlineAnchors } from "@quirekit/classic-editor/shared";
 import type { Editor } from "@quirekit/core-react";
 import { QuireButton, QuireEmptyState, QuireIcon, QuireIconButton, QuireTreeView } from "@quirekit/ui-react";
@@ -91,6 +91,23 @@ export function OutlinePane({editor, en, open, toggle, compact}: {
         </div>
         <OutlineTree editor={editor} en={en} {...compact && {onJump:toggle}}/>
       </section>
+      {!compact && <OutlineResize en={en}/>}
     </aside>
   </>;
+}
+
+/** @param props - Workspace language. @returns Divider that sets the outline's width, remembered across visits. */
+function OutlineResize({en}: {en:boolean}) {
+  const grip = useRef<HTMLDivElement>(null);
+  const [bounds, set] = useState({min:0, max:0, now:0, dragging:false});
+  const locale = en ? "en" : "zh-CN";
+  useEffect(() => {
+    const root = grip.current?.closest<HTMLElement>(".qk-editor-workspace");
+    if (!grip.current || !root) return;
+    const aside = grip.current.parentElement;
+    return bindClassicSidebarResize(grip.current, {root, notify:set, sidebar: () => aside});
+  }, []);
+  return <div ref={grip} className="qk-classic-editor__sidebar-resize" role="separator" tabIndex={0} aria-orientation="vertical"
+    aria-label={message(locale,"resizeOutline")} title={message(locale,"resizeOutlineHint")}
+    aria-valuemin={bounds.min} aria-valuemax={bounds.max} aria-valuenow={bounds.now} data-dragging={bounds.dragging || undefined}/>;
 }

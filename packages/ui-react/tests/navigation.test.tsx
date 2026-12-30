@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { StrictMode, act, createRef, type ReactNode } from "react";
+import { StrictMode, act, createRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { QuireLocaleProvider } from "../src/providers/context";
@@ -291,4 +291,27 @@ test("reveals an external task switch without scrolling the page or another tab 
   await new Promise(resolve => setTimeout(resolve,0));
   expect(host.scrollLeft).toBe(50);
   expect(host.scrollTop).toBe(11);
+});
+
+test("closes tabs from the button, middle click and Delete, then selects the neighbour", async () => {
+  const closed: string[] = [];
+  function Files() {
+    const [open, setOpen] = useState(["a", "b", "c", "d"].map(value => ({ value, label: value.toUpperCase(), closable: value !== "d" })));
+    const [value, setValue] = useState("b");
+    return <QuireTabs label="Files" items={open} value={value} onValueChange={setValue} renderPanels={false}
+      onClose={id => { closed.push(id); setOpen(list => list.filter(item => item.value !== id)); }} />;
+  }
+  const tab = (label: string) => [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find(node => node.textContent === label)!;
+  const selected = () => host.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
+  await render(<Files />);
+  expect(host.querySelectorAll(".qk-tabs__close")).toHaveLength(3);
+  await act(async () => { tab("B").focus(); });
+  await act(async () => { tab("B").dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true })); });
+  expect(selected()).toBe("C");
+  expect(document.activeElement).toBe(tab("C"));
+  await act(async () => { host.querySelector<HTMLElement>('[aria-label="Close A"]')!.click(); });
+  expect(selected()).toBe("C");
+  await act(async () => { tab("C").parentElement!.dispatchEvent(new MouseEvent("auxclick", { button: 1, bubbles: true })); });
+  expect(selected()).toBe("D");
+  expect(closed).toEqual(["b", "a", "c"]);
 });

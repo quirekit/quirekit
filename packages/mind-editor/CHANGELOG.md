@@ -1,5 +1,17 @@
 # @quirekit/mind-editor
 
+## 0.5.1
+
+### Patch Changes
+
+- Double-click a topic to place the caret, or press Escape to cancel a rename or a newly created topic without losing redo history. Chinese slash-key input folds a selected branch and stays literal while editing. The selection toolbar avoids nearby titles and the two quick-add buttons have distinct styles.
+
+  双击主题可在点击处输入，按 Esc 可取消改名或刚创建的主题，并保留原有重做记录。选中分支时，中文输入法下的斜杠键也能折叠分支，编辑文字时仍可输入标点。选区工具栏会避开附近的标题，新增子主题和同级主题的按钮也有了不同的样式。
+
+- Whiteboard notes, linked text and page or selection exports now use editable QMind files by default for mind maps. The web mind map editor opens and saves the same .qmind files as the native editor. Older JSON copies still work for comparisons. Choose XMind explicitly to export an exchange copy.
+
+  白板笔记、全板关联文字、整页和选区导出思维导图时默认使用 QMind。网页导图编辑器可以打开并保存与原生编辑器互通的 .qmind 文件。旧版 JSON 副本仍能对照更新，选择 XMind 后才会导出交换副本。
+
 ## 0.5.0
 
 ### Patch Changes

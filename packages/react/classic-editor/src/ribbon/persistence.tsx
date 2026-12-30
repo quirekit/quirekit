@@ -73,8 +73,9 @@ export async function saveFile(context: ClassicFileContext, options: ClassicEdit
  * @param input - Resolves the owning frame and workspace.
  * @param select - Same dispatch used by the File menu.
  * @param printing - Whether a host supplied a printer.
+ * @param embedded - Whether saving belongs to the host page.
  */
-export function useFileShortcuts(input: RefObject<HTMLInputElement | null>, select: (key:string) => void, printing: boolean) {
+export function useFileShortcuts(input: RefObject<HTMLInputElement | null>, select: (key:string) => void, printing: boolean, embedded: boolean) {
   const current = useRef(select);
   current.current = select;
   useEffect(() => {
@@ -84,13 +85,14 @@ export function useFileShortcuts(input: RefObject<HTMLInputElement | null>, sele
     function keydown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.altKey || !(event.metaKey || event.ctrlKey)) return;
       const key = event.key.toLowerCase();
+      if (key === "s" && embedded) return;
       if (key !== "s" && !(printing && key === "p" && !event.shiftKey)) return;
       event.preventDefault();
       if (!event.repeat) current.current(key === "p" ? "print" : event.shiftKey ? "saveAs" : "save");
     }
     root.addEventListener("keydown", keydown, true);
     return () => root.removeEventListener("keydown", keydown, true);
-  }, [input, printing]);
+  }, [input, printing, embedded]);
 }
 
 /** @param props - Suggested name and host actions. @returns A copy name with a fixed package extension. */

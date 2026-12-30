@@ -17,6 +17,6 @@ describe("quick-add handle placement", () => {
     const box = { left: 100, top: 50, width: 80, height: 30 };
     expect(mindMapHandleCenter(box, "right")).toEqual({ x: 196, y: 65 });
     expect(mindMapHandleCenter(box, "left")).toEqual({ x: 84, y: 65 });
-    expect(mindMapHandleCenter(box, "bottom")).toEqual({ x: 140, y: 92 });
+    expect(mindMapHandleCenter(box, "bottom")).toEqual({ x: 140, y: 96 });
   });
 });

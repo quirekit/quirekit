@@ -1,4 +1,6 @@
 import { patternTile } from './drawing/pattern.ts';
+import { addChartStack, chartStackFraction } from '@quirekit/chart';
+import { renderStock, renderSurface as renderSurfaceChart } from './chart/statistical.ts';
 import { circlePaint, pathPattern, pathRamp, polygonOutline } from './drawing/path-gradient.ts';
 import { gradientExtent, outerShadow } from './drawing/paint.ts';
 import { buildArrowMarker } from './drawing/line-ends.ts';
@@ -2402,7 +2404,18 @@ export const resolveTextBodyModel = (
   // their authored size (for example the two-line title in 01-title-only).
   // Inheritance exposes the editing policy, but is not a saved shrink request.
   // Keep inherited baked scales above; estimate only a shape-local request.
-  if (authoredAutofit && autoFitScale === 1 && getShapeTextAutoFit(shape) === 'normal') {
+  const shrink = authoredAutofit && autoFitScale === 1 && getShapeTextAutoFit(shape) === 'normal';
+  const caption = effectiveBody.autoFit === 'shape' && effectiveBody.wrap !== 'none' &&
+    !diagramTextFrame && !isShapePlaceholder(shape) && isShapeTextBox(shape) &&
+    verticalLayoutOf(effectiveBody.vert) === 'none' && (effectiveBody.columns?.count ?? 1) === 1 &&
+    paraData.length === 1 && paraData[0]!.level === 0 &&
+    (paraData[0]!.bulletStyle === null || paraData[0]!.bulletStyle === 'none') &&
+    paraData[0]!.runs.every(run => !run.math && !/[\n\r\t]/u.test(run.text)) &&
+    getShapeTextAutoFit(shape) === 'shape';
+  // A saved SmartArt label has its own rectangle. Substituted fonts may
+  // add lines, but the drawing cannot grow or push the next node away.
+  const diagramLabel = diagramTextFrame && autoFitScale === 1 && effectiveBody.wrap !== 'none';
+  if (shrink || caption || diagramLabel) {
     const fitVert = verticalLayoutOf(effectiveBody.vert ?? getShapeTextDirection(shape));
     const fitCols = effectiveBody.columns;
     const fitColumns: ColumnLayout | null =
@@ -2443,16 +2456,35 @@ export const resolveTextBodyModel = (
       resolveFamily,
       ...(eastAsianFamily === undefined ? {} : { eastAsianFamily }),
     };
-    let s = 1;
-    while (s > AUTOFIT_FLOOR) {
-      if (
-        measureTextBodyHeight(buildSvgTextInput({ ...fitArgsBase, autoFitScale: s }), measure) <=
-        fitBoxPx
-      )
-        break;
-      s -= AUTOFIT_STEP;
+    if (caption) {
+      // A producer-sized caption exactly one line tall can gain an orphan
+      // glyph when a substitute face is wider. Keep the authored point size
+      // and alignment. Longer edits still wrap and can grow the text box.
+      const input = buildSvgTextInput({ ...fitArgsBase, autoFitScale: 1, wrap: false });
+      const { placements } = layoutCore(input, measure);
+      const line = placements[0]?.line;
+      if (placements.length === 1 && line && Math.abs(line.advance - fitBoxPx) <= fitBoxPx * 0.1) {
+        const width = line.tokens.reduce((sum, token) => sum + token.width, 0);
+        // The server fallback counts spaces, thin letters and wide capitals
+        // alike at 0.55 em. Allow for that overestimate in a short label.
+        const tolerance = measure === defaultMeasurer ? 1.5 : 1.25;
+        if (width <= tolerance * fitRect.w / EMU_PER_PX) {
+          effectiveBody = { ...effectiveBody, wrap: 'none' };
+        }
+      }
+    } else {
+      const floor = diagramLabel ? 0.5 : AUTOFIT_FLOOR;
+      let s = 1;
+      while (s > floor) {
+        if (
+          measureTextBodyHeight(buildSvgTextInput({ ...fitArgsBase, autoFitScale: s }), measure) <=
+          fitBoxPx
+        )
+          break;
+        s -= AUTOFIT_STEP;
+      }
+      autoFitScale = Math.max(floor, s);
     }
-    autoFitScale = Math.max(AUTOFIT_FLOOR, s);
   }
 
   let anchorOffset = { x: 0, y: 0 };
@@ -3742,6 +3774,7 @@ const renderCategoryAxis = (
   majorTickMark: ReadChartSpec['categoryAxisMajorTickMark'] = 'out',
   minorTickMark: ReadChartSpec['categoryAxisMinorTickMark'] = 'none',
   wrappedLabels?: ReadonlyArray<ReadonlyArray<string>>,
+  centerSingle = false,
 ): string => {
   const labels: string[] = [];
   for (let i = 0; i < pointCount; i++) {
@@ -3750,7 +3783,7 @@ const renderCategoryAxis = (
   const out: string[] = [];
   if (orientation === 'horizontal') {
     // Categories along x-axis (column / line / area charts).
-    const step = pointCount > 1 ? f.plotW / pointCount : 0;
+    const step = pointCount > 1 || centerSingle ? f.plotW / pointCount : 0;
     // Rotated labels need a longer truncation budget — the reference desktop app
     // doesn't ellipsize rotated labels until they actually overflow.
     const truncLen = labelRotationDeg && Math.abs(labelRotationDeg) >= 30 ? 28 : 14;
@@ -3899,17 +3932,29 @@ const crossingValue = (spec: ReadChartSpec, min: number, max: number): number =>
   return Math.min(max, Math.max(min, at));
 };
 
+/**
+ * @param spec - Series that share one plot group and scale.
+ * @returns Per-category magnitudes when this group normalizes to percentages.
+ */
+function percentageTotals(spec: ReadChartSpec) {
+  if (spec.grouping !== 'percentStacked') return undefined;
+  const sums: [number[], number[]] = [[], []];
+  for (const series of spec.series) addChartStack(series.values, sums);
+  return sums;
+}
+
 const seriesMinMax = (spec: ReadChartSpec): { min: number; max: number; step: number } => {
   // Stacked charts scale the value axis to the per-category stacked total,
   // not the largest single value, or the bars overflow / the axis labels
-  // disagree with the bar heights. percentStacked always spans 0..100%.
+  // disagree with the bar heights. Each sign occupies its own percentage range.
   const isStacked = spec.grouping === 'stacked' || spec.grouping === 'percentStacked';
   const isPercent = spec.grouping === 'percentStacked';
   let min = Infinity;
   let max = -Infinity;
   if (isPercent) {
-    min = 0;
-    max = 1;
+    const negative = spec.series.some(series => series.values.some(v => (v ?? 0) < 0));
+    const positive = spec.series.some(series => series.values.some(v => (v ?? 0) > 0));
+    return { min: negative ? -1 : 0, max: positive || !negative ? 1 : 0, step: 0.2 };
   } else if (isStacked) {
     const N = spec.series.reduce((n, s) => Math.max(n, s.values.length), 0);
     for (let c = 0; c < N; c++) {
@@ -3938,12 +3983,6 @@ const seriesMinMax = (spec: ReadChartSpec): { min: number; max: number; step: nu
   if (!Number.isFinite(min)) min = 0;
   if (!Number.isFinite(max)) max = 1;
   if (max === min) max = min + 1;
-  // percentStacked is always exactly 0..100% with 20% ticks — it gets no
-  // spreadsheet-style headroom (which would push the axis to 120% and leave the
-  // full-height bar short of the plot top).
-  if (isPercent) {
-    return { min: 0, max: 1, step: 0.2 };
-  }
   // Spreadsheet auto-scaling, which the reference desktop app applies to line /
   // column / bar / area value axes: an authored bound is used as is, an open
   // bound is padded by 1/20 of the range and snapped outward to a major unit,
@@ -4181,7 +4220,7 @@ const renderColumnChart = (
   if (N === 0 || spec.series.length === 0) return '';
   const grouping = spec.grouping ?? 'clustered';
   const isStacked = grouping === 'stacked' || grouping === 'percentStacked';
-  const isPercent = grouping === 'percentStacked';
+  const totals = percentageTotals(spec);
   // seriesMinMax already scales stacked / percentStacked to the per-category
   // total (with the same spreadsheet-style headroom the axis uses), so the bars and
   // the axis labels share one range.
@@ -4201,20 +4240,11 @@ const renderColumnChart = (
   const out: string[] = [];
   for (let c = 0; c < N; c++) {
     if (isStacked) {
-      // Compute the percent-stacked total per category so each value
-      // contributes its share of 100%.
-      let total = 0;
-      if (isPercent) {
-        for (const s of spec.series) total += Math.max(0, s.values[c] ?? 0);
-      }
       let posAcc = 0;
       let negAcc = 0;
       for (let s = 0; s < spec.series.length; s++) {
         let v = spec.series[s]?.values[c] ?? 0;
-        if (isPercent) {
-          if (total === 0) continue;
-          v = Math.max(0, v) / total;
-        }
+        if (totals) v = chartStackFraction(v, c, totals);
         const base = v >= 0 ? posAcc : negAcc;
         const stackedTop = base + v;
         const stackedBase = base;
@@ -4657,7 +4687,7 @@ const renderBarChart = (
   if (N === 0 || spec.series.length === 0) return '';
   const grouping = spec.grouping ?? 'clustered';
   const isStacked = grouping === 'stacked' || grouping === 'percentStacked';
-  const isPercent = grouping === 'percentStacked';
+  const totals = percentageTotals(spec);
   // seriesMinMax already scales stacked / percentStacked to the per-category
   // total, so the bars and the axis labels share one range.
   const { min, max } = seriesMinMax(spec);
@@ -4672,16 +4702,11 @@ const renderBarChart = (
   const out: string[] = [];
   for (let c = 0; c < N; c++) {
     if (isStacked) {
-      let total = 0;
-      if (isPercent) for (const s of spec.series) total += Math.max(0, s.values[c] ?? 0);
       let posAcc = 0;
       let negAcc = 0;
       for (let s = 0; s < spec.series.length; s++) {
         let v = spec.series[s]?.values[c] ?? 0;
-        if (isPercent) {
-          if (total === 0) continue;
-          v = Math.max(0, v) / total;
-        }
+        if (totals) v = chartStackFraction(v, c, totals);
         const base = v >= 0 ? posAcc : negAcc;
         const stackedTop = base + v;
         // The reference desktop app's bar-chart category axis runs bottom-to-top, so the
@@ -4779,7 +4804,7 @@ const renderLineChart = (
   // we treat them identically.
   const grouping = spec.grouping ?? 'clustered';
   const isStacked = grouping === 'stacked' || grouping === 'percentStacked';
-  const isPercent = grouping === 'percentStacked';
+  const totals = percentageTotals(spec);
   // seriesMinMax already scales stacked / percentStacked to the per-category
   // total, so the plotted points and the axis labels share one range.
   const { min, max } = seriesMinMax(spec);
@@ -4802,7 +4827,7 @@ const renderLineChart = (
   }
   // Track cumulative values per category for stacked rendering. Each
   // series's projected y is the cumulative sum's y.
-  const accumulated: number[] = Array.from({ length: N }, () => 0);
+  const positive: number[] = [], negative: number[] = [];
   const perSeries: SeriesGeometry[] = [];
   for (let s = 0; s < spec.series.length; s++) {
     const series = spec.series[s];
@@ -4829,12 +4854,9 @@ const renderLineChart = (
       } else {
         v = rawV as number;
       }
+      const accumulated = v < 0 ? negative : positive;
       const baseAt = accumulated[c] ?? 0;
-      if (isPercent) {
-        let total = 0;
-        for (const s2 of spec.series) total += Math.max(0, s2.values[c] ?? 0);
-        v = total === 0 ? 0 : Math.max(0, v) / total;
-      }
+      if (totals) v = chartStackFraction(v, c, totals);
       const top = isStacked ? baseAt + v : v;
       const yp = f.plotY + f.plotH - ((top - min) / range) * f.plotH;
       const yBase = isStacked ? f.plotY + f.plotH - ((baseAt - min) / range) * f.plotH : baseY;
@@ -5449,14 +5471,10 @@ const renderChart = (
     return null;
   }
   if (!spec) return null;
-  // There is no candlestick or surface plotter: a stock chart draws as its
-  // [open,] high / low / close lines and a surface as columns, which keeps
-  // the data legible instead of dropping the chart.
-  if (spec.kind === 'stock') spec = { ...spec, kind: 'line' };
-  else if (spec.kind === 'surface') spec = { ...spec, kind: 'column' };
   const colors = accentSequence(theme);
+  const statistical = spec.kind === 'stock' || spec.kind === 'surface';
   const isCartesian =
-    spec.kind === 'column' || spec.kind === 'bar' || spec.kind === 'line' || spec.kind === 'area';
+    statistical || spec.kind === 'column' || spec.kind === 'bar' || spec.kind === 'line' || spec.kind === 'area';
   // Scatter / bubble draw two value axes (handled inside their plotters)
   // but still need the axis gutters; radar is polar and uses the full
   // plot box. The shared category-axis block below stays gated on
@@ -5465,7 +5483,7 @@ const renderChart = (
   // No `<c:legend>` in the chart XML means no legend — the reference desktop app and
   // LibreOffice both render none. An authored legend with `position: null`
   // (`<c:delete/>`-style) is also hidden.
-  const hasLegend = spec.legend !== undefined && spec.legend.position !== null;
+  const hasLegend = !statistical && spec.legend !== undefined && spec.legend.position !== null;
   const barLabels =
     spec.kind === 'bar' &&
     !spec.categoryAxisHidden &&
@@ -5489,6 +5507,14 @@ const renderChart = (
             (categoryLabelFontPx(spec.categoryAxisLabelStyle) * CATEGORY_LABEL_LINE_HEIGHT) / 2,
         )
       : undefined;
+  const surfaceLabels = spec.kind === 'surface' && !spec.seriesAxis?.hidden && spec.seriesAxis?.tickLabelPos !== 'none'
+    ? layoutBarCategoryLabels({
+        kind: spec.kind,
+        series: spec.series,
+        categories: spec.series.map((series, i) => series.name || String(i + 1)),
+        ...(spec.seriesAxis?.labelStyle ? { categoryAxisLabelStyle: spec.seriesAxis.labelStyle } : {}),
+      }, w / EMU_PER_PX, measure)
+    : undefined;
   const flip = getShapeFlip(shape);
   const f: ChartFrame = {
     reflected: groupReflected !== Boolean(flip && flip.horizontal !== flip.vertical),
@@ -5507,9 +5533,10 @@ const renderChart = (
       barLabels
         ? Math.max(DEFAULT_Y_AXIS_GUTTER, barLabels.widthPx + CATEGORY_LABEL_GAP) +
             barCategoryTitleRow
+        : surfaceLabels ? Math.min(w / EMU_PER_PX * 0.35, Math.max(DEFAULT_Y_AXIS_GUTTER, surfaceLabels.widthPx + CATEGORY_LABEL_GAP))
         : undefined,
       barValueTitleRow > 0 ? BAR_VALUE_LABEL_ROW + barValueTitleRow : categoryLabelRow,
-      isCartesian,
+      isCartesian && !statistical,
     ),
   };
   const allNamesForLegend: string[] =
@@ -5562,7 +5589,7 @@ const renderChart = (
   // horizontal `bar` base kind is excluded — its value axis is
   // horizontal and a line overlay has no meaningful geometry.
   const isCombo =
-    isCartesian &&
+    isCartesian && !statistical &&
     spec.kind !== 'bar' &&
     spec.series.some(
       (s) => (s.chartKind !== undefined && s.chartKind !== spec.kind) || s.secondaryAxis === true,
@@ -5731,7 +5758,7 @@ const renderChart = (
       spec.kind === 'bar'
         ? { orientation: 'horizontal', min, max, percent: isPercentStacked, ...axisExtras }
         : { orientation: 'vertical', min, max, percent: isPercentStacked, ...axisExtras };
-    if (!spec.valueAxisHidden) axes = renderValueAxis(f, valueAxis);
+    if (!spec.valueAxisHidden && spec.kind !== 'surface') axes = renderValueAxis(f, valueAxis);
     // tickLblPos='none' hides the labels but keeps the gridline (we
     // already conditionally skip below). Use the explicit skip step
     // when authored.
@@ -5751,6 +5778,7 @@ const renderChart = (
         spec.categoryAxisMajorTickMark,
         spec.categoryAxisMinorTickMark,
         barLabels?.lines,
+        statistical,
       );
     }
   }
@@ -5786,10 +5814,31 @@ const renderChart = (
       case 'bubble':
         plot = renderBubbleChart(f, spec, colors);
         break;
+      case 'stock':
+        plot = renderStock(f, spec, pointCount(spec), seriesMinMax(spec), colors[0]);
+        break;
+      case 'surface': {
+        const style = spec.seriesAxis?.labelStyle;
+        const size = categoryLabelFontPx(style);
+        const font = { family: SANS, sizePx: size, bold: !!style?.bold, italic: !!style?.italic, letterSpacingPx: 0 };
+        plot = renderSurfaceChart(f, spec, pointCount(spec), (x, y, name) => {
+          const available = x - f.x - CATEGORY_LABEL_GAP;
+          const chars = Array.from(name);
+          let text = name;
+          if (measure(text, font).widthPx > available) {
+            let lo = 0, hi = chars.length;
+            while (lo < hi) {
+              const mid = Math.ceil((lo + hi) / 2);
+              if (measure(chars.slice(0, mid).join('') + '…', font).widthPx > available) hi = mid - 1;
+              else lo = mid;
+            }
+            text = chars.slice(0, lo).join('') + '…';
+          }
+          return chartText(f, x, y, `text-anchor="end" dominant-baseline="middle" font-family="sans-serif" font-size="${size}" fill="${escapeXml(style?.color ?? '#374151')}" font-weight="${font.bold ? 'bold' : 'normal'}" font-style="${font.italic ? 'italic' : 'normal'}"`, escapeXml(text));
+        });
+        break;
+      }
       default:
-        // stock / surface were mapped to a drawable kind above, and 3-D
-        // variants read as their flat kind; truly unmodeled kinds (resolved
-        // to `null` spec) are handled earlier. Anything left falls back.
         return null;
     }
   }
@@ -7022,10 +7071,6 @@ const renderShapeContent = (
     let label = 'graphicFrame';
     try {
       if (isChartShape(shape)) {
-        // `isChartShape` was true but renderChart returned null —
-        // @office-kit/pptx couldn't model this chart kind. scatter / radar /
-        // bubble now render; what's left here is stock / surface / 3D /
-        // of-pie, which the reader still folds or drops.
         label = 'chart (unsupported kind)';
       } else if (isTableShape(shape)) {
         const t = getTableDimensions(shape);
@@ -7556,7 +7601,10 @@ const renderSurface = (
       }
     }
     if (grad) {
-      const built = gradientDef(grad, theme, '', undefined, undefined, {
+      // The page is a rectangle in physical slide coordinates. Project the
+      // diagonal between its extreme corners before any viewport scaling.
+      const paint = grad.path === 'shape' ? { ...grad, path: 'rect' as const } : grad;
+      const built = gradientDef(paint, theme, '', undefined, W > 0 && H > 0 ? W / H : 1, {
         x: 0, y: 0, w: W / EMU_PER_PX, h: H / EMU_PER_PX,
       });
       bgGradientDefs = built.defs;

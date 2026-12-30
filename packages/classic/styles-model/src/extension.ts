@@ -7,7 +7,7 @@ import {
   type QuireNodeCanvasTextStyle,
   type QuireNodeCanvasTextStyleMap
 } from "@quirekit/core";
-import { resolveWordParagraphFormatting } from "@quirekit/classic-paragraph-model";
+import { resolveWordParagraphFormatting, WordResources } from "@quirekit/classic-paragraph-model";
 import { createWordParagraphStyleCommands } from "./commands";
 import { splitWordParagraphIntoNextStyle } from "./commands/next-style";
 import {
@@ -16,6 +16,7 @@ import {
   type WordParagraphStyleRegistry,
   type WordTableStyleTextLayer
 } from "./model";
+import { createWordStyleResources } from "./model/resources";
 import { createWordStylesRuntimePlugin } from "./runtime";
 import { defaultWordParagraphStyleNodeNames } from "./selection";
 import { createWordStylesHTMLSerializationTransforms } from "./serialization";
@@ -30,8 +31,10 @@ export const WordStyles = Extension.create<WordStylesOptions, WordStylesStorage>
   priority: 120,
   // Above the heading preset's Enter, which knows only built-in heading identifiers.
   keyboardShortcutPriority: 115,
-  /** @returns Identity-preserving character style support. */
-  addExtensions() { return [WordCharacterStyle]; },
+  /** @returns Identity-preserving character style support, and what copies and pastes styles. */
+  addExtensions() { return [WordCharacterStyle, WordResources]; },
+  /** @returns The styles its paragraphs and their text name. */
+  addWordResources() { return createWordStyleResources(this.options.types); },
   /** @returns Collaboration rules: styles are keyed by id, so concurrent edits merge style by style and field by field. */
   addCollabRules() {
     return [

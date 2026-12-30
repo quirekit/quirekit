@@ -1,14 +1,14 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { QuireButton, QuireIcon, QuireIconButton, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent, type QuireKitMenuEntry } from "@quirekit/ui-react";
-import { officeFileEntries, editorUIFileLanguage, editorUIFileLocale, type OfficeProduct } from "@quirekit/editor-ui/workspace";
+import { editorHostFileItems, embeddedFileMenu, officeFileEntries, editorUIFileLanguage, editorUIFileLocale, type OfficeProduct, type ResolvedEditorEmbedding } from "@quirekit/editor-ui/workspace";
 import { EditorConfirmDialog, EditorToolDialog } from "../overlays/dialogs";
 import { EditorUIFileMenu } from "../workspace/file";
 import { useEditorTask } from "../surface/task";
 import type { OfficeFileControls } from "./types";
 
 /** @param props - Product, platform and currently authorized file commands. @returns File menu with localized submenus and host-scoped shortcuts. */
-export function OfficeFiles({root, input, product, files, en, execute, setLanguage, mobileSheet}:{
-  root: HTMLElement | null; input: RefObject<HTMLInputElement | null>; product: OfficeProduct; files: OfficeFileControls; en: boolean; mobileSheet: boolean;
+export function OfficeFiles({embedding, root, input, product, files, en, execute, setLanguage, mobileSheet}:{
+  embedding: ResolvedEditorEmbedding; root: HTMLElement | null; input: RefObject<HTMLInputElement | null>; product: OfficeProduct; files: OfficeFileControls; en: boolean; mobileSheet: boolean;
   execute: (key:string) => void; setLanguage: (locale:string) => void;
 }) {
   const [menu, show] = useState(false);
@@ -20,7 +20,7 @@ export function OfficeFiles({root, input, product, files, en, execute, setLangua
   const picking = useRef<string>(standard.open.value);
   const save = files.writable ? standard.save : standard.download;
   const disabled = !!files.busy || busy;
-  const items: readonly QuireKitMenuEntry[] = files.menu ?? [
+  const complete: readonly QuireKitMenuEntry[] = files.menu ?? [
     ...files.create ? [{...standard.create, disabled}] : [],
     ...canOpen ? [{...standard.open, disabled}] : [],
     ...files.create || canOpen ? [{value:"separator",label:"",kind:"separator" as const}] : [],
@@ -28,6 +28,8 @@ export function OfficeFiles({root, input, product, files, en, execute, setLangua
     {value:"separator-language", label:"", kind:"separator"},
     editorUIFileLanguage(locale, en ? "Language" : "界面语言", en ? "Simplified Chinese" : "简体中文")
   ];
+  // A presentation already builds the host-owned part of its menu.
+  const items = embeddedFileMenu(complete, embedding, product === "pptx" ? [] : editorHostFileItems[product]);
   const activeFiles = useRef(files);
   useLayoutEffect(() => { activeFiles.current = files; });
   /** @param pick - Native file picker. Opening is part of this same task so the duplicate-submit guard stays active. */
@@ -95,8 +97,8 @@ export function OfficeFiles({root, input, product, files, en, execute, setLangua
     return () => owner.removeEventListener("keydown", keydown);
   }, [root, canOpen, !!files.embedded, standard.open.value, save.value, saveAs, print]);
   return <>
-    <EditorUIFileMenu iconSize={mobileSheet ? 20 : 16} label={en ? "File" : "文件"} backLabel={en ? "Back to File" : "返回文件菜单"}
-      open={menu} onOpenChange={next => { if (!next || files.beforeMenu?.() !== false) show(next); }} items={items} onSelect={select}/>
+    {embedding.fileMenu && !!items.length && <EditorUIFileMenu iconSize={mobileSheet ? 20 : 16} label={en ? "File" : "文件"} backLabel={en ? "Back to File" : "返回文件菜单"}
+      open={menu} onOpenChange={next => { if (!next || files.beforeMenu?.() !== false) show(next); }} items={items} onSelect={select}/>}
     {canOpen && <input hidden ref={input} type="file" accept={files.accept ?? standard.extension} onClick={event => {
       event.currentTarget.dataset.command = picking.current;
       if (!files.pick) return;
@@ -129,6 +131,7 @@ export function OfficeActions({product, files, labels, en, compact, execute, sho
   const save = files.writable ? en ? "Save" : "保存" : download;
   const key = product === "ofd" ? "download" : "save";
   const busy = !!files.busy;
+  if (files.embedded && product !== "pptx") return null;
   if (files.quickFiles) return <>{files.quickFiles.map(item => <QuireTooltipRoot key={item.action}>
     <QuireTooltipTrigger asChild>
       <QuireIconButton className="qe-file-action" size="sm" label={item.label} disabled={item.disabled} busy={item.busy}

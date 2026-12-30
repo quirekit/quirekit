@@ -10,6 +10,8 @@ export type WordResourcePath = readonly string[];
 export interface WordResourceUse {
   /** Node types that name it. */
   readonly nodes: readonly string[];
+  /** Mark types that name it. */
+  readonly marks?: readonly string[] | undefined;
   /** Attribute holding the identity. */
   readonly at: WordResourcePath;
   /** Whether only one node may name the same resource here. */
@@ -40,8 +42,14 @@ export interface WordRegistryPlace {
 
 /** What a record needs in turn: a story of one of the kinds, or a record of another resource. */
 export type WordResourceHold = { readonly at: WordResourcePath } & (WordStoryPlace | {
-  /** Name of the other resource. */
+  /** Name of the other resource; one no feature of the editor declares is left alone. */
   readonly resource: string;
+  /**
+   * How closely the two belong together. Absent, the other one comes along. `loose`, it does not come for this, and a copy
+   * names the document's own of the same name or nothing. `pair`, both name each other: it comes along, and a copy names it
+   * only when it is new too, since the document's own has a partner already.
+   */
+  readonly tie?: "loose" | "pair" | undefined;
 });
 
 /**
@@ -60,9 +68,14 @@ export interface WordResource {
   /**
    * What pasting does: `each` makes a new one, `shared` uses the document's own when it is the same and adds it under
    * a new identity otherwise, `named` does so too but keeps the name when it is free. A story is the same when its
-   * identity and content are. Absent, it stays where it is.
+   * identity and content are. `alike` uses the document's own of the same `label`, whatever it says, and adds it
+   * otherwise; nothing checks or removes such a resource. Absent, it stays where it is.
    */
-  readonly copies?: "each" | "shared" | "named" | undefined;
+  readonly copies?: "each" | "shared" | "named" | "alike" | undefined;
+  /** Name by which `alike` resources of two documents are the same. @param record - Record. @returns Its name. */
+  readonly label?: ((record: WordResourceRecord) => string) | undefined;
+  /** Another resource in the same document attribute that may not use the same identity. */
+  readonly idsWith?: string | undefined;
   /** What a pasted node does when its resource did not come with it: the node goes, or only the value does. Absent, it stays. */
   readonly missing?: "node" | "value" | undefined;
   /** Whether a name without content is a problem of the document. */
@@ -98,14 +111,24 @@ export interface WordResourceReference {
   readonly id: string;
 }
 
+/** One declared use with the resource it belongs to. */
+export interface WordResourceUsage {
+  /** Resource. */
+  readonly resource: WordResource;
+  /** Where it is named. */
+  readonly use: WordResourceUse;
+}
+
 /** Every declared resource of an editor. */
 export interface WordResourceTable {
   /** Resources in declaration order. */
   readonly resources: readonly WordResource[];
   /** Uses by node type name. */
-  readonly uses: ReadonlyMap<string, readonly { readonly resource: WordResource; readonly use: WordResourceUse }[]>;
+  readonly uses: ReadonlyMap<string, readonly WordResourceUsage[]>;
+  /** Uses by mark type name. */
+  readonly marks: ReadonlyMap<string, readonly WordResourceUsage[]>;
   /** @param name - Resource name. @returns The resource. */
   readonly named: (name: string) => WordResource;
-  /** @param node - Subtree. @returns Whether any node in it names a resource. */
+  /** @param node - Subtree. @returns Whether any node in it names a resource that edits look after, which `alike` ones are not. */
   readonly names: (node: PMNode) => boolean;
 }

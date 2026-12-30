@@ -1663,16 +1663,20 @@ export const quireKitEditorIconGroups = [
         "upstream": "custom"
       },
       {
-        "name": "notebookPen",
-        "upstream": "notebook-pen"
+        "name": "pageNotes",
+        "upstream": "custom"
+      },
+      {
+        "name": "noteEdit",
+        "upstream": "custom"
+      },
+      {
+        "name": "stickyNote",
+        "upstream": "custom"
       },
       {
         "name": "bookOpen",
         "upstream": "book-open"
-      },
-      {
-        "name": "notebook",
-        "upstream": "notebook"
       }
     ]
   },
@@ -2027,7 +2031,7 @@ export const quireKitEditorIconGroups = [
       },
       {
         "name": "notesPage",
-        "upstream": "notebook-text"
+        "upstream": "custom"
       },
       {
         "name": "gridlines",
@@ -2237,5 +2241,7 @@ export const quireKitIconAliases = {
   "tableLayoutGroup": "tableProperties",
   "tableCellFill": "fillColor",
   "tableRepair": "wrench",
-  "tableVerticalAlign": "tableAlignCenter"
+  "tableVerticalAlign": "tableAlignCenter",
+  "notebook": "stickyNote",
+  "notebookPen": "noteEdit"
 } as const;

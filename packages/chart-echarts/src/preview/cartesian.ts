@@ -1,3 +1,4 @@
+import { addChartStack, chartStackFraction } from "@quirekit/chart";
 import type { ChartPreview, ChartPreviewCartesianSeries, ChartPreviewCategorySeries, ChartPreviewPlot } from "@quirekit/chart";
 import type { EChartsCoreOption } from "echarts/core";
 import { chartPlotInsets } from "../presentation";
@@ -17,13 +18,7 @@ export function compileCartesianPreview(preview: ChartPreview, plot: Extract<Cha
     if ("points" in series) {
       for (const point of series.points) largestBubble = Math.max(largestBubble, point?.[2] ?? 0);
     } else if (series.grouping === "percentStacked") {
-      const denominators = totals.get(series.group) ?? [[], []] as const;
-      for (const [index, value] of series.values.entries()) {
-        if (value === null) continue;
-        const target = denominators[value < 0 ? 1 : 0];
-        target[index] = (target[index] ?? 0) + Math.abs(value);
-      }
-      totals.set(series.group, denominators);
+      totals.set(series.group, addChartStack(series.values, totals.get(series.group)));
     }
   }
   const insets = chartPlotInsets(preview);
@@ -100,7 +95,6 @@ function categoryValues(series: ChartPreviewCategorySeries, denominators?: reado
   if (denominators === undefined) return series.values;
   return series.values.map((value, index) => {
     if (value === null) return null;
-    const total = denominators[value < 0 ? 1 : 0][index] ?? 0;
-    return total === 0 ? 0 : value / total * 100;
+    return chartStackFraction(value, index, denominators) * 100;
   });
 }

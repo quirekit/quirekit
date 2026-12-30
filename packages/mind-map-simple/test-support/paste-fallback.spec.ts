@@ -22,7 +22,8 @@ test("refused native paste preserves final LF, caret position and one fallback i
       if ((event as InputEvent).inputType === "insertFromPaste") input.setAttribute("data-paste-inputs", String(Number(input.getAttribute("data-paste-inputs")) + 1));
     });
   });
-  await input.press("ControlOrMeta+v"); await expect(input).toHaveAttribute("data-paste-inputs", "1");
+  // A double click places a caret. Select the whole title before replacing it.
+  await input.press("ControlOrMeta+a"); await input.press("ControlOrMeta+v"); await expect(input).toHaveAttribute("data-paste-inputs", "1");
   await page.keyboard.insertText("末行追加"); await input.press("Enter");
   expect((await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument())).root.text).toBe("第一行\n末行追加");
   await page.evaluate(() => window.mindMapHarness.trace.stop());

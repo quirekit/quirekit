@@ -72,7 +72,7 @@ export function DiagramWorkspace(props: TextDiagramEditorProps & { source: RefOb
             <QuireField label={t.source} description={compact ? "" : t.sourceHint} invalid={sourceLimit} errorText={t.sourceLimit} width="100%"
               meta={<QuireButton size="sm" variant="text" disabled={busy} onClick={() => source.current?.search()}>{t.find}</QuireButton>}>
               {({controlProps}) => <DiagramSource ref={source} value={{source:model.source,language:model.language,locale,label:t.source,
-                id:controlProps.id,describedBy:controlProps["aria-errormessage"] ?? controlProps["aria-describedby"],invalid:sourceLimit,disabled:busy}}
+                id:controlProps.id,describedBy:controlProps["aria-describedby"],invalid:sourceLimit,disabled:busy}}
                 onChange={source => session.edit({source})} onLimit={sourceLimit => session.edit({sourceLimit})}/>}
             </QuireField>
           </div>

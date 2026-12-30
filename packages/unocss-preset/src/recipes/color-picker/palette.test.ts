@@ -41,8 +41,8 @@ describe("ColorPicker palette focus", () => {
     const { css } = await generator.generate("", { preflights: true });
     expect(css).toContain("--qk-color-picker-layer:calc(var(--qk-layer-modal) + 1)");
     expect(css).toContain("--qk-popover-layer:calc(var(--qk-layer-modal) + 1)");
-    expect(css).toContain("z-index:var(--qk-color-picker-layer,var(--qk-layer-overlay))");
-    expect(css).toContain("--z-index:var(--qk-color-picker-layer,var(--qk-layer-overlay)) !important");
+    expect(css).toContain("z-index:var(--z-index)");
+    expect(css).toContain("--z-index:calc(var(--qk-color-picker-layer,var(--qk-layer-overlay)) + var(--qk-surface-depth, 0)) !important");
     expect(css).toContain("z-index:var(--qk-tooltip-layer)");
   });
 });

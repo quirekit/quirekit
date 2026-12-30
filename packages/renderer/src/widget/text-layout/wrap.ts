@@ -1,5 +1,6 @@
 import type { ShapedRunData } from "./shaping";
 import type { QuireTextBaseDirection } from "./bidi";
+import { canHangSpace } from "./graphemes";
 import type { BreakUnit } from "./units";
 import type { QuireTextLayoutOptions } from "./types";
 import type { LineRun, WrapGroupRange } from "./wrap/types";
@@ -125,9 +126,9 @@ export function wrapUnitsIntoLines(
       continue;
     }
 
-    // Preserved blanks occupy source positions on this row. Only the next
-    // nonblank needs to seek space, even when the blanks crossed the margin.
-    if (lineFit?.hangTrailingSpaces && !unit.graphemes[0]?.inlineFit && /^ +$/u.test(unit.text) && unit.graphemes[0]?.replacementInlineSize === undefined) {
+    // Only hanging blanks may cross the margin. Fitted spaces follow the
+    // normal break path so the line and its caret stops share one width.
+    if (lineFit?.hangTrailingSpaces && unit.graphemes.length > 0 && unit.graphemes.every(canHangSpace)) {
       state.seek(0, true);
       appendUnit(unit, index);
       index++;

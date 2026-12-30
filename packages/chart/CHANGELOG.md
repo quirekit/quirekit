@@ -1,5 +1,13 @@
 # @quirekit/chart
 
+## 0.5.1
+
+### Patch Changes
+
+- Show stock prices and sparse surface grids in presentations and imported workbooks using the same price ordering and color scale as Word previews. Preserve gaps and draw positive and negative percentage stacks on their own sides of zero.
+
+  幻灯片和导入的工作簿现可按 Word 预览的价格顺序和色阶显示股价图与曲面图。缺失数据保留原位，百分比堆叠图的正负数分别在零轴两侧计算。
+
 ## 0.5.0
 
 ## 0.4.0

@@ -7,7 +7,7 @@ test("Markdown and outline imports open immediately, export actual bytes and rem
   for (const [extension, text] of [["md", "# 中文项目\n- 调研\n  - 收集资料\n- 开发"], ["txt", "中文项目\n  调研\n    收集资料\n  开发"]]) {
     await importMindFile(page, { name: `项目.${extension}`, mimeType: "text/plain", buffer: Buffer.from(text!) });
     await expect(page.locator(".qk-mind-editor__files")).toHaveCount(0); await expect(page.locator(".smm-node")).toHaveCount(4);
-    const received = page.waitForEvent("download"); await chooseExport(page, extension === "md" ? "Markdown 大纲（.md）" : "文本大纲（.txt）");
+    const received = page.waitForEvent("download"); await chooseExport(page, extension === "md" ? "Markdown 大纲" : "文本大纲");
     const download = await received, path = info.outputPath(`项目.${extension}`); await download.saveAs(path);
     const result = importMindMapText(await readFile(path, "utf8"), extension === "md" ? "markdown" : "outline");
     expect(result.document.root.children[0]!.children[0]!.text).toBe("收集资料");

@@ -1,4 +1,5 @@
 import { baseElement, bindingId, placeLabel, touchElement } from "./elements";
+import type { Route } from "./layout/types";
 import type { DiagramElement, WhiteboardDiagramEdge } from "./types";
 import { whiteboardRecord } from "../validation";
 
@@ -18,7 +19,14 @@ export function putEdge(elements: Map<string, DiagramElement>, request: Whiteboa
     if (!previousLabel && elements.has(id)) throw new Error(`白板文字 ID 冲突：${id}`);
     const label = { ...baseElement(id, "text"), ...previousLabel, text: request.label, originalText: request.label,
       fontSize: 18, fontFamily: 2, lineHeight: 1.25, textAlign: "center", verticalAlign: "middle", autoResize: true, containerId: arrow.id };
-    placeLabel(label, arrow); touchElement(label); elements.set(id, label);
+    placeLabel(label, arrow);
+    // Renaming a return edge must not recenter it on the arrow's bounding
+    // box. A later geometry pass can still give the label a new anchor.
+    if (previousLabel) {
+      label.x = previousLabel.x + (previousLabel.width - label.width) / 2;
+      label.y = previousLabel.y + (previousLabel.height - label.height) / 2;
+    }
+    touchElement(label); elements.set(id, label);
   }
 }
 
@@ -39,8 +47,9 @@ export function border(node: DiagramElement, other: DiagramElement): readonly [n
  * arrows touching changed shapes are repositioned; freehand paths stay intact.
  * @param elements - Isolated native scene map.
  * @param changed - Explicitly changed node/edge identities.
+ * @param routes - Explicit automatic routes within the requested layout.
  */
-export function reconcileBindings(elements: Map<string, DiagramElement>, changed: ReadonlySet<string>): void {
+export function reconcileBindings(elements: Map<string, DiagramElement>, changed: ReadonlySet<string>, routes?: ReadonlyMap<string, Route>): void {
   const incoming = new Map<string, { id: string; type: string }[]>();
   /** @param target - Container identity. @param element - Attached text/arrow. */
   function attach(target: string, element: DiagramElement): void {
@@ -52,25 +61,31 @@ export function reconcileBindings(elements: Map<string, DiagramElement>, changed
     if (element.type !== "arrow") continue;
     const startId = bindingId(element.startBinding), endId = bindingId(element.endBinding);
     if (startId) attach(startId, element); if (endId) attach(endId, element);
-    if (!startId || !endId || ![element.id, startId, endId].some(id => changed.has(id))) continue;
+    const route = routes?.get(element.id);
+    if (!startId || !endId || (!route && ![element.id, startId, endId].some(id => changed.has(id)))) continue;
     const start = elements.get(startId), end = elements.get(endId);
     if (!start || !end || start.isDeleted || end.isDeleted || ![start, end].every(node => ["rectangle", "ellipse", "diamond"].includes(node.type))) {
       throw new Error(`连线 ${element.id} 必须引用现有的矩形、菱形或椭圆`);
     }
     if (element.elbowed || Number(element.angle ?? 0) !== 0) throw new Error(`连线 ${element.id} 是原生折线或旋转箭头，请在白板中手动调整其几何位置`);
-    const a = border(start, end), b = border(end, start);
+    const a = route?.points[0] ?? border(start, end), b = route?.points.at(-1) ?? border(end, start);
     const oldPoints = Array.isArray(element.points) ? element.points : [];
-    const middle = oldPoints.slice(1, -1).map(point => {
+    const middle = route ? route.points.slice(1,-1).map(([x,y]) => [x-a[0], y-a[1]]) : oldPoints.slice(1, -1).map(point => {
       if (!Array.isArray(point) || typeof point[0] !== "number" || typeof point[1] !== "number") throw new Error(`连线 ${element.id} 路径无效`);
       return [element.x + point[0] - a[0], element.y + point[1] - a[1]];
     });
     const points = [[0, 0], ...middle, [b[0] - a[0], b[1] - a[1]]];
+    if (element.x !== a[0] || element.y !== a[1] || JSON.stringify(oldPoints) !== JSON.stringify(points)) touchElement(element);
     element.x = a[0]; element.y = a[1];
     element.width = Math.max(...points.map(point => point[0]!)) - Math.min(...points.map(point => point[0]!));
     element.height = Math.max(...points.map(point => point[1]!)) - Math.min(...points.map(point => point[1]!));
-    element.points = points; touchElement(element);
+    element.points = points;
     for (const label of elements.values()) if (label.type === "text" && label.containerId === element.id) {
-      placeLabel(label, element); label.x = (a[0] + b[0] - label.width) / 2; label.y = (a[1] + b[1] - label.height) / 2; touchElement(label);
+      const {x,y,width,height} = label;
+      placeLabel(label, element);
+      label.x = (route?.label[0] ?? (a[0]+b[0])/2) - label.width/2;
+      label.y = (route?.label[1] ?? (a[1]+b[1])/2) - label.height/2;
+      if (label.x !== x || label.y !== y || label.width !== width || label.height !== height) touchElement(label);
     }
   }
   for (const element of elements.values()) {

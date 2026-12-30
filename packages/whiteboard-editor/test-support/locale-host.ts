@@ -14,9 +14,17 @@ export async function saveEnglishWhiteboard(page: Page): Promise<void> {
   await dialog.getByRole("button", { name: "Save whiteboard", exact: true }).click();
   await expect(dialog).toBeHidden();
 }
-/** @param page - Product with its exact saved whiteboard selected. @returns Localized rename task completion. */
-export async function renameEnglishWhiteboard(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Rename whiteboard", exact: true }).click();
+/**
+ * Check the shared dialog after entering from the host's own toolbar.
+ * @param page - Product with its saved whiteboard selected.
+ * @param trigger - The MD Editor uses a shorter label in its shared object toolbar.
+ * @returns Completion after the validated name is saved.
+ */
+export async function renameEnglishWhiteboard(
+  page: Page,
+  trigger = page.getByRole("button", { name: "Rename whiteboard", exact: true }),
+): Promise<void> {
+  await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Rename whiteboard", exact: true });
   await dialog.getByRole("textbox", { name: "Whiteboard name", exact: true }).fill("");
   await dialog.getByRole("button", { name: "Save name", exact: true }).click();

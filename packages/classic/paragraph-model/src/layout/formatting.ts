@@ -62,6 +62,7 @@ export function projectWordParagraphLayoutFormatting(
     token: formatting,
     signature: createWordParagraphLayoutSignature(formatting) + (tabs?.defaultInterval === undefined ? '' : `|default-tab:${tabs.defaultInterval}`)
       + (lineFit ? `|line-fit:${lineFit.hangTrailingSpaces}:${lineFit.compressPunctuation}:${lineFit.compressAdjacentPunctuation !== false}:${lineFit.balanceSpaces === true}` : '')
+      + (lineFit?.underlineTrailingSpaces === undefined ? '' : `|underline-trailing:${lineFit.underlineTrailingSpaces}`)
       + (contextual ? '|contextual' : '') + (place?.solidLines === true ? '|solid' : '') + (automatic === undefined ? '' : `|auto-end:${automatic.afterAtEnd}`) + (frame === undefined ? '' : `|frame:${frame.key}`)
       + (textAlignment === undefined ? '' : `|text-alignment:${textAlignment}`),
     // overflowPunct is on unless a style or the paragraph sets it off (ECMA-376 §17.3.1.21).

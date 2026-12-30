@@ -304,7 +304,7 @@ function createTextFragmentLayoutSignature(fragment: QuireTextFragment): string 
     fragment.textColor ?? "",
     fragment.textBackgroundColor ?? "", encodeQuireBorderBoxEdge(fragment.textBorder),
     (fragment.textDecoration ?? []).join("\u0002"),
-    fragment.underline?.style ?? "", fragment.underline?.color ?? "",
+    fragment.underline?.style ?? "", fragment.underline?.color ?? "", fragment.underline?.endOffset ?? "",
     fragment.emphasisMark ?? "",
     (fragment.glyphEffects ?? []).join("\u0002"), JSON.stringify(fragment.textEffect) ?? "",
     fragment.hiddenText ?? "",

@@ -8,16 +8,44 @@ import type { QuireInlineLayoutOptions, QuireInlineTextRun } from "./types";
  *
  * @param run - Run text and spacing.
  * @param lineFit - Paragraph line-fit policy.
+ * @param alignment - How the fitted line sits within the paragraph.
  * @returns Fragments of the only line.
  */
-function layout(run: Partial<QuireInlineTextRun> & { readonly text: string }, lineFit?: QuireInlineLayoutOptions["lineFit"]) {
+function layout(run: Partial<QuireInlineTextRun> & { readonly text: string }, lineFit?: QuireInlineLayoutOptions["lineFit"], alignment?: QuireInlineLayoutOptions["alignment"]) {
   return layoutQuireInlineTextFragmentsFromQuireLayout({
-    id: "spacing", rect: { x: 0, y: 0, width: 400, height: 20 }, lineHeight: 20, textBaselineOffset: 15, lineBreakMode: "word", lineFit,
+    id: "spacing", rect: { x: 0, y: 0, width: 400, height: 20 }, lineHeight: 20, textBaselineOffset: 15, lineBreakMode: "word", lineFit, alignment,
     runs: [{ range: { from: 1, to: 1 + run.text.length }, font: "16px serif", marks: [], ...run }],
     textMeasurer: { measureText: (text, font) => ({ width: /[\u4e00-\u9fff]/u.test(text) ? [...text].length * 16 : text.length * 10 - Math.max(0, text.length - 1) * 2,
       ascent: 12, descent: 4, ...(font.startsWith("bold") ? { syntheticBoldAdvance: 1 } : {}) }) }
   });
 }
+
+describe("underlined space fitting", () => {
+  it("ends only the underline at the last non-space in a mixed run", () => {
+    const base = { text: "A B  ", textDecoration: ["underline", "line-through"] as const };
+    const [run] = layout(base, { hangTrailingSpaces: true, underlineTrailingSpaces: false }, "end");
+    expect(run!.underline).toEqual({ style: "single", endOffset: 3 });
+    expect(run!.range.to).toBe(6);
+    expect(run!.textDecoration).toEqual(base.textDecoration);
+    expect(layout(base, { underlineTrailingSpaces: true })[0]!.underline?.endOffset).toBeUndefined();
+    const [wrapped] = layout(base, { hangTrailingSpaces: false, underlineTrailingSpaces: false }, "end");
+    expect(wrapped!.rect.x + wrapped!.rect.width).toBe(400);
+    expect(wrapped!.underline?.endOffset).toBe(3);
+  });
+
+  it("counts only spaces covered by a resolved underline and keeps the caret on its edge", () => {
+    const fit = { hangTrailingSpaces: true, underlineTrailingSpaces: true };
+    const base = { text: "甲  ", textDecoration: ["underline"] as const };
+    const [run] = layout({ ...base, underline: { style: "double" } }, fit, "end");
+    expect(run!.rect.x + run!.rect.width).toBe(400);
+    expect(run!.caretStops!.at(-1)!.localX).toBe(run!.rect.width);
+    for (const style of ["none", "words"]) {
+      expect(layout({ ...base, underline: { style } }, fit, "end")[0]!.rect.x).toBe(384);
+    }
+    expect(layout({ text: base.text }, fit, "end")[0]!.rect.x).toBe(384);
+    expect(layout(base, { hangTrailingSpaces: true }, "end")[0]!.rect.x).toBe(384);
+  });
+});
 
 describe("inline kerning", () => {
   it("carries the state to the fragment and places carets by unkerned advances", () => {

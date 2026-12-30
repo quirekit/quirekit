@@ -36,6 +36,8 @@ export interface Drag {
   /** One physical pressure sample per retained point, absent on touch and mouse. */ pressures?: number[];
   /** Inclination, as a fraction of a right angle. */ tilt?: number;
   /** Inclination samples matching pressure positions. */ tilts?: number[];
+  /** Monotonic contact and sample times. Only relative offsets enter the file. */
+  clock?: { down: number; now: number; times: number[] };
   /** Optional brush dynamics for a new freehand stroke. */ motion?: NibMotion;
   /** Preview a straight line without losing the raw gesture. */ straight?: boolean;
   /** Only new ink is confined to the cell selected at pen down. */ writingArea?: Box;

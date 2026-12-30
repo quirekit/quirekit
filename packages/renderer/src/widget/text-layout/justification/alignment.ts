@@ -1,3 +1,4 @@
+import { canHangSpace } from "../graphemes";
 import { settleWidthGroups } from "../width-group";
 import type { ShapedRunData } from "../shaping";
 import type { QuireTextLayoutOptions } from "../types";
@@ -75,7 +76,7 @@ function trailingSpaceAdvance(slot: LineSlotRun, advances: readonly number[]): n
   let total = 0;
   for (let index = slot.graphemes.length - 1; index >= 0; index--) {
     const grapheme = slot.graphemes[index]!;
-    if (grapheme.inlineFit || grapheme.text !== " " || grapheme.replacementInlineSize !== undefined) break;
+    if (!canHangSpace(grapheme)) break;
     total += advances[index] ?? 0;
   }
   return total;

@@ -1,4 +1,5 @@
 import { mergeAttributes, Node } from "@quirekit/core";
+import { WordResources } from "@quirekit/classic-paragraph-model";
 import type { NodeSpec } from "@quirekit/pm";
 import {
   wordTableAttributes,
@@ -10,6 +11,7 @@ import { wordTableSelectionContribution } from "../selection/adapter";
 import { createWordTableTripleClickPlugin } from "../interaction";
 import { createWordTableClipboardPlugin } from "../clipboard/plugin";
 import { emptyWordTableStyleRegistry } from "../style/catalog/registry";
+import { createWordTableStyleResources } from "../style/resources";
 import { createWordTableStyleHtmlPlugin } from "../style/dom";
 import type {
   WordTableNodeSpecMap,
@@ -67,6 +69,10 @@ export const wordTableNodeSpecs = {
 /** Tiptap-compatible extension for a Word-compatible table node. */
 export const WordTable = Node.create({
   name: "wordTable",
+  /** @returns What copies and pastes the styles tables name. */
+  addExtensions() {
+    return [WordResources];
+  },
   addAiCapabilities() {
     return wordTableAiCapabilities;
   },
@@ -105,6 +111,10 @@ export const WordTable = Node.create({
       ),
       ["tbody", 0]
     ];
+  },
+  /** @returns The styles its tables name. */
+  addWordResources() {
+    return createWordTableStyleResources("wordTable");
   },
   addCommands() {
     return createWordTableEditorCommands();

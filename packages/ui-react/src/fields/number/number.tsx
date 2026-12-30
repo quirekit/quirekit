@@ -29,7 +29,7 @@ export const QuireInputNumber = /* @__PURE__ */ withRef(function QuireInputNumbe
     translations={{ incrementLabel: text.increment(label), decrementLabel: text.decrement(label) }}
     style={{ width, ...style }} className={cx("qk-input-number", "qk-input-number--" + size, invalid && "qk-input-number--invalid", className)}>
     <NumberInput.Control className={cx("qk-input-number__control", "group", invalid && "qk-input-number__control--invalid")}>
-      <NumberInput.Input ref={ref} aria-errormessage={input?.["aria-errormessage"]} {...aria}
+      <NumberInput.Input ref={ref} {...aria}
         placeholder={hint} aria-label={accessible} className="qk-input-number__input" />
       <span className="qk-input-number__stepper">
         <NumberInput.IncrementTrigger className="qk-input-number__stepper-button" tabIndex={-1}>

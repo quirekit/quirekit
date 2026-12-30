@@ -10,6 +10,7 @@ import type { Page, PageState } from "./types";
 
 /** @param board - Current mount. @param dock - Shared navigation and drawing controls. @returns Lightweight invalidation for presentation and committed content. */
 export function pageControls(board: Board, dock: HTMLElement) {
+  if (board.options.bookPage) return () => {};
   const strip = node(board, "div", "qk-board-bar qk-board-pages");
   dock.append(strip);
   const hideHint = reelHint(board, strip);

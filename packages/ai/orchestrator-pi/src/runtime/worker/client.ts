@@ -92,7 +92,8 @@ export function connectQuireAiPiStreamWorker(port: QuireAiPiStreamPort, options:
 
   return {
     stream(target, local, model, context, callOptions) {
-      if (state === "broken") return local(model, context, callOptions);
+      // Payload checks must run before transmission. A structured clone would drop this callback.
+      if (state === "broken" || callOptions?.onPayload) return local(model, context, callOptions);
       const id = ++sequence;
       const stream = createAssistantMessageEventStream();
       const signal = callOptions?.signal;

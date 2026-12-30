@@ -67,7 +67,7 @@ describe("Classic automatic zoom stage lifecycle", () => {
     let overlayOverflow = 0;
     style.setProperty.mockImplementation((name: string, value: string) => { properties.set(name, parseFloat(value)); });
     Object.defineProperty(viewport, "scrollWidth", { get: () => Math.max(viewport.clientWidth,
-      (properties.get("--qk-classic-stage-start") ?? 0) + (properties.get("--qk-classic-stage-width") ?? 0) + 240 + overlayOverflow) });
+      (properties.get("--qk-classic-stage-start") ?? 0) + (properties.get("--qk-classic-stage-width") ?? 0) + 340 + overlayOverflow) });
     rail.hidden = false;
     controller.setDocumentLayout(bounds, pages); flush();
     viewport.clientWidth = 938;
@@ -78,7 +78,7 @@ describe("Classic automatic zoom stage lifecycle", () => {
     viewport.scrollLeft = viewport.scrollWidth - viewport.clientWidth;
     viewport.dispatchEvent(new Event("scroll"));
     controller.schedule(); flush();
-    expect(viewport.scrollLeft).toBe(302);
+    expect(viewport.scrollLeft).toBe(402);
     controller.destroy();
   });
 
@@ -87,7 +87,7 @@ describe("Classic automatic zoom stage lifecycle", () => {
     const properties = new Map<string, number>();
     style.setProperty.mockImplementation((name: string, value: string) => { properties.set(name, parseFloat(value)); });
     Object.defineProperty(viewport, "scrollWidth", { get: () => Math.max(viewport.clientWidth,
-      (properties.get("--qk-classic-stage-start") ?? 0) + (properties.get("--qk-classic-stage-width") ?? 0) + (rail.hidden ? 0 : 240)) });
+      (properties.get("--qk-classic-stage-start") ?? 0) + (properties.get("--qk-classic-stage-width") ?? 0) + (rail.hidden ? 0 : 340)) });
     viewport.clientWidth = 938;
     rail.hidden = false;
     controller.setDocumentLayout(bounds, pages);
@@ -102,7 +102,7 @@ describe("Classic automatic zoom stage lifecycle", () => {
     viewport.clientWidth = 1239;
     resize(); flush();
     expect(viewport.scrollLeft).toBe(0);
-    expect(properties.get("--qk-classic-stage-start")).toBe(71.5);
+    expect(properties.get("--qk-classic-stage-start")).toBe(0);
     // Vertical native scrolling must not turn centered reading into rail navigation.
     style.setProperty.mockClear();
     viewport.scrollTop += 100;
@@ -123,37 +123,23 @@ describe("Classic automatic zoom stage lifecycle", () => {
     controller.destroy();
   });
 
-  it("turns a panel without room into marks that add no horizontal scrolling", () => {
+  it("keeps the panel beside the paper at its width in any window, scrolling sideways instead", () => {
     const { controller, root, viewport, style, rail, bounds, pages, flush, resize } = createStage();
     const properties = new Map<string, number>();
     style.setProperty.mockImplementation((name: string, value: string) => { properties.set(name, parseFloat(value)); });
     rail.hidden = false;
-    rail.dataset.narrow = "marks";
-    viewport.clientWidth = 1272;
-    controller.setDocumentLayout(bounds, pages); flush();
-    expect(root.dataset.companion).toBeUndefined();
-    viewport.clientWidth = 1271;
-    resize(); flush();
-    expect(root.dataset.companion).toBe("marks");
-    expect(properties.get("--qk-classic-right-sidebar-width")).toBe(28);
-    // 1000px paper between 48px gutters; the marks start 4px after it.
-    expect(properties.get("--qk-classic-marks-inset")).toBe(44);
-    viewport.clientWidth = 1060;
-    resize(); flush();
-    expect(root.dataset.companionStrip).toBeUndefined();
-    viewport.clientWidth = 1059;
-    resize(); flush();
-    // The paper and its gutters give way to a strip of 28 pixels.
-    expect(root.dataset.companionStrip).toBe("");
-    expect(properties.get("--qk-classic-stage-width")).toBe(1031);
-    viewport.clientWidth = 800;
-    viewport.scrollWidth = 1028;
-    resize(); flush();
-    // All of the paper can be scrolled into the 772 pixels beside the strip, half of the rest at first.
-    expect(viewport.scrollLeft).toBe(114);
+    for (const width of [2000, 1440, 1280, 1024, 800]) {
+      viewport.clientWidth = width;
+      if (width === 2000) controller.setDocumentLayout(bounds, pages);
+      else resize();
+      flush();
+      expect(properties.get("--qk-classic-document-sidebar-width")).toBe(340);
+      expect(root.dataset.companion).toBeUndefined();
+    }
+    // 1000px paper, 16px minimum gutters and the full 340px panel extend past an 800px window.
+    expect(properties.get("--qk-classic-stage-width")).toBe(1000);
     controller.setZoom(100, "fit-width"); flush();
-    expect(root.dataset.companion).toBeUndefined();
-    expect(root.dataset.companionStrip).toBeUndefined();
+    expect(properties.get("--qk-classic-document-sidebar-width")).toBe(340);
     controller.destroy();
   });
 
@@ -162,7 +148,7 @@ describe("Classic automatic zoom stage lifecycle", () => {
     const properties = new Map<string, number>();
     style.setProperty.mockImplementation((name: string, value: string) => { properties.set(name, parseFloat(value)); });
     /** @returns Stage start, stage width and rail width committed by the last frame. */
-    const read = () => ["--qk-classic-stage-start", "--qk-classic-stage-width", "--qk-classic-right-sidebar-width"].map(name => properties.get(name));
+    const read = () => ["--qk-classic-stage-start", "--qk-classic-stage-width", "--qk-classic-document-sidebar-width"].map(name => properties.get(name));
     viewport.clientWidth = 1400;
     controller.setDocumentLayout(bounds, pages); flush();
     expect(read().slice(0, 2)).toEqual([152, 1096]);
@@ -367,7 +353,7 @@ describe("Classic automatic zoom stage lifecycle", () => {
     fixture.controller.setDocumentLayout(fixture.bounds, fixture.pages);
     fixture.controller.setZoom(100, "fit-width");
     fixture.flush();
-    expect(fixture.listener).toHaveBeenLastCalledWith(89, "fit-width");
+    expect(fixture.listener).toHaveBeenLastCalledWith(86, "fit-width");
     fixture.viewport.clientWidth = 1000;
     fixture.resize();
     fixture.controller.setZoom(75, "manual");

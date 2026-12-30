@@ -53,7 +53,7 @@ export function QuirePinInput(props: QuirePinInputProps) {
     }} onValueComplete={details => onValueComplete?.(details.valueAsString)} onValueInvalid={onValueInvalid}>
     <PinInput.Control className="qk-pin-input__control">
       {Array.from({ length: count }, (_, index) => <PinInput.Input key={index} index={index}
-        aria-describedby={description ?? input?.["aria-describedby"]} aria-errormessage={error ?? input?.["aria-errormessage"]}
+        aria-describedby={description ?? input?.["aria-describedby"]} aria-errormessage={error}
         inputMode={type === "numeric" ? "numeric" : "text"} aria-required={required || undefined} className="qk-pin-input__input" />)}
     </PinInput.Control>
     <PinInput.HiddenInput ref={hidden} pattern={pattern[type] + "{" + count + "}"} onInvalid={event => {

@@ -12,6 +12,8 @@ export { officeTabs, officeHeaderParts, officeTheme } from "./products";
 export type { OfficeProduct } from "./types";
 export { editorChoiceLabels, editorMenuLabel, editorToolbarLabel } from "./labels";
 export { downloadEditorFile } from "./download";
+export { editorHostFileItems, embeddedFileMenu, resolveEditorEmbedding } from "./embedding";
+export type { EditorEmbedding, EditorEmbeddingOption, EditorHostMount, ResolvedEditorEmbedding } from "./types";
 export { editorUIFileLanguage, editorUIFileLocale } from "./file-language";
 export { officeFileEntries } from "./office-files";
 export { createEditorWorkspaceText } from "./localization/translate";

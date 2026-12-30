@@ -55,8 +55,8 @@ export const editorIconGroups = [
     ["horizontalRule", "separator-horizontal"], ["pageBreak", "custom"],
     ["sectionBreak", "custom"], ["sectionNextPage", "custom"], ["sectionContinuous", "custom"],
     ["sectionEvenPage", "custom"], ["sectionOddPage", "custom"], ["watermark", "custom"], ["footnote", "custom"], ["endnote", "custom"],
-    ["notebookPen", "notebook-pen"],
-    ["bookOpen", "book-open"], ["notebook", "notebook"],
+    ["pageNotes", "custom"], ["noteEdit", "custom"], ["stickyNote", "custom"],
+    ["bookOpen", "book-open"],
   ] },
   { id: "table-structure", category: "table", scope: "editor", entries: [
     ["table", "table"], ["tableProperties", "table-properties"],
@@ -103,7 +103,7 @@ export const editorIconGroups = [
   ] },
   { id: "presentation", category: "view", scope: "editor", entries: [
     ["designTheme", "custom"], ["colorScheme", "palette"], ["backgroundStyle", "wallpaper"], ["slideSize", "proportions"],
-    ["slideSorter", "gallery-thumbnails"], ["notesPage", "notebook-text"], ["gridlines", "grid-3x3"], ["guides", "custom"],
+    ["slideSorter", "gallery-thumbnails"], ["notesPage", "custom"], ["gridlines", "grid-3x3"], ["guides", "custom"],
     ["presenterView", "presentation"], ["laserPointer", "custom"], ["inkPen", "pen-line"], ["inkHighlighter", "highlighter"],
     ["eraser", "eraser"], ["exportFile", "file-output"],
   ] },

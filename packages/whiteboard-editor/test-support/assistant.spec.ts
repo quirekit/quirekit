@@ -147,13 +147,14 @@ test("an approved SDK arrangement edits only the selected notes and preserves th
       const block=/\[(b\d+)\][^\n]*白板/u.exec(read.value.text)?.[1];
       const selected=await sdk.invoke({requestId,operationId:"scope",toolName:"document_read",input:{selection:{}}});
       const write=await sdk.invoke({requestId,operationId:"arrange",toolName:"document_edit",input:{operations:[
-        {op:"updateWhiteboard",block,params:{id:initial.id,revision:0,nodes:[{id:"a",x:10,y:100},{id:"b",x:320,y:100}]}}
+        {op:"updateWhiteboard",block,params:{id:initial.id,revision:0,layout:{direction:"right",ids:["a","b"],x:10,y:100}}}
       ]}});
       const isolated=JSON.stringify(runtime.getPage())===JSON.stringify(initial);
       const applied=!!next && task.apply(next);
       const current=runtime.getPage().scene;
       return {scope:selected.summary,summary:write.summary,isolated,applied,leak:JSON.stringify([read,next]).includes("不发给模型"),
         y:current.elements.filter(e=>e.id==="a"||e.id==="b").map(e=>e.y),
+        x:current.elements.filter(e=>e.id==="a"||e.id==="b").map(e=>e.x),
         kept:JSON.stringify(current.elements.find(e=>e.id==="c"))===JSON.stringify(initial.scene.elements.find(e=>e.id==="c")),
         comments:JSON.stringify(current).includes("不发给模型")};
     }finally{sdk.releaseRequest(requestId);sdk.destroy();task.destroy();}
@@ -162,7 +163,7 @@ test("an approved SDK arrangement edits only the selected notes and preserves th
   expect(result.scope).toContain("拍摄");
   expect(result.scope).not.toContain("保留原样");
   expect(result.summary).toContain("Applied 1 operation");
-  expect(result).toMatchObject({isolated:true,applied:true,leak:false,y:[100,100],kept:true,comments:true});
+  expect(result).toMatchObject({isolated:true,applied:true,leak:false,y:[100,100],x:[10,326],kept:true,comments:true});
   await page.getByRole("button",{name:"撤销",exact:true}).click();
   expect(await page.evaluate(()=>window.whiteboardDemo!.getPage().scene.elements.find(e=>e.id==="a")?.y)).toBe(80);
 });

@@ -119,6 +119,33 @@ function createInput(source: QuireTableSource): QuireTableLayoutInput {
 }
 
 describe("normalized table geometry", () => {
+  it("uses the declared width for fixed floating cells and leaves an automatic float narrow", () => {
+    const source: QuireTableSource = {
+      ...createSource(),
+      columns: [70, 80].map((value, columnIndex) => ({
+        id: String(columnIndex), columnIndex, width: { value, unit: "px" }
+      })),
+      floating: {
+        horizontal: { reference: "page", offset: 0, alignment: null },
+        vertical: { reference: "text", offset: 0, alignment: null },
+        clearances: { top: 0, right: 0, bottom: 0, left: 0 },
+        wrapMode: null,
+        allowOverlap: true
+      },
+      layoutMode: "fixed"
+    };
+    const full = layoutQuireTableGeometry(createInput({ ...source, preferredWidth: { value: 1, unit: "percent" } }));
+    expect(full.rect.width).toBe(300);
+    expect(full.tracks.map(t => t.width)).toEqual([140, 160]);
+    expect(full.cells[1]!.rect.x + full.cells[1]!.rect.width).toBe(full.rect.x + 300);
+    const narrow = layoutQuireTableGeometry(createInput(source));
+    expect(narrow.rect.width).toBe(150);
+    expect(narrow.tracks.map(t => t.width)).toEqual([70, 80]);
+    const sized = layoutQuireTableGeometry(createInput({ ...source, preferredWidth: { value: 225, unit: "px" } }));
+    expect(sized.tracks.map(t => t.width)).toEqual([105, 120]);
+    const inline = layoutQuireTableGeometry(createInput({ ...source, floating: null, preferredWidth: { value: 300, unit: "px" } }));
+    expect(inline.tracks.map(t => t.width)).toEqual([70, 80]);
+  });
   it("retains content-safe source sizing, excluding row gaps and alignment slack", () => {
     const source = createSource();
     const input = createInput({ ...source, cellSpacing: { value: 8, unit: "px" },

@@ -30,7 +30,7 @@ async function insert(board: Board, input: File | string): Promise<string | unde
   if (typeof input !== "string" && input.size > whiteboardMaximumBytes) return t("文件超过 16 MB", "File exceeds 16 MB.");
   try {
     let maps;
-    if (typeof input !== "string" && /\.(xmind|json)$/.test(name)) {
+    if (typeof input !== "string" && /\.(qmind|xmind|json)$/.test(name)) {
       const converter = board.services.conversion;
       if (!converter) return t("不支持此文件格式", "Unsupported file format.");
       maps = await converter.read(input);
@@ -90,7 +90,7 @@ export async function importTopics(board: Board, file?: File): Promise<void> {
 /** @param board - Current page and selection. @param kind - Editable document block or a semantic text projection.
  * @returns Completion of the exact snapshot requested before loading optional converters.
  */
-export async function exportTopics(board: Board, kind: "md" | "json" | "xmind" | "block"): Promise<void> {
+export async function exportTopics(board: Board, kind: "qmind" | "md" | "json" | "xmind" | "block" = "qmind"): Promise<void> {
   const title = pageName(board, board.book.state.active);
   const selection = board.selected.size ? board.selection : undefined;
   const items = selection ?? board.scene.elements;
@@ -124,5 +124,34 @@ export async function exportTopics(board: Board, kind: "md" | "json" | "xmind" |
     );
   } catch {
     if (!board.lifetime.signal.aborted) board.warn(board.t("无法导出，请缩小选区", "Export failed. Select fewer objects."));
+  }
+}
+
+/**
+ * @param board - 本次操作所在的白板。整本导出独立于选区导出。
+ * @param format - 大纲或导图。
+ * @returns 下载完成或错误已显示。
+ */
+export async function exportPassages(board: Board, format: "qmind" | "md" | "xmind" = "qmind"): Promise<void> {
+  const { pages } = board.book.state;
+  const { english, services } = board;
+  const { signal } = board.lifetime;
+  try {
+    const { passageMap } = await import("./passages");
+    if (signal.aborted) return;
+    const doc = passageMap(pages, english);
+    if (!doc) return board.warn(board.t("先为笔迹添加关联文字，或把笔记段落放回白板",
+      "Add linked text to a stroke or place a note paragraph on the board first."));
+    let file: Blob;
+    if (format === "md") {
+      const { exportMindMapText } = await import("@quirekit/mind-map/text");
+      file = new Blob([exportMindMapText(doc, "markdown").text], { type: "text/markdown" });
+    } else {
+      if (!services.conversion) return;
+      file = await services.conversion.write(doc, format);
+    }
+    if (!signal.aborted) downloadWhiteboardFile(board.owner, file, doc.root.text + "." + format);
+  } catch {
+    if (!signal.aborted) board.warn(board.t("关联文字导出失败，请检查内容和大小", "Could not export linked text. Check its size and content."));
   }
 }

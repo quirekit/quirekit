@@ -1,5 +1,17 @@
 # @quirekit/layout
 
+## 0.5.1
+
+### Patch Changes
+
+- Fixed floating tables with a wider preferred width now expand their columns to match the area reserved for wrapping and OFD export. New fixed floating tables without an explicit width retain their narrow grid when reopened from DOCX. Classic OFD exports also retain ordinary inline text controls in editable paragraphs while preserving protected and placeholder content as drawn.
+
+  固定列宽浮动表格的首选总宽大于网格宽度时，列宽会按比例增大，使单元格与绕排及 OFD 导出区域一致。未设置总宽的新建固定浮动表格在 DOCX 中重开后仍保留窄表宽度。Classic 导出 OFD 时，普通行内富文本及纯文本控件的文字可随段落续编，受保护内容和占位提示保留原始绘制。
+
+- Classic now preserves the DOCX setting for underlining trailing spaces. Visible underlined blanks fit within the line when text is right-aligned, centered or justified. Turning off trailing underlines keeps the spaces editable.
+
+  Classic 现在会保留 DOCX 的行尾空格下划线设置。右对齐、居中和两端对齐时，可见的填空线会计入行宽。关闭行尾下划线后，空格仍可编辑。
+
 ## 0.5.0
 
 ### Patch Changes

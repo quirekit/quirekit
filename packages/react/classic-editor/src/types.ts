@@ -7,6 +7,11 @@ import type { ClassicEditorSurfaceMode, ClassicSessionPlugin } from "@quirekit/c
 
 /** Rich-text workspace and native renderer. */
 export interface ClassicEditorProps extends DocumentEditorProps {
+  /**
+   * Leaves the document name, opening, saving, appearance, rendering backend and language of the workspace to the host
+   * page. An object also adjusts the header; `hiddenFileItems` takes contribution ids such as `document.export.json`.
+   */
+  embedded?: import("@quirekit/editor-ui-react").EditorEmbeddingOption | undefined;
   /** Session declarations installed after the preset when opening a document. */
   plugins?: readonly ClassicSessionPlugin[];
   /** Enable developer-only contributions explicitly. */

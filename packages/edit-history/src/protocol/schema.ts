@@ -41,6 +41,7 @@ export const versionRecordSchema = {
     createdAt: { type: "string", format: "date-time" },
     trigger: { enum: ["auto", "named", "restore", "import"] },
     actor: activityEventSchema.properties.actor,
+    contributors: { type: "array", items: activityEventSchema.properties.actor },
     content: { type: "object", required: ["ref", "format", "bytes", "hash"], properties: { ref: string, format: string, bytes: { type: "integer", minimum: 0 }, hash: string } },
   },
 } as const;

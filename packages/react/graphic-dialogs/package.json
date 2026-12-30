@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/graphic-dialogs-react",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Shared lazy React dialogs for document graphics.",
   "license": "MIT",
   "author": {

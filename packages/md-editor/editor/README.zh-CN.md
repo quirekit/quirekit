@@ -61,7 +61,8 @@ pnpm --filter @quirekit/msfe-docs performance:latency
 - 两个 Provider 和两份样式都必须接入，否则图标显示为空白，深色主题也不生效。已经使用 UnoCSS 的应用可以用 `presetQuireKit()` 代替 `quirekit.css`。
 - `markdown` 不是双向绑定属性。保存时读取 `editor.getMarkdown()`，不要以为改 prop 就会重置当前文档。
 - 图片上传通过 `images` 接入应用存储；文档搜索也需要应用提供相应服务。评论与 AI 分别由商业包 `@quirekit/md-editor-comments`、`@quirekit/md-editor-ai` 提供。
-- 打包成单个脚本时，要内嵌 `@quirekit/text-diagram` 的 `diagram-frame.iife.js`（PlantUML 和 Graphviz 需要），并让白板的动态导入能拿到 `react` 和 `react-dom`。
+- Vue 版 MD Editor 的白板由 `@quirekit/whiteboard-editor` 绘制，无需为白板单独安装 React。
+- 打包成单个脚本时，请内嵌 `@quirekit/text-diagram` 的 `diagram-frame.iife.js`，供 PlantUML 和 Graphviz 使用。
 - 只需要显示 Markdown 时使用 `MdProse` 或 Incremark；只需要编辑引擎时使用 MSFE。
 
 ## 相关说明

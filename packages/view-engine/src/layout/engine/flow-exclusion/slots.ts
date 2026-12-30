@@ -19,17 +19,13 @@ export function resolveQuireBlockFlowRowSlots(
   exclusions: readonly QuireBlockFlowExclusion[]
 ): readonly QuireTextLineSlot[] {
   const line = { x: 0, y: rowIndex * lineHeight, width, height: lineHeight };
+  // Subtracting distant page origins can leave a rounding sliver on an
+  // adjoining row. Only a positive visual overlap should shorten a line.
+  const epsilon = 1e-7;
   const active = exclusions.filter((exclusion) =>
-    exclusion.rect.y < line.y + line.height
-    && exclusion.rect.y + exclusion.rect.height > line.y
+    exclusion.rect.y < line.y + line.height - epsilon
+    && exclusion.rect.y + exclusion.rect.height > line.y + epsilon
   );
-  const subtraction = subtractQuireInlineExclusionGeometries(
-    line,
-    active.map((exclusion) => exclusion.geometry)
-  );
-
-  return subtraction.intervals.map((interval) => ({
-    x: interval.from,
-    width: interval.to - interval.from
-  }));
+  const { intervals } = subtractQuireInlineExclusionGeometries(line, active.map(item => item.geometry));
+  return intervals.map(({ from, to }) => ({ x: from, width: to - from }));
 }

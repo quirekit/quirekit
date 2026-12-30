@@ -59,3 +59,20 @@ it("respects the open and closed states of a responsive right panel across rotat
   reconcileClassicMobilePreferences(ui, false, [panel]);
   expect(ui.state.rightSidebar.visible).toBe(false);
 });
+
+it("shows one of the right and document panels in compact chrome and restores both on desktop", () => {
+  const ui = new ClassicEditorUiControllerRuntime(false, false);
+  ui.openSidebarPanel("document", "review");
+  ui.openSidebarPanel("right", "assistant");
+  const dispose = ui.subscribe(() => reconcileClassicMobilePreferences(ui, true));
+  reconcileClassicMobilePreferences(ui, true);
+  expect([ui.state.rightSidebar.visible, ui.state.documentSidebar.visible]).toEqual([false, false]);
+  ui.openSidebarPanel("document", "review");
+  ui.openSidebarPanel("right", "assistant");
+  expect([ui.state.rightSidebar.visible, ui.state.documentSidebar.visible]).toEqual([true, false]);
+  ui.openSidebarPanel("document", "review");
+  expect([ui.state.rightSidebar.visible, ui.state.documentSidebar.visible]).toEqual([false, true]);
+  dispose();
+  reconcileClassicMobilePreferences(ui, false);
+  expect([ui.state.rightSidebar.visible, ui.state.documentSidebar.visible]).toEqual([true, true]);
+});

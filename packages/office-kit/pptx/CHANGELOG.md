@@ -1,5 +1,13 @@
 # @quirekit/office-kit-pptx
 
+## 0.5.1
+
+### Patch Changes
+
+- SmartArt picture fills now use the drawing’s own image relationships. They keep the intended picture when the containing slide uses the same relationship ID for another resource. Multi-line labels in saved SmartArt text frames also fit the available height when substitute fonts need more space.
+
+  SmartArt 图片填充现在从图示自身的关系表读取。即使幻灯片上的其他资源使用了相同的关系 ID，预览也能显示正确的图片。替代字体导致多行标签超出已保存的图示文本框时，预览会按可用高度调整字号。
+
 ## 0.5.0
 
 ### Patch Changes

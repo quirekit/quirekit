@@ -166,13 +166,14 @@ test("uses theme blue and exports source and SVG across light/dark themes", asyn
   await expect(page.locator(".smm-node")).toHaveCount(14);
   await page.screenshot({ path: info.outputPath("dark.png") });
   const download = page.waitForEvent("download");
-  await chooseExport(page, "脑图源文件");
+  await chooseExport(page, "QMind 源文件");
   const sourceDownload = await download;
-  expect(sourceDownload.suggestedFilename()).toBe("时间管理.json");
+  expect(sourceDownload.suggestedFilename()).toBe("时间管理.qmind");
   const sourcePath = await sourceDownload.path();
   const { readFile } = await import("node:fs/promises");
   const source = JSON.parse(await readFile(sourcePath!, "utf8"));
-  expect(source.root.text).toBe("时间管理");
+  expect(source.format).toBe("qmind");
+  expect(source.mindMap.root.text).toBe("时间管理");
   expect(source.version).toBe(1);
   const svgDownload = page.waitForEvent("download");
   await chooseExport(page, "矢量图");

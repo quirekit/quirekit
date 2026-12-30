@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  calculateResponsiveRailWidth,
   calculateResponsiveStageWidth,
   placeResponsiveStage,
   projectResponsiveScrollLeft
@@ -21,13 +20,6 @@ describe("Classic Editor responsive page stage", () => {
     expect(projectResponsiveScrollLeft(135, 270, 0)).toBe(0);
   });
 
-  it("narrows the document rail before the paper and rail overflow the workspace", () => {
-    expect(calculateResponsiveRailWidth(794, 1400)).toBe(340);
-    expect(calculateResponsiveRailWidth(794, 1100)).toBe(274);
-    expect(calculateResponsiveRailWidth(794, 1044)).toBe(240);
-    expect(calculateResponsiveRailWidth(794, 900)).toBe(240);
-  });
-
   it("keeps the paper centered while the review rail fits beside it", () => {
     expect(placeResponsiveStage(794, 1204, 0)).toEqual({ width: 890, start: 157 });
     expect(placeResponsiveStage(794, 1700, 340)).toEqual({ width: 890, start: 405 });
@@ -37,12 +29,12 @@ describe("Classic Editor responsive page stage", () => {
     // Leading free space goes first, then the stage gutters down to their minimum.
     expect(placeResponsiveStage(794, 1400, 340)).toEqual({ width: 890, start: 170 });
     expect(placeResponsiveStage(794, 1180, 340)).toEqual({ width: 840, start: 0 });
-    expect(placeResponsiveStage(794, 1100, 274)).toEqual({ width: 826, start: 0 });
   });
 
-  it("keeps the centered paper when the review rail cannot fit", () => {
-    expect(placeResponsiveStage(794, 1060, 240)).toEqual({ width: 890, start: 85 });
-    expect(placeResponsiveStage(794, 938, 240)).toEqual({ width: 890, start: 24 });
+  it("keeps the paper at its minimum gutter when the review rail cannot fit", () => {
+    expect(placeResponsiveStage(794, 1100, 340)).toEqual({ width: 826, start: 0 });
+    expect(placeResponsiveStage(794, 938, 340)).toEqual({ width: 826, start: 0 });
+    expect(placeResponsiveStage(794, 700, 340)).toEqual({ width: 794, start: 0 });
   });
 
   it("preserves the normalized reading position across resize", () => {

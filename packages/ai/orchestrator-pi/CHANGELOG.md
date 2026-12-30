@@ -1,5 +1,13 @@
 # @quirekit/ai-orchestrator-pi
 
+## 0.5.1
+
+### Patch Changes
+
+- Whiteboard note recognition now checks the complete request size, splits large pages, and links each line to its strokes. Retry a failed region without resending completed work. The editor keeps the source in view during review. Hosts can run the same recognition session without a window.
+
+  白板整理手稿时会检查完整请求大小，按版面分区识别大页，并保留每行与原笔迹的关联。某一区识别失败后可单独重试。校对时原稿会避开笔记面板。宿主也能在无窗口环境中使用同一套识别流程。
+
 ## 0.5.0
 
 ### Patch Changes

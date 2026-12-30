@@ -11,8 +11,9 @@ import type {
 import type { QuireKitMenuLength, QuireKitMenuAnchorPoint, QuireKitMenuEntry, QuireKitMenuInitialFocus } from "../../components/menu";
 import QuireMenuItems from "./items/items.vue";
 import { resolveViewportMenuContentStyle } from "../../components/menu/content-size";
-import { createMenuFocusReturn } from "../../components/menu/focus-return";
+import { claimedMenuFocus, createMenuFocusReturn } from "../../components/menu/focus-return";
 import { useMenuLayerClass } from "./surface/use-layer";
+import { useSurfaceDismissal } from "../shared/surface/stack";
 import { useMenuInitialFocus } from "./initial-focus";
 import { provideSubmenuSiblings } from "./surface/siblings";
 import { provideMenuDismissal } from "./surface/escape";
@@ -108,23 +109,28 @@ defineOptions({ inheritAttrs: false });
 const contentAttrs = useAttrs();
 const emit = defineEmits<Emits>();
 const open = defineModel<boolean | undefined>("open", { default: undefined });
+const internalOpen = ref(defaultOpen);
+const visible = computed(() => open.value ?? internalOpen.value);
 const canDismiss = provideMenuDismissal();
+const dismissWithOwner = useSurfaceDismissal();
 
 /** @param next - Requested state after root or nested keyboard navigation. */
 function updateOpen(next: boolean): void {
-  if (next || canDismiss()) open.value = next;
+  if (!next && !canDismiss()) return;
+  internalOpen.value = next;
+  open.value = next;
 }
 const content = ref<ComponentPublicInstance | HTMLElement>();
-useNestedMenuScroll(() => content.value, () => open.value ?? defaultOpen);
-useMenuInitialFocus(() => content.value, () => open.value ?? defaultOpen, () => initialFocus);
+useNestedMenuScroll(() => content.value, () => visible.value);
+useMenuInitialFocus(() => content.value, () => visible.value, () => initialFocus);
 const slots = defineSlots<Slots>();
 // A menu opened at the pointer has no trigger to return focus to, so it returns focus to the element it opened over.
 const focusReturn = createMenuFocusReturn();
-watch(() => (open.value ?? defaultOpen) && anchorPoint !== undefined, (pointer, before) => {
+watch(() => visible.value && anchorPoint !== undefined, (pointer, before) => {
   if (pointer) focusReturn.open(typeof document === "undefined" ? undefined : document);
   else if (before) focusReturn.close();
 }, { flush: "sync", immediate: true });
-const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => portalled, () => open.value ?? defaultOpen);
+const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => portalled, () => visible.value, contentId);
 const surfaceKey = computed(() => anchorPoint === undefined
   ? "trigger"
   : `point:${anchorPoint.x}:${anchorPoint.y}`);
@@ -132,12 +138,19 @@ const surfaceKey = computed(() => anchorPoint === undefined
 const mounted = ref(false);
 onMounted(() => { mounted.value = true; });
 
-/** @returns Ark UI root properties with uncontrolled values omitted. */
+/** @returns Id of the mounted menu content. */
+function contentId(): string | undefined {
+  const instance = content.value;
+  return (instance && "$el" in instance ? instance.$el as HTMLElement : instance)?.id;
+}
+
+/** @returns Ark UI root properties. The adapter owns visibility so a nested Escape cannot close the root. */
 const rootProps = computed(() => ({
   ...(id === undefined ? {} : { id }),
   ...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel }),
-  // The initial default and the host-owned state are mutually exclusive inputs.
-  ...(open.value === undefined ? { defaultOpen } : { open: open.value }),
+  open: visible.value,
+  finalFocusEl: claimedMenuFocus,
+  onRequestDismiss: dismissWithOwner,
   closeOnSelect,
   loopFocus,
   typeahead,
@@ -211,7 +224,7 @@ function handleHighlightChange(details: MenuHighlightChangeDetails): void {
             v-bind="contentAttrs"
             class="qk-menu qk-menu--viewport"
             :aria-label="ariaLabel"
-            :inert="!(open ?? defaultOpen) || undefined"
+            :inert="!visible || undefined"
             :style="[contentStyle, contentAttrs.style as StyleValue, !positioned && { transitionProperty: 'opacity' }]"
             data-qk-menu-content
           >

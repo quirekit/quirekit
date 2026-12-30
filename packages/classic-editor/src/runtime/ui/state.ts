@@ -1,4 +1,4 @@
-import type { ClassicEditorSidebarState, ClassicEditorUiState } from "../../types";
+import type { ClassicEditorSidebarSide, ClassicEditorSidebarState, ClassicEditorUiState } from "../../types";
 import { createInitialClassicEditorSemanticSnapshot, freezeClassicEditorSemanticSnapshot, haveSameClassicEditorSemanticFreshness } from "./semantic-snapshot";
 
 /**
@@ -38,6 +38,12 @@ export function createState(
       targetId: null,
       navigationRevision: 0
     }),
+    documentSidebar: Object.freeze({
+      visible: false,
+      activePanelId: null,
+      targetId: null,
+      navigationRevision: 0
+    }),
     semantic: createInitialClassicEditorSemanticSnapshot()
   });
 }
@@ -68,16 +74,9 @@ export function sameUiState(previous: ClassicEditorUiState, state: ClassicEditor
     && previous.invisibleCharactersVisible === state.invisibleCharactersVisible
     && previous.hiddenTextVisible === state.hiddenTextVisible
     && previous.rulerVisible === state.rulerVisible
-    && previous.leftSidebar.visible === state.leftSidebar.visible
-    && previous.leftSidebar.activePanelId === state.leftSidebar.activePanelId
-    && previous.leftSidebar.targetId === state.leftSidebar.targetId
-    && previous.leftSidebar.navigationRevision === state.leftSidebar.navigationRevision
-    && previous.leftSidebar.focusRevision === state.leftSidebar.focusRevision
-    && previous.rightSidebar.visible === state.rightSidebar.visible
-    && previous.rightSidebar.activePanelId === state.rightSidebar.activePanelId
-    && previous.rightSidebar.targetId === state.rightSidebar.targetId
-    && previous.rightSidebar.navigationRevision === state.rightSidebar.navigationRevision
-    && previous.rightSidebar.focusRevision === state.rightSidebar.focusRevision
+    && sameSidebar(previous.leftSidebar, state.leftSidebar)
+    && sameSidebar(previous.rightSidebar, state.rightSidebar)
+    && sameSidebar(previous.documentSidebar, state.documentSidebar)
     && !semanticChanged && haveSameClassicEditorSemanticFreshness(previous.semantic, state.semantic);
 }
 
@@ -91,6 +90,26 @@ export function freezeUiState(state: ClassicEditorUiState): ClassicEditorUiState
     ...state,
     leftSidebar: Object.freeze({ ...state.leftSidebar }),
     rightSidebar: Object.freeze({ ...state.rightSidebar }),
+    documentSidebar: Object.freeze({ ...state.documentSidebar }),
     semantic: freezeClassicEditorSemanticSnapshot(state.semantic)
   });
+}
+
+/**
+ * @param previous - Current state of one sidebar place.
+ * @param state - Candidate state of the same place.
+ * @returns Whether the place shows the same panel, target and requests.
+ */
+function sameSidebar(previous: ClassicEditorSidebarState, state: ClassicEditorSidebarState): boolean {
+  return previous.visible === state.visible && previous.activePanelId === state.activePanelId
+    && previous.targetId === state.targetId && previous.navigationRevision === state.navigationRevision
+    && previous.focusRevision === state.focusRevision;
+}
+
+/**
+ * @param side - Product sidebar place.
+ * @returns Key of its state in the UI snapshot.
+ */
+export function classicEditorSidebarKey(side: ClassicEditorSidebarSide): "leftSidebar" | "rightSidebar" | "documentSidebar" {
+  return side === "left" ? "leftSidebar" : side === "right" ? "rightSidebar" : "documentSidebar";
 }

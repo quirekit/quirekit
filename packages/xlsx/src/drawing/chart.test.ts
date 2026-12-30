@@ -119,3 +119,21 @@ test("preserves an empty cached series using the category labels of its shared a
     series: [{ name: "收入", xAxis: 0 }, { name: "回款比例", xAxis: 0, values: [null, null, null] }]
   });
 });
+
+test("keeps price gaps and surface row positions in a workbook with other charts", () => {
+  const series = [[12, 13, 11], [15, null, 14], [8, 9, 10], [11, 10, 13]].map((values, order) =>
+    `<ser><idx val="${order}"/><order val="${order}"/><tx><v>R${order}</v></tx><val><numLit><ptCount val="3"/>` +
+    values.map((v, i) => v === null ? "" : `<pt idx="${i}"><v>${v}</v></pt>`).join("") + "</numLit></val></ser>").reverse().join("");
+  for (const kind of ["stockChart", "surfaceChart", "surface3DChart"]) {
+    const bytes = withPart("xl/charts/chart1.xml", xml => xml.replace(/<barChart>.*?<\/lineChart>/u, `<${kind}>${series}</${kind}>`));
+    const file = openXlsx(kind, bytes);
+    expect(file.charts[1]?.preview.plot.kind).toBe("cartesian");
+    const plot = file.charts[0]?.preview.plot;
+    if (kind === "stockChart") {
+      expect(plot).toEqual({ kind: "stock", prices: [[12, 11, 8, 15], null, [11, 13, 10, 14]], categories: ["1", "2", "3"] });
+    } else {
+      expect(plot?.kind).toBe("heatmap");
+      if (plot?.kind === "heatmap") expect(plot.series[1]).toEqual({ name: "R1", values: [15, null, 14] });
+    }
+  }
+});

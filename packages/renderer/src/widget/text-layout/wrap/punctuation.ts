@@ -1,4 +1,5 @@
 import { parseQuireFontPixelSize } from "../../../core/font/size";
+import { canHangSpace } from "../graphemes";
 import type { BreakUnit, RunGrapheme } from "../units";
 import type { LineSlotRun } from "./types";
 
@@ -81,7 +82,7 @@ export function resolvePunctuationReduction(room: PunctuationRoom): number {
  */
 export function fitPunctuationAdvances(slot: LineSlotRun, advances: number[], spacing: Map<number, number>): void {
   let end = slot.hangingEnd !== undefined && slot.graphemes.at(-1) === slot.hangingEnd ? advances.length - 1 : advances.length;
-  while (end > 0 && slot.graphemes[end - 1]!.text === " ") end--;
+  while (end > 0 && canHangSpace(slot.graphemes[end - 1]!)) end--;
   let width = 0, available = 0;
   for (let i = 0; i < end; i++) {
     width += advances[i]!;

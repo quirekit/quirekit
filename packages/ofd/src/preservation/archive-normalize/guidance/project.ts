@@ -96,8 +96,9 @@ export function organizeAppearance(base: SourceBase, changes: OFDArchiveStructur
   placeLocalAssets(plan, common);
   const maximum = sourceChild(common, "MaxUnitID")!;
   plan.maximum = highestId(plan.graph, Number(maximum.text));
-  groupTextLines(plan);
-  sharePaint(plan, common, boundPaintElements(base, projection));
+  const bound = boundPaintElements(base, projection);
+  groupTextLines(plan, bound);
+  sharePaint(plan, common, bound);
   if (plan.maximum > Number(maximum.text)) {
     editsFor(plan, plan.documentPath).push({ start: maximum.contentAt, end: maximum.closeAt, value: String(plan.maximum) });
   }

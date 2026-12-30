@@ -8,5 +8,9 @@ export type {
   QuireKitSplitterPanelChangeDetails,
   QuireKitSplitterPanelSlotProps,
   QuireKitSplitterResizeBehavior,
-  QuireKitSplitterResizeDetails
+  QuireKitSplitterResizeDetails,
+  QuireResizeGripHandle,
+  QuireResizeGripLimits,
+  QuireResizeGripOptions,
+  QuireResizeGripState
 } from "./types";

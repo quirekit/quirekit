@@ -1,5 +1,37 @@
 # @quirekit/whiteboard-core
 
+## 0.5.1
+
+### Patch Changes
+
+- Lasso strokes and choose Add linked text, or put a paragraph from an AI note on the board. Search for the text after reopening the file and choose Locate source to select the original objects. Only the chosen paragraph is copied.
+
+  用套索圈选笔迹后可添加关联文字，也可以从 AI 笔记中把一个段落放回白板。重新打开文件后，搜索文字并选择「定位原迹」即可找到原对象。其他笔记仍保留在本机。
+
+- Export selected note passages and tables as editable Block backups or Word documents. Compare a previously edited copy with the note, check the original handwriting beside the preview, and keep manual text and checkbox changes when saving a new copy.
+
+  白板笔记可按段落和整表生成可编辑的块文档备份或 Word 文档。对照已编辑的副本时，可在预览旁查看原迹。另存副本默认保留手动修改的文字和待办勾选。
+
+- Select an original stroke in the note comparison view to correct its passage. The editor checks every linked object's revision before moving the caret.
+
+  在校对视图点击原笔迹即可修改对应段落。定位前逐一核对段落关联的所有原件版本。
+
+- Export a private note with just its cited objects and images. Preview the file, keep only the note or append its originals as an undoable page with an editable local copy.
+
+  支持将私有笔记和引用的原稿对象、图片一起导出。导入时可预览并只保存笔记，也可把原稿追加为可撤销的新页，继续校对本机副本。
+
+- Whiteboard note recognition now checks the complete request size, splits large pages, and links each line to its strokes. Retry a failed region without resending completed work. The editor keeps the source in view during review. Hosts can run the same recognition session without a window.
+
+  白板整理手稿时会检查完整请求大小，按版面分区识别大页，并保留每行与原笔迹的关联。某一区识别失败后可单独重试。校对时原稿会避开笔记面板。宿主也能在无窗口环境中使用同一套识别流程。
+
+- Export an editable whiteboard note with its task states and references, or share a readable Markdown copy. Preview a note before importing it. Place text from multiple selected paragraphs beside the original strokes and undo it in one step.
+
+  白板笔记可以导出为保留勾选状态和原迹关联的可编辑文件，或直接阅读的 Markdown。导入前可以预览。跨段选中文字后可以批量放回原稿旁，一次撤销。
+
+- Select replacement strokes when a note loses its source. Preview the affected references and save a separate copy while preserving the original note and drawing.
+
+  笔记原迹失效时，可选中新笔迹，先核对受影响的引用，再另存关联副本。原笔记和白板保持不变。
+
 ## 0.5.0
 
 ### Patch Changes

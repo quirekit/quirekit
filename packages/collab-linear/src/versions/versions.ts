@@ -57,12 +57,19 @@ export class RoomVersions {
     return record;
   }
 
+  /** @param generation - The room's generation. @returns Who changed the document since its latest version. */
+  private async contributors(generation: string): Promise<ActivityActor[]> {
+    const latest = (await this.options.store.list({ documentId: this.options.documentId, limit: 1 })).items[0];
+    return this.room.authorsSince(latest?.epoch === generation ? latest.sequence : 0).map((author) => ({ ...author, trust: "verified" }));
+  }
+
   /** @param version - Name and author. @param trigger - Automatic or named. @returns Record. */
   private save(version: SaveVersion, trigger: "auto" | "named"): Promise<VersionRecord> {
     return this.room.exclusive(async ({ generation, version: at, doc }) => {
       if (trigger === "auto") this.lastAuto = (this.options.clock ?? systemClock).now();
+      const contributors = await this.contributors(generation);
       return this.options.store.create({ documentId: this.options.documentId, epoch: generation, sequence: at, trigger,
-        ...(version.name === undefined ? {} : { name: version.name }), ...(version.actor === undefined ? {} : { actor: version.actor }) },
+        ...(contributors.length === 0 ? {} : { contributors }), ...(version.name === undefined ? {} : { name: version.name }), ...(version.actor === undefined ? {} : { actor: version.actor }) },
       { format: VERSION_FORMAT, value: JSON.stringify(jsonDocument(doc)) });
     });
   }

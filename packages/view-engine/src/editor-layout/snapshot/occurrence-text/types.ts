@@ -9,6 +9,8 @@ export type { QuireSourceFlowPageBand as PaginationTextBand } from "@quirekit/la
 export interface QuirePaginationTextSource {
   /** Physical sheet offset, accounting for sections sharing one sheet. */
   readonly physicalPageOffset?: number | undefined;
+  /** Accepted page count after continuous-section and parity placement. */
+  readonly sectionPageCount?: number | undefined;
   /** Effective numbering owner, or null for unsectioned documents. */
   readonly section: QuirePageSection | null;
   /** One-based section order. */

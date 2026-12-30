@@ -49,3 +49,22 @@
   text-align: center;
   min-width: 54px;
 }
+.qk-board-replay .qk-board-show-bar {
+  width: min(560px, calc(100% - 16px));
+  box-sizing: border-box;
+  font-size: 12px;
+}
+.qk-board-replay .qk-board-show-bar input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  height: 40px;
+  accent-color: var(--board-brand);
+  cursor: pointer;
+  touch-action: none;
+}
+.qk-board-replay .qk-board-show-bar button { min-width: 44px; min-height: 44px; }
+@media (max-width: 420px) {
+  .qk-board-replay .qk-board-show-bar { gap: 2px; }
+  .qk-board-replay .qk-board-show-bar > span { display: none; }
+}

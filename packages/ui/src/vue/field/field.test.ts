@@ -65,8 +65,7 @@ describe.each([["Input", Input], ["InputNumber", InputNumber], ["Textarea", Text
     expect(form.querySelector("input,textarea")).toBe(input);
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute("aria-invalid")).toBe("true");
-    const feedbackIds = [input.getAttribute("aria-describedby"), input.getAttribute("aria-errormessage")]
-      .filter(Boolean).join(" ").split(/\s+/);
+    const feedbackIds = input.getAttribute("aria-describedby")!.split(" ");
     expect(feedbackIds.some(id => document.getElementById(id)?.textContent === "Enter a valid amount")).toBe(true);
     expect(input.value).toBe("12");
     state.invalid = false;

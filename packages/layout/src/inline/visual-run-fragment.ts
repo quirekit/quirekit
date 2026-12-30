@@ -26,6 +26,8 @@ export function buildVisualRunFragment(input: {
   readonly options: QuireInlineLayoutOptions;
   readonly run: QuireInlineTextRun;
   readonly visualRun: QuireShapedVisualRun;
+  /** First source position excluded from underline decoration on this line. */
+  readonly underlineEnd?: number | undefined;
   readonly lineY: number;
   readonly baseline: number;
   readonly lineHeight: number;
@@ -47,6 +49,9 @@ export function buildVisualRunFragment(input: {
   const caretStops = buildVisualRunCaretStops(visualRun, rtl, run, from, to);
   const shapedRun = buildVisualRunShapedRun(visualRun, run, fromOffset, rtl);
   const baselineShift = run.baselineShift ?? 0;
+  const underline = input.underlineEnd !== undefined && input.underlineEnd < to && run.textDecoration?.includes("underline")
+    ? { ...(run.underline ?? { style: "single" }), endOffset: Math.max(0, input.underlineEnd - from) }
+    : run.underline;
 
   return buildQuireTextFragment({
     id: `${options.id}:text-${input.fragmentCount}`,
@@ -74,7 +79,7 @@ export function buildVisualRunFragment(input: {
       : { textBackgroundColor: run.backgroundColor }),
     ...(run.textBorder === undefined ? {} : { textBorder: run.textBorder }),
     ...(run.textDecoration === undefined ? {} : { textDecoration: run.textDecoration }),
-    ...(run.underline === undefined ? {} : { underline: run.underline }),
+    ...(underline === undefined ? {} : { underline }),
     ...(run.emphasisMark === undefined ? {} : { emphasisMark: run.emphasisMark }),
     ...(run.glyphEffects === undefined ? {} : { glyphEffects: run.glyphEffects }),
     ...(run.textEffect === undefined ? {} : { textEffect: run.textEffect }),

@@ -99,7 +99,7 @@ export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | 
         const entry = operationId === undefined ? (part.kind === "trace" ? part.entry : undefined) : traces.get(operationId);
         const operation = operationId === undefined ? undefined : operations.get(operationId);
         const step = projectTool(id, entry, operation, operationId !== undefined && waiting.has(operationId), interrupted, locale,
-          operationId === undefined ? undefined : progress.get(operationId));
+          entry?.progress ?? (operationId === undefined ? undefined : progress.get(operationId)), offers.tools);
         // The time of a reviewed edit is mostly the person reading it.
         steps.set(id, entry === undefined || (operationId !== undefined && reviewed.has(operationId)) ? step
           : { ...step, startedAt: Date.parse(entry.startedAt), endedAt: entry.finishedAt === undefined ? undefined : Date.parse(entry.finishedAt) });
@@ -147,7 +147,7 @@ export function projectChatMessages(snapshot: Pick<AiChatSnapshot, "messages" | 
       align: message.role === "user" ? "end" : "start", variant: message.role === "user" ? "soft" : "plain",
       parts: projectProcessSequences(parts, steps, message.id, locale), state, ...(message.content ? { copyText: message.content } : {}),
       ...(thinking ? { statusText: "" } : asking ? { statusText: locale === "zh-CN" ? "等待你的回答" : "Waiting for your answer" } : {}),
-      ...(interrupted ? { statusText: failureLabel(message.errorCode ?? (state === "stopped" ? "cancelled" : undefined), locale) } : {}),
+      ...(interrupted ? { statusText: message.errorMessage ?? failureLabel(message.errorCode ?? (state === "stopped" ? "cancelled" : undefined), locale) } : {}),
       ...(actions.length ? { actions } : {})
     };
   });

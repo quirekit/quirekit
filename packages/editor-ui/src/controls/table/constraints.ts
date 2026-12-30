@@ -4,8 +4,8 @@ import type { EditorUITableAxis } from "./types";
 export const editorUITableMinimumColumnWidth = 24;
 /** Minimum positive row frame exposed by drag resize, in document pixels. */
 export const editorUITableMinimumRowHeight = 1;
-/** Leading extent of table rail and insertion controls, in client CSS pixels. */
-export const editorUITableChromeOutset = 22;
+/** Leading extent of table rail and insertion controls, in client CSS pixels: the 16px "+" sits right beyond the 3px gap and 10px rail. */
+export const editorUITableChromeOutset = 3 + 10 + 16;
 
 /**
  * Clamps one pointer delta so the resized axis item remains usable.

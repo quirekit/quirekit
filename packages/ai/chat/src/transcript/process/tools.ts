@@ -1,4 +1,5 @@
-import type { DocumentToolText } from "./types";
+import type { AiChatLocale, AiChatText, AiChatWorkspaceOptions } from "../../types";
+import type { DocumentToolText, ToolView } from "./types";
 
 /** Tool labels shared between the activity timeline and per-request accounting. */
 export const documentTools: Readonly<Record<string, DocumentToolText>> = {
@@ -18,3 +19,27 @@ export const documentTools: Readonly<Record<string, DocumentToolText>> = {
   slide_look: { zh: "查看幻灯片", en: "View slide", running: "Viewing the slide", icon: "fileText", activity: "page" },
   delegate: { zh: "分组同时处理", en: "Work on parts in parallel", running: "Working on parts in parallel", icon: "users", activity: "other" }
 };
+
+/** @param value - Host wording. @param locale - Product language. @returns The wording in this language. */
+function wording(value: AiChatText, locale: AiChatLocale): string {
+  return typeof value === "string" ? value : value[locale];
+}
+
+/**
+ * Names a tool from the host's description, then the built-in ones. Unknown names are internal and stay hidden.
+ * @param name - Model-visible tool name.
+ * @param tools - The host's own tools.
+ * @param locale - Product language.
+ * @returns How it reads, or undefined for an unknown tool.
+ */
+export function describeTool(name: string | undefined, tools: AiChatWorkspaceOptions["tools"], locale: AiChatLocale): ToolView | undefined {
+  if (name === undefined) return undefined;
+  const zh = locale === "zh-CN";
+  const own = tools && Object.hasOwn(tools, name) ? tools[name] : undefined;
+  if (own) {
+    const title = wording(own.label, locale);
+    return { title, current: own.running === undefined ? zh ? `正在${title}` : title : wording(own.running, locale), icon: own.icon, activity: "other", own: true };
+  }
+  const known = Object.hasOwn(documentTools, name) ? documentTools[name] : undefined;
+  return known && { title: zh ? known.zh : known.en, current: zh ? `正在${known.zh}` : known.running, icon: known.icon, activity: known.activity, own: false };
+}

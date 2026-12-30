@@ -101,6 +101,7 @@ function pair(x: number, y: number): string {
  */
 export function encodeOFDText(value: string): string {
   let result = "";
+  let offset = 0;
   for (const character of value) {
     const codePoint = character.codePointAt(0)!;
     const allowed =
@@ -110,7 +111,11 @@ export function encodeOFDText(value: string): string {
       (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
       (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
       (codePoint >= 0x10000 && codePoint <= 0x10ffff);
-    result += allowed ? character : `\\${codePoint.toString(16).padStart(4, "0")}`;
+    // A literal backslash before exactly four hexadecimal digits starts a
+    // TextCode escape. Protect the slash without changing character offsets.
+    const ambiguous = character === "\\" && /^[0-9a-f]{4}$/iu.test(value.slice(offset + 1, offset + 5));
+    offset += character.length;
+    result += allowed && !ambiguous ? character : `\\${codePoint.toString(16).padStart(4, "0")}`;
   }
   return result;
 }

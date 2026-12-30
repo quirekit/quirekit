@@ -27,6 +27,14 @@ it.each([{ sources: [0] }, { sources: [2] }, { sources: [] }, { kind: "script" }
     ).rejects.toThrow();
   }
 );
+it("requests a literal reading without changing the default organization contract", async () => {
+  const complete = vi.fn(async () => ({ text: JSON.stringify(note) }));
+  await organizeWhiteboardNote({ complete }, image, evidence, signal, 262144, "transcript");
+  expect(complete).toHaveBeenCalledWith(expect.objectContaining({
+    system: expect.stringContaining("Preserve repeated lines")
+  }));
+});
+
 it("ignores late results after cancellation", async () => {
   const controller = new AbortController();
   await expect(

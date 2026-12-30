@@ -29,7 +29,7 @@ export const colorPickerPaletteShortcuts = [
     }
   ], { layer: "qk-recipes" }],
   ["qk-color-picker__positioner", [
-    { "--z-index": "var(--qk-color-picker-layer,var(--qk-layer-overlay)) !important", "z-index": "var(--qk-color-picker-layer,var(--qk-layer-overlay))" }
+    { "--z-index": "calc(var(--qk-color-picker-layer,var(--qk-layer-overlay)) + var(--qk-surface-depth, 0)) !important", "z-index": "var(--z-index)" }
   ], { layer: "qk-recipes" }],
   ["qk-color-picker__positioner--modal", [{ "--qk-color-picker-layer": "calc(var(--qk-layer-modal) + 1)" }], { layer: "qk-recipes" }],
   ["qk-color-picker__content", [

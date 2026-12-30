@@ -31,6 +31,12 @@ export interface EditorSurfaceProps<Source, Engine> {
   onError?: (reason: unknown) => void;
 }
 
+/** Embedding setting shared by the file editors. */
+export interface EditorEmbeddingProps {
+  /** Hand the document's name, opening, saving, appearance and language to the host page, optionally adjusting the header. */
+  embedded?: import("@quirekit/editor-ui/workspace").EditorEmbeddingOption | undefined;
+}
+
 /** Inputs shared by all toolbar-backed workspaces. */
 export interface EditorWorkspaceProps {
   /** A product that already measures keyboard and device constraints can supply its own layout. */

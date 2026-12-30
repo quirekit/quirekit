@@ -75,6 +75,7 @@ import type { Messages as SelectionHandlesMessages } from "./components/selectio
 import type { Messages as IconCatalogMessages } from "./components/icon-catalog";
 import type { Messages as FileUploadMessages } from "./components/file-upload";
 import type { Messages as JsonViewerMessages } from "./components/json-viewer";
+import type { Messages as TabsMessages } from "./components/tabs";
 /** Interface text of every localized component, keyed by component. */
 export interface QuireKitMessages {
   /** Audio and video playback. */ readonly mediaPlayer: MediaPlayerMessages;
@@ -229,6 +230,7 @@ export interface QuireKitMessages {
   readonly fileUpload: FileUploadMessages;
   /** JsonViewer. */
   readonly jsonViewer: JsonViewerMessages;
+  readonly tabs: TabsMessages;
 }
 
 /** Component whose text a language pack provides. */

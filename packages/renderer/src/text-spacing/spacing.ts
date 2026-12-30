@@ -60,13 +60,17 @@ export function expandTextSlotAdvances<Grapheme extends TextSpacingGrapheme>(
     : collect((current, next) => current.text === " " || (eastAsianCell.test(current.text) && eastAsianCell.test(next.text)));
   if (mode === "distribute" && opportunities.length === 0) opportunities = collect(() => true);
   if (opportunities.length === 0) return changed;
-  const natural = advances.slice(0, end).reduce((sum, advance) => sum + advance, 0);
+  // Trailing spaces never offer expansion points. A fitted space and any
+  // blanks before it still consume real width before we divide the slack.
+  let measuredEnd = graphemes.length;
+  while (measuredEnd > end && !graphemes[measuredEnd - 1]!.fitSpace) measuredEnd -= 1;
+  const natural = advances.slice(0, measuredEnd).reduce((sum, advance) => sum + advance, 0);
   const remaining = width - natural;
   if (remaining <= 0) return changed;
 
   // Source whitespace keeps its anchors, but trailing blanks cannot consume the
   // expandable text width. The final opportunity absorbs floating-point residue.
-  for (let index = end; index < advances.length; index += 1) {
+  for (let index = measuredEnd; index < advances.length; index += 1) {
     if (advances[index] !== 0) changed.set(index, -advances[index]!);
     advances[index] = 0;
   }

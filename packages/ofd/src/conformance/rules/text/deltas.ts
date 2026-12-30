@@ -112,5 +112,10 @@ export function checkDeltas(
  * @returns Unicode scalar value count.
  */
 export function characterCount(text: string): number {
-  return [...text.replace(/\\[0-9A-Fa-f]{4}/gu, "?")].length;
+  // Restore UTF-16 code units before counting scalars. Adjacent surrogate
+  // escapes are one character for DeltaX, DeltaY and CGTransform offsets.
+  const decoded = text.replace(/\\([0-9A-Fa-f]{4})/gu, (_, hex: string) =>
+    String.fromCharCode(Number.parseInt(hex, 16))
+  );
+  return [...decoded].length;
 }

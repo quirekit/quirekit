@@ -29,8 +29,8 @@ export function createClassicEditorParagraphFormattingReader(editor: QuireEditor
   return (node) => {
     const hit = cache.get(node);
     if (hit) return hit;
-    const { pagination, lineSpacing, snapToGrid, avoidPunctuationBreaks, autoSpacing, tabs, alignment, lineFit } = paragraphModel.resolveParagraph(node, context, undefined);
-    const value = { pagination, lineSpacing, snapToGrid, avoidPunctuationBreaks, autoSpacing, tabs, alignment, lineFit };
+    const { pagination, lineSpacing, snapToGrid, avoidPunctuationBreaks, autoSpacing, tabs, alignment, lineFit, frame } = paragraphModel.resolveParagraph(node, context, undefined);
+    const value = { pagination, lineSpacing, snapToGrid, avoidPunctuationBreaks, autoSpacing, tabs, alignment, lineFit, frame };
     cache.set(node, value);
     return value;
   };

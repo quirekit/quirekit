@@ -94,3 +94,39 @@ it("reveals a programmatically selected tab within its own horizontal header", a
     expect(host.scrollTop).toBe(7);
   } finally { app.unmount(); host.remove(); }
 });
+
+it("closes a tab by button, middle click or Delete and hands selection to its neighbour", async () => {
+  const { ref } = await import("vue");
+  const items = ref(["a", "b", "c", "d"].map(value => ({ value, label: value.toUpperCase(), closable: value !== "d" })));
+  const value = ref("b");
+  const closed: string[] = [];
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(Tabs, {
+    label: "Files", items: items.value, modelValue: value.value, renderPanels: false,
+    "onUpdate:modelValue": next => { value.value = next!; },
+    onClose: id => { closed.push(id); items.value = items.value.filter(item => item.value !== id); }
+  }) });
+  app.mount(host);
+  const settle = async () => { await nextTick(); await nextTick(); await nextTick(); };
+  const tab = (label: string) => [...host.querySelectorAll<HTMLElement>('[role="tab"]')].find(node => node.textContent?.trim() === label)!;
+  try {
+    await settle();
+    const list = host.querySelector('[role="tablist"]')!;
+    expect(list.querySelectorAll(".qk-tabs__close")).toHaveLength(3);
+    expect(tab("D").parentElement).toBe(list);
+    tab("B").focus();
+    tab("B").dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+    await settle();
+    expect(value.value).toBe("c");
+    expect(document.activeElement).toBe(tab("C"));
+    host.querySelector<HTMLElement>('[aria-label="关闭“A”"]')!.click();
+    await settle();
+    expect(value.value).toBe("c");
+    tab("C").parentElement!.dispatchEvent(new MouseEvent("auxclick", { button: 1, bubbles: true }));
+    await settle();
+    expect(value.value).toBe("d");
+    tab("D").dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+    expect(closed).toEqual(["b", "a", "c"]);
+  } finally { app.unmount(); host.remove(); }
+});

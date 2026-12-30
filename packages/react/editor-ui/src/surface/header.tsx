@@ -1,15 +1,16 @@
 import { officeHistoryActions } from "../office/history";
 import { useId, useRef, useState } from "react";
 import { QuireIcon, QuireIconButton, QuireTabs, QuireToolbar, type QuireKitToolbarEntry } from "@quirekit/ui-react";
-import { officeFileEntries, officeHeaderParts, officeTabs, type OfficeProduct } from "@quirekit/editor-ui/workspace";
+import { officeFileEntries, officeHeaderParts, officeTabs, type OfficeProduct, type ResolvedEditorEmbedding } from "@quirekit/editor-ui/workspace";
 import { EditorUIDocumentTitle, EditorUISaveStatus } from "../workspace/controls";
 import { EditorUIFileMenu } from "../workspace/file";
 import { OfficeActions, OfficeFiles } from "../office/files";
+import { EditorUIHostSlot } from "../workspace/host-slot";
 import type { OfficeWorkspaceSpec } from "./types";
 
 /** @param props - Product navigation and already-authorized commands. @returns One accessible native title bar and task panel. */
-export function OfficeHeader({product, narrow, expanded, toggle, label, labels, en, tabs, taskRow, contextTabs, tab, change, items, toolbarLayout, mobileTools, bottomBar, hideTools, mobileAction, headerActions, fileActions, execute, renderItem, renderContent, files, setLanguage, dark, toggleTheme}: {
-  product: OfficeProduct; narrow: boolean; label: string; en: boolean; tab: string; change: (key: string) => void;
+export function OfficeHeader({embedding, product, narrow, expanded, toggle, label, labels, en, tabs, taskRow, contextTabs, tab, change, items, toolbarLayout, mobileTools, bottomBar, hideTools, mobileAction, headerActions, fileActions, execute, renderItem, renderContent, files, setLanguage, dark, toggleTheme}: {
+  embedding: ResolvedEditorEmbedding; product: OfficeProduct; narrow: boolean; label: string; en: boolean; tab: string; change: (key: string) => void;
   items: readonly QuireKitToolbarEntry[]; execute: (key: string, payload?: unknown, nativeEvent?: Event) => void;
   hideTools?:boolean | undefined; bottomBar: boolean; expanded:boolean; toggle:(expanded:boolean)=>void;
   labels: OfficeWorkspaceSpec<unknown>["labels"];
@@ -82,9 +83,10 @@ export function OfficeHeader({product, narrow, expanded, toggle, label, labels, 
   return <Frame ref={setRoot} className={"qk-layout-fixed qk-editor-workspace__header" + (sheet ? " " + officeHeaderParts.sheet.frame : "")} data-office={product} data-ofd-flow-control={ofd ? "" : undefined} data-compact={narrow || undefined}>
     <Row {...sheet && {"aria-label":en ? "Workbook tasks" : "工作簿任务"}} className={pdf ? "pdf-header" : sheet ? "qe-task-row " + (taskRow ?? "") : ofd ? "app-header" : "pptx-header"}>
       <div className={pdf ? "pdf-identity" : sheet ? "qe-identity" : "task-left"}>
-        {files ? <OfficeFiles {...{root,input,product,files,en,execute,setLanguage,mobileSheet}}/> : !!menu?.length &&
+        {files ? <OfficeFiles {...{embedding,root,input,product,files,en,execute,setLanguage,mobileSheet}}/> : !!menu?.length &&
           <EditorUIFileMenu label={en ? "File" : "文件"} items={menu} onSelect={value => execute(value)}/>}
-        {!files?.embedded && (ofd || pptx ? <div className="document-identity">{identity}{dirty}</div> : <>{identity}{dirty}</>)}
+        {!embedding.embedded && !files?.embedded && (ofd || pptx ? <div className="document-identity">{identity}{dirty}</div> : <>{identity}{dirty}</>)}
+        {embedding.start && <EditorUIHostSlot mount={embedding.start}/>}
       </div>
       {!mobileSheet && !bottomBar && !(sheet && hideTools) && (pdf || sheet ? tasks : <div className="task-center">{tasks}</div>)}
       <div className={pdf ? "pdf-header-actions" : sheet ? "qe-actions" : "header-actions"}>
@@ -98,6 +100,7 @@ export function OfficeHeader({product, narrow, expanded, toggle, label, labels, 
             onClick={() => execute(action.value)}><QuireIcon name={action.icon ?? "fileText"}/></QuireIconButton>)}
         {sheet && headerActions}
         {narrow && mobileAction}
+        {embedding.end && <EditorUIHostSlot mount={embedding.end}/>}
       </div>
     </Row>
     {!bottomBar && !hideTools && (pdf ? <div id={id} role="tabpanel" aria-label={current.label} className="pdf-ribbon">{toolbar}</div>

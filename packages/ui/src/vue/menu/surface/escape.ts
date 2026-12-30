@@ -10,8 +10,8 @@ export function provideMenuDismissal(): () => boolean {
   let consumed = false;
   provide(retainRoot, () => {
     consumed = true;
-    // A second keydown can arrive before the next timer, after focus has returned.
-    queueMicrotask(() => { consumed = false; });
+    // The menu machine queues the root close one microtask later. Release right after it, before the next keydown.
+    queueMicrotask(() => queueMicrotask(() => { consumed = false; }));
   });
   return () => !consumed;
 }

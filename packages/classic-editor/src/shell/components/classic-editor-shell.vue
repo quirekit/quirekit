@@ -3,6 +3,8 @@ import { computed, ref, shallowRef, toRef, useId } from "vue";
 import { useClassicEditorCommandBar } from "../composables/use/command-bar";
 import { useClassicEditorShellContributions } from "../composables/use/shell-contributions";
 import type { ClassicEditorShellModel } from "../types";
+import { EditorUIHostSlot } from "@quirekit/editor-ui/vue/workspace";
+import { resolveEditorEmbedding } from "@quirekit/editor-ui/workspace";
 import { QuireButton } from "@quirekit/ui/vue";
 import ClassicEditorProductPopmenu from "./classic-editor-product-popmenu.vue";
 import ClassicEditorBehaviorSurfaces from "./classic-editor-behavior-surfaces.vue";
@@ -18,6 +20,7 @@ import ClassicEditorTaskNavigation from "./title-bar/task-navigation.vue";
 import ClassicEditorZoom from "./status-bar/zoom.vue";
 import ClassicEditorSidebarRail from "./sidebar-rail.vue";
 import ClassicEditorSidebarReveal from "./sidebar-reveal.vue";
+import ClassicEditorSidebarResize from "./sidebar-resize.vue";
 import ClassicEditorDocumentLoading from "./document-loading.vue";
 
 /** Root shell component inputs. */
@@ -28,6 +31,7 @@ interface ClassicEditorShellProps {
 
 const props = defineProps<ClassicEditorShellProps>();
 const model = toRef(props, "model");
+const embedding = computed(() => resolveEditorEmbedding(props.model.options.embedded));
 const rootElement = ref<HTMLElement>();
 const commandPanelId = `qk-command-panel-${useId()}`;
 const { locale, message } = useClassicEditorShellContributions(model);
@@ -48,8 +52,12 @@ const feedbackStatusHost = shallowRef<HTMLElement | null>(null);
 function closeMobilePanels(): void {
   props.model.context?.ui.closeSidebar("left");
   props.model.context?.ui.closeSidebar("right");
+  props.model.context?.ui.closeSidebar("document");
 }
-const mobilePanelOpen = computed(() => props.model.compact && (props.model.context?.ui.state.leftSidebar.visible || props.model.context?.ui.state.rightSidebar.visible));
+const mobilePanelOpen = computed(() => {
+  const state = props.model.context?.ui.state;
+  return props.model.compact && !!state && (state.leftSidebar.visible || state.rightSidebar.visible || state.documentSidebar.visible);
+});
 const backend = computed(() => props.model.context?.backend ?? props.model.backend);
 const rulerVisible = computed(() => props.model.context?.ui.state.rulerVisible ?? props.model.options.ruler);
 // The template reads this flag, not the context: a replaced context alone must not rerender the shell.
@@ -64,7 +72,7 @@ const mounted = computed(() => props.model.context !== undefined);
     :data-backend="backend"
     :lang="locale"
   >
-      <header class="qk-classic-editor__header">
+      <header v-show="embedding.header" class="qk-classic-editor__header">
         <ClassicEditorTaskNavigation
           :active-tab="activeTab"
           :model="model"
@@ -77,9 +85,11 @@ const mounted = computed(() => props.model.context !== undefined);
             <ClassicEditorQuickActions :model="model" :groups="preview ? [] : commandBarGroups" />
             <div v-if="model.compact" ref="mobileHistoryHost" class="qk-classic-editor__mobile-history" />
             <ClassicEditorSidebarRail v-if="model.compact" :model="model" />
+            <EditorUIHostSlot v-if="model.compact && embedding.end" :mount="embedding.end" />
           </template>
           <template #right>
-            <ClassicEditorProductSwitches :model="model" :locale="locale" />
+            <ClassicEditorProductSwitches v-if="!embedding.embedded" :model="model" :locale="locale" />
+            <EditorUIHostSlot v-if="!model.compact && embedding.end" :mount="embedding.end" />
           </template>
         </ClassicEditorTaskNavigation>
         <ClassicEditorRibbon
@@ -115,7 +125,9 @@ const mounted = computed(() => props.model.context !== undefined);
         <aside
           class="qk-classic-editor__sidebar qk-classic-editor__sidebar--left"
           data-qk-classic-sidebar="left"
-        />
+        >
+          <ClassicEditorSidebarResize :model="model" />
+        </aside>
         <main
           class="qk-classic-editor__center"
           :data-ruler="rulerVisible ? 'visible' : 'hidden'"

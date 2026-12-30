@@ -30,7 +30,18 @@ export function createQuireAiPiModelPort(
   // "off" is expressed by leaving reasoning out of the request.
   const reasoning = selected === undefined || selected === "off" ? undefined : selected;
   const port: QuireAiModelPort = {
-    async complete({ system, prompt, images, signal }) {
+    async complete({ system, prompt, images, signal, maxRequestBytes }) {
+      // Pi maps the neutral messages to the final provider-specific body here, before fetch.
+      let oversized = false;
+      const budget = maxRequestBytes === undefined ? {} : {
+        /** @param payload - Fully populated JSON including the model and request options. */
+        onPayload(payload: unknown) {
+          if (new TextEncoder().encode(JSON.stringify(payload)).byteLength > maxRequestBytes) {
+            oversized = true;
+            throw new QuireAiPiError("request-too-large", "Request exceeds the configured byte limit.");
+          }
+        }
+      };
       if (images?.length && !runtime.model.input.includes("image")) throw new Error("This model does not accept images.");
       const content = images?.length
         ? [{ type: "text" as const, text: prompt }, ...images.map(image => ({ type: "image" as const, ...image }))]
@@ -38,9 +49,10 @@ export function createQuireAiPiModelPort(
       const message = await runtime.models.completeSimple(runtime.model, {
         systemPrompt: system,
         messages: [{ role: "user" as const, content, timestamp: Date.now() }]
-      }, { signal, ...(reasoning === undefined ? {} : { reasoning }) });
+      }, { signal, ...budget, ...(reasoning === undefined ? {} : { reasoning }) });
       if (message.stopReason === "error" || message.stopReason === "aborted") {
         signal.throwIfAborted();
+        if (oversized) throw new QuireAiPiError("request-too-large", "Request exceeds the configured byte limit.");
         throw new QuireAiPiError(classifyProviderFailure(message.errorMessage ?? ""), "The model could not complete this request.");
       }
       const text = message.content.flatMap(part => part.type === "text" ? [part.text] : []).join("");

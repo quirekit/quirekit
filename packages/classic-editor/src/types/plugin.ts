@@ -69,7 +69,10 @@ export interface ClassicEditorOpenDocumentContext {
 export type ClassicEditorOpenDocumentHook = (document: QuireJSONContent, context: ClassicEditorOpenDocumentContext) => QuireJSONContent;
 
 /** The part of the product context available without shell-specific UI or service registries. */
-export type ClassicSessionContext = Pick<ClassicEditorHookContext, "editor" | "root" | "locale" | "backend">;
+export type ClassicSessionContext = Pick<ClassicEditorHookContext, "editor" | "root" | "locale" | "backend"> & {
+  /** Document media services when the session is mounted in a Classic workspace. */
+  readonly instance?: Pick<ClassicEditorHookContext["instance"], "media">;
+};
 
 /** Ordinary product extensions, toolbar commands and hooks accepted by either native host. */
 export type ClassicSessionPlugin = Pick<ClassicEditorPlugin, "id" | "audience" | "extensions" | "toolbarPlugins" | "openDocument">

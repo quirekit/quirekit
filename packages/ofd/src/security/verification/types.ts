@@ -153,6 +153,8 @@ export interface OFDSignatureStamp {
 
 /** Verification result for one signature. */
 export interface OFDSignatureVerification {
+  /** True when adding an entry to the declaring index would change a protected file. */
+  readonly protectsSignatureList?: boolean;
   /** ID in the signature list. */
   readonly id: string;
   /** Declared type; the schema default is `Seal`. */

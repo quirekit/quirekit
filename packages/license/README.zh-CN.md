@@ -25,7 +25,7 @@ pnpm add @quirekit/license
 使用支持新期限的商业组件版本接入限时或永久授权。续期后调用 `setQuireKitLicense(newKey)`，已挂载的组件会重新检查。
 授权方签发不绑定地址的授权码后，可在没有网页地址的桌面应用和 Node 程序里使用。限时授权离线读取本机时钟。
 
-白板专业扩展和 AI 手稿整理使用 `whiteboard` 产品授权。MIT 白板无需授权码。
+AI 手稿整理使用 `whiteboard` 产品授权。14 种笔刷、工作坊、协作客户端和文件转换均按 MIT 提供，无需授权码。
 
 ### OEM 厂商
 

@@ -1,5 +1,5 @@
 import type { SimpleInstance } from "../../vendor/types";
-import type { MindMapEditorCommand } from "../../types";
+import type { MindMapBounds, MindMapEditorCommand } from "../../types";
 import { mindMapRuntimeMessages } from "../locale";
 import { mindMapHandleCenter, mindMapHandleSides, type MindMapHandleSide } from "./placement";
 
@@ -10,6 +10,7 @@ const PLUS = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke
 /** Instance-owned inputs of the quick-add handles. */
 export interface MindMapHandleOptions {
   /** @returns Whether authoring is currently unavailable (read-only, composing or busy). */ blocked(): boolean;
+  /** @returns Local visible geometry, reused until the next layout. */ nearby(): readonly MindMapBounds[];
   /** @param command - Topic creation requested by a handle. */ execute(command: MindMapEditorCommand): void;
 }
 
@@ -31,6 +32,10 @@ export function bindMindMapHandles(instance: SimpleInstance, overlay: HTMLElemen
     button.style.cssText = `position:absolute;width:${SIZE}px;height:${SIZE}px;margin:${-SIZE / 2}px 0 0 ${-SIZE / 2}px;padding:0;display:none;`
       + "place-items:center;border:2px solid var(--qk-mind-surface,#fff);border-radius:50%;background:var(--qk-mind-accent,#4855ec);color:#fff;"
       + "cursor:pointer;pointer-events:auto;box-shadow:0 1px 3px rgb(0 0 0 / .18);transition:transform .12s;";
+    if (kind === "sibling") {
+      button.style.borderColor = button.style.color = "var(--qk-mind-accent,#4855ec)";
+      button.style.background = "var(--qk-mind-surface,#fff)";
+    }
     button.addEventListener("pointerenter", () => { button.style.transform = "scale(1.12)"; });
     button.addEventListener("pointerleave", () => { button.style.transform = ""; });
     button.addEventListener("click", (event) => {
@@ -44,7 +49,20 @@ export function bindMindMapHandles(instance: SimpleInstance, overlay: HTMLElemen
    */
   function place(button: HTMLButtonElement, side: MindMapHandleSide | undefined, box: DOMRect | undefined, clearFold = false): void {
     if (!side || !box) { button.style.display = "none"; return; }
-    const center = mindMapHandleCenter(box, side, clearFold);
+    let center = mindMapHandleCenter(box, side, clearFold);
+    if (side === "bottom" && button === buttons.get("sibling")) {
+      const { scale, x } = instance.view, nearby = options.nearby();
+      // Slide along the lower edge if a narrow gap would cover the next title.
+      const clear = (left: number) => left + x >= 10 && left + x <= instance.width - 10 && !nearby.some(other =>
+        other.x * scale < left + 11 && (other.x + other.width) * scale > left - 11 &&
+        other.y * scale < center.y + 11 && (other.y + other.height) * scale > center.y - 11);
+      if (!clear(center.x)) {
+        const other = buttons.get("child")!;
+        const childX = Number.parseFloat(other.style.left), childY = Number.parseFloat(other.style.top);
+        const left = [box.left - 16, box.right + 16].find(at => Math.hypot(at - childX, center.y - childY) >= 22 && clear(at));
+        if (left !== undefined) center = { x: left, y: center.y };
+      }
+    }
     button.style.left = `${center.x}px`; button.style.top = `${center.y}px`; button.style.display = "grid";
   }
   /** Places the handles from the selected topic's world rectangle; no layout reads. */

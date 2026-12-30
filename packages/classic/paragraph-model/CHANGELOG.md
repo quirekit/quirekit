@@ -1,5 +1,21 @@
 # @quirekit/classic-paragraph-model
 
+## 0.5.1
+
+### Patch Changes
+
+- Content pasted from another Word document brings the paragraph, character and table styles it uses, with the styles they are based on and their numbering. Where the document already has a style of the same name, the content takes that style's look. DOCX export now also writes the numbering that belongs to a new style.
+
+  从另一篇 Word 文档粘贴内容时，会一并带来所用的段落、字符和表格样式，以及它们基于的样式和自带的编号；文档已有同名样式时，内容采用文档自己的样式。导出 DOCX 时，新样式自带的编号也会写入文件。
+
+- Word documents can reuse content from one another. `readWordExcerpt` takes blocks or a heading with everything under it, and `insertWordExcerpt` puts them into another document with their styles, lists and notes. Linked content can be updated in place with `updateWordExcerpt` or turned into ordinary content with `unlinkWordExcerpt`, each as one undo step. It takes the document's styles or keeps its own look. The functions also run on a server through `@quirekit/classic-docx/headless`.
+
+  Word 文档之间可以互相引用内容。`readWordExcerpt` 取出若干段落，或一个标题和它下面的全部内容；`insertWordExcerpt` 把它们连同样式、编号和脚注放进另一篇文档。引用的内容可以用 `updateWordExcerpt` 原处更新，也可以用 `unlinkWordExcerpt` 断开成普通内容，各算一次撤销；格式可以跟随所在文档，也可以保持来源原样。服务端从 `@quirekit/classic-docx/headless` 使用同一组接口。
+
+- Classic now preserves the DOCX setting for underlining trailing spaces. Visible underlined blanks fit within the line when text is right-aligned, centered or justified. Turning off trailing underlines keeps the spaces editable.
+
+  Classic 现在会保留 DOCX 的行尾空格下划线设置。右对齐、居中和两端对齐时，可见的填空线会计入行宽。关闭行尾下划线后，空格仍可编辑。
+
 ## 0.5.0
 
 ### Patch Changes

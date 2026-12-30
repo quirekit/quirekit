@@ -1,5 +1,5 @@
 /** File families have visual identities, not upload or security semantics. */
-export type QuireKitFileKind = 'document' | 'spreadsheet' | 'presentation' | 'pdf' | 'ofd' | 'image' | 'video' | 'audio' | 'archive' | 'code' | 'web' | 'markdown' | 'text' | 'design' | 'font' | 'file';
+export type QuireKitFileKind = 'document' | 'spreadsheet' | 'presentation' | 'pdf' | 'ofd' | 'image' | 'video' | 'audio' | 'archive' | 'code' | 'web' | 'markdown' | 'text' | 'design' | 'font' | 'block-document' | 'mind-map' | 'whiteboard' | 'file';
 
 /** Metadata used for presentation only; never validates file contents. */
 export interface QuireKitFileIconProps {
@@ -15,10 +15,20 @@ export interface QuireKitFileIconProps {
   readonly label?: string | undefined;
 }
 
+/** One drawn identity for families whose formats have no familiar letters. */
+export interface QuireKitFileMark {
+  /** Solid path data. */
+  readonly fill?: string | undefined;
+  /** Outlined path data. */
+  readonly stroke?: string | undefined;
+}
+
 /** Resolved presentation independent of Vue and native File objects. */
 export interface QuireKitFileIdentity {
   /** Stable color family. */
   readonly kind: QuireKitFileKind;
-  /** Short non-color identifier on the file silhouette. */
+  /** Short non-color identifier on the file silhouette; empty when the family draws a mark instead. */
   readonly badge: string;
+  /** Path data of the family mark, on the same 32 × 40 silhouette. */
+  readonly mark?: QuireKitFileMark | undefined;
 }

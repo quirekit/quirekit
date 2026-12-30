@@ -16,8 +16,8 @@ function isSpace(grapheme: RunGrapheme | undefined): boolean {
  * their run's wide spacing. Rules measured from Word output; see
  * docs/research/word-balanced-spaces-and-kerning.zh-CN.md.
  *
- * The differences become leading spacing of the following grapheme, so wrapping drops them
- * at a line's end and paint, caret and hit geometry share them.
+ * Tracking belongs to a boundary. A fitted space owns its width even when the following
+ * grapheme wraps, so that adjustment belongs to the space itself.
  *
  * @param graphemes - Logical source graphemes after automatic spacing.
  * @param enabled - Paragraph policy from the document profile.
@@ -41,15 +41,20 @@ export function markBalancedSpaces(
     return value * (space.horizontalScale ?? 1);
   };
   let marked: RunGrapheme[] | undefined;
-  for (let index = 0; index + 1 < graphemes.length; index++) {
-    const current = graphemes[index]!, next = graphemes[index + 1]!, previous = graphemes[index - 1];
+  for (let index = 0; index < graphemes.length; index++) {
+    const current = marked?.[index] ?? graphemes[index]!, next = graphemes[index + 1], previous = graphemes[index - 1];
+    if (!next && !current.fitSpace) break;
     if (current.inlineFit || current.characterGrid?.mode === "cells" || (current.level ?? 0) % 2 !== 0) continue;
     const space = isSpace(current);
-    const wide = space ? isSpace(previous) || isSpace(next) || eastAsian.test(previous?.text ?? "") || eastAsian.test(next.text)
+    const wide = space ? isSpace(previous) || isSpace(next) || eastAsian.test(previous?.text ?? "") || eastAsian.test(next?.text ?? "")
       : eastAsian.test(current.text);
     if (!wide) continue;
-    const gap = (space ? difference(current) : 0) + (current.wideSpacing ?? 0);
-    if (Math.abs(gap) < 1e-6) continue;
+    const extra = space ? difference(current) : 0;
+    if (current.fitSpace && Math.abs(extra) >= 1e-6) {
+      (marked ??= [...graphemes])[index] = { ...current, letterSpacing: (current.letterSpacing ?? 0) + extra };
+    }
+    const gap = (current.fitSpace ? 0 : extra) + (current.wideSpacing ?? 0);
+    if (!next || Math.abs(gap) < 1e-6) continue;
     (marked ??= [...graphemes])[index + 1] = { ...next, spacingBefore: (next.spacingBefore ?? 0) + gap };
   }
   return marked ?? graphemes;

@@ -126,6 +126,27 @@ describe("Classic sidebar panel lifecycle", () => {
     expect(closeSidebar).toHaveBeenCalledExactlyOnceWith("right");
   });
 
+  it("keeps the shell's divider in the sidebar, after whichever panel it shows", () => {
+    const elements = createShellRegions();
+    const divider = elements.root.ownerDocument.createElement("div");
+    divider.className = "qk-classic-editor__sidebar-resize";
+    elements.leftSidebar.append(divider);
+    const outline = { ...createMountedPanel("outline", vi.fn()), side: "left", label: "Outline" } as const;
+    const pages = { ...createMountedPanel("pages", vi.fn()), side: "left", label: "Pages" } as const;
+    const context = createContext(null, "canvas");
+    Object.assign(context.ui.state.leftSidebar, { activePanelId: "outline" });
+
+    renderSidebars(elements, [outline, pages], context);
+    expect([...elements.leftSidebar.children].map(child => child.className)).toEqual(["qk-classic-editor__sidebar-panel", divider.className]);
+    Object.assign(context.ui.state.leftSidebar, { activePanelId: "pages" });
+    renderSidebars(elements, [outline, pages], context);
+    expect(elements.leftSidebar.children).toHaveLength(2);
+    expect(elements.leftSidebar.lastElementChild).toBe(divider);
+    expect(elements.leftSidebar.textContent).toContain("pages");
+    destroyRenderedSidebars(elements);
+    expect([...elements.leftSidebar.children]).toEqual([divider]);
+  });
+
   it("collapses a left panel with the icon its reveal button answers", () => {
     const elements = createShellRegions();
     const closeSidebar = vi.fn();
@@ -142,65 +163,52 @@ describe("Classic sidebar panel lifecycle", () => {
     expect(elements.leftSidebar.querySelector("button[aria-label=Close]")).toBeNull();
   });
 
-  it("routes a workspace-owned right panel into the shared document scroller", () => {
+  it("renders a document panel beside the paper, independently of the right panel", () => {
     const elements = createShellRegions();
-    const destroy = vi.fn();
-    const panel = {
-      kind: "sidebar-panel",
-      id: "comments",
-      side: "right",
-      scrollOwner: "workspace",
-      label: "Comments",
-      render(context: ClassicEditorRenderContext) {
-        const body = context.ownerDocument.createElement("div");
-        body.dataset.commentRail = "true";
-        return { element: body, destroy };
-      }
-    } satisfies ClassicEditorSidebarPanelContribution;
+    const destroyReview = vi.fn();
+    const destroyAssistant = vi.fn();
+    const review = { ...createMountedPanel("review", destroyReview), side: "document" } satisfies ClassicEditorSidebarPanelContribution;
+    const assistant = createMountedPanel("assistant", destroyAssistant);
 
-    renderSidebars(elements, [panel], createContext("comments", "canvas"));
-
-    expect(elements.root.dataset.rightSidebarScrollOwner).toBe("workspace");
-    expect(elements.rightSidebar.hidden).toBe(true);
-    expect(elements.rightSidebar.childNodes).toHaveLength(0);
+    renderSidebars(elements, [review, assistant], createContext("assistant", "canvas", vi.fn(), "review"));
+    const reviewSection = elements.documentSidebar.firstElementChild;
+    const assistantSection = elements.rightSidebar.firstElementChild;
     expect(elements.documentSidebar.hidden).toBe(false);
-    expect(elements.documentSidebar.querySelector("h2")?.textContent)
-      .toBe("Comments");
-    expect(elements.documentSidebar.querySelector("[data-comment-rail=true]"))
-      .not.toBeNull();
+    expect(elements.rightSidebar.hidden).toBe(false);
+    expect(reviewSection?.textContent).toContain("review");
+    expect(assistantSection?.textContent).toContain("assistant");
 
-    renderSidebars(elements, [], createContext("comments", "canvas"));
-    expect(destroy).toHaveBeenCalledOnce();
-    expect(elements.documentSidebar.hidden).toBe(true);
+    // Closing and reopening the assistant keeps the same mounted review panel.
+    renderSidebars(elements, [review, assistant], createContext("assistant", "canvas", vi.fn(), "review", false));
+    expect(elements.rightSidebar.hidden).toBe(true);
+    expect(elements.documentSidebar.hidden).toBe(false);
+    renderSidebars(elements, [review, assistant], createContext("assistant", "canvas", vi.fn(), "review"));
+    expect(elements.documentSidebar.firstElementChild).toBe(reviewSection);
+    expect(elements.rightSidebar.firstElementChild).toBe(assistantSection);
+    expect(destroyReview).not.toHaveBeenCalled();
+    expect(destroyAssistant).not.toHaveBeenCalled();
   });
 
-  it("preserves a mounted panel and its draft across scroll-owner changes", () => {
+  it("moves a mounted document panel into the compact overlay and back", () => {
     const elements = createShellRegions();
-    const destroyPanel = vi.fn();
-    const destroyWorkspace = vi.fn();
-    const panelOwned = createMountedPanel("review", destroyPanel);
-    const workspaceOwned = {
-      ...createMountedPanel("review", destroyWorkspace),
-      scrollOwner: "workspace"
-    } satisfies ClassicEditorSidebarPanelContribution;
+    const destroy = vi.fn();
+    const review = { ...createMountedPanel("review", destroy), side: "document" } satisfies ClassicEditorSidebarPanelContribution;
 
-    renderSidebars(elements, [panelOwned], createContext("review", "canvas"));
-    const original = elements.rightSidebar.firstElementChild;
-    renderSidebars(elements, [workspaceOwned], createContext("review", "canvas"));
-
-    expect(destroyPanel).not.toHaveBeenCalled();
-    expect(destroyWorkspace).not.toHaveBeenCalled();
-    expect(elements.rightSidebar.hidden).toBe(true);
-    expect(elements.documentSidebar.hidden).toBe(false);
-    expect(elements.documentSidebar.firstElementChild).toBe(original);
-
+    renderSidebars(elements, [review], createContext(null, "canvas", vi.fn(), "review"));
+    const original = elements.documentSidebar.firstElementChild;
     elements.root.dataset.layout = "compact";
-    renderSidebars(elements, [workspaceOwned], createContext("review", "canvas"));
+    renderSidebars(elements, [review], createContext(null, "canvas", vi.fn(), "review"));
     expect(elements.rightSidebar.firstElementChild).toBe(original);
+    expect(elements.rightSidebar.hidden).toBe(false);
+    expect(elements.documentSidebar.hidden).toBe(true);
+
+    delete elements.root.dataset.layout;
+    renderSidebars(elements, [review], createContext(null, "canvas", vi.fn(), "review"));
+    expect(elements.documentSidebar.firstElementChild).toBe(original);
+    expect(destroy).not.toHaveBeenCalled();
 
     destroyRenderedSidebars(elements);
-    expect(destroyPanel).toHaveBeenCalledOnce();
-    expect(destroyWorkspace).not.toHaveBeenCalled();
+    expect(destroy).toHaveBeenCalledOnce();
   });
 });
 
@@ -224,12 +232,16 @@ function createShellRegions(): ClassicEditorShellRegions {
  * @param activePanelId - Selected right-sidebar panel id.
  * @param backend - Active mounted backend.
  * @param closeSidebar - Observable right-panel close operation.
+ * @param documentPanelId - Selected panel beside the paper.
+ * @param rightVisible - Whether the right sidebar is open.
  * @returns Minimal Classic render context.
  */
 function createContext(
   activePanelId: string | null,
   backend: "canvas" | "svg",
-  closeSidebar = vi.fn()
+  closeSidebar = vi.fn(),
+  documentPanelId: string | null = null,
+  rightVisible = true
 ): ClassicEditorRenderContext {
   return {
     ownerDocument: document,
@@ -245,8 +257,14 @@ function createContext(
           navigationRevision: 0
         },
         rightSidebar: {
-          visible: true,
+          visible: rightVisible,
           activePanelId,
+          targetId: null,
+          navigationRevision: 0
+        },
+        documentSidebar: {
+          visible: documentPanelId !== null,
+          activePanelId: documentPanelId,
           targetId: null,
           navigationRevision: 0
         }

@@ -73,7 +73,8 @@ function escapeText(value: string): string {
   return encodeInvalidXmlCharacters(value)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+    .replaceAll(">", "&gt;")
+    .replaceAll("\r", "&#13;");
 }
 
 /**
@@ -83,7 +84,11 @@ function escapeText(value: string): string {
  * @returns Escaped attribute text.
  */
 function escapeAttribute(value: string): string {
-  return escapeText(value).replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+  return escapeText(value)
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;")
+    .replaceAll("\n", "&#10;")
+    .replaceAll("\t", "&#9;");
 }
 
 /**

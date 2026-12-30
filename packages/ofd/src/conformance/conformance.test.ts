@@ -65,6 +65,14 @@ describe.skipIf(!schemas)("GB/T 33190-2016 conformance", () => {
     expect(labels(referencePackage())).toEqual([]);
   });
 
+
+  it("counts a surrogate pair as one scalar and distinguishes required backslash escapes", () => {
+    const original = 'DeltaX="5">第二';
+    expect(labels(mutate(pagePath, original, 'DeltaX="5">\\d83d\\de00二'))).toEqual([]);
+    expect(labels(mutate(pagePath, original, 'DeltaX="5 5 5 5">\\005c0041'))).toEqual([]);
+    expect(labels(mutate(pagePath, original, 'DeltaX="5">\\005c二'))).toContain("clause:textcode-escape TextObject/TextCode#escape");
+  });
+
   it("validates package parts in UTF-16 and GB 18030 before checking the appendix schema", () => {
     const entry = referenceEntries()["OFD.xml"] as string;
     const utf16 = encodeUTF16Fixture(entry.replace("UTF-8", "UTF-16"), false, true);

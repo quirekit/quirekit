@@ -1,12 +1,12 @@
-import { createMenuFocusReturn, hierarchyPanelGap } from "@quirekit/ui/shared";
+import { claimedMenuFocus, createMenuFocusReturn, hierarchyPanelGap } from "@quirekit/ui/shared";
 import { ark } from "@ark-ui/react/factory";
 import { Menu } from "@ark-ui/react/menu";
 import { useContext, useId, useLayoutEffect, useRef, useState, type ComponentPropsWithRef } from "react";
 import { withRef } from "../shared/react";
 import { Overlay } from "../providers/context";
 import { useModalOwner } from "../providers/modal";
+import { useSurfaceDismissal } from "../providers/surface";
 import { useControllable } from "../shared/state";
-import { useMenuTrigger } from "./focus";
 import { ContextRegion } from "./region";
 import { QuireMenuItems } from "./items";
 import { KeepRootOpen, Surface } from "./surface";
@@ -45,7 +45,7 @@ function Root({ id, trigger, region, items, children, ariaLabel, open, defaultOp
   const owner = useModalOwner();
   const [active, change] = useControllable(open, defaultOpen, onOpenChange);
   const visible = owner.ready && active && !region?.disabled;
-  const triggerRef = useMenuTrigger(visible);
+  const dismissWithOwner = useSurfaceDismissal();
   const [content, setContent] = useState<HTMLDivElement | null>(null);
   const retaining = useRef(false);
   /** Some menu runtimes request a root close even after a child consumed Escape. Reject only that same dispatch. */
@@ -76,6 +76,7 @@ function Root({ id, trigger, region, items, children, ariaLabel, open, defaultOp
   return <Menu.Root key={point ?? "trigger"} onExitComplete={onExitComplete} onEscapeKeyDown={onEscapeKeyDown} onInteractOutside={onInteractOutside} lazyMount unmountOnExit {...(id && { id })} open={visible}
     {...(region?.triggerId && { ids: { contextTrigger: region.triggerId } })} {...(label && { "aria-label": label })}
     {...(anchorPoint && { anchorPoint })} closeOnSelect={closeOnSelect} loopFocus={loopFocus} typeahead={typeahead}
+    onRequestDismiss={dismissWithOwner} finalFocusEl={() => claimedMenuFocus() ?? (region && !region.restoreFocus ? document.body : null)}
     positioning={{ placement, gutter: region ? 2 : hierarchyPanelGap, flip: true, slide: true, overflowPadding: 8, strategy,
       ...(anchorPoint && { getAnchorRect: () => ({
         x: anchorPoint.x, y: anchorPoint.y, top: anchorPoint.y, bottom: anchorPoint.y,
@@ -85,7 +86,7 @@ function Root({ id, trigger, region, items, children, ariaLabel, open, defaultOp
     onHighlightChange={details => onHighlightChange?.(details.highlightedValue)}
     onSelect={details => { if (!useEntries) onSelect?.(details.value); }}>
     {region ? <ContextRegion {...attrs} {...region} /> : trigger && (
-      <Menu.Trigger asChild ref={triggerRef}><MenuButton>{trigger}</MenuButton></Menu.Trigger>
+      <Menu.Trigger asChild><MenuButton>{trigger}</MenuButton></Menu.Trigger>
     )}
     <Surface ref={initialFocus === "menu" ? setContent : null} variant={region ? "context" : "viewport"} depth={0} open={visible} portalled={portalled}
       atPointer={anchorPoint !== undefined || region !== undefined}

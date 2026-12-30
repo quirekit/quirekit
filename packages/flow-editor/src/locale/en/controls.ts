@@ -299,6 +299,7 @@ export const controls = {
   "选中来源后点击，再点同类型目标 · Escape 取消": "Select a source, click, then click a target of the same kind · Escape to cancel",
   "箭头": "Arrow",
   "更多设置": "More settings",
+  "打开流程图…": "Open diagram…",
   "使用模板…": "Use template…",
   "图形库…": "Shape library…",
   "演示…": "Present…",

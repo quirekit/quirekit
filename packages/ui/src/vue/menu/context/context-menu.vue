@@ -3,10 +3,13 @@ import { useQuireOverlayHost } from "../../overlay-provider";
 import QuireThemePortal from "../../theme-provider/portal.vue";
 import { Menu } from "@ark-ui/vue/menu";
 import type { MenuHighlightChangeDetails, MenuSelectionDetails } from "@ark-ui/vue/menu";
-import { computed, ref, useId, watch } from "vue";
+import { computed, ref, useId, watch, type ComponentPublicInstance } from "vue";
 import type { QuireKitContextMenuProps, QuireKitContextMenuSlotProps } from "../../../components/menu";
 import { resolveViewportMenuContentStyle } from "../../../components/menu/content-size";
 import { useMenuLayerClass } from "../surface/use-layer";
+import { provideMenuDismissal } from "../surface/escape";
+import { useSurfaceDismissal } from "../../shared/surface/stack";
+import { claimedMenuFocus } from "../../../components/menu/focus-return";
 import { provideSubmenuSiblings } from "../surface/siblings";
 import QuireMenuItems from "../items/items.vue";
 import ContextTrigger from "./trigger.vue";
@@ -48,7 +51,11 @@ const slots = defineSlots<Slots>();
 const instanceId = useId();
 const internalOpen = ref(props.disabled ? false : props.defaultOpen);
 const visible = computed(() => !props.disabled && (open.value ?? internalOpen.value));
-const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => props.portalled, () => visible.value);
+const content = ref<ComponentPublicInstance>();
+const canDismiss = provideMenuDismissal();
+const dismissWithOwner = useSurfaceDismissal();
+const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => props.portalled, () => visible.value,
+  () => (content.value?.$el as HTMLElement | undefined)?.id);
 const machineId = computed(() => props.id ?? instanceId);
 const triggerId = computed(() => props.triggerId ?? `qk-context-${machineId.value}-trigger`);
 const rootProps = computed(() => ({
@@ -59,6 +66,8 @@ const rootProps = computed(() => ({
   closeOnSelect: props.closeOnSelect,
   loopFocus: props.loopFocus,
   typeahead: props.typeahead,
+  finalFocusEl,
+  onRequestDismiss: dismissWithOwner,
   positioning: {
     placement: props.placement, gutter: 2, flip: true, slide: true, overflowPadding: 8,
     strategy: overlayHost.strategy.value ?? "fixed" as const
@@ -67,11 +76,21 @@ const rootProps = computed(() => ({
 const contentStyle = computed(() => resolveViewportMenuContentStyle(props.width, props.minWidth, props.maxWidth, true));
 
 /**
+ * The region restores focus after pending menu work. The menu itself only needs a destination that changes nothing
+ * when focus is already claimed or must not return.
+ * @returns The current focus owner, or null to return to the region.
+ */
+function finalFocusEl(): HTMLElement | null {
+  return claimedMenuFocus() ?? (props.restoreFocus ? null : document.body);
+}
+
+/**
  * Synchronizes controlled or local visibility without changing target content.
  * @param nextOpen - Opening state requested by Ark or trigger availability.
  */
 function updateOpen(nextOpen: boolean): void {
   const next = !props.disabled && nextOpen;
+  if (!next && !props.disabled && !canDismiss()) return;
   internalOpen.value = next;
   open.value = next;
   emit("openChange", next);
@@ -109,7 +128,7 @@ watch(() => props.disabled, (disabled) => {
     <Teleport :to="overlayHost.target.value" :disabled="portalDisabled">
       <QuireThemePortal>
         <Menu.Positioner :class="['qk-menu__positioner', layerClass]" :style="layerStyle">
-          <Menu.Content class="qk-menu qk-menu--context" :style="contentStyle" data-qk-menu-content data-qk-context-menu-content>
+          <Menu.Content ref="content" class="qk-menu qk-menu--context" :style="contentStyle" data-qk-menu-content data-qk-context-menu-content>
             <slot><QuireMenuItems v-if="items" :items="items" :close-on-select="closeOnSelect" @select="emit('select', $event)" /></slot>
           </Menu.Content>
         </Menu.Positioner>

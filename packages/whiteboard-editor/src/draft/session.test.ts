@@ -119,3 +119,14 @@ describe("whiteboard recovery", () => {
     session.dispose();
   });
 });
+
+it("matches the existing draft identity when a LAN page has no SubtleCrypto", async () => {
+  const options = { namespace: "测试", documentId: "same" };
+  const expected = await draftIdentity(board, options);
+  vi.stubGlobal("crypto", {});
+  try {
+    expect(await draftIdentity(board, options)).toEqual(expected);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

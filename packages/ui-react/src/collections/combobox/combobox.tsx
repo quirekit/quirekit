@@ -6,6 +6,7 @@ import { ModalOwner, Overlay, useQuireKitMessages } from "../../providers/contex
 import { QuireIcon } from "../../providers/icon";
 import { useModalOwner } from "../../providers/modal";
 import { ThemePortal } from "../../providers/portal";
+import { useSurfaceDepth } from "../../providers/surface";
 import { cx } from "../../shared/classes";
 import { useComboboxModel } from "./model";
 import type { QuireComboboxProps } from "./types";
@@ -20,6 +21,7 @@ export const QuireCombobox = /* @__PURE__ */ withRef(function QuireCombobox(prop
   const text = useQuireKitMessages("combobox");
   const { strategy } = useContext(Overlay);
   const modal = useContext(ModalOwner);
+  const depth = useSurfaceDepth();
   const owner = useModalOwner();
   const aria = Object.fromEntries(Object.entries(props).filter(([key]) => key.startsWith("aria-")));
   return <Combobox.Root collection={state.collection} form={form} value={state.selected == null ? [] : [state.selected]}
@@ -41,7 +43,7 @@ export const QuireCombobox = /* @__PURE__ */ withRef(function QuireCombobox(prop
       <Combobox.Trigger aria-label={label ? text.open + " · " + label : text.open} className="qk-combobox__trigger"><QuireIcon name="chevronDown" size={16} /></Combobox.Trigger>
     </Combobox.Control>
     <ThemePortal portalled={portalled} {...(portalTarget && { portalTarget })}>
-      <Combobox.Positioner className={cx("qk-combobox__positioner", modal && "qk-combobox__positioner--modal")}>
+      <Combobox.Positioner className={cx("qk-combobox__positioner", modal && "qk-combobox__positioner--modal")} style={depth}>
         <Combobox.Content {...contentProps} style={{ width: contentWidth ?? width, ...contentProps?.style }}
           className={cx("qk-combobox__content", "qk-combobox__content--" + contentDensity, "qk-combobox__content--border-" + border, contentProps?.className)}>
           {loading ? <div className="qk-combobox__status" role="status">{loadingContent ?? text.loading}</div> :

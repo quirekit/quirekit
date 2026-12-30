@@ -4,6 +4,7 @@ import { withRef } from "../shared/react";
 import { ModalOwner, Overlay } from "../providers/context";
 import { useModalOwner } from "../providers/modal";
 import { ThemePortal } from "../providers/portal";
+import { SurfaceScope, useSurfaceDepth } from "../providers/surface";
 import { cx } from "../shared/classes";
 import { useControllable } from "../shared/state";
 import type { QuireHoverCardRootProps, QuireHoverCardContentProps } from "./types";
@@ -30,12 +31,14 @@ export const QuireHoverCardTrigger = /* @__PURE__ */ withRef(function QuireHover
 
 /** @param props - Preview content. @returns A themed preview layer. */
 export const QuireHoverCardContent = /* @__PURE__ */ withRef(function QuireHoverCardContent({ width = "20rem", portalled = true, portalTarget, showArrow, style, className,
-  ...rest }: QuireHoverCardContentProps) {
+  children, ...rest }: QuireHoverCardContentProps) {
   const modal = useContext(ModalOwner);
+  const depth = useSurfaceDepth();
+  const api = useHoverCardContext();
   return <ThemePortal portalled={portalled} {...(portalTarget && { portalTarget })}>
-    <HoverCard.Positioner className={cx("qk-hover-card__positioner", modal && "qk-hover-card__positioner--modal")}>
+    <HoverCard.Positioner className={cx("qk-hover-card__positioner", modal && "qk-hover-card__positioner--modal")} style={depth}>
       <HoverCard.Content {...rest} className={cx("qk-hover-card__content", className)}
-        style={{ "--qk-hover-card-width": width, ...style } as CSSProperties} />
+        style={{ "--qk-hover-card-width": width, ...style } as CSSProperties}><SurfaceScope id={api.getContentProps().id}>{children}</SurfaceScope></HoverCard.Content>
       {showArrow && <HoverCard.Arrow className="qk-hover-card__arrow" aria-hidden="true">
         <HoverCard.ArrowTip className="qk-hover-card__arrow-tip" />
       </HoverCard.Arrow>}

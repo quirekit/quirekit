@@ -1,3 +1,4 @@
+import type { EditorEmbeddingOption } from "@quirekit/editor-ui/workspace";
 import type { ClassicEditorText } from "./base";
 import type {
   ClassicEditorRibbonGroupPresentation
@@ -29,6 +30,11 @@ export interface ClassicEditorCommandBarOptions {
 
 /** Visibility and initial state for product shell regions. */
 export interface ClassicEditorShellOptions {
+  /**
+   * Leaves the document name, status, appearance, rendering backend and language to the host page. An object also adjusts
+   * the header; `hiddenFileItems` takes contribution ids such as `document.export.json`.
+   */
+  readonly embedded?: EditorEmbeddingOption | undefined;
   /** Whether the menu bar is rendered. */
   readonly menuBar?: boolean | undefined;
   /** Whether the ribbon region is rendered. */

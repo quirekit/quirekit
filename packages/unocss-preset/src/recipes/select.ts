@@ -51,7 +51,7 @@ export const selectShortcuts = [
   ["qk-select__indicator", [disclosureSlot, "h-[16px]"], { layer: "qk-recipes" }],
   [
     "qk-select__positioner",
-    [{ "--z-index": "var(--qk-select-layer, var(--qk-layer-overlay)) !important", "z-index": "var(--z-index)", outline: "0" }],
+    [{ "--z-index": "calc(var(--qk-select-layer, var(--qk-layer-overlay)) + var(--qk-surface-depth, 0)) !important", "z-index": "var(--z-index)", outline: "0" }],
     { layer: "qk-recipes" }
   ],
   [

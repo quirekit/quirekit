@@ -32,7 +32,8 @@ it("ends the page-wide subscription of a tooltip removed in the update that moun
   }));
   app.mount(document.body.appendChild(document.createElement("div")));
   await nextTick(); await Promise.resolve();
-  expect(seen).toHaveLength(2);
+  // The folded tooltip never subscribes: its cleanup runs before the queued subscription.
+  expect(seen).toHaveLength(1);
   expect(live.size).toBe(1);
   kept.value = false;
   await nextTick(); await Promise.resolve();

@@ -35,7 +35,7 @@ export function describeWhiteboardCommands(commands: AnyCommands, getEditor: () 
   }
   return { ...commands,
     insertWhiteboard: defineCommand({
-      description: "Inserts an editable whiteboard after the target block (before it with before:true). Supply title, nodes with stable id and label, and edges with id/from/to node IDs. Shapes: rectangle (default), ellipse, diamond, text. Use noteStyle tape, plain or window to create sticky notes. Coordinates/sizes are scene pixels; omitted coordinates use a four-column layout. Supports flowcharts, labeled diagrams and drawings. Do not supply image bytes or Excalidraw internals.",
+      description: "Inserts an editable whiteboard after the target block (before it with before:true). Supply title, nodes with stable id and label, and edges with id/from/to node IDs. Shapes: rectangle (default), ellipse, diamond, text. Use noteStyle tape, plain or window to create sticky notes. Coordinates/sizes are scene pixels; for connected diagrams omit node x/y and set layout.direction to right or down to arrange branches, joins and cycles automatically. Without layout, new nodes default to four columns. Supports flowcharts, labeled diagrams and drawings. Do not supply image bytes or Excalidraw internals.",
       target: "block", category: "白板", params: { ...whiteboardDiagramSchema,
         required: ["nodes"], properties: { ...whiteboardDiagramSchema.properties, before: { type: "boolean" } } },
       prepare: async value => {
@@ -52,7 +52,7 @@ export function describeWhiteboardCommands(commands: AnyCommands, getEditor: () 
       run: commands.insertWhiteboard!,
     }),
     updateWhiteboard: defineCommand({
-      description: "Edits the target whiteboard incrementally: pass its id and revision from document_read, then nodes/edges to create or update by element ID, remove:[IDs], and/or title. Use nodes with noteStyle tape/plain/window for sticky notes. Use objects with an existing id and x/y to move images, file cards, web cards, frames or unbound paths, plus width/height for non-path objects. Do not edit locked objects. Omitted objects remain. Nodes accept label, x/y, width/height, fill/color and fontSize. Connected arrows follow moved nodes; removing a node removes its label and incident edges. Read again after a revision conflict.",
+      description: "Edits the target whiteboard incrementally: pass its id and revision from document_read, then nodes/edges to create or update by element ID, remove:[IDs], and/or title. Use nodes with noteStyle tape/plain/window for sticky notes. Use objects with an existing id and x/y to move images, file cards, web cards, frames or unbound paths, plus width/height for non-path objects. Do not edit locked objects. Omitted objects remain. Nodes accept label, x/y, width/height, fill/color and fontSize. To arrange only specific nodes send layout with direction right or down and ids in stable order (defaults to this request’s nodes). Omit node x/y when arranging. Connected arrows follow moved nodes; removing a node removes its label and incident edges. Read again after a revision conflict.",
       target: "block", nodes: ["whiteboard"], category: "白板", params: { ...whiteboardDiagramSchema,
         required: ["id", "revision"], properties: { ...whiteboardDiagramSchema.properties,
           id: { type: "string", minLength: 1, maxLength: 160 }, revision: { type: "integer", minimum: 0 } } },

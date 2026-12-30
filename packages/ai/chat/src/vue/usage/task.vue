@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { QuireChatProcess } from "@quirekit/ui/vue";
-import type { AiChatExecutionTraceEntry } from "../../types";
+import type { AiChatExecutionTraceEntry, AiChatWorkspaceOptions } from "../../types";
 import { chatTaskHeader, chatTaskDetails } from "../../session/usage/task";
 
 const props = defineProps<{
@@ -9,10 +9,12 @@ const props = defineProps<{
   readonly task: AiChatExecutionTraceEntry;
   /** Workspace language. */
   readonly locale: "zh-CN" | "en";
+  /** How the host's own tools read. */
+  readonly tools?: AiChatWorkspaceOptions["tools"];
 }>();
 const open = ref(false);
 const header = computed(() => chatTaskHeader(props.task,props.locale));
-const details = computed(() => chatTaskDetails(props.task,props.locale));
+const details = computed(() => chatTaskDetails(props.task,props.locale,props.tools));
 </script>
 
 <template>

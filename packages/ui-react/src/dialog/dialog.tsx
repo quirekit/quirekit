@@ -6,16 +6,18 @@ import { ModalScope } from "../providers/modal";
 import { useQuireKitMessages } from "../providers/context";
 import { QuireIcon } from "../providers/icon";
 import { ThemePortal } from "../providers/portal";
+import { SurfaceScope, useSurfaceDismissal } from "../providers/surface";
 import type { QuireDialogRootProps, QuireDialogContentProps } from "./types";
 
 /** @param props - Focus, dismissal and visibility policy. @returns An Ark dialog machine. */
 export function QuireDialogRoot({ contentId, ariaLabel, onOpenChange, onRequestDismiss, ...props }: QuireDialogRootProps) {
   const modal = props.modal ?? dialogRootDefaults.modal;
+  const dismissWithOwner = useSurfaceDismissal();
   return <Dialog.Root {...dialogRootDefaults}
     {...props} {...(contentId && { ids: { ...props.ids, content: contentId } })}
     {...(ariaLabel && { "aria-label": ariaLabel })} onOpenChange={({ open }) => onOpenChange?.(open)}
     // A modal stays open when the layer below it closes, such as the menu whose item opened it.
-    onRequestDismiss={event => { if (modal) event.preventDefault(); onRequestDismiss?.(event); }} />;
+    onRequestDismiss={event => { if (modal) event.preventDefault(); else dismissWithOwner(event); onRequestDismiss?.(event); }} />;
 }
 
 /** @param props - Native trigger or asChild composition. @returns The opening control. */
@@ -42,7 +44,7 @@ export function QuireDialogContent({ as: Surface = defaults.as, size, width, hei
       <Dialog.Content asChild className={classes.filter(Boolean).join(" ")} style={{ ...style, ...dimensions.style }}
         aria-busy={busy || undefined}>
         <Surface {...rest}>
-          <ModalScope open={dialog.open}>
+          <ModalScope open={dialog.open}><SurfaceScope id={dialog.getContentProps().id}>
             <header className="qk-dialog__header">
               <span className="qk-dialog__heading">
                 <span className="qk-dialog__title-row">
@@ -63,7 +65,7 @@ export function QuireDialogContent({ as: Surface = defaults.as, size, width, hei
               {status ?? errorText}
             </div>}
             {footer != null && <footer className="qk-dialog__footer">{footer}</footer>}
-          </ModalScope>
+          </SurfaceScope></ModalScope>
         </Surface>
       </Dialog.Content>
     </Dialog.Positioner>

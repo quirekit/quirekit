@@ -2,23 +2,34 @@
 
 [English](./README.md) | 简体中文
 
-把 Excalidraw 的绘图界面接到 QuireKit 白板数据上，用于拖动、选择和编辑图形。
+可选适配器，用 Excalidraw 的界面编辑 QuireKit 白板数据。默认白板使用 QuireKit 自研绘图引擎。导入支持的 `.excalidraw` v2 文件无需安装此包。
 
 [白板格式与交换限制](https://docs.quirekit.com/whiteboard/save)
 
 ## 安装
 
 ```bash
-npm install @quirekit/whiteboard-excalidraw
+npm install @quirekit/whiteboard @quirekit/whiteboard-excalidraw
 ```
 
 ## 使用方式
 
-在浏览器中用 `createExcalidrawWhiteboard()` 创建实例，传入挂载容器、当前文档和更新处理。常规应用可以直接使用下方的完整编辑界面。
+使用有明确宽高的空容器，例如 `<div id="board" style="height:480px"></div>`。在浏览器中挂载编辑器，离开页面时调用 `editor.destroy()`。
+
+```js
+import { createWhiteboardDocument } from "@quirekit/whiteboard";
+import { createExcalidrawWhiteboard } from "@quirekit/whiteboard-excalidraw";
+import "@quirekit/whiteboard-excalidraw/workspace.css";
+
+const editor = await createExcalidrawWhiteboard({
+  container: document.getElementById("board"),
+  document: createWhiteboardDocument("notes", "Notes"),
+});
+```
 
 ## 使用时注意
 
-- 单独挂载适配器时引入 `@quirekit/whiteboard-excalidraw/workspace.css`。完整编辑器已包含此样式。
+- 适配器一次打开一页。多页原稿请用 [QuireKit 白板](https://docs.quirekit.com/whiteboard/)。只读查看可传入 `readOnly: true`。
 - “素材库”提供内置图形、搜索和收藏。个人素材保存在当前站点的浏览器存储中，同一站点的白板共享。可导入和导出 `.excalidrawlib`，素材不含图片和网页。导入单个文件最多 4 MiB，最多收藏 200 项，每项最多 500 个图形。
 - “更多工具”中的“嵌入网页”可保存 HTTP(S) 地址。编辑时点击卡片中央，再选择“加载网页”才会打开 HTTPS 预览。只读状态和图片预览保持静态。部分网站不允许嵌入。
 - `embedOrigins` 接受精确来源列表，例如 `["https://docs.example.org"]`。省略时允许用户主动加载任意 HTTPS 来源，传入 `[]` 时仅显示链接。可编辑源包含完整网址，请勿写入凭证或访问密钥。旧版读取器需升级后才能打开含网页卡片的白板。

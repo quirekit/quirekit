@@ -71,6 +71,40 @@ export interface AiChatProviderStatus {
 /** Product language supported by the AI workspace. */
 export type AiChatLocale = "zh-CN" | "en";
 
+/** Text in one language, or in each language the workspace supports. */
+export type AiChatText = string | Readonly<Record<AiChatLocale, string>>;
+
+/** How one of the application's own tools reads in the conversation. */
+export interface AiChatToolPresentation {
+  /** What it does, such as "Search contracts". */
+  readonly label: AiChatText;
+  /** What it says while it runs, such as "Searching contracts"; Chinese defaults to 正在 followed by the label, English to the label. */
+  readonly running?: AiChatText | undefined;
+  /** Icon registry name; a general tool icon when omitted. */
+  readonly icon?: string | undefined;
+}
+
+/** How far one running tool call has come. */
+export interface AiChatToolProgress {
+  /** Units of work finished. */
+  readonly done?: number | undefined;
+  /** Units of work in total, alongside `done`. */
+  readonly total?: number | undefined;
+  /** What it is doing now, in the person's language; shown when there is nothing to count. */
+  readonly summary?: string | undefined;
+}
+
+/**
+ * What a responder may throw. Only `userMessage` is shown as written; the message of any other error stays hidden,
+ * since it may quote a provider's response.
+ */
+export interface AiChatFailure {
+  /** Known category such as `rate-limited`, which also decides the actions offered under the answer. */
+  readonly code?: string | undefined;
+  /** What went wrong and what to do about it, in the person's language. */
+  readonly userMessage?: string | undefined;
+}
+
 /** Appearance shared by the workspace and any separately mounted settings dialog. */
 export interface AiChatPresentation {
   /** Immutable theme snapshot applied to the workspace surface. */
@@ -152,6 +186,8 @@ export interface AiChatExecutionTraceEntry {
   readonly arguments?: unknown;
   /** Redacted and bounded tool result when applicable. */
   readonly result?: unknown;
+  /** How far a running tool call has come. */
+  readonly progress?: AiChatToolProgress | undefined;
   /** ISO start timestamp. */
   readonly startedAt: string;
   /** ISO completion timestamp. */
@@ -310,6 +346,8 @@ export interface AiChatMessage {
   readonly status?: "pending" | "streaming" | "complete" | "stopped" | "error";
   /** Stable terminal category retained independently for each historical turn. */
   readonly errorCode?: string | undefined;
+  /** The application's own explanation of the failure, shown instead of the general one for its category. */
+  readonly errorMessage?: string | undefined;
   /** Whether the assistant turn is still being produced. */
   readonly pending?: boolean | undefined;
   /** Native session entry this answer ended at, where a conversation branched from it continues. */
@@ -380,6 +418,7 @@ export interface AiChatReviewFact {
 /** Thin application adapter to a persistent harness session. */
 export interface AiChatResponder {
   /** Run against the public document SDK; never reconstruct native history from UI messages.
+   * A rejection may carry an {@link AiChatFailure}, whose `userMessage` is shown under the answer.
    * @param request - Captured turn and its observers.
    * @returns Settled harness output.
    */
@@ -513,6 +552,8 @@ export interface AiChatWorkspaceOptions {
   readonly insertAttachment?: ((file: AiChatAttachment) => Promise<boolean>) | undefined;
   /** Offer optional automatic delegation for sufficiently large independent tasks. */
   readonly parallelPlanning?: boolean | undefined;
+  /** Names, icons and wording of the application's own tools, by tool name. Tools not listed show a general name. */
+  readonly tools?: Readonly<Record<string, AiChatToolPresentation>> | undefined;
   /** On-demand candidates and native navigation for this editor. */
   readonly references?: AiChatReferences | undefined;
   /** @param requestId - Native request. @returns A finalizer that stops tracking this turn and reports only confirmed changes. */

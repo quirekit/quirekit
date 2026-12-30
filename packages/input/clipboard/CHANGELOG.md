@@ -1,5 +1,13 @@
 # @quirekit/clipboard
 
+## 0.5.1
+
+### Patch Changes
+
+- Word documents can reuse content from one another. `readWordExcerpt` takes blocks or a heading with everything under it, and `insertWordExcerpt` puts them into another document with their styles, lists and notes. Linked content can be updated in place with `updateWordExcerpt` or turned into ordinary content with `unlinkWordExcerpt`, each as one undo step. It takes the document's styles or keeps its own look. The functions also run on a server through `@quirekit/classic-docx/headless`.
+
+  Word 文档之间可以互相引用内容。`readWordExcerpt` 取出若干段落，或一个标题和它下面的全部内容；`insertWordExcerpt` 把它们连同样式、编号和脚注放进另一篇文档。引用的内容可以用 `updateWordExcerpt` 原处更新，也可以用 `unlinkWordExcerpt` 断开成普通内容，各算一次撤销；格式可以跟随所在文档，也可以保持来源原样。服务端从 `@quirekit/classic-docx/headless` 使用同一组接口。
+
 ## 0.5.0
 
 ### Patch Changes

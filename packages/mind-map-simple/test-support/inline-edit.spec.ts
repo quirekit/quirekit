@@ -139,7 +139,9 @@ test("native plain paste retains literal markup and a final empty line", async (
   const source = page.locator("#plain-copy"), value = "<b>纯文本</b>\n第二行\n";
   await source.fill(value); await source.press("ControlOrMeta+a"); await source.press("ControlOrMeta+c");
   await page.locator("#first .smm-node").filter({ hasText: /^时间管理$/ }).dblclick();
-  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])'); await input.press("ControlOrMeta+v");
+  const input = page.locator('#first [contenteditable="true"]:not([data-qk-mind-typing])');
+  // A double click places a caret. Select the whole title before replacing it.
+  await input.press("ControlOrMeta+a"); await input.press("ControlOrMeta+v");
   const native = await input.evaluate(e => Array.from(e.childNodes).map(node => ({ name: node.nodeName, text: node.nodeValue })));
   await input.press("Enter");
   expect((await page.evaluate(() => window.mindMapHarness.editors[0]!.getDocument())).root.text, JSON.stringify(native)).toBe(value);

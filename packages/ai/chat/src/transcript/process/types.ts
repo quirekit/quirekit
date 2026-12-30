@@ -12,6 +12,8 @@ export interface ProcessStep {
   readonly activity: ProcessActivity;
   /** What the step does while it runs, such as "Reading the document". */
   readonly current: string;
+  /** Name of the host's own tool, counted by itself in the summary. */
+  readonly name?: string | undefined;
   /** Failed or partial work stays visible beside the summary. */
   readonly attention: boolean;
   /** Start in milliseconds since the Unix epoch, when recorded. */
@@ -40,6 +42,20 @@ export interface DocumentToolText {
   readonly icon: string;
   /** Kind of work for the summary. */
   readonly activity: ProcessActivity;
+}
+
+/** One tool as the conversation shows it. */
+export interface ToolView {
+  /** What it does. */
+  readonly title: string;
+  /** What it says while it runs. */
+  readonly current: string;
+  /** Registry icon, when it has one of its own. */
+  readonly icon?: string | undefined;
+  /** Kind of work for the summary. */
+  readonly activity: ProcessActivity;
+  /** Whether the host described it. */
+  readonly own: boolean;
 }
 
 /** What an operation did to the document. */

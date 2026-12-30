@@ -30,6 +30,13 @@ describe("balanced spaces", () => {
     expect(starts(layout("中 a", true))).toEqual([0, 12, 18]);
   });
 
+  it("retains the half-em width of fitted spaces on both sides of a line break", () => {
+    const result = layout("甲   ", true, { fitSpaces: true }, 25);
+    expect(result.lines[0]?.end.offset).toBe(3);
+    expect(result.clusters.map(c => c.advance)).toEqual([12, 6, 6, 6]);
+    expect(starts(result)).toEqual([0, 12, 18, 0]);
+  });
+
   it("keeps a lone space between letters", () => {
     expect(starts(layout("a b", true))).toEqual([0, 6, 9]);
   });

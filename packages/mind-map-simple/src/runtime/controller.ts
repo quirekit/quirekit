@@ -6,6 +6,7 @@ import { simpleKindLabel } from "../codec/details";
 import type { MindMapCommandOptions, MindMapEditor, MindMapEditorCommand, MindMapEditorState, SimpleMindMapOptions } from "../types";
 import type { SimpleInstance } from "../vendor/types";
 import { bindSimpleTextEdit } from "../vendor/text";
+import { bindTopicNaming } from "./input/naming";
 import { bindMindMapInput } from "./input/binding";
 import { createMindMapOverview } from "./overview/session";
 import { createMindMapViewportController } from "./viewport/controller";
@@ -91,7 +92,7 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   /** @returns Completion of releasing the instance; repeated callers share one promise. */
   function destroy(): Promise<void> {
     if (disposal) return disposal;
-    closed = true; relationPick?.abort(); search.dispose(); handles?.dispose(); disposeMarks(); overlay.dispose(); gestures.dispose(); overview.dispose(); annotations?.dispose(); disposeTextEdit(); disposeClipboard(); disposeLayout(); input.dispose(); viewport.dispose();
+    closed = true; relationPick?.abort(); search.dispose(); handles?.dispose(); disposeMarks(); overlay.dispose(); gestures.dispose(); overview.dispose(); annotations?.dispose(); disposeTextEdit(); disposeClipboard(); disposeLayout(); naming.dispose(); input.dispose(); viewport.dispose();
     options.signal?.removeEventListener("abort", aborted);
     events?.dispose();
     disposal = disposeMindMapLayout(instance, mount, disposeSelection);
@@ -120,9 +121,10 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   const disposeTextEdit = bindSimpleTextEdit(instance, mount, reportError);
   const disposeSelection = bindSimpleSelectionProjection(instance);
   const disposeLayout = bindSimpleLayout(instance, base.layout);
-  const input = bindMindMapInput(mount, instance, execute, reportError, () => readOnly, stateChanged, queue.busy, () => gestures.cancel(), options.onDraftChange);
+  const naming = bindTopicNaming(instance, mount, assertActive, options.onDraftChange);
+  const input = bindMindMapInput(mount, instance, execute, reportError, () => readOnly, stateChanged, queue.busy, () => gestures.cancel(), () => queue.run(naming.cancel), options.onDraftChange);
   const structure = createMindMapStructure(instance, base, assertActive, assertWritable, () => mount.lang, simpleKindLabel(options.topicKinds));
-  const applyCommand = createMindMapCommandHandler({ instance, structure, assertWritable, assertActive, cancel: () => gestures.cancel() });
+  const applyCommand = createMindMapCommandHandler({ instance, structure, assertWritable, assertActive, cancel: () => gestures.cancel() }, naming.reserve);
   let pointerMode = options.pointerMode ?? "pan";
   const gestures = bindMindMapGestures(instance, mount, { blocked: () => closed || input.isComposing() || queue.busy(), readOnly: () => readOnly,
     marquee: () => pointerMode === "select",
@@ -139,10 +141,12 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
   });
   const viewport = bindMindMapViewport(instance, mount, input.isComposing, gestures.active);
   const overlay = createMindMapOverlay(instance, mount);
-  handles = bindMindMapHandles(instance, overlay.element, { blocked: () => closed || readOnly || input.isComposing() || queue.busy(),
+  const overview = createMindMapOverview(instance, stateChanged);
+  handles = bindMindMapHandles(instance, overlay.element, {
+    nearby: () => mindMapSelectionBounds(instance, overview.version())?.nearby ?? [],
+    blocked: () => closed || readOnly || input.isComposing() || queue.busy(),
     execute: command => { void execute(command).catch(reportError); } });
   const disposeMarks = bindMindMapMarks(mount, instance, field => options.onOpenDetail?.(field));
-  const overview = createMindMapOverview(instance, stateChanged);
   mount.style.setProperty("--qk-mind-accent", options.appearance?.primary ?? "#4855ec");
   mount.style.setProperty("--qk-mind-surface", options.appearance?.surface ?? "#ffffff");
   annotations = bindMindMapAnnotationRuntime(instance, mount, { overlay: overlay.element, report: reportError, changed: selectionChanged,
@@ -183,7 +187,7 @@ export function createMindMapController(instance: SimpleInstance, mount: HTMLEle
     setLayout: layout => queue.run(async () => { assertWritable(); gestures.cancel(); await structure.setLayout(layout); }),
     /** @param next - Requested authoring mode. */
     setReadOnly(next) { assertActive(); gestures.cancel(); readOnly = next; instance.setMode(next ? "readonly" : "edit"); gestures.refreshCursor(); stateChanged(); },
-    getSelectionBounds: () => closed ? null : annotations?.selected() ? annotations.bounds() : mindMapSelectionBounds(instance),
+    getSelectionBounds: () => closed ? null : annotations?.selected() ? annotations.bounds() : mindMapSelectionBounds(instance, overview.version()),
     selectAnnotation(id) { assertActive(); gestures.cancel(); annotations?.select(id); },
     editAnnotationCaption(id) { assertWritable(); annotations?.editCaption(id); },
     getOverlay: () => closed ? null : overlay.element,

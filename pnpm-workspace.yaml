@@ -228,9 +228,3 @@ packageExtensions:
   tunnel-rat@0.1.2:
     peerDependencies:
       react: '*'
-
-patchedDependencies:
-  '@ark-ui/vue@5.39.1': patches/@ark-ui__vue@5.39.1.patch
-  '@zag-js/menu@1.43.3': patches/@zag-js__menu@1.43.3.patch
-  '@zag-js/react@1.43.3': patches/@zag-js__react@1.43.3.patch
-  mermaid@12.1.0: patches/mermaid@12.1.0.patch

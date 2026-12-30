@@ -89,7 +89,7 @@ export function createClassicEditorShell(
   elements.rightSidebar.hidden = !options.rightSidebar;
   root.dataset.leftSidebar = options.leftSidebar ? "open" : "closed";
   root.dataset.rightSidebar = options.rightSidebar ? "open" : "closed";
-  root.dataset.rightSidebarScrollOwner = "panel";
+  root.dataset.documentSidebar = "closed";
 
   let rulerId: string | undefined;
   let rulerController: ClassicEditorRulerController | undefined;
@@ -143,6 +143,8 @@ export function createClassicEditorShell(
       root.dataset.rightSidebar = ui.rightSidebar.visible ? "open" : "closed";
       root.dataset.leftPanel = ui.leftSidebar.activePanelId ?? "";
       root.dataset.rightPanel = ui.rightSidebar.activePanelId ?? "";
+      root.dataset.documentSidebar = ui.documentSidebar.visible ? "open" : "closed";
+      root.dataset.documentPanel = ui.documentSidebar.activePanelId ?? "";
       renderClassicEditorShell(elements, context);
       updateRuler(context);
       stage.setZoom(ui.zoom, ui.zoomMode);

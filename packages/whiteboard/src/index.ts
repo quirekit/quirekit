@@ -9,3 +9,17 @@ export type { WhiteboardPreviewActions, WhiteboardActionsHandle, WhiteboardActio
 export { whiteboardPreviewSize, whiteboardPreviewMessages } from "./preview";
 export type { WhiteboardPageInfo, WhiteboardPage, WhiteboardPageCollection } from "./types";
 export { joinWhiteboardPages, whiteboardPages, whiteboardPageLimit, whiteboardExtension } from "./pages";
+export { whiteboardPlayback } from "./playback/timeline";
+export type { WhiteboardPlayback } from "./playback/types";
+export { planWhiteboardFlow, whiteboardFlowNodeId } from "./flow/plan";
+export type { WhiteboardFlowRow, WhiteboardFlowRequest } from "./flow/types";
+export { analyzeWhiteboardFlow } from "./flow/report";
+export { projectWhiteboardFlow } from "./flow/projection";
+export type { WhiteboardFlowProjection } from "./flow/types";
+export type { WhiteboardFlowEdge, WhiteboardFlowIssue, WhiteboardFlowItem, WhiteboardFlowReport } from "./flow/types";
+export { decodeWhiteboardBook, encodeWhiteboardBook, readWhiteboardBook, migrateWhiteboardScene, legacyWhiteboardScene } from "./library/archive";
+export { WhiteboardLibrary } from "./library/library";
+export type { BookAccess, BookHeader, BookInput, BookPage, BookUpdate, BookVersion, PagedBook, WhiteboardBook, WhiteboardBookEdit, WhiteboardBookEntry, WhiteboardBookStore } from "./library/types";
+export { prepareSearchPage, acceptInkReading } from "./search/page";
+export { findBookMatches, correctSearchHit } from "./search/query";
+export type { SearchReference, SearchText, SearchRow, SearchPage, SearchPlan, InkReading, BookSearchIndex, BookSearchHit } from "./search/types";

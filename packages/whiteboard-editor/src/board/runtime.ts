@@ -1,3 +1,4 @@
+import {revealSource} from "./extensions/source";
 import { mountWorkspaceNotice } from "./extensions/notice";
 import { bindCommands } from "./extensions/commands";
 import { bindTasks } from "./extensions/tasks";
@@ -102,6 +103,7 @@ function activate(board: Board, options:WhiteboardEditorOptions):WhiteboardEdito
     captureView: () => captureView(board),
     restoreView: view => restoreView(board, view),
     getScene: async () => board.capture(true)!,
+    revealSource:source=>revealSource(board,source),
     getSelectedIds: pageId => !pageId || board.book.current.id === pageId ? [...board.selected] : [],
     objectName: kind => kind==="file" ? board.t("文件","File") : paletteTools.find(tool=>tool[0]===kind)?.[board.english?2:1],
     onPageChange:listener=>{
@@ -154,6 +156,7 @@ function activate(board: Board, options:WhiteboardEditorOptions):WhiteboardEdito
       if (board.lifetime.signal.aborted || board.readOnly || board.scene !== before || board.dragging || board.editing)
         throw new WhiteboardError("boardReadonly", "画布已改变，请重试");
       board.capture(true);
+      board.clearWarning();
       board.transition(() => board.book.replace(next));
     },
     setTool: tool => tools.choose(tool),

@@ -19,7 +19,17 @@ export function recordKey(name: string, id: string): string {
   return `record:${name}:${id}`;
 }
 
-/** @param key - Key. @param data - Record, or a story. @returns The clipboard entry. */
+/** @param name - Resource name. @param id - Identity. @returns The key of what a record that did not come is called. */
+export function labelKey(name: string, id: string): string {
+  return `label:${name}:${id}`;
+}
+
+/** @param name - Resource name. @param id - Identity. @returns The key saying that a record goes in under this very identity. */
+export function claimKey(name: string, id: string): string {
+  return `claim:${name}:${id}`;
+}
+
+/** @param key - Key. @param data - Record, label or story. @returns The clipboard entry. */
 export function packResource(key: string, data: unknown): QuireClipboardResource {
   return { namespace, version, key, data: JSON.parse(JSON.stringify(data)) as unknown };
 }

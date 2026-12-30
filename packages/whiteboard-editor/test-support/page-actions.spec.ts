@@ -16,7 +16,8 @@ test("page actions open on the trigger, keep the keyboard out of a name field an
   expect(menuBox.x).toBeLessThan(anchor.x);
   expect(menuBox.x + menuBox.width).toBeGreaterThan(anchor.x);
   const rows = menu.getByRole("menuitem");
-  await expect(rows).toHaveCount(5);
+  await expect(rows).toHaveCount(6);
+  await expect(menu.getByRole("menuitem", { name: "笔迹回放" })).toBeEnabled();
   const left = await rows.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().left));
   expect(Math.max(...left) - Math.min(...left)).toBeLessThan(1);
   await expect(menu.getByRole("menuitem", { name: "向左移动" })).toHaveCount(0);
@@ -73,7 +74,7 @@ test("permission changes close a pending rename and allow presentation and page 
   await page.evaluate(() => window.whiteboardDemo!.setReadOnly(true));
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await trigger.click();
-  await expect(page.getByRole("menuitem")).toHaveText(["开始演示", "导出本页"]);
+  await expect(page.getByRole("menuitem")).toHaveText(["笔迹回放", "开始演示", "导出本页"]);
   await page.mouse.click(350, 220);
   await expect(page.getByRole("menu")).toBeHidden();
   expect((await page.evaluate(() => window.whiteboardDemo!.getPage())).title).toBe("");

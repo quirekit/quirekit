@@ -1,9 +1,10 @@
 import { Menu, useMenuContext } from "@ark-ui/react/menu";
 import { resolveSubmenuContentStyle, resolveViewportMenuContentStyle, revealNestedMenuItem } from "@quirekit/ui/shared";
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from "react";
 import { inertAttribute, withRef } from "../shared/react";
 import { ModalOwner } from "../providers/context";
 import { ThemePortal } from "../providers/portal";
+import { SurfaceScope, useSurfaceDepth } from "../providers/surface";
 import { cx } from "../shared/classes";
 import type { SurfaceProps } from "./types";
 
@@ -20,6 +21,7 @@ export const Surface = /* @__PURE__ */ withRef(function Surface({ width, minWidt
   const nested = variant === "submenu";
   const Positioner = positioned ? Menu.Positioner : "div";
   const api = useMenuContext();
+  const layer = useSurfaceDepth();
   const element = useRef<HTMLDivElement>(null);
   /** @param node - Mounted panel shared by the caller and the highlighted-row scroll handler. */
   const attach = useCallback((node: HTMLDivElement | null) => {
@@ -33,12 +35,12 @@ export const Surface = /* @__PURE__ */ withRef(function Surface({ width, minWidt
   return <Level.Provider value={{ peers, depth, target }}>
     <ThemePortal portalled={portalled} {...(target && { portalTarget: target })}>
       <Positioner className={positioned ? cx("qk-menu__positioner", modal && "qk-menu__positioner--modal") : undefined}
-        style={{ "--qk-menu-depth": depth } as CSSProperties}>
+        style={layer}>
         <Menu.Content {...contentProps} ref={attach}
           className={cx("qk-menu", variant === "context" ? "qk-menu--context" : "qk-menu--viewport", contentProps?.className)}
           style={{ ...(nested ? resolveSubmenuContentStyle(width, minWidth, maxWidth) : resolveViewportMenuContentStyle(width, minWidth, maxWidth, atPointer)), ...contentProps?.style, ...(!positioned && { transitionProperty: "opacity" }) }}
           inert={inertAttribute(!open)} data-qk-menu-content={nested ? undefined : ""} data-qk-context-menu-content={variant === "context" ? "" : undefined}
-          data-qk-submenu-content={nested ? "" : undefined}>{children}</Menu.Content>
+          data-qk-submenu-content={nested ? "" : undefined}><SurfaceScope id={api.getContentProps().id}>{children}</SurfaceScope></Menu.Content>
       </Positioner>
     </ThemePortal>
   </Level.Provider>;

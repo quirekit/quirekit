@@ -7,6 +7,15 @@ import {
 import { createTextFragmentCommandShiftSignatureByKeyParts } from "./signature";
 
 describe("text fragment command signatures", () => {
+  it("invalidates paint when the same measured spaces lose their underline", () => {
+    const fragment = { ...createSignatureFragment({ id: "line", rangeFrom: 10,
+      shapedRun: { width: 40, ascent: 10, descent: 4, clusters: [], glyphs: [] } }),
+      text: "Label   ", underline: { style: "single" } };
+    const trimmed = { ...fragment, underline: { ...fragment.underline, endOffset: 5 } };
+    expect(createTextFragmentCommandShiftSignatureByKeyParts(trimmed, "line", "black"))
+      .not.toBe(createTextFragmentCommandShiftSignatureByKeyParts(fragment, "line", "black"));
+  });
+
   it("forwards a retained source fragment's shifted signature", () => {
     const source = createSignatureFragment({
       id: "source",

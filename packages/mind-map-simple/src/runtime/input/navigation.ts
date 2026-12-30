@@ -4,7 +4,7 @@ import { setMindMapSelection } from "../../vendor/selection";
 /** @param instance - Live geometry. @param node - Selected target. */
 export function revealMindMapGeometry(instance: SimpleInstance, node: SimpleNode): void {
   const { scale, x, y } = instance.view;
-  const margin = Math.max(24, 24 * scale);
+  const margin = Math.max(30, 24 * scale);
   const left = node.left * scale + x, top = node.top * scale + y;
   // Keep the existing zoom and move only the minimum distance needed to expose
   // the chosen node. Oversized nodes align their leading edge to the margin.

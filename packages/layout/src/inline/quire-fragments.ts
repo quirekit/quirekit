@@ -10,7 +10,7 @@ import type {
 import type { QuireLineBreakerPolicy } from "./line-breaker";
 import { markQuireTextFragmentsSortedByLineTop } from "../text";
 import type { QuireInlineLayoutOptions, QuireInlineTextRun } from "./types";
-import { containsNonCjkComplexShapingText, keepRequiredShaping, resolveWideSpacing } from "./run-spacing";
+import { containsNonCjkComplexShapingText, keepRequiredShaping, resolveLineUnderlineEnd, resolveRunSpacing } from "./run-spacing";
 import { buildVisualRunFragment } from "./visual-run-fragment";
 import { parseQuireFontPixelSize, resolveQuireFontPixelSize } from "../shaping/font-size";
 import { quireIdeographicCenterRaise } from "../writing-mode/paint";
@@ -129,7 +129,7 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
           ...(run.letterSpacing === undefined
             ? {}
             : { letterSpacing: run.letterSpacing }),
-          ...resolveWideSpacing(run, options.lineFit),
+          ...resolveRunSpacing(run, options.lineFit),
           ...(run.kerning === undefined ? {} : { kerning: run.kerning })
         };
       }
@@ -156,7 +156,7 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
         ...(run.letterSpacing === undefined
           ? {}
           : { letterSpacing: run.letterSpacing }),
-        ...resolveWideSpacing(run, options.lineFit),
+        ...resolveRunSpacing(run, options.lineFit),
         ...(run.kerning === undefined ? {} : { kerning: run.kerning })
       };
     })
@@ -259,6 +259,8 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
 
       // Runs keep the shared baseline unless the paragraph aligns them within the line's text box.
       const alignment = resolveQuireLineTextAlignment(options.lineFit?.textAlignment, visualRuns);
+      const underlineEnd = options.lineFit?.underlineTrailingSpaces === false
+        ? resolveLineUnderlineEnd(sourceRuns, line) : undefined;
       for (const visualRun of visualRuns) {
         const run = sourceRuns[visualRun.run];
         if (run === undefined) {
@@ -268,6 +270,7 @@ export function layoutQuireInlineTextFragmentsFromQuireLayout(
           options,
           run,
           visualRun,
+          underlineEnd,
           lineY,
           baseline: baseline + alignment(visualRun),
           lineHeight: line.rect.height,

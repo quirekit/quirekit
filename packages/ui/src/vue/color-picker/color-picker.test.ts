@@ -6,7 +6,7 @@ import ColorPickerRoot from "./color-picker-root.vue";
 import ColorPalette from "./color-palette.vue";
 import ColorEditor from "./color-editor.vue";
 import QuireLocaleProvider from "../locale-provider/locale-provider.vue";
-import { useMenuLayerClass } from "../menu/surface/use-layer";
+import { useSurfaceDepth } from "../shared/surface/stack";
 
 const cleanup: Array<() => void> = [];
 afterEach(() => cleanup.splice(0).forEach(dispose => dispose()));
@@ -48,13 +48,13 @@ async function mountPicker(controlledReset: boolean, defaultInputFormat: "hex" |
 }
 
 describe("ColorPicker no-color state", () => {
-  it("keeps the format list above its submenu and inside the marked editing session", async () => {
+  it("keeps the format list above its owning overlay and inside the marked editing session", async () => {
     const host = document.createElement("div");
     document.body.append(host);
     const app = createApp({
-      /** @returns Inline color editor rendered at the first submenu depth. */
+      /** @returns Inline color editor rendered inside another overlay. */
       setup() {
-        useMenuLayerClass(() => true, () => true, true);
+        useSurfaceDepth();
         return () => h(ColorPickerRoot, { inline: true }, () => h(ColorEditor, {
           showBack: true, formatContentAttributes: { "data-session": "text" }
         }));
@@ -66,7 +66,7 @@ describe("ColorPicker no-color state", () => {
     host.querySelector<HTMLButtonElement>(".qk-select__trigger")!.click();
     await vi.waitFor(() => {
       const list = document.querySelector<HTMLElement>(".qk-select__positioner");
-      expect(list?.style.getPropertyValue("--qk-select-layer")).toBe("calc(var(--qk-layer-overlay) + 2)");
+      expect(list?.style.getPropertyValue("--qk-surface-depth")).toBe("1");
       expect(list?.querySelector(".qk-select__content")?.getAttribute("data-session")).toBe("text");
     });
   });

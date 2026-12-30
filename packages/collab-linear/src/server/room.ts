@@ -2,6 +2,11 @@ import { canonical } from "@quirekit/collab-service";
 import type { Node } from "@quirekit/pm-model";
 import { systemClock } from "../protocol/clock";
 import type { ClientMessage, Clock } from "../protocol/types";
+import { isEmptyDelta } from "../delta/builder";
+import { diffDocuments } from "../diff/docs";
+import { encodeWire } from "../wire/codec";
+import { RoomAuthors } from "./authors";
+import { submitFor } from "./behalf";
 import { maintain } from "./maintenance";
 import { RoomPeers } from "./peers";
 import { FairQueue } from "./queue";
@@ -9,8 +14,10 @@ import { RoomRecorder } from "../records/recorder";
 import { RoomState } from "./state";
 import { RoomSubmissions } from "./submissions";
 import { welcomeFor } from "./welcome";
-import type { LinearPeer, LinearRoomOptions, RoomMessage } from "./types";
+import type { LinearActor, LinearPeer, LinearRoomOptions, RoomEdit, RoomEditResult, RoomMessage, StoredEntry } from "./types";
 
+/** Hears of a commit. */
+type CommitListener = (version: number, entries: readonly StoredEntry[]) => void;
 type Hello = Extract<ClientMessage, { type: "hello" }>;
 type Submit = Extract<ClientMessage, { type: "submit" }>;
 type Pull = Extract<ClientMessage, { type: "pull" }>;
@@ -30,7 +37,8 @@ export class LinearRoom {
   private readonly clock: Clock;
   private retired = false;
   private readonly recorder: RoomRecorder | undefined;
-  private readonly committedListeners: ((version: number) => void)[] = [];
+  private readonly changed = new RoomAuthors();
+  private readonly committedListeners: CommitListener[] = [];
 
   /** @param options - Schema, storage, compatibility and budgets. @param state - State loaded from storage. */
   private constructor(private readonly options: LinearRoomOptions, private state: RoomState) {
@@ -41,7 +49,8 @@ export class LinearRoom {
     this.submissions = new RoomSubmissions({ options, queue: this.queue, peers: this.peers, state: () => this.state, closed: () => this.retired,
       close: (reason) => this.close(reason), now: () => this.now(), committed: async (state, entries, first, now) => {
         this.recorder?.committed(entries, first);
-        for (const listener of this.committedListeners) listener(state.version);
+        this.changed.add(entries, state.version - entries.length + 1);
+        for (const listener of this.committedListeners) listener(state.version, entries);
         await maintain(state, this.options, now, false, this.recorder?.watermark);
       } });
   }
@@ -50,6 +59,7 @@ export class LinearRoom {
   static async open(options: LinearRoomOptions): Promise<LinearRoom> {
     const loaded = await RoomState.load(options, (options.now ?? (options.clock ?? systemClock).now)());
     const room = new LinearRoom(options, loaded.state);
+    room.changed.add(loaded.entries, loaded.state.window.first + 1);
     await room.recorder?.load(loaded.state.generation, loaded.entries, loaded.state.window.first + 1);
     return room;
   }
@@ -65,6 +75,14 @@ export class LinearRoom {
 
   /** @returns First version whose following entries the room still serves. */
   get first(): number { return this.state.window.first; }
+
+  /**
+   * @param version - Version of the current generation.
+   * @returns Everyone who changed the document after it, as far back as the log reaches.
+   */
+  authorsSince(version: number): readonly Pick<LinearActor, "id" | "name">[] {
+    return this.changed.since(version).map(({ id, name }) => ({ id, name: name ?? id }));
+  }
 
   /** @param peer - Connection. @param message - Its hello; answered with a welcome after the barrier. */
   hello(peer: LinearPeer, message: Hello): void {
@@ -116,6 +134,7 @@ export class LinearRoom {
     return new Promise((resolve, reject) => this.queue.barrier({ client: "", bytes: 0, run: async () => {
       try { this.state = await RoomState.replace(this.options, doc, this.now()); } catch (error) { reject(error); return; }
       this.recorder?.replaced(this.state.generation);
+      this.changed.clear();
       this.peers.close(reason);
       resolve(this.state.generation);
     } }));
@@ -133,11 +152,30 @@ export class LinearRoom {
       run: () => work({ generation: this.state.generation, version: this.state.version, doc: this.state.authority.doc }).then(resolve, reject) }));
   }
 
+  /**
+   * Makes a change on a member's behalf, such as one they asked an assistant or a button on the server for: it goes
+   * through the same checks as a submission, reaches every member, and is a step of the undo history on that member's
+   * pages, when they pass the member's `actor` to `EditorHost`.
+   *
+   * @param edit - Who it is for and the document before and after.
+   * @returns Whether the room took it.
+   * @throws When the change could not be stored; nothing changed.
+   */
+  edit(edit: RoomEdit): Promise<RoomEditResult> {
+    const delta = diffDocuments(this.options.schema, edit.base.doc, edit.doc);
+    return this.exclusive(async ({ generation, version }) => {
+      if (this.retired) return { accepted: false, version, reason: "closed" };
+      if (generation !== edit.base.generation) return { accepted: false, version, reason: "generation" };
+      if (isEmptyDelta(delta)) return { accepted: true, version };
+      return submitFor(this.submissions, edit, encodeWire(delta), () => this.version);
+    });
+  }
+
   /** @param force - Snapshot now, as before unloading. @returns Completion of the snapshot and trim (R12). */
   compact(force = false): Promise<void> { return this.exclusive(() => maintain(this.state, this.options, this.now(), force, this.recorder?.watermark)); }
 
-  /** @param listener - Called after each commit that accepted entries, with the new version. */
-  onCommit(listener: (version: number) => void): void { this.committedListeners.push(listener); }
+  /** @param listener - Called after each commit that accepted entries, with the new version and the entries. */
+  onCommit(listener: CommitListener): void { this.committedListeners.push(listener); }
 
   /** @returns Whether the room stopped. */
   get closed(): boolean { return this.retired; }

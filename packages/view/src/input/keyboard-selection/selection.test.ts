@@ -1,4 +1,4 @@
-import { createEditor, Node, readQuireSelectionNavigation } from "@quirekit/core";
+import { createEditor, isQuireSelectAll, Node, readQuireSelectionCollapse, readQuireSelectionNavigation } from "@quirekit/core";
 import { AllSelection, TextSelection, type EditorState } from "@quirekit/pm";
 import { StarterKit } from "@quirekit/starter-kit";
 import { describe, expect, it } from "vitest";
@@ -38,6 +38,7 @@ describe("canvas keyboard selection helper", () => {
           });
           expect(transaction!.docChanged).toBe(false);
           expect(transaction!.scrolledIntoView).toBe(false);
+          expect(isQuireSelectAll(transaction!)).toBe(true);
           expect(readQuireSelectionNavigation(transaction!)).toBeUndefined();
           current = current.apply(transaction!);
           expect(current.doc).toBe(state.doc);
@@ -62,6 +63,7 @@ describe("canvas keyboard selection helper", () => {
     });
 
     expect(transaction!.selection).toMatchObject({ anchor: 1, head: 7 });
+    expect(isQuireSelectAll(transaction!)).toBe(false);
     expect(transaction!.scrolledIntoView).toBe(true);
   });
 
@@ -106,6 +108,25 @@ describe("canvas keyboard selection helper", () => {
       expect(transaction!.selection.toJSON()).toEqual({ type: "text", anchor: 1, head: 5 });
     });
   });
+
+  it.each([["ArrowLeft", -1, 2], ["ArrowRight", 1, 5]] as const)(
+    "marks plain %s collapse independently of range direction",
+    (key, direction, edge) => {
+      const initial = createEditorStateWithParagraph("abcdef");
+      const state = initial.apply(initial.tr.setSelection(TextSelection.create(initial.doc, 5, 2)));
+      const tr = createQuireKeyboardSelectionTransaction({ state, event: createKeyboardEvent(key) })!;
+      expect(readQuireSelectionCollapse(tr)).toBe(direction);
+      expect(readQuireSelectionNavigation(tr)).toBeUndefined();
+      expect(tr.selection).toMatchObject({ from: edge, to: edge });
+      expect(tr.steps).toHaveLength(0);
+      for (const modifiers of [{shiftKey:true}, {ctrlKey:true}, {altKey:true}, {metaKey:true}]) {
+        const modified = createQuireKeyboardSelectionTransaction({ state, event: createKeyboardEvent(key, modifiers) });
+        if (modified) expect(readQuireSelectionCollapse(modified)).toBeUndefined();
+      }
+      const move = createQuireKeyboardSelectionTransaction({ state: state.apply(tr), event: createKeyboardEvent(key) });
+      expect(readQuireSelectionCollapse(move!)).toBeUndefined();
+    }
+  );
 
   it("ignores non-selection keyboard events", () => {
     const state = createEditorStateWithParagraph("abc");

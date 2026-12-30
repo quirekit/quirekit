@@ -1,7 +1,9 @@
+import { bookBytes } from "./size";
 import { withRecords } from "../workshop/records";
 import { v4 as uuid } from "uuid";
 import {
   createWhiteboardDocument,
+  readWhiteboardScene,
   joinWhiteboardPages,
   whiteboardMaximumBytes,
   whiteboardPageLimit,
@@ -23,9 +25,10 @@ export class PageBook {
   readonly future: PageEntry[] = [];
   readonly cameras = new Map<string, ViewAnchor>();
 
-  /** @param scene - Validated document. */
-  constructor(scene: Scene) {
-    this.state = open(scene);
+  /** @param scene - Validated document. @param external - File-owned page identity. */
+  constructor(scene: Scene, private readonly external?: Pick<Page, "id" | "title">) {
+    if (external && scene.quirekitPages) throw new WhiteboardError("boardReadonly", "分页编辑器只接受单页");
+    this.state = external ? { active: 0, pages: [{ id: external.id, title: external.title, scene }] } : open(scene);
   }
   /** @returns The only scene that accepts drawing commands. */
   get current(): Page {
@@ -34,17 +37,17 @@ export class PageBook {
   /** @param preview - Optional pending text. @returns Portable document, without any camera or cursor state. */
   source(preview?: Scene): Scene {
     const { pages, active } = this.state;
+    if (this.external) return preview ?? this.current.scene;
     return joinWhiteboardPages(preview ? pages.map((p, i) => (i === active ? { ...p, scene: preview } : p)) : pages) as Scene;
   }
   /** @param after - Prospective state subject to the shared document budget. */
   private check(after: PageState): void {
+    if (this.external && (after.pages.length !== 1 || after.pages[0]?.id !== this.external.id ||
+        after.pages[0]?.title !== this.external.title || after.pages[0]?.scene.quirekitPages))
+      throw new WhiteboardError("boardReadonly", "请从本机文件管理页面");
     if (after.pages.reduce((n, p) => n + p.scene.elements.length, 0) > 10000)
       throw new WhiteboardError("elementLimit", "白板最多支持 10,000 个元素");
-    // New files and copied pages can multiply embedded image bytes. Avoid serializing the book on each pen stroke.
-    if (
-      (after.pages.length > this.state.pages.length || after.pages[after.active]!.scene.files !== this.current.scene.files || after.pages[after.active]!.scene.quirekitWorkshop !== this.current.scene.quirekitWorkshop) &&
-      new Blob([JSON.stringify(joinWhiteboardPages(after.pages))]).size > whiteboardMaximumBytes
-    )
+    if (bookBytes(after, !!this.external) > whiteboardMaximumBytes)
       throw new WhiteboardError("tooLarge", "白板超过 16 MB");
   }
   /** @param scene - Prospective replacement of the active page. @returns Candidate without touching either history stack. */
@@ -66,8 +69,22 @@ export class PageBook {
   }
   /** @param scene - Complete replacement, including page order. */
   replace(scene: Scene): void {
+    if (this.external) throw new WhiteboardError("boardReadonly", "请从本机文件导入整册");
     this.record(open(scene));
     this.cameras.clear();
+  }
+  /**
+   * @param scene - Validated file whose pages are copied together into this board.
+   */
+  append(scene: Scene): void {
+    const { pages } = this.state;
+    // Page IDs own cameras and external note lookups. Object IDs are local to
+    // each page and must survive intact for connectors and linked handwriting.
+    const incoming = open(scene).pages.map(page => ({ ...page, id: uuid() }));
+    const after = { pages: [...pages, ...incoming], active: pages.length };
+    // Check the final nesting depth as a former cover becomes a child scene.
+    readWhiteboardScene(joinWhiteboardPages(after.pages));
+    this.record(after);
   }
   /** @param scene - Independent new artwork. @param title - Proposed name. */
   insert(scene: Scene, title: string): void {

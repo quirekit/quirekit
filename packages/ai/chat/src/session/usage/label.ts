@@ -1,16 +1,18 @@
 import type { QuireAiModelRequestUsage } from "@quirekit/ai-runtime";
-import { documentTools } from "../../transcript/process/tools";
+import type { AiChatWorkspaceOptions } from "../../types";
+import { describeTool } from "../../transcript/process/tools";
 
 /**
  * @param request - One request and the tools started by its response.
  * @param zh - Whether to use Chinese labels.
+ * @param tools - How the host's own tools read.
  * @returns A compact description without input or document text.
  */
-export function requestLabel(request: QuireAiModelRequestUsage, zh: boolean): string {
+export function requestLabel(request: QuireAiModelRequestUsage, zh: boolean, tools?: AiChatWorkspaceOptions["tools"]): string {
   const counts = new Map<string, number>();
   for (const name of request.tools) counts.set(name, (counts.get(name) ?? 0) + 1);
   const parts = Array.from(counts, ([name, count]) => {
-    const label = documentTools[name]?.[zh ? "zh" : "en"] ?? name;
+    const label = describeTool(name, tools, zh ? "zh-CN" : "en")?.title ?? name;
     return count > 1 ? `${label} ×${count}` : label;
   });
   if (!parts.length) parts.push(request.summary ? (zh ? "压缩上下文" : "Context summary") : (zh ? "模型回复" : "Model response"));

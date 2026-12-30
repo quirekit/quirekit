@@ -1,5 +1,13 @@
 # @quirekit/mind-map-simple
 
+## 0.5.1
+
+### Patch Changes
+
+- Double-click a topic to place the caret, or press Escape to cancel a rename or a newly created topic without losing redo history. Chinese slash-key input folds a selected branch and stays literal while editing. The selection toolbar avoids nearby titles and the two quick-add buttons have distinct styles.
+
+  双击主题可在点击处输入，按 Esc 可取消改名或刚创建的主题，并保留原有重做记录。选中分支时，中文输入法下的斜杠键也能折叠分支，编辑文字时仍可输入标点。选区工具栏会避开附近的标题，新增子主题和同级主题的按钮也有了不同的样式。
+
 ## 0.5.0
 
 ### Patch Changes

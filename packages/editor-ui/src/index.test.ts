@@ -185,7 +185,7 @@ describe("@quirekit/editor-ui public surface", () => {
       "readDrawingPreviewBoundsPoints", "createDrawingShapePreview",
       "documentTitle", "projectFileShortcuts", "noticeBackground", "observeNoticeVisibility", "projectZoomMenu", "stepZoomPreset", "editorTool", "graphZoom", "projectCanvasZoomTools", "projectHistoryTools", "editorToolDialogBreakpoint",
       "textTools", "textToolLabels", "composeEditorToolbar", "bindEditorToolbar", "officeTabs", "officeHeaderParts", "officeTheme",
-      "editorChoiceLabels", "editorMenuLabel", "editorToolbarLabel", "downloadEditorFile", "editorUIFileLanguage", "editorUIFileLocale", "officeFileEntries", "createEditorWorkspaceText"
+      "editorChoiceLabels", "editorMenuLabel", "editorToolbarLabel", "downloadEditorFile", "editorHostFileItems", "embeddedFileMenu", "resolveEditorEmbedding", "editorUIFileLanguage", "editorUIFileLocale", "officeFileEntries", "createEditorWorkspaceText"
     ]);
     expect(DragSession).toBeTypeOf("function");
     expect(createEditorUIBlockDropIndicator).toBeTypeOf("function");
@@ -214,11 +214,11 @@ describe("@quirekit/editor-ui public surface", () => {
     expect(Object.keys(await import("./workspace/index"))).toEqual([
       "documentTitle", "projectFileShortcuts", "noticeBackground", "observeNoticeVisibility", "projectZoomMenu", "stepZoomPreset", "editorTool", "graphZoom", "projectCanvasZoomTools", "projectHistoryTools", "editorToolDialogBreakpoint",
       "textTools", "textToolLabels", "composeEditorToolbar", "bindEditorToolbar", "officeTabs", "officeHeaderParts", "officeTheme",
-      "editorChoiceLabels", "editorMenuLabel", "editorToolbarLabel", "downloadEditorFile", "editorUIFileLanguage", "editorUIFileLocale", "officeFileEntries", "createEditorWorkspaceText"
+      "editorChoiceLabels", "editorMenuLabel", "editorToolbarLabel", "downloadEditorFile", "editorHostFileItems", "embeddedFileMenu", "resolveEditorEmbedding", "editorUIFileLanguage", "editorUIFileLocale", "officeFileEntries", "createEditorWorkspaceText"
     ]);
     expect(Object.keys(await import("./vue/workspace/index"))).toEqual([
       "EditorUIBookmarkList", "EditorUIDocumentTitle", "EditorUIFileMenu", "EditorUISideToggle",
-      "EditorUISaveStatus", "EditorUINoticeOverlay", "EditorUIZoomControl",
+      "EditorUISaveStatus", "EditorUIHostSlot", "EditorUINoticeOverlay", "EditorUIZoomControl",
       "editorUIFileLanguage", "editorUIFileLocale", "EditorUIOpenPasswordDialog", "EditorToolDialog", "EditorUIActivityTimeline"
     ]);
   });

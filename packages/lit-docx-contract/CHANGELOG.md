@@ -1,5 +1,13 @@
 # @quirekit/lit-docx-contract
 
+## 0.5.1
+
+### Patch Changes
+
+- Classic now preserves the DOCX setting for underlining trailing spaces. Visible underlined blanks fit within the line when text is right-aligned, centered or justified. Turning off trailing underlines keeps the spaces editable.
+
+  Classic 现在会保留 DOCX 的行尾空格下划线设置。右对齐、居中和两端对齐时，可见的填空线会计入行宽。关闭行尾下划线后，空格仍可编辑。
+
 ## 0.5.0
 
 ### Patch Changes

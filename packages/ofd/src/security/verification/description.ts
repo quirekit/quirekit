@@ -11,6 +11,8 @@ export interface SignatureDeclaration {
   readonly type: "Seal" | "Sign";
   /** Owning Document entry. */
   readonly documentPath: string;
+  /** Resolved index that declared this signature. */
+  readonly listPath?: string;
   /** Signature description entry; empty when the location is invalid. */
   readonly signaturePath: string;
   /** Problem found while resolving the declaration. */
@@ -123,6 +125,7 @@ export function readSignatureDeclarations(source: OFDSignatureEntrySource): Sign
           id,
           type,
           documentPath,
+          listPath,
           signaturePath: resolveSourceLocation(
             listPath,
             entry.attributes.get("BaseLoc")?.value ?? ""

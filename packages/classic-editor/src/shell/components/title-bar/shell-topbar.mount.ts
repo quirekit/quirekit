@@ -69,6 +69,28 @@ describe("Classic shell topbar mounts", () => {
     expect(right?.querySelector('[aria-label^="界面语言"]')).not.toBeNull();
     expect(host.querySelector('[data-qk-developer-workspace]')).toBeNull();
   });
+
+  it("leaves identity and preferences to the page that embeds the editor", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const model = createModel("user");
+    let released = 0;
+    model.options = { ...model.options, embedded: {
+      hiddenFileItems: ["document.export.json"],
+      start: container => { container.textContent = "返回"; return () => { released += 1; }; },
+      end: container => { container.textContent = "分享"; }
+    } };
+    const app = createClassicEditorUiApp(ClassicEditorShell, { model }, () => model.theme);
+    app.mount(host);
+    await nextTick();
+    expect(host.querySelector(".qk-classic-editor__document-identity")).toBeNull();
+    expect(host.querySelector(".qk-classic-editor__product-switches")).toBeNull();
+    expect(host.querySelector(".qk-classic-editor__menu-bar button")).not.toBeNull();
+    expect(host.querySelector(".qk-classic-editor__task-left")?.textContent).toContain("返回");
+    expect(host.querySelector(".qk-classic-editor__task-right")?.textContent).toBe("分享");
+    app.unmount();
+    expect(released).toBe(1);
+  });
 });
 
 /**
@@ -84,6 +106,7 @@ function createModel(surfaceMode?: "user" | "developer"): ClassicEditorShellMode
     backend: "canvas",
     theme: defaultTheme,
     options: {
+      embedded: false,
       menuBar: true,
       ribbon: true,
       toolbar: true,

@@ -1,5 +1,13 @@
 # @quirekit/flow-editor-react
 
+## 0.5.1
+
+### Patch Changes
+
+- Turn a whiteboard sketch into an editable QuireKit flowchart. Check shapes and branch labels against the original strokes, correct connections, and save a separate source file. Open the file in the Vue or React flow editor and compare your edits with the sketch.
+
+  白板可将手绘草图转成可编辑的 QuireKit 流程图。对照原迹核对形状和分支文字，修正连线后另存为源文件。Vue 和 React 流程图编辑器均可打开该文件，修改后可回到白板对照。
+
 ## 0.5.0
 
 ### Patch Changes

@@ -30,6 +30,8 @@ export const SLIDE_PART = Symbol.for('@office-kit/pptx.slide.part');
 export const SLIDE_SHAPES = Symbol.for('@office-kit/pptx.slide.shapes');
 export const SHAPE_SLIDE = Symbol.for('@office-kit/pptx.shape.slide');
 export const SHAPE_ELEMENT = Symbol.for('@office-kit/pptx.shape.element');
+/** A detached drawing may own its own image relationships. */
+export const SHAPE_IMAGE_OWNER = Symbol.for('@office-kit/pptx.shape.imageOwner');
 export const SHAPE_SNAPSHOT = Symbol.for('@office-kit/pptx.shape.snapshot');
 export const LAYOUT_PART_NAME = Symbol.for('@office-kit/pptx.layout.partName');
 export const LAYOUT_PART = Symbol.for('@office-kit/pptx.layout.part');
@@ -66,6 +68,8 @@ export interface SlideData {
 /** Data shape backing every `SlideShape` value. */
 export interface SlideShapeData {
   readonly [SHAPE_SLIDE]: SlideData;
+  /** Resolve local image fills in this drawing part, independently of the host slide. */
+  readonly [SHAPE_IMAGE_OWNER]?: PartName;
   [SHAPE_ELEMENT]: XmlElement;
   [SHAPE_SNAPSHOT]: SlidePart['shapes'][number];
 }

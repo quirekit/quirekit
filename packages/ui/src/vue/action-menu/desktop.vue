@@ -40,7 +40,8 @@ const host = useQuireOverlayHost();
 const text = useQuireKitMessages("actionMenu");
 const menu = useMenuContext();
 const titleId = `${useId()}-action-menu-title`;
-const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => true, () => menu.value.open);
+const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => true, () => menu.value.open,
+  () => String(menu.value.getContentProps().id));
 </script>
 
 <template>

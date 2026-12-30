@@ -8,5 +8,7 @@ export const iconAliases = {
   "tableLayoutGroup": "tableProperties",
   "tableCellFill": "fillColor",
   "tableRepair": "wrench",
-  "tableVerticalAlign": "tableAlignCenter"
+  "tableVerticalAlign": "tableAlignCenter",
+  notebook: "stickyNote",
+  notebookPen: "noteEdit"
 };

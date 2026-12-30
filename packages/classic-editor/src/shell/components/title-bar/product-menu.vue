@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { classicFileKey, classicFileMenu } from "../../product/files";
+import { classicEmbeddedFileMenu, classicFileKey, classicFileMenu } from "../../product/files";
 import { computed, toRef } from "vue";
 import type {
   ClassicEditorMenuItemContribution
@@ -7,6 +7,7 @@ import type {
 import { executeClassicEditorAction } from "../../../runtime/ui/action-catalog";
 import { resolveClassicEditorPresentationActionState } from "../../../runtime/ui/presentation/actions";
 import type { QuireKitMenuEntry } from "@quirekit/ui";
+import { resolveEditorEmbedding } from "@quirekit/editor-ui/workspace";
 import { EditorUIFileMenu } from "@quirekit/editor-ui/vue/workspace";
 import { useClassicEditorDocumentServices } from "../../composables/use/document-services";
 import { useClassicEditorOverlay } from "../../overlays/registry";
@@ -30,13 +31,14 @@ const documentServiceItems = computed(() => new Map(
 const menuItems = computed(() => new Map(
   select("menu-item").filter(item => item.mobile !== false || !props.model.compact).map((item) => [`menu-item:${item.id}`, item])
 ));
-const productMenuOptions = computed(() => classicFileMenu(
+const embedding = computed(() => resolveEditorEmbedding(props.model.options.embedded));
+const productMenuOptions = computed(() => classicEmbeddedFileMenu(classicFileMenu(
   [...documentServiceItems.value.values()],
   [...menuItems.value].map(([key, item]) => ({
     order: item.order, menuId: item.menuId, menuLabel: text(item.menuLabel ?? item.label),
     entry: menuItemEntry(key, item)
   })), text
-));
+), embedding.value));
 const productMenuOverlay = useClassicEditorOverlay("product-menu", undefined, undefined, undefined, { dismissOnEscape: () => false, dismissOnOutsidePointer: () => false });
 const { close: closeProductMenu, ownerAttributes } = productMenuOverlay;
 const productMenuOpen = computed({
@@ -93,7 +95,7 @@ function menuItemEntry(key: string, item: ClassicEditorMenuItemContribution): Qu
     class="qk-classic-editor__menu-bar qk-control-group"
     :aria-label="message('documentMenus')"
   >
-    <EditorUIFileMenu v-model:open="productMenuOpen" v-bind="contentProps"
+    <EditorUIFileMenu v-if="embedding.fileMenu && productMenuOptions.length" v-model:open="productMenuOpen" v-bind="contentProps"
       :trigger-props="ownerAttributes" :items="productMenuOptions" :label="message('fileMenu')"
       :back-label="message('fileMenuBack')" @select="execute" />
   </nav>

@@ -79,7 +79,9 @@ test("root pans, Alt detaches a branch with children at the scaled drop point an
   expect((await root.locator("text").first().boundingBox())!.x - initialText.x).toBeCloseTo(60, 0);
   expect(await page.evaluate(() => window.mindMapHarness.notifications[0])).toBe(0);
   const area = (await page.locator("#first").boundingBox())!;
-  const start = (await branch.boundingBox())!;
+  // The outer group can include a fold badge or focus ring. Use the actual topic shape at both ends.
+  const outline = branch.locator(".smm-node-shape");
+  const start = (await outline.boundingBox())!;
   const remaining = (await node(/^主题 2 · 本周计划$/).boundingBox())!;
   const rootX = (await root.boundingBox())!.x;
   expect(remaining.x).toBeLessThan(rootX);
@@ -97,7 +99,7 @@ test("root pans, Alt detaches a branch with children at the scaled drop point an
   expect(detached.floatingTopics![0]!.root.children.map(n => n.id)).toEqual(["n5", "n6", "n7", "n8"]);
   expect(detached.root.children.map(n => n.id)).toEqual(["n2", "n3", "n4"]);
   expect((await node(/^主题 2 · 本周计划$/).boundingBox())!.x).toBeLessThan((await root.boundingBox())!.x);
-  const moved = (await branch.boundingBox())!;
+  const moved = (await outline.boundingBox())!;
   expect(Math.abs(moved.x + moved.width / 2 - end.x)).toBeLessThan(1);
   expect(Math.abs(moved.y + moved.height / 2 - end.y)).toBeLessThan(1);
   await page.screenshot({ path: info.outputPath("detached-subtree.png") });

@@ -1,5 +1,13 @@
 # @quirekit/license
 
+## 0.5.1
+
+### Patch Changes
+
+- All 14 brushes, workshop tools, the collaboration client and diagram conversion now ship under MIT in `@quirekit/whiteboard-editor`. The default editor and static previews include every brush. Use `whiteboardExtensions` from `@quirekit/whiteboard-editor/extensions` to enable all tools. Existing `@quirekit/whiteboard-pro` imports remain compatible. AI notes retain their separate license.
+
+  `@quirekit/whiteboard-editor` 现以 MIT 许可提供全部 14 种笔刷、工作坊、协作客户端和图表转换。默认编辑器与静态预览支持全部笔刷。从 `@quirekit/whiteboard-editor/extensions` 导入 `whiteboardExtensions` 可启用完整工具集。原有 `@quirekit/whiteboard-pro` 导入路径继续可用，AI 笔记仍单独授权。
+
 ## 0.5.0
 
 ### Patch Changes

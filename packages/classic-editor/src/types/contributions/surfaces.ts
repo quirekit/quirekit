@@ -1,6 +1,7 @@
 import type { ClassicEditorComponent, ClassicEditorText } from "../base";
 import type { ClassicEditorRenderContext } from "../context";
 import type { ClassicEditorContributionBase } from "./base";
+import type { ClassicEditorSidebarSide } from "../ui";
 import type { QuireRect } from "@quirekit/renderer";
 import type { ClassicEditorToolbarContributionFactory } from "./toolbar";
 
@@ -53,34 +54,18 @@ export type ClassicEditorRenderable =
   | null
   | ClassicEditorMountedRenderable;
 
-/** Vertical-scroll authority used by a persistent sidebar panel. */
-export type ClassicEditorSidebarPanelScrollOwner = "panel" | "workspace";
-
 /** Sidebar panel rendered in a product-owned side region. */
 export interface ClassicEditorSidebarPanelContribution extends ClassicEditorContributionBase {
   /** Contribution discriminator. */
   readonly kind: "sidebar-panel";
-  /** Side region that owns the panel. */
-  readonly side: "left" | "right";
+  /** Place that owns the panel: docked at a window edge, or beside the paper. */
+  readonly side: ClassicEditorSidebarSide;
   /** Visible panel title. */
   readonly label: ClassicEditorText;
   /** Show a persistent right-side launcher for this panel alongside the document. */
   readonly showInRail?: boolean | undefined;
   /** Icon catalog name shown by the reveal control while this side is collapsed. */
   readonly icon?: string | undefined;
-  /**
-   * Vertical-scroll authority for a right-side panel.
-   *
-   * `panel` keeps an independent inspector outside the document viewport.
-   * `workspace` places a document companion beside the page inside the shared
-   * workspace scroller. Left-side panels always resolve to `panel`.
-   */
-  readonly scrollOwner?: ClassicEditorSidebarPanelScrollOwner | undefined;
-  /**
-   * Whether a `workspace` panel becomes a 28-pixel strip where the window has no room for it beside the page.
-   * The product root then has `data-companion="marks"`, and the panel shows marks instead of its cards.
-   */
-  readonly marksWhenNarrow?: boolean | undefined;
   /** Panel chrome treatment. Bare panels own their heading, padding, and scrolling. */
   readonly presentation?: "default" | "bare" | undefined;
   /** A right panel with its own responsive presentation keeps its open state across shell breakpoints. */

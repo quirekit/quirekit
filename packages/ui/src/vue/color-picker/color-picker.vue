@@ -16,6 +16,7 @@ import QuireColorPalette from "./color-palette.vue";
 import QuireColorPickerRoot from "./color-picker-root.vue";
 import { useColorResetState } from "./use-reset-state";
 import { useModalPortal } from "../shared/surface/modal/portal";
+import { useSurfaceDepth } from "../shared/surface/stack";
 import { useQuireKitMessages } from "../locale-provider/context";
 
 /** 开箱即用 Color Picker 的公开事件。 */
@@ -75,6 +76,7 @@ const surface = useAdaptivePresentation(owner, () => "auto");
 const bottom = computed(() => surface.resolved.value === "bottom");
 const sheetMounted = computed(() => bottom.value && surface.phase.value !== "closed");
 const { hasModalOwner, disabled: portalDisabled } = useModalPortal(() => props.portalled, () => visible.value);
+const depthStyle = useSurfaceDepth();
 
 // Keep the accepted surface through keyboard resizes and the drawer's exit.
 watch([visible, surface.ready], ([open]) => {
@@ -230,7 +232,7 @@ function commitPaletteColor(value: string): void {
     </QuireColorPickerSheet>
     <Teleport v-else-if="!bottom" :to="portal.target.value" :disabled="portalDisabled || !surface.ready.value">
       <QuireThemePortal>
-        <ColorPicker.Positioner :class="['qk-color-picker__positioner', hasModalOwner && 'qk-color-picker__positioner--modal']">
+        <ColorPicker.Positioner :class="['qk-color-picker__positioner', hasModalOwner && 'qk-color-picker__positioner--modal']" :style="depthStyle">
           <ColorPicker.Content
             v-bind="props.contentAttributes"
             :aria-label="accessibleLabel"

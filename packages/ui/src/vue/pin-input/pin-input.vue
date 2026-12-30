@@ -61,8 +61,9 @@ const inputFeedback = computed(() => {
   const description = attrs['aria-describedby'];
   const error = attrs['aria-errormessage'];
   return {
+    // Field lists its visible error among the descriptions.
     'aria-describedby': typeof description === 'string' ? description : field?.value.ariaDescribedby,
-    'aria-errormessage': typeof error === 'string' ? error : field?.value.getInputProps()['aria-errormessage']
+    'aria-errormessage': typeof error === 'string' ? error : undefined
   };
 });
 const nativePattern = computed(() => `${{ numeric: '[0-9]', alphabetic: '[a-zA-Z]', alphanumeric: '[a-zA-Z0-9]' }[props.type]}{${count.value}}`);

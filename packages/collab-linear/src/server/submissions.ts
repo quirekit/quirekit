@@ -53,8 +53,15 @@ export class RoomSubmissions {
     if (!admitted) { this.working.delete(key); send(peer, { type: "busy", attempt: message.attempt, retryMs: this.limits.retry }); }
   }
 
-  /** @param peer - Submitter. @param message - Submission. @param request - Its canonical form. @returns False when the write failed and the submitter must retry. */
-  private async execute(peer: LinearPeer, message: Submit, request: string): Promise<boolean> {
+  /**
+   * Evaluates, writes and commits one submission; only for the item the queue is running.
+   *
+   * @param peer - Submitter.
+   * @param message - Submission.
+   * @param request - Its canonical form.
+   * @returns False when the write failed and the submitter must retry.
+   */
+  async execute(peer: LinearPeer, message: Submit, request: string): Promise<boolean> {
     const room = this.room, state = room.state();
     if (room.closed() || message.generation !== state.generation) return true;
     room.peers.send(peer, { type: "started", attempt: message.attempt });

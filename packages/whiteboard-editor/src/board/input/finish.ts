@@ -11,6 +11,7 @@ import type { Item, Point } from "../model/types";
 import type { Board } from "../session";
 import { editAddress } from "../web/layer";
 import { drawing, previewDrag } from "./gestures";
+import { recordedStroke } from "./pointer/record";
 import { clipStroke } from "./pointer/writing";
 import { editText } from "./text";
 import type { Drag } from "./types";
@@ -81,7 +82,8 @@ export function finish(board: Board, drag: Drag, point: Point, sampled = false):
           changes.push({ ...child, frameId: item.id });
       }
     const pen = item.type === "freedraw";
-    board.commit(updateScene(board.scene, changes), pen ? [] : [item.id], board.tool);
+    const next = pen ? recordedStroke(board.scene, item, drag) : updateScene(board.scene, changes);
+    board.commit(next, pen ? [] : [item.id], board.tool);
     if (!pen) board.choose("selection");
     if (item.type === "embeddable") editAddress(board, item);
   } else if (preview) board.commit(preview);

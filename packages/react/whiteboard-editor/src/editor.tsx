@@ -1,5 +1,7 @@
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { QuireAlert, QuireIconProvider, quireIconRegistry, QuireButton, QuireIcon, QuireLocaleProvider, QuireMenu, QuireThemeProvider, QuireToolbar, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent, useQuireKitLocale, useQuireKitTheme } from "@quirekit/ui-react";
+import { BookShelf } from "./books";
+import { bookMessages } from "@quirekit/whiteboard-editor/controls";
+import { QuireIconButton, QuireAlert, QuireIconProvider, quireIconRegistry, QuireButton, QuireIcon, QuireLocaleProvider, QuireMenu, QuireThemeProvider, QuireToolbar, QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent, useQuireKitLocale, useQuireKitTheme } from "@quirekit/ui-react";
 import { WhiteboardError } from "@quirekit/whiteboard";
 import { Assistant, prepareAssistant } from "./assistant";
 import { BoardToolbar } from "./toolbar";
@@ -15,6 +17,13 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
   const language = useQuireKitLocale(), inherited = useQuireKitTheme();
   const locale = props.locale ?? language, scheme = (props.theme ?? inherited)?.scheme ?? "light";
   const shell = useRef<HTMLElement>(null);
+  const [filesOpen,setFilesOpen] = useState(false);
+  useLayoutEffect(()=>{setFilesOpen(false);},[props.document,props.library?.namespace,props.library?.access,props.readOnly]);
+  /** Return keyboard focus to the file command after restoring the board. */
+  function dismissFiles():void{
+    setFilesOpen(false);
+    requestAnimationFrame(()=>shell.current?.querySelector<HTMLElement>("[data-book-launch]")?.focus());
+  }
   const [compact, setCompact] = useState(false);
   const [reload, reopen] = useState(0);
   useLayoutEffect(() => observeWhiteboardHeader(shell.current!, setCompact), []);
@@ -64,7 +73,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
     signal.throwIfAborted();
     const initial = draft.opening(source, !current().embedded && !current().transport);
     runtime = await createWhiteboardWorkspace({ container, signal:lifetime.signal, document:initial, locale,
-      extensions:current().extensions, embedOrigins: current().embedOrigins, transport:current().transport, fileSource: current().fileSource, theme:scheme, readOnly:!!current().readOnly || draft.snapshot().blocked,
+      bookPage:current().bookPage, extensions:current().extensions, embedOrigins: current().embedOrigins, transport:current().transport, fileSource: current().fileSource, theme:scheme, readOnly:!!current().readOnly || draft.snapshot().blocked,
       onContextMenu: menu => { if (!signal.aborted) setContext(menu); },
       onControls:(group, controls) => {
         if (!signal.aborted) setOutlets(previous => {
@@ -117,7 +126,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
   const unavailable = !engine ? text.notReady : task.busy ? text.processing : undefined;
   useEffect(() => {
     const owner = host.current?.ownerDocument.defaultView;
-    if (dirty && owner) return guardWhiteboardLeave(owner);
+    if (dirty && owner && !props.bookPage) return guardWhiteboardLeave(owner);
   }, [dirty, host]);
   const controls = whiteboardControls(text, unavailable, blocked ? text.recoveryRequired : props.readOnly ? text.boardReadonly : undefined, book, regions, engine?.fixedViewport);
   const toolbar = bindWhiteboardControls(controls,props.toolbarPlugins,!engine || readOnly || task.busy);
@@ -161,7 +170,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
     discard: () => void owner.current?.discard().then(reset => { if (reset) reopen(n => n + 1); })
   };
   return <QuireLocaleProvider locale={locale}><QuireThemeProvider theme={props.theme}><QuireIconProvider registry={quireIconRegistry}>
-    <section ref={shell} data-compact={compact || undefined} className="qk-whiteboard-editor qk-scrollbars" data-embedded={props.embedded || undefined} lang={locale}
+    <section ref={shell} inert={filesOpen} aria-hidden={filesOpen || undefined} data-compact={compact || undefined} className="qk-whiteboard-editor qk-scrollbars" data-embedded={props.embedded || undefined} lang={locale}
       style={{ height: props.height }} aria-label={text.workspace} aria-busy={(!engine && !error) || task.busy}>
       {props.header !== false && <header className="qk-whiteboard-editor__header">
         <BoardMenu key={draft?.token ?? "files"} {...menu} files={compact ? toolbar.directory : []} />
@@ -183,6 +192,8 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
             {props.status ?? (readOnly ? text.readOnly : text.unsaved)}
           </span>}
           {props.ai&&!readOnly&&engine&&<QuireButton variant="ghost" aria-label={text.assistant} aria-pressed={assistant} onPointerEnter={prepareAssistant} onFocus={prepareAssistant} onClick={()=>toggleAssistant(!assistant)} leading={<QuireIcon name="bot" />}>AI</QuireButton>}
+          {props.library && engine && !readOnly && !props.library.access?.aborted && <QuireIconButton data-book-launch variant="ghost"
+            label={bookMessages(locale).title} title={bookMessages(locale).title} onClick={()=>setFilesOpen(true)}><QuireIcon name="folderOpen"/></QuireIconButton>}
           {props.actions}
         </div>}
       </header>}
@@ -220,5 +231,10 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
         <QuireToolbar label={text.view} items={toolbar.viewport} preserveFocus onExecute={event => execute(event.value)}/>
       </footer>}
     </section>
+    {filesOpen && props.library && engine && <BookShelf options={props.library} source={engine} title={props.document.title} locale={locale} dismiss={dismissFiles}>
+      {(page,ready,change)=><PageEditor key={page.key} document={page.document} {...(props.theme ? {theme:props.theme} : {})} locale={locale} header={false} bookPage={page.info}
+        extensions={page.extensions} fileSource={props.fileSource} embedOrigins={props.embedOrigins} onReady={ready} onChange={change}/>}
+    </BookShelf>}
   </QuireIconProvider></QuireThemeProvider></QuireLocaleProvider>;
 });
+const PageEditor=WhiteboardEditor;

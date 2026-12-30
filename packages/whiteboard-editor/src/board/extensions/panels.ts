@@ -1,7 +1,11 @@
 import { downloadWhiteboardFile } from "../../ui/download";
 import type { WhiteboardControl } from "../types";
 import { sameTaskSource } from "@quirekit/whiteboard-core";
-import { taskSource, revealSource } from "./source";
+import { addPassage, addPassages, canAddPassage } from "./passages";
+import { compareSource } from "./compare";
+import { resolveSource, taskSource, revealSource, verifiedReferences } from "./source";
+import { scopedScene } from "../model/subset";
+import { validated } from "../model/scene";
 import { button, iconControl, node, panel } from "../ui/dom";
 import type { Board } from "../session";
 import { local } from "./preset";
@@ -22,6 +26,7 @@ export function openPanel(board: Board, name: string): boolean {
     board.root.focus({ preventScroll: true });
   };
   try {
+    const destination = board.book.state;
     const scope = board.selected.size ? "selection" : "page";
     const source = taskSource(board, scope);
     const signal = life.signal;
@@ -30,6 +35,7 @@ export function openPanel(board: Board, name: string): boolean {
       !board.readOnly &&
       sameTaskSource(source, taskSource(board, board.selected.size ? "selection" : "page"));
     signal.addEventListener("abort", () => board.options.onControls?.("extension", []), { once: true });
+    let comparison: ReturnType<typeof compareSource>;
     spec.mount({
       container,
       close,
@@ -38,25 +44,96 @@ export function openPanel(board: Board, name: string): boolean {
       english: board.english,
       source,
       isCurrent,
-      async runTask(id) {
+      setHeading(title) {
+        const heading = pane.querySelector(".qk-board-heading strong");
+        if (heading && !signal.aborted) heading.textContent = title;
+      },
+      compareSource: () => {
+        if (source.items.length) comparison ??= compareSource(board, pane, signal, isCurrent);
+      },
+      previewSource(target) {
+        if (!target) {
+          comparison?.();
+          return "shown";
+        }
+        if (!isCurrent() || board.dragging || board.editing) return "changed";
+        const allowed = new Set(source.items.map(item => item.id));
+        if (target.items.some(item => !allowed.has(item.id))) return "missing";
+        const items = resolveSource(board,target);
+        if (typeof items === "string") return items;
+        comparison ??= compareSource(board, pane, signal, isCurrent);
+        if (!comparison) return "missing";
+        comparison(items);
+        return "shown";
+      },
+      onSourcePress(visit) {
+        const allowed = new Set(source.items.map(item => item.id));
+        const inspect = (id: string) => {
+          if (signal.aborted || !allowed.has(id)) return false;
+          const live = taskSource(board, "page");
+          if (source.documentId !== live.documentId || source.pageId !== live.pageId) return false;
+          return visit(id, { ...live, scope, items: live.items.filter(item => allowed.has(item.id)) });
+        };
+        const clear = () => {
+          if (board.inspectSource === inspect) board.inspectSource = undefined;
+          signal.removeEventListener("abort", clear);
+        };
+        if (!signal.aborted) {
+          board.inspectSource = inspect;
+          signal.addEventListener("abort", clear, { once: true });
+        }
+        return clear;
+      },
+      async runTask(id, input) {
         signal.throwIfAborted();
         const task = board.adapters.tasks[id];
         if (!task) throw new Error("unavailable panel task");
         if (!isCurrent()) throw new DOMException("Source changed", "AbortError");
-        const result = await task({ scope, signal });
+        const result = await task({ ...input, scope, signal });
         if (!isCurrent()) throw new DOMException("Source changed", "AbortError");
         return result;
       },
+      ...(canAddPassage(board) ? {
+        insertLinkedText: (target: typeof source, text: string) =>
+          signal.aborted ? board.t("面板已关闭", "Panel closed") : addPassage(board, target, text),
+        insertLinkedTexts: (passages) =>
+          signal.aborted ? board.t("面板已关闭", "Panel closed") : addPassages(board, passages)
+      } : {}),
+      originalPage(target) {
+        if (!isCurrent()) return;
+        const allowed = new Set(source.items.map(item => item.id));
+        if (target.items.some(item => !allowed.has(item.id))) return;
+        const originals = resolveSource(board, target);
+        if (!Array.isArray(originals)) return;
+        // Referenced object IDs must survive transfer. Selection cloning normally assigns new IDs.
+        const page = scopedScene(board.scene);
+        const included = new Set(originals);
+        const elements = page.elements.filter(item => included.has(item));
+        const images = new Set(elements.filter(item => item.type === "image").map(item => item.fileId));
+        const files = Object.fromEntries(Object.entries(page.files).filter(([key]) => images.has(key)));
+        return structuredClone({ ...page, elements, files });
+      },
+      ...(!board.room && !board.fixedViewport ? {
+        appendPage(scene) {
+          if (!isCurrent() || board.panel !== pane || board.book.state !== destination || board.room || board.fixedViewport ||
+              board.composing || board.dragging || board.editing || scene.quirekitPages) return;
+          const incoming = validated(structuredClone(scene));
+          const before = board.book.state;
+          board.transition(() => board.book.append(incoming));
+          if (board.book.state !== before) return taskSource(board, "page");
+        }
+      } : {}),
+      verifiedReferences: (target) => signal.aborted ? { ...target, items: [] } : verifiedReferences(board, target),
       reveal: (target) => (signal.aborted ? "missing" : revealSource(board, target)),
       actions(target, items) {
         if (signal.aborted || !container.contains(target)) return;
         const controls: WhiteboardControl[] = [];
         target.replaceChildren(
-          ...items.map(({ label, icon, execute, caption }) => {
+          ...items.map(({ label, icon, execute, caption, key }) => {
             if (!caption) return iconControl(board, controls, label, icon, execute);
             if (!board.options.onControls) return button(board, label, icon, execute, true);
             const host = node(board, "span", "qk-board-slot");
-            controls.push({ kind: "action", label, icon, target: host, execute });
+            controls.push({ kind: "action", label, icon, target: host, execute, ...(key ? { key } : {}) });
             return host;
           })
         );

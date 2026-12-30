@@ -3,6 +3,7 @@ import { strFromU8 } from "fflate";
 import { OFDDocument, assertOFDPackage } from "../../index";
 import { OFDSceneReader, readOFDScene } from "../../scene";
 import { openOFDSource } from "../source";
+import { ofdContentBoxNamespace } from "./content-box";
 import { namespace, sourceFixture } from "../test-support/fixture";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO/a3vQAAAAASUVORK5CYII=", "base64");
@@ -23,6 +24,34 @@ async function fixture(): Promise<Uint8Array> {
 }
 
 describe("native page insertion, removal and object moves", () => {
+  it("forgets only the removed page's recorded content area after a save and reopen", async () => {
+    const source = openOFDSource(await fixture());
+    const [first, last] = source.pages;
+    const physicalBox = { x: 0, y: 0, width: 210, height: 297 };
+    const contentBox = { x: 25, y: 20, width: 160, height: 257 };
+    const edited = source.apply([
+      { type: "set-page-area", pagePath: first!.path, physicalBox, contentBox },
+      { type: "set-page-area", pagePath: last!.path, physicalBox, contentBox },
+      { type: "remove-page", pagePath: last!.path }
+    ]);
+    const reopened = openOFDSource(edited.save());
+    const record = reopened.readCustomData(first!.documentPath, ofdContentBoxNamespace);
+    expect(JSON.parse(record!)).toEqual({ version: 1, pages: { [first!.id]: [25, 20, 160, 257] } });
+    expect(reopened.getPageArea(first!.path)?.contentBox).toEqual(contentBox);
+    expect(source.pages).toHaveLength(2);
+  });
+
+  it("keeps an empty page targeted by a drawing on another page", async () => {
+    const source = openOFDSource(await fixture());
+    const last = source.pages[1]!;
+    const linked = source.apply([{
+      type: "set-object-actions", key: source.objects[0]!.key,
+      actions: [{ type: "goto-page", pageId: last.id, left: 1, top: 5 }]
+    }]);
+    expect(() => linked.apply([{ type: "remove-page", pagePath: last.path }])).toThrow(/referenced/);
+    expect(openOFDSource(linked.save()).pages).toHaveLength(2);
+  });
+
   it("does not copy a page area that only repeats the document default to an inserted page, nor write one for that paper", () => {
     const defaultArea = `<o:PageArea><o:PhysicalBox>0 0 210 297</o:PhysicalBox></o:PageArea>`;
     const bytes = sourceFixture({

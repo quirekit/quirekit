@@ -135,7 +135,7 @@ export function galleryFor(board: Board) {
           search.append(input);
         }
         input.value = query;
-        tabs.replaceChildren(button(board,builtin,"layoutGrid",()=>switchTab(false),true),button(board,count,"notebook",()=>switchTab(true),true));
+        tabs.replaceChildren(button(board,builtin,"layoutGrid",()=>switchTab(false),true),button(board,count,"bookmark",()=>switchTab(true),true));
       }
       const items = (personal ? library.items : catalog)
         .map(entry => ({

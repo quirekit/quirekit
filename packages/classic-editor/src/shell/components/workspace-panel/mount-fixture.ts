@@ -92,6 +92,7 @@ export async function mountWorkspacePanelFixture(
     backend: "canvas",
     theme: defaultTheme,
     options: {
+      embedded: false,
       menuBar: true,
       ribbon: true,
       toolbar: true,

@@ -6,6 +6,8 @@ import type { WhiteboardEditor } from "../board/types";
 import type { WhiteboardDraftOptions } from "../draft/types";
 /** Reusable workspace inputs. */
 export interface WhiteboardEditorProps {
+  /** Optional account-scoped local file manager. */ readonly library?: import("../books/types").WhiteboardFilesOptions | undefined;
+  /** Restrict the workspace to an externally managed page. */ readonly bookPage?: import("../board/types").WhiteboardEditorOptions["bookPage"];
   /** Enable the page-scoped assistant and its model settings. */ readonly ai?:boolean | undefined;
   /** Mount-time tool and command set. */ readonly extensions?: readonly import("@quirekit/whiteboard-core").AnyExtension[] | undefined;
   /** Optional host file access. Omission keeps all file references inert. */ readonly fileSource?: import("../board/files/types").WhiteboardFileSource | null | undefined;

@@ -1,3 +1,4 @@
+import { quireTransactionRequestsFrame } from "@quirekit/core";
 import {
   createMountedViewUpdateRevisionClock,
   createMountedViewUpdateScheduler,
@@ -67,7 +68,10 @@ export function createMountedViewScheduledUpdateLifecycle<
     request: (request) => {
       // A suspended lifecycle drops requests: the request that resumes it covers them.
       if (destroyed || suspended) return;
-      const scheduleMode = resolveMode(request.reason);
+      // Outside controls own DOM focus. A local root may still use the typing
+      // frame, with all its appended transactions and full invalidation intact.
+      const scheduleMode = request.reason === "transaction" && quireTransactionRequestsFrame(request.transactions?.[0])
+        ? "frame" : resolveMode(request.reason);
       const update = {
         ...request,
         scheduleMode,

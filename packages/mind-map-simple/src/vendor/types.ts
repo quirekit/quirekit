@@ -123,13 +123,13 @@ export interface SimpleInstance {
       /** Commits and closes the current plain-text overlay. */
       hideEditTextBox(): void;
       /** @param options - Node to edit. @returns Completion of entering text editing. */
-      show(options: { node: SimpleNode }): Promise<void>;
+      show(options: { node: SimpleNode; /** Pointer opening this topic, absent for keyboard editing. */ e?: MouseEvent | null }): Promise<void>;
     };
   };
   /** Vendor undo history, separate from the host transaction history. */
   readonly command: {
-    /** Index of the current committed history entry. */ readonly activeHistoryIndex: number;
-    /** Committed history entries, never exposed to hosts. */ readonly history: readonly unknown[];
+    /** Index of the current committed history entry. */ activeHistoryIndex: number;
+    /** Committed history entries, never exposed to hosts. */ history: readonly string[];
     /** Flushes the current data into history synchronously. */
     originAddHistory(): void;
     /** Drops every history entry without touching the rendered tree. */

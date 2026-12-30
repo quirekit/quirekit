@@ -12,6 +12,8 @@ export interface ClassicMobileDesktopPreferences {
   readonly leftVisible: boolean;
   /** Desktop right-panel visibility. */
   readonly rightVisible: boolean;
+  /** Desktop visibility of the panel beside the paper. */
+  readonly documentVisible: boolean;
 }
 
 /** Instance-owned responsive controller inputs. */

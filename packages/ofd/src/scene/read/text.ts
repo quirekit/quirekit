@@ -63,12 +63,17 @@ export function readSceneGlyphTransforms(
 ): readonly OFDCharacterGlyphTransform[] {
   const counts: number[] = [];
   const owners: number[] = [];
+  // Each mapping addresses the following run. Count Unicode scalars once even
+  // when a producer places each character in its own TextCode.
+  const offsets: number[] = [0];
   const parsed = node.children.flatMap(child => {
     if (child.namespace !== ofdNamespace) {
       return [];
     }
     if (child.localName === "TextCode") {
-      counts.push(Array.from(decodeSourceText(child.text)).length);
+      const length = Array.from(decodeSourceText(child.text)).length;
+      offsets.push(offsets[counts.length]! + length);
+      counts.push(length);
       return [];
     }
     if (child.localName !== "CGTransform") {
@@ -78,9 +83,6 @@ export function readSceneGlyphTransforms(
     owners.push(counts.length);
     return [readSceneGlyphTransform(child)];
   });
-  const offsets = counts.map((_count, index) =>
-    counts.slice(0, index).reduce((sum, count) => sum + count, 0)
-  );
   const relative = parsed.every(
     (mapping, index) =>
       owners[index]! < counts.length &&

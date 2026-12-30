@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { defaultControlSize } from "../../components/control";
 import { Tabs } from "@ark-ui/vue/tabs";
+import { focusSelectedTab, requestTabClose, type QuireKitTabsClosing } from "../../components/tabs/close";
 import { connectTabReveal } from "../../components/tabs/scroll";
-import { computed, ref, shallowRef, watch, watchPostEffect } from "vue";
+import { useQuireKitMessages } from "../locale-provider/context";
+import QuireIcon from "../icon/icon.vue";
+import { computed, nextTick, ref, shallowRef, watch, watchPostEffect, type FunctionalComponent } from "vue";
 import type {
   QuireKitTabsActivationMode,
   QuireKitTabsItem,
@@ -75,6 +78,8 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   /** Explicit button activation, including re-selecting the current tab. */
   triggerClick: [value: string, event: MouseEvent];
+  /** 用户要求关闭页签；使用方从 items 移除后，相邻页签自动接替选中。 */
+  close: [value: string];
 }>();
 const selectedValue = defineModel<string | undefined>();
 defineSlots<Slots>();
@@ -103,6 +108,67 @@ const optionalRootProps = computed(() => ({
 function updateValue(value: string): void {
   selectedValue.value = value;
 }
+
+const text = useQuireKitMessages("tabs");
+let closing: QuireKitTabsClosing | undefined;
+
+/**
+ * 通知使用方关闭页签，并记下关闭前的邻居和焦点。
+ * @param item - 要关闭的页签；不可关闭或已禁用时忽略。
+ */
+function requestClose(item: QuireKitTabsItem): void {
+  if (!closable(item)) return;
+  closing = requestTabClose(props.items, item.value, list.value?.$el);
+  emit("close", item.value);
+}
+
+/**
+ * 判断页签是否带关闭入口。
+ * @param item - 页签。
+ * @returns 可关闭且未禁用。
+ */
+function closable(item: QuireKitTabsItem): boolean {
+  return item.closable === true && item.disabled !== true;
+}
+
+/** 不可关闭的页签直接作为 tablist 的子元素。 */
+const Unwrapped: FunctionalComponent = (_, { slots }) => slots.default?.();
+
+/**
+ * 可关闭页签外层的属性；presentation 让 tab 仍归属于 tablist。
+ * @param item - 页签。
+ * @returns 类名、角色与中键关闭。
+ */
+function itemAttributes(item: QuireKitTabsItem): Record<string, unknown> {
+  return {
+    class: "qk-tabs__item", role: "presentation",
+    onMousedown: preventAutoscroll, onAuxclick: (event: MouseEvent) => closeWithMiddleButton(item, event)
+  };
+}
+
+/** @param event - 中键按下时阻止浏览器进入自动滚动。 */
+function preventAutoscroll(event: MouseEvent): void {
+  if (event.button === 1) event.preventDefault();
+}
+
+/**
+ * 中键点击关闭页签。
+ * @param item - 指针所在的页签。
+ * @param event - 非主键点击。
+ */
+function closeWithMiddleButton(item: QuireKitTabsItem, event: MouseEvent): void {
+  if (event.button === 1) requestClose(item);
+}
+
+watch(() => props.items, async items => {
+  if (!closing || items.some(item => item.value === closing!.value)) return;
+  const { value, next, focused } = closing;
+  closing = undefined;
+  if (currentValue.value === value && next !== undefined) selectedValue.value = next;
+  if (!focused) return;
+  await nextTick();
+  focusSelectedTab(list.value?.$el);
+}, { deep: 1 });
 </script>
 
 <template>
@@ -120,19 +186,37 @@ function updateValue(value: string): void {
       :aria-label="label"
       :class="['qk-tabs__list', `qk-tabs__list--${orientation}`, { 'qk-tabs__list--wrap': wrap && orientation === 'horizontal' }]"
     >
-      <Tabs.Trigger
+      <component
+        :is="closable(item) ? 'div' : Unwrapped"
         v-for="item in items"
         :key="item.value"
-        :value="item.value"
-        v-bind="item.panelId ? { 'aria-controls': item.panelId } : {}"
-        :disabled="item.disabled"
-        @click="emit('triggerClick', item.value, $event)"
-        :class="['qk-tabs__trigger', `qk-tabs__trigger--${size}`, { 'qk-tabs__trigger--wrap': wrap && orientation === 'horizontal' }]"
+        v-bind="closable(item) ? itemAttributes(item) : {}"
       >
-        <slot name="trigger" :item="item" :selected="currentValue === item.value">
-          {{ item.label }}
-        </slot>
-      </Tabs.Trigger>
+        <Tabs.Trigger
+          :value="item.value"
+          v-bind="item.panelId ? { 'aria-controls': item.panelId } : {}"
+          :disabled="item.disabled"
+          :aria-keyshortcuts="closable(item) ? 'Delete' : undefined"
+          @click="emit('triggerClick', item.value, $event)"
+          @keydown.delete.exact="$event.key === 'Delete' && requestClose(item)"
+          :class="['qk-tabs__trigger', `qk-tabs__trigger--${size}`, { 'qk-tabs__trigger--wrap': wrap && orientation === 'horizontal', 'qk-tabs__trigger--closable': closable(item) }]"
+        >
+          <slot name="trigger" :item="item" :selected="currentValue === item.value">
+            {{ item.label }}
+          </slot>
+        </Tabs.Trigger>
+        <button
+          v-if="closable(item)"
+          type="button"
+          tabindex="-1"
+          class="qk-tabs__close"
+          :aria-label="text.close(item.label)"
+          @mousedown.prevent
+          @click="requestClose(item)"
+        >
+          <QuireIcon name="close" :size="12" />
+        </button>
+      </component>
       <Tabs.Indicator v-if="!wrap || orientation === 'vertical'" class="qk-tabs__indicator" />
     </Tabs.List>
 

@@ -1,9 +1,10 @@
 import {
   Extension,
+  readQuireTransactionOrigin,
   setQuireTransactionOrigin,
   type CommandProps
 } from "@quirekit/core";
-import { closeHistory as closePMHistory, history, redo, undo, type Command, type Plugin } from "@quirekit/pm";
+import { closeHistory as closePMHistory, history, redo, undo, type Command, Plugin } from "@quirekit/pm";
 
 /** Options used by the undo-redo history extension. */
 export interface UndoRedoOptions {
@@ -75,7 +76,29 @@ export const UndoRedo = Extension.create<UndoRedoOptions, UndoRedoStorage>({
    * @returns ProseMirror history plugin list.
    */
   addProseMirrorPlugins() {
-    const plugin = history(this.options);
+    const { spec } = history(this.options);
+    const state = spec.state!;
+    const plugin = new Plugin({
+      ...spec,
+      state: {
+        ...state,
+        /**
+         * Full imports establish a baseline only when the editor accepts the transaction.
+         * Keep the import origin intact. History metadata would identify it as an undo.
+         * @param tr - Accepted transaction.
+         * @param previous - History for the previous document state.
+         * @param before - State before applying this transaction.
+         * @param after - State being built for the new document.
+         * @returns Empty history on open, otherwise the regular history transition.
+         */
+        apply(tr, previous, before, after) {
+          if (tr.getMeta("quireViewUpdateReason") === "document-replace" && readQuireTransactionOrigin(tr) === "import") {
+            return state.init({}, after);
+          }
+          return state.apply(tr, previous, before, after);
+        }
+      }
+    });
     this.storage.plugin = plugin;
     return [plugin];
   }

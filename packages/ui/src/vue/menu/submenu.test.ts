@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
-import { Menu } from "@ark-ui/vue/menu";
 import { createApp, h, nextTick, ref } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
+import Menu from "./menu.vue";
 import Submenu from "./menu-submenu.vue";
 import Item from "./menu-item.vue";
 import RadioGroup from "./menu-radio-group.vue";
 import RadioItem from "./menu-radio-item.vue";
-import { provideSubmenuSiblings } from "./surface/siblings";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => cleanups.splice(0).reverse().forEach(cleanup => cleanup()));
@@ -21,8 +20,7 @@ async function mountSubmenu(controlled: boolean, embedded = false) {
   const open = ref(false);
   const host = document.createElement("div");
   document.body.append(host);
-  const app = createApp({ render: () => h(Menu.Root, { defaultOpen: true, id: "parent-menu" }, { default: () =>
-    h(Menu.Content, { "aria-label": "Root actions" }, { default: () => [
+  const app = createApp({ render: () => h(Menu, { defaultOpen: true, id: "parent-menu", portalled: false, ariaLabel: "Root actions" }, { default: () => [
       ...(embedded ? [h("button", { type: "button" }, "Header action")] : []),
       h(Item, { value: "copy" }, { default: () => "Copy" }),
       h(Submenu, { id: "nested-menu", portalled: false, ...(controlled ? { open: open.value, "onUpdate:open": (value: boolean | undefined) => { open.value = !!value; } } : {}) }, {
@@ -33,8 +31,7 @@ async function mountSubmenu(controlled: boolean, embedded = false) {
           h(Item, { value: "team" }, { default: () => "Team" })
         ]
       })
-    ] })
-  }) });
+    ] }) });
   app.mount(host);
   cleanups.push(() => { app.unmount(); host.remove(); });
   await nextTick();
@@ -144,14 +141,11 @@ it("closes an open sibling submenu when another one opens", async () => {
   document.body.append(host);
   const app = createApp({
     setup() {
-      provideSubmenuSiblings();
-      return () => h(Menu.Root, { defaultOpen: true }, { default: () =>
-        h(Menu.Content, { "aria-label": "File" }, { default: () => ["import", "export"].map((name, index) =>
+      return () => h(Menu, { defaultOpen: true, portalled: false, ariaLabel: "File" }, { default: () => ["import", "export"].map((name, index) =>
           h(Submenu, { id: name, portalled: false, open: opened[index]!.value, "onUpdate:open": (value: boolean | undefined) => { opened[index]!.value = !!value; } }, {
             trigger: () => name,
             default: () => [h(Item, { value: `${name}-docx` }, { default: () => "Word" })]
-          })) })
-      });
+          })) });
     }
   });
   app.mount(host);
@@ -167,16 +161,14 @@ it("closes an open sibling submenu when another one opens", async () => {
 it("emits one accepted selection for checked and changed radio choices and skips disabled items", async () => {
   const selected: string[] = [], value = ref("rounded"), host = document.createElement("div");
   document.body.append(host);
-  const app = createApp({ render: () => h(Menu.Root, { defaultOpen: true }, { default: () =>
-    h(Menu.Content, {}, { default: () => h(Submenu, { portalled: false, open: true, onSelect: (choice: string) => selected.push(choice) }, {
+  const app = createApp({ render: () => h(Menu, { defaultOpen: true, portalled: false }, { default: () => h(Submenu, { portalled: false, open: true, onSelect: (choice: string) => selected.push(choice) }, {
       trigger: () => "Path",
       default: () => h(RadioGroup, { modelValue: value.value, "onUpdate:modelValue": (choice: string) => { value.value = choice; } }, { default: () => [
         h(RadioItem, { value: "rounded" }, { default: () => "Rounded" }),
         h(RadioItem, { value: "straight" }, { default: () => "Straight" }),
         h(RadioItem, { value: "locked", disabled: true }, { default: () => "Locked" })
       ] })
-    }) })
-  }) });
+    }) }) });
   app.mount(host); cleanups.push(() => { app.unmount(); host.remove(); });
   await expect.poll(() => host.querySelector('[data-qk-submenu-content]')?.getAttribute("data-state")).toBe("open");
   const child = host.querySelector<HTMLElement>("[data-qk-submenu-content]")!;

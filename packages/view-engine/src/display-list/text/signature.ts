@@ -60,77 +60,43 @@ export function createTextFragmentCommandShiftSignatureByKeyParts(
   nodeId: string,
   defaultFillStyle: string
 ): string {
-  const cached = fragmentShiftSignatureCache.get(fragment);
+  const cached = matchingSignatureEntry(fragment, nodeId, defaultFillStyle);
+  if (cached) return cached.signature;
 
-  if (
-    cached &&
-    cached.nodeId === nodeId &&
-    cached.defaultFillStyle === defaultFillStyle
-  ) {
-    return cached.signature;
-  }
-
-  const sourceSignature = readForwardedTextFragmentCommandShiftSignature(
-    fragment,
-    nodeId,
-    defaultFillStyle
-  );
-  if (sourceSignature !== undefined) {
-    return sourceSignature;
-  }
-
-  const signature = createTextFragmentCommandShiftSignatureValue(
-    fragment,
-    nodeId,
-    defaultFillStyle
-  );
-
-  fragmentShiftSignatureCache.set(fragment, {
+  // Shifts preserve relative decoration offsets. Reuse the original entry
+  // without touching lazy glyph data when only the document position moved.
+  const source = readQuireTextFragmentSource(fragment);
+  const retained = source && matchingSignatureEntry(source, nodeId, defaultFillStyle);
+  const entry = retained ?? {
     nodeId,
     defaultFillStyle,
-    signature
-  });
-
-  return signature;
+    signature: createTextFragmentCommandShiftSignatureValue(fragment, nodeId, defaultFillStyle)
+  };
+  fragmentShiftSignatureCache.set(fragment, entry);
+  return entry.signature;
 }
 
 /**
- * Reuses a retained source fragment's materialized shifted signature.
- *
- * @param fragment - Shifted fragment whose source metadata may be known.
- * @param nodeId - Layout node id that owns the generated text command.
- * @param defaultFillStyle - Default fill style used when the fragment has no mark color.
- * @returns Forwarded shifted signature, or undefined when it is not available.
+ * Checks the same paint key for an original fragment and a shifted copy.
+ * @param fragment - Object whose signature may already be materialized.
+ * @param nodeId - Layout node owning the command.
+ * @param defaultFillStyle - Color inherited from the caller.
+ * @returns The matching entry, if present.
  */
-function readForwardedTextFragmentCommandShiftSignature(
+function matchingSignatureEntry(
   fragment: QuireTextFragment,
   nodeId: string,
   defaultFillStyle: string
-): string | undefined {
-  const source = readQuireTextFragmentSource(fragment);
-  if (source === undefined) {
-    return undefined;
-  }
-
-  const cached = fragmentShiftSignatureCache.get(source);
-  if (
-    cached === undefined ||
-    cached.nodeId !== nodeId ||
-    cached.defaultFillStyle !== defaultFillStyle
-  ) {
-    return undefined;
-  }
-
-  fragmentShiftSignatureCache.set(fragment, cached);
-
-  return cached.signature;
+): TextFragmentCommandShiftSignatureCacheEntry | undefined {
+  const entry = fragmentShiftSignatureCache.get(fragment);
+  return entry?.nodeId === nodeId && entry.defaultFillStyle === defaultFillStyle ? entry : undefined;
 }
 
 /**
  * Creates the compact shifted command signature without intermediate key objects.
- *
  * @param fragment - Text fragment whose generated commands may be reused.
- * @param key - Command inputs supplied by the display-list builder.
+ * @param nodeId - Layout node owning the command.
+ * @param defaultFillStyle - Color inherited from the caller.
  * @returns Stable shifted value signature for command reuse.
  */
 function createTextFragmentCommandShiftSignatureValue(
@@ -164,6 +130,7 @@ function createTextFragmentCommandShiftSignatureValue(
   );
   signature = appendSignatureField(signature, fragment.underline?.style ?? null);
   signature = appendSignatureField(signature, fragment.underline?.color ?? null);
+  signature = appendSignatureField(signature, fragment.underline?.endOffset ?? null);
   signature = appendSignatureField(signature, fragment.emphasisMark ?? null);
   signature = appendSignatureField(
     signature,

@@ -4,7 +4,7 @@ import type { SimpleInstance } from "../../vendor/types";
 import type { MindMapInputBinding } from "../types";
 import { navigateMindMap } from "./navigation";
 import { bindMindMapIme } from "./ime";
-import { isMindMapTextTarget } from "./target";
+import { isMindMapTextTarget, isMindMapFoldKey } from "./target";
 import { bindMindMapTyping } from "./typing";
 
 /**
@@ -17,14 +17,17 @@ import { bindMindMapTyping } from "./typing";
  * @param stateChanged - Composition availability notification.
  * @param busy - Pending structure or layout work.
  * @param cancel - Pointer gesture cancellation before keyboard selection.
+ * @param cancelName - Discard the active title and any provisional insertion.
  * @param draftChanged - Optional constant-work native input invalidation.
  * @returns Listener ownership and composition state.
  */
 export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
   execute: (command: MindMapEditorCommand) => Promise<void>, reportError: (error: unknown) => void,
-  readOnly: () => boolean, stateChanged: () => void, busy: () => boolean, cancel: () => void, draftChanged?: () => void): MindMapInputBinding {
+  readOnly: () => boolean, stateChanged: () => void, busy: () => boolean, cancel: () => void, cancelName: () => Promise<void>, draftChanged?: () => void): MindMapInputBinding {
   // Registered first: a composition must find its topic editor open when the IME lifecycle sees it.
-  const typing = bindMindMapTyping(mount, instance, { readOnly, busy });
+  const typing = bindMindMapTyping(mount, instance, { readOnly, busy,
+    fold: () => { void execute("toggle-collapse").catch(reportError); },
+  });
   const ime = bindMindMapIme(mount, instance, stateChanged);
   /** @param event - Editing event that must not reach the surrounding editor. */
   function stopBubbling(event: Event): void { event.stopPropagation(); }
@@ -46,7 +49,9 @@ export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
     if (ime.handleKey(event)) return;
     if (isMindMapTextTarget(event.target)) {
       const plain = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
-      if (plain && event.key === "Enter") {
+      if (plain && event.key === "Escape" && instance.renderer.textEdit.getCurrentEditNode()) {
+        event.preventDefault(); void cancelName().catch(reportError);
+      } else if (plain && event.key === "Enter") {
         event.preventDefault(); instance.renderer.textEdit.hideEditTextBox(); mount.focus({ preventScroll: true });
       } else if (plain && event.key === "Tab" && !readOnly()) {
         event.preventDefault(); void execute("add-child").catch(reportError);
@@ -70,9 +75,9 @@ export function bindMindMapInput(mount: HTMLElement, instance: SimpleInstance,
     } else if (!event.altKey && !event.shiftKey) {
       const commands: Record<string, MindMapEditorCommand> = {
         Tab: "add-child", Enter: instance.renderer.activeNodeList[0]?.isRoot ? "add-child" : "add-sibling",
-        Delete: "remove", Backspace: "remove", "/": "toggle-collapse", F2: "edit-text",
+        Delete: "remove", Backspace: "remove", F2: "edit-text",
       };
-      command = commands[event.key];
+      command = isMindMapFoldKey(event.key) ? "toggle-collapse" : commands[event.key];
     }
     if (command) { event.preventDefault(); void execute(command).catch(reportError); }
   }

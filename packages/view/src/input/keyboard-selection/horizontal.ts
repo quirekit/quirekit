@@ -1,3 +1,4 @@
+import { setQuireSelectionCollapse } from "@quirekit/core";
 import { TextSelection, type Transaction } from "@quirekit/pm";
 import {
   findNextQuireWordBoundary,
@@ -34,9 +35,13 @@ export function dispatchHorizontalArrowKey(
   }
 
   if (isWordNavigationShortcut(options.event)) {
-    return options.event.shiftKey === true
-      ? extendSelectionToWordBoundary(options, direction)
-      : moveSelectionToWordBoundary(options, direction);
+    const { selection } = options.state;
+    const extend = options.event.shiftKey === true;
+    if (!extend && !selection.empty) return collapseSelectionToHorizontalEdge(options, direction);
+    const boundary = resolveWordBoundary(options, direction);
+    if (boundary === null || (!extend && boundary === selection.head)) return null;
+    return extend ? setExtendedSelection(options, boundary, direction)
+      : setCollapsedSelection(options, boundary, direction);
   }
 
   return options.event.shiftKey === true
@@ -56,58 +61,23 @@ function moveSelection(
   direction: -1 | 1
 ): Transaction | null {
   const { selection, doc } = options.state;
-  if (!selection.empty) return collapseSelectionToHorizontalEdge(options, direction);
+  if (!selection.empty) {
+    const tr = collapseSelectionToHorizontalEdge(options, direction);
+    const { altKey, ctrlKey, metaKey, shiftKey } = options.event;
+    // Only the plain arrow gesture may cross a semantic boundary. Keep the
+    // resolved document direction even when the head already sits on this edge.
+    if (tr && !altKey && !ctrlKey && !metaKey && !shiftKey && selection instanceof TextSelection
+      && tr.selection instanceof TextSelection && tr.selection.empty
+      && tr.selection.from === (direction < 0 ? selection.from : selection.to)) {
+      setQuireSelectionCollapse(tr, direction);
+    }
+    return tr;
+  }
   const tableBoundaryPosition = resolveTableHorizontalBoundaryPosition(options, direction);
   if (tableBoundaryPosition !== null) return setCollapsedSelection(options, tableBoundaryPosition, direction);
   // One position step; an atomic inline node is crossed whole by the shared target resolver.
   const nextPosition = clampKeyboardSelectionPosition(options, Math.min(Math.max(selection.from + direction, 0), doc.content.size));
   return nextPosition === selection.from ? null : setCollapsedSelection(options, nextPosition, direction);
-}
-
-/**
- * Moves or collapses the current selection to the nearest word boundary.
- *
- * @param options - State and resolver options.
- * @param direction - Negative moves left, positive moves right.
- * @returns Selection transaction, or null when no boundary is available.
- */
-function moveSelectionToWordBoundary(
-  options: QuireKeyboardSelectionTransactionOptions,
-  direction: -1 | 1
-): Transaction | null {
-  const { selection } = options.state;
-
-  if (!selection.empty) {
-    return collapseSelectionToHorizontalEdge(options, direction);
-  }
-
-  const boundary = resolveWordBoundary(options, direction);
-
-  if (boundary === null || boundary === selection.head) {
-    return null;
-  }
-
-  return setCollapsedSelection(options, boundary, direction);
-}
-
-/**
- * Extends the current selection to the nearest word boundary.
- *
- * @param options - State and resolver options.
- * @param direction - Negative extends left, positive extends right.
- * @returns Selection transaction, or null when no boundary is available.
- */
-function extendSelectionToWordBoundary(
-  options: QuireKeyboardSelectionTransactionOptions,
-  direction: -1 | 1
-): Transaction | null {
-  const boundary = resolveWordBoundary(options, direction);
-
-  if (boundary === null) {
-    return null;
-  }
-
-  return setExtendedSelection(options, boundary, direction);
 }
 
 /**

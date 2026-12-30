@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTaskPanelViewport } from "../task-panel/viewport";
+import { useSurfaceDepth } from "../shared/surface/stack";
 import { panelCloseClass } from "../../shared/controls";
 import { dialogSurfaceDefaults } from "../../shared/defaults";
 import { dialogDimensions } from "../../shared/controls";
@@ -60,6 +61,7 @@ const text = useQuireKitMessages("dialog");
 // Presence may retain exit frames; only the open layer may consume interaction.
 const dialog = useDialogContext();
 const heading = ref<HTMLElement>();
+useSurfaceDepth(() => String(dialog.value.getContentProps().id));
 const viewport = useTaskPanelViewport(heading, computed(() => dialog.value.open && props.size === "max"), ref(), true);
 const dimensions = computed(() => dialogDimensions(props));
 // The server cannot reserve an unambiguous hydration position among unrelated body children.

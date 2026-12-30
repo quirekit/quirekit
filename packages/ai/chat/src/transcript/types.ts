@@ -1,5 +1,6 @@
 import type { AiChatAttachment, AiChatEvidence } from "../attachments/types";
 import type { AiChatReference } from "../document/types";
+import type { AiChatWorkspaceOptions } from "../types";
 
 /** What the conversation can offer on its messages, as the host and responder support it. */
 export interface ChatMessageOffers {
@@ -13,6 +14,8 @@ export interface ChatMessageOffers {
   readonly compact?: boolean | undefined;
   /** A stored conversation can be branched from an answer. */
   readonly branch?: boolean | undefined;
+  /** How the host's own tools read. */
+  readonly tools?: AiChatWorkspaceOptions["tools"];
   /** The host supplies an answer detail renderer. */
   readonly detailRenderer?: boolean | undefined;
 }

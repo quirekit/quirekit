@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/whiteboard-editor-react",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Native React whiteboard workspace for QuireKit.",
   "license": "MIT",
   "author": {

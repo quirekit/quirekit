@@ -26,6 +26,14 @@ export const versionStoreChecks: readonly VersionStoreCheck[] = [
     const read = await store.read(ids[0]!);
     check(read?.content.value === "three" && read.record.content.bytes === 5, "content and size are returned");
   } },
+  { name: "keeps who saved a version and who changed it", async run(create) {
+    const store = await create(environment());
+    const people = [{ id: "a", name: "A", trust: "verified" as const }, { id: "b", trust: "verified" as const }];
+    const { id } = await store.create({ ...base, actor: people[0], contributors: people }, markdown("# A"));
+    const listed = (await store.list({ documentId: "doc-1", limit: 1 })).items[0], read = await store.read(id);
+    for (const record of [listed, read?.record])
+      check(record?.actor?.id === "a" && record.contributors?.map(item => item.name ?? item.id).join() === "A,b", "the creator and contributors are returned");
+  } },
   { name: "thins old automatic versions and keeps named ones", async run(create) {
     const env = environment(Date.parse("2026-10-01T00:00:00.000Z")), store = await create(env);
     if (!store.compact) return;

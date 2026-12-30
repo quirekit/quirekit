@@ -1,3 +1,4 @@
+import { chartHeatmap, chartHeatPalette } from "@quirekit/chart";
 import type { ChartPreview, ChartPreviewPlot } from "@quirekit/chart";
 import type { EChartsCoreOption } from "echarts/core";
 import { chartPlotInsets } from "../presentation";
@@ -15,16 +16,11 @@ export function compileStockPreview(preview: ChartPreview, plot: Extract<ChartPr
 
 /** @param preview - Shared frame. @param plot - Source grid. @returns A continuous color plot consuming each finite grid value. */
 export function compileHeatmapPreview(preview: ChartPreview, plot: Extract<ChartPreviewPlot, { kind: "heatmap" }>): EChartsCoreOption {
-  let min = Infinity, max = -Infinity;
-  const data = plot.series.flatMap((series, row) => series.values.flatMap((value, column) => {
-    if (value === null) return [];
-    min = Math.min(min, value); max = Math.max(max, value);
-    return [[column, row, value]];
-  }));
+  const { data, min, max } = chartHeatmap(plot.series.map(row => row.values));
   return {
     ...statisticalAxes(preview, plot.categories),
     yAxis: compilePreviewAxis({ categories: plot.series.map(series => series.name), visible: true, gridlines: false }, false, 0),
-    visualMap: { show: false, dimension: 2, min, max, inRange: { color: ["#eef5ff", "#6f9bd5", "#18427b"] } },
+    visualMap: { show: false, dimension: 2, min, max, inRange: { color: [...chartHeatPalette] } },
     legend: { show: false },
     series: [{ type: "heatmap", silent: true, data }]
   };

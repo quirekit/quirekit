@@ -37,6 +37,40 @@ describe("line fitting at the text boundary", () => {
     expect(aligned("end", false)).toBe(50);
   });
 
+  it.each([["end", 50], ["center", 25]] as const)("includes fitted spaces but hangs the plain suffix for %s", (alignment, x) => {
+    const result = layoutQuireText({
+      runs: [{ text: "甲乙", font: "10px serif" }, { text: "   ", font: "10px serif", fitSpaces: true },
+        { text: "  ", font: "10px serif" }], maxWidth: 100, alignment,
+      lineHeight: 14, baselineOffset: 10, measureText: value => ({ width: value.length * 10, height: 10 }),
+      lineFit: { hangTrailingSpaces: true }
+    });
+    expect(result.clusters[0]?.x).toBe(x);
+    expect(result.clusters[5]?.x).toBe(x + 50);
+  });
+
+  it("wraps fitted spaces and reserves their natural width before justification", () => {
+    const result = layoutQuireText({
+      runs: [{ text: "甲乙", font: "10px serif" }, { text: "     ", font: "10px serif", fitSpaces: true },
+        { text: "丙", font: "10px serif" }], maxWidth: 65, alignment: "justify",
+      lineHeight: 14, baselineOffset: 10, measureText: value => ({ width: value.length * 10, height: 10 }),
+      lineFit: { hangTrailingSpaces: true }
+    });
+    expect(result.lines[0]?.end).toEqual({ run: 1, offset: 4 });
+    expect(result.clusters.slice(0, 6).map(c => c.advance)).toEqual([15, 10, 10, 10, 10, 10]);
+    expect(result.clusters[6]?.x).toBe(0);
+  });
+
+  it("counts the fitted tail when compressing punctuation on a justified line", () => {
+    const result = layoutQuireText({
+      runs: [{ text: "甲，乙", font: "10px serif" }, { text: "  ", font: "10px serif", fitSpaces: true }],
+      maxWidth: 37, alignment: "justify", lineHeight: 14, baselineOffset: 10,
+      measureText: value => ({ width: value.length * 10, height: 10 }),
+      lineFit: { compressPunctuation: true, hangTrailingSpaces: true }
+    });
+    expect(result.lines[0]?.end).toEqual({ run: 1, offset: 1 });
+    expect(result.clusters.slice(0, 4).map(c => c.advance)).toEqual([10, 7, 10, 10]);
+  });
+
   it("uses only the needed full-width punctuation space when it admits another character", () => {
     const result = layout(["甲，", "乙、丙丁"], 57, { compressPunctuation: true });
     expect(result.lines).toHaveLength(1);

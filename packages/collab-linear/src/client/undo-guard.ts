@@ -1,5 +1,5 @@
 import { Plugin, PluginKey, type Transaction } from "@quirekit/pm-state";
-import type { Mappable } from "@quirekit/pm-transform";
+import { ReplaceAroundStep, type Mappable, type Step } from "@quirekit/pm-transform";
 import { remoteMeta } from "./dispatch";
 
 /** Range of content the collaboration binding put into the document. */
@@ -27,7 +27,8 @@ const guardKey = new PluginKey<readonly Range[]>("collabLinearUndoGuard");
  * Builds the local undo protection (proposal 7): the plugin remembers the
  * ranges the collaboration binding inserted, carried through every later
  * transaction, and refuses an undo or redo whose steps would delete any of
- * them. Undoing one's own insertion that others have typed into is refused
+ * them. Undoing a format change on others' content deletes nothing and
+ * passes. Undoing one's own insertion that others have typed into is refused
  * here; the server's `undo-conflict` covers what arrives concurrently.
  *
  * @param options - Undo detection and refusal notice.
@@ -89,6 +90,19 @@ function insertedRanges(transaction: Transaction): Range[] {
 }
 
 /**
+ * Tells whether a step only swaps a node's own tokens around content it
+ * keeps, as changing a paragraph's alignment or style does. Its map reports
+ * the tokens as deleted although nothing anyone wrote goes away.
+ *
+ * @param step - Step.
+ * @returns Whether the content stays and as many tokens come back on each side.
+ */
+function onlyRemarks(step: Step): boolean {
+  return step instanceof ReplaceAroundStep
+    && step.insert === step.gapFrom - step.from && step.slice.size - step.insert === step.to - step.gapTo;
+}
+
+/**
  * Tells whether a transaction's steps delete any part of the ranges.
  *
  * @param transaction - Transaction.
@@ -100,7 +114,7 @@ function deletesAny(transaction: Transaction, ranges: readonly Range[]): boolean
   for (const step of transaction.steps) {
     const map = step.getMap();
     let hit = false;
-    map.forEach((oldStart, oldEnd) => {
+    if (!onlyRemarks(step)) map.forEach((oldStart, oldEnd) => {
       if (oldEnd > oldStart && current.some(([from, to]) => from < oldEnd && to > oldStart)) hit = true;
     });
     if (hit) return true;

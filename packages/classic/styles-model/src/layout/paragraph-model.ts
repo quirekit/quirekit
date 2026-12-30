@@ -35,6 +35,7 @@ export function createWordStylesParagraphModelSemantics(): WordStylesParagraphMo
         compressPunctuation: compatibility.characterSpacingControl === "compressPunctuation"
           || compatibility.characterSpacingControl === "compressPunctuationAndJapaneseKana",
         compressAdjacentPunctuation: compatibility.noPunctuationKerning !== true,
+        underlineTrailingSpaces: compatibility.ulTrailSpace === true,
         ...(compatibility.balanceSingleByteDoubleByteWidth === true ? { balanceSpaces: true } : {}) };
       // Applied to legacy layouts only: current-mode documents from Chinese templates carry the flag as well.
       const cellLineGrid = compatibility.adjustLineHeightInTable === true && (compatibility.compatibilityMode ?? 12) < 15;

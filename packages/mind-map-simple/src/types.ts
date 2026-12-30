@@ -1,10 +1,10 @@
-import type { MindMapBounds, MindMapOverview } from "./runtime/overview/types";
+import type { MindMapSelectionBounds, MindMapOverview } from "./runtime/overview/types";
 import type { MindMapDocument, MindMapSnapshot, MindMapLayout, MindMapStructureCommand, MindMapStylePatch, MindMapFormatting, MindMapAnnotation, MindMapAnchorSide, MindMapTopicDetails, MindMapDetailsPatch, MindMapContentUpdate, MindMapPoint } from "@quirekit/mind-map";
 import type { MindMapOutlineEntry } from "./runtime/outline/types";
 import type { MindMapViewInsets } from "./runtime/search/types";
 export type { MindMapOutlineEntry } from "./runtime/outline/types";
 
-export type { MindMapBounds, MindMapOverviewTopic, MindMapOverview } from "./runtime/overview/types";
+export type { MindMapBounds, MindMapSelectionBounds, MindMapOverviewTopic, MindMapOverview } from "./runtime/overview/types";
 
 /** Commands whose persistent fields are admitted by the adapter. */
 export type MindMapEditorCommand = "add-child" | "add-sibling" | "add-free" | "remove" | "toggle-collapse" | "edit-text" | "undo" | "redo" | MindMapStructureCommand;
@@ -178,7 +178,7 @@ export interface MindMapEditor {
   /** @param mode - What dragging empty canvas does from now on; Space and the middle button always pan. */
   setPointerMode(mode: MindMapPointerMode): void;
   /** @returns Rectangle around the selected topics in world units (screen = view offset + world × scale), or null without a selection. */
-  getSelectionBounds(): MindMapBounds | null;
+  getSelectionBounds(): MindMapSelectionBounds | null;
   /**
    * @returns Control layer translated with the view in the same call that moves the drawing; a child at
    * `world × scale` follows panning without a frame of lag. Null once closed.

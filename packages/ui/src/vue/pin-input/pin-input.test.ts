@@ -85,7 +85,7 @@ it('inherits implicit Field locks and error associations without false defaults'
     expect(first.id).toBe('locked-code');
     expect(first.readOnly).toBe(true);
     expect(first.getAttribute('aria-invalid')).toBe('true');
-    await vi.waitFor(() => expect(document.getElementById(first.getAttribute('aria-errormessage')!)?.textContent).toBe('请重新申请代码。'));
+    await vi.waitFor(() => expect(first.getAttribute('aria-describedby')?.split(' ').map(id => document.getElementById(id)?.textContent)).toContain('请重新申请代码。'));
     paste(first, '5678');
     await nextTick();
     expect(changed).not.toHaveBeenCalled();

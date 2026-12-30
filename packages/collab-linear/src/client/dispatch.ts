@@ -1,4 +1,5 @@
 import type { Node } from "@quirekit/pm-model";
+import { closeHistory } from "@quirekit/pm-history";
 import type { Transaction } from "@quirekit/pm-state";
 import { diffDocuments } from "../diff/docs";
 import { captureChange } from "./capture";
@@ -13,10 +14,11 @@ export const remoteMeta = "collabLinearRemote";
  * @param core - Client state.
  * @param transaction - Transaction.
  * @param target - Document the transaction produces.
+ * @param undoable - Whether it is the member's own work, made on their behalf, and joins their undo history as one step.
  * @returns False when the editor refused the transaction.
  */
-export function dispatchOwn(core: ClientCore, transaction: Transaction, target: Node): boolean {
-  markOwn(transaction);
+export function dispatchOwn(core: ClientCore, transaction: Transaction, target: Node, undoable = false): boolean {
+  if (undoable) closeHistory(transaction); else markOwn(transaction);
   core.applying = true;
   const before = core.host.getState().doc;
   const started = core.host.measure === undefined ? 0 : performance.now();

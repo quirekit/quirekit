@@ -35,7 +35,7 @@
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__workspace-viewport[data-scroll-axis="y"] .qk-classic-editor__canvas-mount {
   left: var(--qk-classic-body-offset, 0px);
 }
-.qk-classic-editor[data-layout="compact"][data-left-sidebar][data-right-sidebar][data-right-sidebar-scroll-owner] .qk-classic-editor__document-region { grid-template-columns: 0 minmax(0, 1fr) 0; }
+.qk-classic-editor[data-layout="compact"][data-left-sidebar][data-right-sidebar] .qk-classic-editor__document-region { grid-template-columns: 0 minmax(0, 1fr) 0; }
 .qk-classic-editor[data-layout="compact"] .qk-classic-editor__document-scroll-content { grid-template-columns: var(--qk-classic-stage-width, 100%) 0; }
 /* Span every column: an absolute grid child's containing block is its grid area,
    and compact layout collapses the side columns to zero. */

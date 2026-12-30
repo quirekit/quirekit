@@ -104,7 +104,8 @@ const rootProps = computed<UseMenuProps>(() => ({
 const menu = useMenu(rootProps);
 useSubmenuPointer(trigger, menu.api);
 useNestedMenuScroll(() => content.value, () => menu.api.value.open);
-const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => portalled, () => menu.api.value.open, true);
+const { layerClass, layerStyle, portalDisabled } = useMenuLayerClass(() => portalled, () => menu.api.value.open,
+  () => String(menu.api.value.getContentProps().id));
 const closeSiblings = useSubmenuSiblings(() => {
   if (menu.api.value.open) menu.api.value.setOpen(false);
 });

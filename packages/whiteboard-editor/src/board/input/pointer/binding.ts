@@ -100,6 +100,15 @@ export function bindPointer(board: Board): void {
       event.stopImmediatePropagation();
       return;
     }
+    // Use the comparison camera before dismissal restores the drawing viewport.
+    if (board.inspectSource && !touches.size && event.button === 0 && event.isPrimary &&
+        !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !space) {
+      const hit = pick(board.scene.elements, scenePoint(board.camera, local(event)), 5 / board.camera.k);
+      if (hit && board.inspectSource(hit.id)) {
+        tap();
+        return;
+      }
+    }
     owner = event.pointerType;
     if (owner === "pen" && !board.penDetected) {
       board.penDetected = true;
@@ -190,7 +199,7 @@ export function bindPointer(board: Board): void {
     const tracking = (board.tool === "laser" || board.tool === "eraser") && !space && !pan && touches.size < 2;
     if (!previous && !tracking) return;
     if (drag?.inkEnded) return;
-    const pos = drag && (drag.pressures || drag.motion || drag.mode === "erase")
+    const pos = drag && (drag.clock || drag.pressures || drag.motion || drag.mode === "erase")
       ? penPosition(canvas, board.camera, drag, event) : local(event);
     if (tracking) trail.move(pos, !!previous, false, event);
     if (!previous) return;
@@ -239,6 +248,7 @@ export function bindPointer(board: Board): void {
       drag.constrain=event.shiftKey;
       if(board.pendingPath)board.pathFinished=event.timeStamp;
       if (drag.motion) drag.motion.time = event.timeStamp;
+      if (drag.clock) drag.clock.now = event.timeStamp;
       finish(board, drag, point, same && drag.moved && point.x === last.x && point.y === last.y);
       if(strokePage)board.registry.emit("strokeEnd",{pageId:strokePage,at:board.win.performance.now(),cancelled:false});
       strokePage=undefined;

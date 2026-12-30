@@ -64,7 +64,7 @@ export async function createSimpleMindMapEditor(options: SimpleMindMapOptions): 
       // The runtime's own quick-add handles replace the renderer's leaf "+" button.
       isShowCreateChildBtnIcon: false,
       addHistoryOnInit: false, addHistoryTime: 0, maxHistoryCount: 100,
-      textContentMargin: 6,
+      textContentMargin: 6, hoverRectPadding: 4,
       defaultInsertSecondLevelNodeText: text.branch, defaultInsertBelowSecondLevelNodeText: text.child,
       selectTextOnEnterEditText: true,
       isDisableDrag: true, enableDblclickBackToRootNode: false, enableCtrlKeyNodeSelection: false,

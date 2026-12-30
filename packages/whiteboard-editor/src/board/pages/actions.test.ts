@@ -13,7 +13,8 @@ it("keeps page commands usable on direct mounts without the framework presenters
   try {
     trigger.click();
     const menu = board.root.querySelector<HTMLElement>('[role="menu"]')!;
-    expect(menu.querySelectorAll('[role="menuitem"]')).toHaveLength(5);
+    expect(menu.querySelectorAll('[role="menuitem"]')).toHaveLength(6);
+    expect(menu.querySelector<HTMLButtonElement>('[aria-label="笔迹回放"]')?.disabled).toBe(false);
     expect(menu.querySelector<HTMLButtonElement>('[aria-label="开始演示"]')?.disabled).toBe(false);
     expect(menu.textContent).not.toMatch(/向[左右]移动/);
     expect(menu.querySelector<HTMLButtonElement>('[aria-label="删除页面"]')!.disabled).toBe(true);

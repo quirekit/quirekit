@@ -1,5 +1,13 @@
 # @quirekit/extensions
 
+## 0.5.1
+
+### Patch Changes
+
+- Opening another document with `replaceDocument()` now clears undo and redo in the default history extension. If opening fails, the current history stays intact. Edits made with `setContent()` remain undoable.
+
+  默认撤销扩展在 `replaceDocument()` 成功打开另一份文档后清空撤销和重做记录。打开失败时保留当前历史。用 `setContent()` 替换正文仍可撤销。
+
 ## 0.5.0
 
 ### Patch Changes

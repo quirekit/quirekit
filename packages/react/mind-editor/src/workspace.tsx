@@ -51,7 +51,7 @@ export function MindWorkspace(props: MindWorkspaceProps) {
       <div className="qk-mind-editor__header-actions">{options.actions}</div>
     </header>}
     <div ref={setToolbar} className="qk-mind-editor__toolbar" onMouseDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-      <input type="file" ref={props.input} hidden aria-label={t("importFile")} accept=".json,.xmind,.md,.markdown,.txt,application/json,text/markdown,text/plain"
+      <input type="file" ref={props.input} hidden aria-label={t("importFile")} accept=".qmind,.json,.xmind,.md,.markdown,.txt,application/json,text/markdown,text/plain"
       onChange={event => {
         const chosen = event.currentTarget.files?.[0];
         event.currentTarget.value = "";

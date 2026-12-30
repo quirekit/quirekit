@@ -21,6 +21,8 @@ export interface QuireAiDiagramRequest {
 export type WhiteboardNoteFact = {
   readonly kind: string;
   readonly bounds: readonly [number, number, number, number];
+  /** Number of strokes represented by a locally detected handwritten line. */
+  readonly strokes?: number;
   readonly text?: string;
   readonly from?: number;
   readonly to?: number;

@@ -11,6 +11,8 @@ import { createTaskRequests } from "../shared/task/session/requests";
 import { useTaskLifecycle } from "../shared/task/session/lifecycle";
 import { isContextMenuKey } from "../../components/menu/context/keyboard";
 import { indexActionMenu, resolveActionMenuLevel } from "../../components/action-menu/path";
+import { provideMenuDismissal } from "../menu/surface/escape";
+import { useSurfaceDismissal } from "../shared/surface/stack";
 import { useActionMenuAnchor } from "./anchor";
 import { useActionMenuFocus } from "./focus";
 import { useActionMenuKeyboard } from "./keyboard";
@@ -48,6 +50,8 @@ export function useActionMenu(props: QuireKitActionMenuProps, events: ActionMenu
   const lifecycle = useTaskLifecycle({ props, ownerReady: owner.ready, presentation, requests, events: { ...events, begin: reset, end: reset } });
   const desktopOpen = computed(() => lifecycle.open.value && presentation.resolved.value === "desktop");
   const bottomOpen = computed(() => lifecycle.open.value && presentation.resolved.value === "bottom");
+  const canDismiss = provideMenuDismissal();
+  const dismissWithOwner = useSurfaceDismissal();
   const menu = useMenu(computed<UseMenuProps>(() => ({
     id: `${id}-menu`, ids: { trigger: triggerId, content: contentId }, open: desktopOpen.value,
     closeOnSelect: false, loopFocus: true, typeahead: true, "aria-label": props.title,
@@ -55,8 +59,9 @@ export function useActionMenu(props: QuireKitActionMenuProps, events: ActionMenu
     /** @param details - Native Menu open request. */
     onOpenChange(details) {
       if (presentation.resolved.value !== "desktop") return;
-      if (details.open) lifecycle.requestOpen(); else lifecycle.requestClose("trigger");
+      if (details.open) lifecycle.requestOpen(); else if (canDismiss()) lifecycle.requestClose("trigger");
     },
+    onRequestDismiss: dismissWithOwner,
     /** @param event - Topmost Menu Escape. */
     onEscapeKeyDown(event) { if (!event.defaultPrevented && desktopOpen.value) lifecycle.requestClose("escape"); event.preventDefault(); },
     /** @param event - Outside intent already filtered through nested layers. */

@@ -5,6 +5,8 @@ import type { QuireTextRun } from "./types";
 
 /** A grapheme cluster tagged with the run it came from and that run's font. */
 export interface RunGrapheme {
+  /** This space reserves its advance even at a line boundary. */
+  readonly fitSpace?: boolean | undefined;
   /** Resolved character allocation from the source run. */
   readonly characterGrid?: QuireTextCharacterGrid | undefined;
   /** Fixed advance shared by all consecutive members, before visual ordering. */
@@ -48,9 +50,10 @@ export interface RunGrapheme {
  * a style boundary.
  *
  * @param runs - Styled source runs in logical order.
+ * @param fitAllSpaces - Reserve the width of every ordinary space, even without decoration.
  * @returns A flat grapheme stream preserving run ownership.
  */
-export function segmentRunGraphemes(runs: readonly QuireTextRun[]): readonly RunGrapheme[] {
+export function segmentRunGraphemes(runs: readonly QuireTextRun[], fitAllSpaces = false): readonly RunGrapheme[] {
   const out: RunGrapheme[] = [];
 
   runs.forEach((run, runIndex) => {
@@ -70,6 +73,7 @@ export function segmentRunGraphemes(runs: readonly QuireTextRun[]): readonly Run
         offset: grapheme.offset,
         text: grapheme.text,
         font: run.font,
+        ...((fitAllSpaces || run.fitSpaces) && grapheme.text === " " && !eligible && !run.replacement ? { fitSpace: true } : {}),
         ...(eligible && !/[\r\n\t]/u.test(grapheme.text) ? { inlineFit: fit } : {}),
         ...(run.characterGrid === undefined ? {} : { characterGrid: run.characterGrid }),
         ...(run.horizontalScale === undefined ? {} : { horizontalScale: run.horizontalScale }),
@@ -86,4 +90,13 @@ export function segmentRunGraphemes(runs: readonly QuireTextRun[]): readonly Run
   });
 
   return out;
+}
+
+/**
+ * A hanging blank retains a caret stop outside the fitted line measure.
+ * @param grapheme - Source cluster with resolved spacing and object properties.
+ * @returns Whether a line that hangs spaces may exclude this one from its width.
+ */
+export function canHangSpace(grapheme: RunGrapheme): boolean {
+  return grapheme.text === " " && !grapheme.fitSpace && !grapheme.inlineFit && grapheme.replacementInlineSize === undefined;
 }

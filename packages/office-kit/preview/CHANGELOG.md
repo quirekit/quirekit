@@ -1,5 +1,25 @@
 # @quirekit/office-kit-pptx-preview
 
+## 0.5.1
+
+### Patch Changes
+
+- Show stock prices and sparse surface grids in presentations and imported workbooks using the same price ordering and color scale as Word previews. Preserve gaps and draw positive and negative percentage stacks on their own sides of zero.
+
+  幻灯片和导入的工作簿现可按 Word 预览的价格顺序和色阶显示股价图与曲面图。缺失数据保留原位，百分比堆叠图的正负数分别在零轴两侧计算。
+
+- SmartArt picture fills now use the drawing’s own image relationships. They keep the intended picture when the containing slide uses the same relationship ID for another resource. Multi-line labels in saved SmartArt text frames also fit the available height when substitute fonts need more space.
+
+  SmartArt 图片填充现在从图示自身的关系表读取。即使幻灯片上的其他资源使用了相同的关系 ID，预览也能显示正确的图片。替代字体导致多行标签超出已保存的图示文本框时，预览会按可用高度调整字号。
+
+- Changing a slide background gradient in Vue or React now keeps its intermediate stops, theme colors and opacity. Editing an endpoint also preserves the imported gradient path. The direction control displays custom angles from imported slides. Slide previews now use the page aspect ratio for diagonal gradients and the rectangular page outline for shape gradients.
+
+  在 Vue 和 React 幻灯片编辑器中调整背景渐变时，会保留中间色标、主题色和透明度。修改端点颜色也会保留导入的渐变路径。方向控件会显示文稿中已有的自定义角度。预览中的斜向渐变会按页面宽高投影，随形渐变沿页面矩形边缘绘制。
+
+- Match groups and pictures by their own names in Morph previews and slide shows. Objects with duplicate names now fade without being paired with an unrelated object. A slightly wider fallback font keeps short auto-sized captions on one line.
+
+  平滑切换预览和放映会按组合或图片自身的名称配对。遇到重名对象时保留淡化效果，避免对象移向错误位置。替代字体略宽时，自动适应的单行短标题保持在同一行。
+
 ## 0.5.0
 
 ### Patch Changes

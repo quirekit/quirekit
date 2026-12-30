@@ -63,7 +63,8 @@ pnpm --filter @quirekit/msfe-docs performance:latency
 - The two providers and both stylesheets are required: without them icons are blank and dark themes do not apply. Apps already using UnoCSS can use `presetQuireKit()` instead of `quirekit.css`.
 - `markdown` is not a two-way binding. Save with `editor.getMarkdown()`; changing the prop is not a document reset.
 - Connect image uploads through `images`; document search also needs a service from your app. Comments and AI come from the commercial packages `@quirekit/md-editor-comments` and `@quirekit/md-editor-ai`.
-- If you bundle everything into one script, inline the `diagram-frame.iife.js` file from `@quirekit/text-diagram` (needed by PlantUML and Graphviz), and make `react` and `react-dom` reachable for the whiteboard's dynamic imports.
+- The Vue edition of MD Editor uses `@quirekit/whiteboard-editor` for drawing. The built-in whiteboard requires no React installation.
+- For a single-script build, inline `diagram-frame.iife.js` from `@quirekit/text-diagram` for PlantUML and Graphviz.
 - Use `MdProse` or Incremark for reading only, or MSFE if you just need the editor engine.
 
 ## Related documentation

@@ -148,6 +148,11 @@ const messageDefinitions = {
   documentResultNoteTextBoxDetail: ["脚注、尾注或批注里有 {count} 个文本框，会写成普通文字，因为 Word 打不开注释里有文本框的文件。当前窗口里的文本框不受影响。", "{count} text box(es) in footnotes, endnotes or comments were saved as ordinary text, because Word cannot open a file with text boxes there. The text boxes in this window stay as they are."],
   documentResultImprint: ["版记的位置可能与窗口里不同", "The imprint may be on another page than in this window"],
   documentResultImprintDetail: ["版记在一页里放不下，或者没有排出它的位置，文件里会让它另起一个偶数页，可能多出一两页。版记的内容不会少，重新打开后仍会自动排版。", "The imprint does not fit on one page, or its place is not known. In the file it starts on an even page of its own, which may add a page or two. Nothing in it is lost, and it is placed automatically again when the file is reopened."],
+  documentUnlinkedControls: ["有 {count} 处控件未关联参数", "Unlinked controls ({count})"],
+  documentUnlinkedControlsDetail: [
+    "无法确认这些控件对应哪个参数，已保留原文。需要同步填写时，请在电脑上进入设计模式，右键点击可编辑的控件，选择「转为参数」。",
+    "The original text was kept because the link could not be verified. To sync an editable control, open design mode on a computer, right-click the control and choose Convert to parameter."
+  ],
   documentResultReview: ["建议核对文件内容", "Check the file contents"],
   documentResultReviewDetail: ["有一部分内容需要核对。可以打开原件比对，并在需要协助时复制技术报告。", "Part of the file needs checking. Compare it with the original and copy the technical report if you need help."],
   quireKitJson: ["QuireKit JSON", "QuireKit JSON"],
@@ -266,6 +271,8 @@ const messageDefinitions = {
   moreTasks: ["更多任务", "More tasks"],
   showSidebarPanel: ["展开{panel}", "Show {panel}"],
   hideSidebarPanel: ["收起{panel}", "Hide {panel}"],
+  resizeOutline: ["调整大纲宽度", "Resize outline"],
+  resizeOutlineHint: ["拖动或按左右方向键调整宽度，双击恢复默认", "Drag or use the arrow keys to resize. Double-click to reset."],
   documentStatus: ["文档状态", "Document status"],
   documentName: ["文档名称", "Document name"],
   menu: ["菜单", "Menu"],

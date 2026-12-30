@@ -24,6 +24,8 @@ const draftPending = ref(false);
 function initial(): WhiteboardDocument { try { const text = localStorage.getItem(key); if (text) return parseWhiteboard(text); } catch { /* A storage failure leaves the drawing usable. */ } return createWhiteboardDocument("standalone-whiteboard", "灵感白板"); }
 const invited = !!socketTransport && location.hash.startsWith("#board=");
 const extensions = [...drawing, ...Object.values(integrations).flatMap(m => m.standaloneNotes ? [m.standaloneNotes(key)] : [])];
+const library = {namespace: "whiteboard-demo",search:Object.values(integrations).find(m=>m.standaloneSearch)?.standaloneSearch?.(), extensions: (id:string)=>[...drawing,...Object.values(integrations).flatMap(m=>m.standaloneNotes?[m.standaloneNotes(id)]:[])],
+  onPageReady:(runtime:Runtime)=>{(window as Window & { whiteboardFilePage?:Runtime }).whiteboardFilePage=runtime;}};
 const live = shallowRef<Runtime>();
 const document = invited ? createWhiteboardDocument("guest") : initial();
 let baseline = document;
@@ -90,7 +92,7 @@ onBeforeUnmount(() => { delete (window as Window & { whiteboardDemo?: Runtime })
   <QuireLocaleProvider :locale="locale"><QuireThemeProvider :theme="theme"><QuireIconProvider :registry="quireIconRegistry">
     <main class="preview" :lang="locale">
       <BoardInvitation v-if="invited" :extensions="drawing" :en="en"/>
-      <WhiteboardEditor v-else ai :extensions="extensions" ref="editor" :document="document" :drafts="drafts" :theme="theme" :read-only="saving" @ready="ready" @change="status = 'dirty'" @draft-pending="draftPending = $event">
+      <WhiteboardEditor v-else ai :library="library" :extensions="extensions" ref="editor" :document="document" :drafts="drafts" :theme="theme" :read-only="saving" @ready="ready" @change="status = 'dirty'" @draft-pending="draftPending = $event">
         <template #status>{{ status === "draft" ? (en ? "Local draft" : "本地草稿") : status === "saved" ? (en ? "Saved locally" : "已保存到本机") : status === "dirty" ? (en ? "Unsaved changes" : "有未保存的修改") : failureText }}</template>
         <template #actions>
           <BoardShare v-if="live?.connectRoom && !draftPending" :runtime="live" :en="en"/>

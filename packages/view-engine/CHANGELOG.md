@@ -1,5 +1,21 @@
 # @quirekit/view-engine
 
+## 0.5.1
+
+### Patch Changes
+
+- Content-control outlines now enclose the whole table inside them. Tables whose cell margins extend past the text column no longer cross the outline, and spacing before the next paragraph no longer adds an empty strip below a closing table.
+
+  内容控件的边框现在完整包住里面的表格。表格按单元格边距伸出正文栏时不再穿过边框，表格在末尾时，下方也不再多出下一段段前距的空白。
+
+- Correct section page counts, note separators and column wrap at touching edges. Classic OFD export preserves positioned paragraph frames and vertical text alignment, and keeps real tabs editable without including leader dots in searchable text.
+
+  修复连续节页数、后续节脚注分隔段和分栏边界的换行。Classic 导出 OFD 时保留独立段落框与文字顶底对齐的外观，制表位前导符不再混入可搜索正文，原始制表符仍可编辑。
+
+- Classic now preserves the DOCX setting for underlining trailing spaces. Visible underlined blanks fit within the line when text is right-aligned, centered or justified. Turning off trailing underlines keeps the spaces editable.
+
+  Classic 现在会保留 DOCX 的行尾空格下划线设置。右对齐、居中和两端对齐时，可见的填空线会计入行宽。关闭行尾下划线后，空格仍可编辑。
+
 ## 0.5.0
 
 ### Patch Changes

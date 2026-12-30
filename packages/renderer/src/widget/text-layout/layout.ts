@@ -49,7 +49,7 @@ export function layoutQuireText(options: QuireTextLayoutOptions): QuireTextLayou
   const traceStage = createTextLayoutTraceStage(options);
   const rawGraphemes = traceStage(
     "layout:collect:inline:layout-text:segment-runs",
-    () => segmentRunGraphemes(options.runs)
+    () => segmentRunGraphemes(options.runs, options.lineFit?.hangTrailingSpaces === false)
   );
   const graphemes = traceStage(
     "layout:collect:inline:layout-text:bidi-levels",

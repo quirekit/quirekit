@@ -35,7 +35,7 @@ export function PickerField({ state, separator, columns, root, children }: {
           <button type="button" ref={trigger} {...(field && { id: field.ids.control })} disabled={disabled}
             className="qk-select__trigger qk-select__trigger--sm qk-hierarchy-picker__trigger"
             aria-disabled={readOnly || undefined} aria-invalid={invalid || undefined} aria-required={required || undefined}
-            aria-describedby={input?.["aria-describedby"]} aria-errormessage={input?.["aria-errormessage"]}
+            aria-describedby={input?.["aria-describedby"]}
             aria-label={text.trigger(label, visible)} title={display} onClickCapture={event => { if (readOnly) event.preventDefault(); }}>
             <span className={cx("qk-hierarchy-picker__value", !display && "text-qk-text-tertiary")}>{visible}</span>
             <span className="qk-select__indicator" aria-hidden="true"><QuireIcon name="chevronDown" size={16} /></span>

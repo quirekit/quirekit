@@ -58,7 +58,7 @@ test("field semantics connect implicit and explicit native controls and prioriti
   expect(form.querySelector("label")!.htmlFor).toBe(mail.id);
   expect(mail.required).toBe(true);
   expect(mail.getAttribute("aria-invalid")).toBe("true");
-  expect(document.getElementById(mail.getAttribute("aria-errormessage")!)?.textContent).toBe("Invalid");
+  expect(mail.getAttribute("aria-describedby")!.split(" ").map(id => document.getElementById(id)?.textContent)).toContain("Invalid");
   expect(document.getElementById(form.querySelector("textarea")!.getAttribute("aria-describedby")!)?.textContent).toBe("Private");
   expect(form.textContent).toContain("2/5");
   expect(form.textContent).toContain("Review");

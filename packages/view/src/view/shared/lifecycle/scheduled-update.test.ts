@@ -1,3 +1,5 @@
+import { requestQuireTransactionFrame } from "@quirekit/core";
+import { EditorState, Schema } from "@quirekit/pm";
 import { describe, expect, it, vi } from "vitest";
 import { createMountedViewScheduledUpdateLifecycle } from "./scheduled-update";
 import type {
@@ -93,6 +95,31 @@ describe("mounted scheduled-update lifecycle", () => {
       reason, revision: { stateVersion: 2, layoutEpoch: 1 },
       ...(reason === "composition" ? { imePreedit } : {})
     });
+    lifecycle.destroy();
+  });
+
+  it("shares one frame for external input and preserves appended work without changing focus", () => {
+    const state = EditorState.create({ schema: new Schema({ nodes: { doc: { content: "text*" }, text: {} } }) });
+    const frame = createFrameHarness();
+    const execute = vi.fn();
+    const lifecycle = createMountedViewScheduledUpdateLifecycle<TestUpdateRequest>({
+      readFocused: () => false, invalidatesLayout: () => true, execute,
+      requestFrame: frame.request, cancelFrame: frame.cancel
+    });
+    const first = state.tr.insertText("a"), appended = state.tr, last = state.tr.insertText("b");
+    requestQuireTransactionFrame(first);
+    requestQuireTransactionFrame(last);
+    lifecycle.request({ label: "external", reason: "transaction", transactions: [first, appended] });
+    lifecycle.request({ label: "replay", reason: "transaction", transactions: [last] });
+    expect(execute).not.toHaveBeenCalled();
+    expect(lifecycle.getCounters()).toMatchObject({ requests: 2, scheduledFrames: 1, coalescedRequests: 1 });
+    frame.runNext();
+    expect(execute).toHaveBeenCalledOnce();
+    expect(execute.mock.calls[0]![0].transactions).toEqual([first, appended, last]);
+    lifecycle.request({ label: "host", reason: "transaction", transactions: [state.tr, first] });
+    expect(execute.mock.calls[1]![0].scheduleMode).toBe("sync");
+    lifecycle.request({ label: "selection", reason: "selection", transactions: [last] });
+    expect(execute.mock.calls[2]![0].scheduleMode).toBe("sync");
     lifecycle.destroy();
   });
 

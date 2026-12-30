@@ -1,5 +1,49 @@
 # @quirekit/classic-editor
 
+## 0.5.1
+
+### Patch Changes
+
+- Fixed floating tables with a wider preferred width now expand their columns to match the area reserved for wrapping and OFD export. New fixed floating tables without an explicit width retain their narrow grid when reopened from DOCX. Classic OFD exports also retain ordinary inline text controls in editable paragraphs while preserving protected and placeholder content as drawn.
+
+  固定列宽浮动表格的首选总宽大于网格宽度时，列宽会按比例增大，使单元格与绕排及 OFD 导出区域一致。未设置总宽的新建固定浮动表格在 DOCX 中重开后仍保留窄表宽度。Classic 导出 OFD 时，普通行内富文本及纯文本控件的文字可随段落续编，受保护内容和占位提示保留原始绘制。
+
+- The comment and revision panel beside the paper now stays open with the AI assistant and keeps its filters, selection and drafts when the assistant opens or closes. It is always 340 pixels wide; when the window is too narrow the workspace scrolls sideways, and choosing an item brings the panel into view. The narrow-window marker strip is removed. The outline can be resized by dragging its edge or with the arrow keys, double-click restores the default width, and the chosen width is remembered.
+
+  纸张旁的批注与修订面板现在可以和 AI 助手同时打开，开关助手不会改变它的筛选、选中项和草稿。面板固定 340 像素宽，窗口不够宽时工作区横向滚动，点选条目会把面板滚入视野；窄窗口下的标记条已移除。大纲可以拖动边缘或用方向键调整宽度，双击恢复默认，所选宽度会被记住。
+
+- Every document editor can hand its document name, opening, saving and interface language to the host page with `embedded`. Pass an object to leave out the header or the File menu, remove individual commands with `hiddenFileItems`, or place your own controls in the header with `start` and `end`.
+
+  各文档编辑器可用 `embedded` 把文档名、打开、保存和界面语言交给宿主页面。传入对象时，可以隐藏顶栏或“文件”菜单，用 `hiddenFileItems` 移除单个命令，用 `start` 和 `end` 在顶栏放置自己的控件。
+
+- Fixed-layout exports now use the physical body area on vertical pages. Classic OFD exports retain editable paragraphs around vertical sections, small caps and independent text drawings. Ordinary rich text controls can contribute paragraphs, and empty table cells can use a supplied font even on pages without other text.
+
+  固定版式导出现在使用竖排页面的物理版心。Classic 导出 OFD 时，竖排节、小型大写字母和独立文字图元旁的段落可以继续编辑。普通富文本控件内的正文可按段落编辑，整页没有其他文字时，空表格也能使用导出时提供的字体。
+
+- Correct section page counts, note separators and column wrap at touching edges. Classic OFD export preserves positioned paragraph frames and vertical text alignment, and keeps real tabs editable without including leader dots in searchable text.
+
+  修复连续节页数、后续节脚注分隔段和分栏边界的换行。Classic 导出 OFD 时保留独立段落框与文字顶底对齐的外观，制表位前导符不再混入可搜索正文，原始制表符仍可编辑。
+
+- Keep shared headers and footers editable when a Classic document contains vertical headings, explicit empty stories or a blank sheet before a closing imprint. Preserve inherited non-page-number text, use the original space of fixed footers, and keep the closing table editable when its only trailing blocks are empty anchors.
+
+  Classic 文档含竖排标题、明确留空的页眉页脚或版记前的补白页时，导出的 OFD 可继续编辑共享页眉页脚。保留继承的非页码文字和固定页脚已有空间，版记表格仅有空锚点跟随时仍可编辑。
+
+- Choose a parameter type from the library, drag it into the document or create it without inserting it. Move one occurrence without changing its format or shared answer. Rapid edits and undo or redo in a form can share a rendering frame while preserving each history step. The font picker checks candidate fonts when opened.
+
+  可以从参数库选择类型，拖入正文或仅新建。移动一处参数时保留原格式和共用值。连续填写、撤销和重做可以在同一帧绘制，每一步历史仍然保留。字体菜单在展开时检查候选字体。
+
+- Classic supports inline and block rich text parameters. Each answer lives in one document control. Jump there from the sidebar or read and write formatted document fragments through the form API. Authors can also review blanks and placeholders, convert them to parameters together, and undo the conversion in one step.
+
+  Classic 支持行内和整段富文本参数。每个答案只保存在一处正文控件中，可从侧栏跳转编辑，也可通过表单接口读写带格式的文档片段。作者还可核对正文中的空白和占位文字，批量转成参数，并一步撤销。
+
+- Ordinary Word controls can share a tag with a parameter without changing its value when the document is reopened. When a link cannot be verified, the editor keeps the original text and explains how to link the control manually. Editable DOCX files retain extensions written by newer versions. Final copies keep ordinary controls and remove parameter metadata.
+
+  重新打开 DOCX 时，与参数标签相同的普通 Word 控件不再改写参数值。遇到无法确认归属的控件时，编辑器保留原文并提示手动关联的方法。保存可填写文档时保留新版写入的扩展信息。导出定稿副本时保留普通控件，清除参数数据及其扩展信息。
+
+- Insert a picture parameter from the Classic library. Set its maximum size in millimetres and choose whether to fit or crop the image. Select, replace or clear a picture in the document or panel. External forms can pass a file with `fillPicture` or use a registered media reference.
+
+  Classic 参数库可插入图片，按毫米设置最大宽高，选择完整显示或裁剪铺满。在正文和面板都可选图、换图或清空。外部表单可通过 `fillPicture` 传文件，也可直接填写已登记的图片资源。
+
 ## 0.5.0
 
 ### Patch Changes

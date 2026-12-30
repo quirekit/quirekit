@@ -27,8 +27,17 @@ export interface WhiteboardDiagramEdge {
 /** Position and size edits retain opaque resources and local path points. */
 export type WhiteboardObjectEdit = Pick<WhiteboardDiagramNode,"id"|"x"|"y"|"width"|"height">;
 
+/** Arrange a bounded set using its final directed connections. */
+export interface WhiteboardDiagramLayout {
+  /** Axis along which successive layers advance. */ readonly direction: "right" | "down";
+  /** Existing or new node IDs in stable order. Defaults to this patch's nodes. */ readonly ids?: readonly string[];
+  /** Preferred left edge in scene pixels. */ readonly x?: number;
+  /** Preferred top edge in scene pixels. */ readonly y?: number;
+}
+
 /** Bounded edits projected into the native scene; never stored as another model. */
 export interface WhiteboardDiagramPatch {
+  /** Optional automatic arrangement after editing nodes and connections. */ readonly layout?: WhiteboardDiagramLayout;
   /** Optional new board title. */ readonly title?: string;
   /** Nodes to create or update, leaving other nodes alone. */ readonly nodes?: readonly WhiteboardDiagramNode[];
   /** Existing web, file, image, frame or path geometry updates. */ readonly objects?: readonly WhiteboardObjectEdit[];
@@ -51,3 +60,11 @@ export type DiagramElement = Record<string, import("../types").WhiteboardJson> &
   /** Native width. */ width: number;
   /** Native height. */ height: number;
 };
+
+/** The editable part of one visible object, with bound text and note decorations folded in. */
+export interface WhiteboardDiagramItem {
+  /** Stable page-local identity. */ readonly id: string;
+  /** Full original text when present. */ readonly label?: string;
+  /** Public geometry, style, lock state and endpoint identities. */
+  readonly properties: Readonly<Record<string, string | number | boolean | null>>;
+}

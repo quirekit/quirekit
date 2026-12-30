@@ -80,7 +80,7 @@ const canSwitchModel = computed(() => snapshot.value.models.length > 1);
 const canBranch = computed(() => snapshot.value.conversations !== undefined);
 const canCompact = props.controller.options.responder.compact !== undefined;
 const messages = computed(() => projectChatMessages({ messages: history.value, reviews: reviews.value, documentEvents: documentEvents.value, outcome: outcome.value, checkpoints: checkpoints.value }, props.locale,
-  { resume: true, switchModel: canSwitchModel.value, compact: canCompact, branch: canBranch.value, detailRenderer: !!slots.detail, resultOperation: props.operationResult?.operationId }));
+  { resume: true, switchModel: canSwitchModel.value, compact: canCompact, branch: canBranch.value, tools: props.controller.options.tools, detailRenderer: !!slots.detail, resultOperation: props.operationResult?.operationId }));
 // Only the newest attempt in the last answer can be started again.
 const latestCompaction = computed(() => history.value.at(-1)?.parts?.filter(part => part.kind === "compaction").at(-1)?.id);
 const list = ref<InstanceType<typeof QuireChatMessageList>>();
@@ -215,7 +215,7 @@ defineExpose({ focusComposer, phone });
           :outcome="describeReviewOutcome(asReview(part.data), snapshot.documentEvents, controller.options.document, locale)" @redo="redoEdit"
           :locatable="controller.options.locateChange !== undefined" :resolve-image="controller.options.resolveImage" @decide="controller.decidePreview" @locate="controller.options.locateChange?.(asReview(part.data), $event); showDocument()" />
           <SourceList v-else-if="part.name === 'sources'" :data="part.data" :locale="locale" @preview="(id, page, line, picture) => filePreview?.preview(id, page, line, picture)" @resume="resume" />
-          <TaskProgress v-else-if="part.name === 'task-progress'" :controller="controller" @resume="resume" :data="part.data" :locale="locale" /><TaskUsage v-else-if="part.name === 'task-usage'" :task="asTask(part.data)" :locale="locale" />
+          <TaskProgress v-else-if="part.name === 'task-progress'" :controller="controller" @resume="resume" :data="part.data" :locale="locale" /><TaskUsage v-else-if="part.name === 'task-usage'" :task="asTask(part.data)" :locale="locale" :tools="controller.options.tools" />
           <DocumentReferences v-else-if="part.name === 'document-references'" :data="part.data" :locale="locale" :source="controller.options.references" @located="showDocument" />
           <DocumentResult v-else-if="part.name === 'document-result' && snapshot.outcome" :key="part.id" :result="part.data as AiChatOutcome"
             :controller="controller" :snapshot="snapshot" :locale="locale" @draft="composer?.addToDraft($event)" @located="showDocument" />

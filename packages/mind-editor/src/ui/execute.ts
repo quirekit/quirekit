@@ -56,7 +56,7 @@ export async function runMindEditorCommand(instance: MindMapEditor, value: strin
   else if (value === "focus-branch" && state.selectedId) { await instance.focusBranch(state.selectedId); await instance.fitSelection(); }
   else if (value === "zoom-in" || value === "zoom-out" || value === "zoom-reset") instance.setZoom(graphZoom(state.scale, value));
   else if (value.startsWith("layout:")) await instance.setLayout(value.slice(7) as MindMapLayout);
-  else if (value === "export-json" || value === "export-svg" || value === "export-png" || value === "export-xmind" || value === "export-markdown" || value === "export-outline" || value === "export-pdf") {
-    return downloadMindMap(instance, value.slice(7) as "json" | "svg" | "png" | "xmind" | "markdown" | "outline" | "pdf", background, t);
+  else if (value === "export-qmind" || value === "export-json" || value === "export-svg" || value === "export-png" || value === "export-xmind" || value === "export-markdown" || value === "export-outline" || value === "export-pdf") {
+    return downloadMindMap(instance, value.slice(7) as "qmind" | "json" | "svg" | "png" | "xmind" | "markdown" | "outline" | "pdf", background, t);
   } else await instance.execute(value as MindMapEditorCommand);
 }

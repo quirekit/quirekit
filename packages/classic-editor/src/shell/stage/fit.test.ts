@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateContentFitZoom, calculateFitZoom, findReadingPage, calculateFitRailWidth } from "./fit";
+import { calculateContentFitZoom, calculateFitZoom, findReadingPage } from "./fit";
 
 describe("Classic fit zoom geometry", () => {
   it("fits body margins instead of paper while leaving a touch gutter", () => {
@@ -10,10 +10,6 @@ describe("Classic fit zoom geometry", () => {
     expect(calculateContentFitZoom(undefined, 440)).toBeUndefined();
   });
   it("fits width and the tallest sheet with an independent readable rail", () => {
-    expect(calculateFitRailWidth(1200, true)).toBe(300);
-    expect(calculateFitRailWidth(600, true)).toBe(240);
-    expect(calculateFitRailWidth(1600, true)).toBe(340);
-    expect(calculateFitRailWidth(1200, false)).toBe(0);
     expect(calculateFitZoom("fit-width", 1000, 1400, 1239, 850, 300)).toBe(90);
     expect(calculateFitZoom("fit-page", 1000, 1400, 1239, 850, 300)).toBe(58);
     expect(calculateFitZoom("fit-page", 1400, 1000, 900, 1200, 0)).toBe(62);

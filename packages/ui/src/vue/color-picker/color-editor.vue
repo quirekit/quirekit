@@ -7,7 +7,6 @@ import PaletteBack from "./back.vue";
 import QuireIconButton from "../button/icon-button.vue";
 import QuireIcon from "../icon/icon.vue";
 import QuireInputNumber from "../input-number/input-number.vue";
-import { useMenuChildLayerOffset } from "../menu/surface/use-layer";
 import QuireSelect from "../select/select.vue";
 import { useQuireKitMessages } from "../locale-provider/context";
 
@@ -51,7 +50,6 @@ const text = useQuireKitMessages("colorPicker");
 const picker = useColorPickerContext();
 const inputState = computed(() => picker.value.getChannelInputProps({ channel: "hex" }));
 const inputFormat = ref<QuireKitColorInputFormat>(props.defaultInputFormat);
-const formatLayerOffset = useMenuChildLayerOffset();
 const eyedropperSupported = ref(false);
 const alphaValue = computed(() => picker.value.value.getChannelValue("alpha"));
 const inputFormatItems = computed(() => props.inputFormats.map((format) => ({
@@ -145,7 +143,6 @@ function updateAlpha(value: string): void {
           :model-value="inputFormat"
           :items="inputFormatItems"
           :label="text.formatLabel"
-          :layer-offset="formatLayerOffset"
           :content-props="formatContentAttributes ?? {}"
           size="md"
           width="100%"

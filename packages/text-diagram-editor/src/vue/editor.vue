@@ -55,7 +55,7 @@ defineExpose({ handleEscape });
         <QuireField :label="model.t.source" :description="compact ? '' : model.t.sourceHint" :invalid="model.sourceLimit" :error-text="model.t.sourceLimit" width="100%">
           <template #meta><QuireButton size="sm" variant="text" :disabled="model.busy" @click="sourceEditor?.search()">{{ model.t.find }}</QuireButton></template>
           <template #default="{ controlProps }"><DiagramSource ref="sourceEditor" :source="model.source" @update:source="session.edit({source:$event})" :language="model.language" :locale="locale"
-            :label="model.t.source" :id="controlProps.id" :described-by="controlProps['aria-errormessage'] ?? controlProps['aria-describedby']"
+            :label="model.t.source" :id="controlProps.id" :described-by="controlProps['aria-describedby']"
             :invalid="model.sourceLimit" :disabled="model.busy" @limit="session.edit({sourceLimit:$event})" /></template>
         </QuireField>
       </div>

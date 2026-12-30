@@ -43,6 +43,6 @@ export interface SelectSurface {
   readonly contentDensity?: QuireKitListDensity | undefined;
   /** Boundary treatment. */
   readonly border?: QuireKitSelectBorder | undefined;
-  /** Offset relative to the owning layer. */
+  /** Extra layers above the owning page or modal layer; nesting inside another overlay is handled automatically. */
   readonly layerOffset?: number | undefined;
 }

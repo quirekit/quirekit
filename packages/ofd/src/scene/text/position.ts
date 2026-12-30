@@ -42,12 +42,18 @@ export function positionOFDGlyphs(
   const mappings = new Map<number, OFDCharacterGlyphTransform>();
 
   for (const mapping of text.glyphTransforms) {
+    if (!Number.isSafeInteger(mapping.codePosition) || mapping.codePosition < 0 ||
+        !Number.isSafeInteger(mapping.codeCount) || mapping.codeCount < 1 || !mapping.glyphs.length) {
+      throw new Error("字符与字形映射无效。");
+    }
+    if (mappings.has(mapping.codePosition)) throw new Error("字符与字形映射相互重叠。");
     if (mapping.codeCount !== mapping.glyphs.length) {
       mappings.set(mapping.codePosition, mapping);
       continue;
     }
     mapping.glyphs.forEach((glyph, index) => {
       const position = mapping.codePosition + index;
+      if (mappings.has(position)) throw new Error("字符与字形映射相互重叠。");
       mappings.set(position, { codePosition: position, codeCount: 1, glyphs: [glyph] });
     });
   }
@@ -91,6 +97,7 @@ export function positionOFDGlyphs(
     const natural = advance && ofdTextCodeAdvancesNaturally(code);
     // External short queues retain their final step; each TextCode starts a separate local queue.
     for (const [index, glyph] of glyphs.entries()) {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("文字位置必须为有限数值。");
       result.push(Object.freeze({ ...glyph, x, y }));
       x += natural ? advance(glyph) : (code.deltaX?.[Math.min(index, code.deltaX.length - 1)] ?? 0);
       y += code.deltaY?.[Math.min(index, code.deltaY.length - 1)] ?? 0;

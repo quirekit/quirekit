@@ -1,5 +1,13 @@
 # @quirekit/extension-whiteboard
 
+## 0.5.1
+
+### Patch Changes
+
+- Arrange selected whiteboard nodes from left to right or top to bottom using their existing connections. Programmatic edits and AI commands keep labels, note decorations and arrows editable, and reject updates that would change locked objects.
+
+  程序和 AI 可以沿现有连线从左到右或从上到下整理指定白板节点。排版后文字、便签装饰和箭头仍可编辑，涉及修改锁定对象的请求会被拒绝。
+
 ## 0.5.0
 
 ### Patch Changes

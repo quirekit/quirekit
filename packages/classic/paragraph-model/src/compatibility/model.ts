@@ -3,7 +3,7 @@ import type { WordParagraphCompatibility } from "./types";
 /** @param value - Untrusted attrs or typed LitAST settings. @returns Valid paragraph decisions. */
 export function normalizeWordParagraphCompatibility(value: unknown): WordParagraphCompatibility {
   if (value === null || typeof value !== "object") return {};
-  const { doNotExpandShiftReturn, wrapTrailSpaces, characterSpacingControl, splitPgBreakAndParaMark, adjustLineHeightInTable,
+  const { doNotExpandShiftReturn, wrapTrailSpaces, ulTrailSpace, characterSpacingControl, splitPgBreakAndParaMark, adjustLineHeightInTable,
     compatibilityMode, noPunctuationKerning, balanceSingleByteDoubleByteWidth, noLeading } = value as Record<string, unknown>;
   return {
     ...(typeof compatibilityMode === "number" && Number.isInteger(compatibilityMode) && compatibilityMode > 0 ? { compatibilityMode } : {}),
@@ -14,6 +14,7 @@ export function normalizeWordParagraphCompatibility(value: unknown): WordParagra
     ...(typeof doNotExpandShiftReturn === "boolean" ? { doNotExpandShiftReturn } : {}),
     ...(typeof splitPgBreakAndParaMark === "boolean" ? { splitPgBreakAndParaMark } : {}),
     ...(typeof wrapTrailSpaces === "boolean" ? { wrapTrailSpaces } : {}),
+    ...(typeof ulTrailSpace === "boolean" ? { ulTrailSpace } : {}),
     ...(characterSpacingControl === "doNotCompress" || characterSpacingControl === "compressPunctuation"
       || characterSpacingControl === "compressPunctuationAndJapaneseKana" ? { characterSpacingControl } : {})
   };

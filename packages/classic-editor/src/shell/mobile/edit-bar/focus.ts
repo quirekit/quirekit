@@ -1,6 +1,15 @@
 import type { Editor } from "@quirekit/core";
 import type { ClassicEditBarInputGuard } from "../types";
 
+const owners = new WeakMap<Editor, ClassicEditBarInputGuard>();
+
+/** @param editor - Document explicitly chosen as the next typing target by a mobile command. */
+export function returnToClassicTyping(editor: Editor): void {
+  const guard = owners.get(editor);
+  if (guard) guard.returnToTyping(() => editor.mountedView?.focus());
+  else editor.mountedView?.focus();
+}
+
 /**
  * Keeps an open panel in the keyboard's place. Desktop features return input to the
  * document after a command or a closing popup, which would raise the keyboard and
@@ -39,8 +48,9 @@ export function bindClassicEditBarInput(
 
   owner.addEventListener("pointerdown", press, true);
   owner.addEventListener("focus", focus, true);
-  return {
+  const guard: ClassicEditBarInputGuard = {
     destroy() {
+      if (owners.get(editor) === guard) owners.delete(editor);
       owner.removeEventListener("pointerdown", press, true);
       owner.removeEventListener("focus", focus, true);
     },
@@ -49,4 +59,6 @@ export function bindClassicEditBarInput(
       try { run(); } finally { returning = false; }
     }
   };
+  owners.set(editor, guard);
+  return guard;
 }

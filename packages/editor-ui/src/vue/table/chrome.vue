@@ -4,7 +4,7 @@ import { QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@qui
 import type { EditorUITableChromeProps, EditorUITableInsertionRequest, EditorUITableMoveRequest, EditorUITableResizeRequest } from "./types";
 import { createEditorUITableColumnBarStyle, createEditorUITableRowBarStyle, createEditorUITableMoveGuideStyle } from "./geometry";
 import { createEditorUITableMoveController } from "./reorder-session";
-import { createEditorUITableGridGuideStyle, createEditorUITableRailStyles } from "../../controls/table/rail/geometry";
+import { createEditorUITableGridGuideStyle, createEditorUITableRailStyles, editorUITableColumnRailInset } from "../../controls/table/rail/geometry";
 import { createEditorUITableRailLabel } from "./rail/label";
 import { useEditorUITableRailNeighborhood } from "./rail/neighborhood";
 import { useTableResizeHover } from "./rail/hit/hover";
@@ -15,6 +15,7 @@ const emit = defineEmits<{
  select: [mode: "row" | "column" | "table", index: number | undefined, extend: boolean];
  insert: [request: EditorUITableInsertionRequest]; resize: [request: EditorUITableResizeRequest]; move: [request: EditorUITableMoveRequest];
 }>();
+const columnRailInset = computed(() => editorUITableColumnRailInset(props.columnRailRoom));
 const railStyles = computed(() => createEditorUITableRailStyles(
  props.fragment.tableRect, props.rowBackground, props.columnBackground
 ));
@@ -96,6 +97,7 @@ onBeforeUnmount(() => moveController.cancel());
   <Teleport :to="teleportTarget">
     <div
       class="qk-editor-table__chrome"
+      :style="columnRailInset === undefined ? undefined : { '--qk-editor-table-column-rail-inset': `${columnRailInset}px` }"
       role="group"
       :aria-label="locale === 'zh-CN' ? '表格操作' : 'Table actions'"
       data-classic-context-from-selection
@@ -126,7 +128,7 @@ onBeforeUnmount(() => moveController.cancel());
 
       <div
         class="qk-editor-table__column-rail"
-        :class="{ 'is-yielding': columnRailYields }"
+        :class="{ 'is-yielding': columnRailYields, 'is-thinned': columnRailInset !== undefined }"
         :style="railStyles.column"
         data-table-scroll-position
         data-table-rail="column"

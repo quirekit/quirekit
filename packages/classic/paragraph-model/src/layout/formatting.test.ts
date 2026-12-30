@@ -30,6 +30,8 @@ describe("Word paragraph layout projection", () => {
     const off = { hangTrailingSpaces: true, compressPunctuation: false, compressAdjacentPunctuation: false, balanceSpaces: true };
     const on = projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true, undefined, { ...off, compressAdjacentPunctuation: true, balanceSpaces: undefined });
     const result = projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true, undefined, off);
+    const fitted = projectWordParagraphLayoutFormatting(defaultWordParagraphFormatting, true, undefined, { ...off, underlineTrailingSpaces: true });
+    expect(fitted.signature).not.toBe(result.signature);
     expect(result.lineFit).toMatchObject({ compressAdjacentPunctuation: false, balanceSpaces: true });
     expect(result.signature).not.toBe(on.signature);
   });

@@ -17,8 +17,6 @@ export interface MindMapHandleSides {
 
 /** Gap between a topic's edge and its handle's center, in CSS pixels. */
 const HANDLE_GAP = 16;
-/** Smaller gap below a topic, where the next sibling is usually close. */
-const BOTTOM_GAP = 12;
 /** Minimum perpendicular separation from the fold dot, in CSS pixels. */
 const FOLD_CLEARANCE = 22;
 
@@ -42,7 +40,7 @@ export function mindMapHandleSides(layout: string, direction: "left" | "right" |
 export function mindMapHandleCenter(box: MindMapHandleBox, side: MindMapHandleSide, clearFold = false): { readonly x: number; readonly y: number } {
   const centerX = box.left + box.width / 2, centerY = box.top + box.height / 2;
   const right = box.left + box.width, bottom = box.top + box.height;
-  if (side === "bottom") return { x: clearFold ? Math.min(box.left, centerX - FOLD_CLEARANCE) : centerX, y: bottom + BOTTOM_GAP };
+  if (side === "bottom") return { x: clearFold ? Math.min(box.left, centerX - FOLD_CLEARANCE) : centerX, y: bottom + HANDLE_GAP };
   return { x: side === "left" ? box.left - HANDLE_GAP : right + HANDLE_GAP,
     y: clearFold ? Math.max(bottom, centerY + FOLD_CLEARANCE) : centerY };
 }

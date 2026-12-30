@@ -13,6 +13,15 @@
   }
 }
 
+/* Host controls keep the header height and give way before the task tabs. */
+.qk-editor-host-slot {
+  display: flex;
+  align-items: center;
+  gap: var(--qk-space-inline-tight);
+  min-inline-size: 0;
+}
+.qk-editor-host-slot:empty { display: none; }
+
 /* Match the inset of the vertical toolbar on both sides of the document. */
 .qk-editor-side-toggle {
   display: flex;

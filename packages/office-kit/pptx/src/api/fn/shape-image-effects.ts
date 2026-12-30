@@ -17,7 +17,7 @@ import {
   partName,
   resolveTarget,
 } from '../../internal/opc/index.ts';
-import { type SlideLayoutType } from '../../internal/presentationml/index.ts';
+import { REL_TYPES, type SlideLayoutType } from '../../internal/presentationml/index.ts';
 import {
   NS,
   type XmlElement,
@@ -33,6 +33,7 @@ import {
   SHAPE_ELEMENT,
   SHAPE_SLIDE,
   SHAPE_SNAPSHOT,
+  SHAPE_IMAGE_OWNER,
   SLIDE_PART_NAME,
   SLIDE_SHAPES,
   type SlideData,
@@ -506,13 +507,14 @@ export const getShapeImageFillBytes = (shape: SlideShapeData): Uint8Array | null
   if (rEmbed === null) return null;
   const slide = shape[SHAPE_SLIDE];
   const pkg = slide[INTERNAL_PACKAGE];
-  const rels = pkg.getRels(slide[SLIDE_PART_NAME]);
-  if (!rels) return null;
-  const rel = rels.items.find((r) => r.id === rEmbed);
-  if (!rel || rel.targetMode === 'External') return null;
+  // Relationship IDs are unique only within the part containing the blip.
+  const owner = shape[SHAPE_IMAGE_OWNER] ?? slide[SLIDE_PART_NAME];
+  const matches = pkg.getRels(owner)?.items.filter(r => r.id === rEmbed);
+  const rel = matches?.[0];
+  if (!rel || matches?.length !== 1 || rel.type !== REL_TYPES.image || rel.targetMode !== 'Internal') return null;
   const mediaName = rel.target.startsWith('/')
     ? partName(rel.target)
-    : resolveTarget(slide[SLIDE_PART_NAME], rel.target);
+    : resolveTarget(owner, rel.target);
   const part = pkg.getPart(mediaName);
   return part?.data ?? null;
 };

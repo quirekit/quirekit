@@ -1,7 +1,8 @@
-import type { ClassicEditorRenderContext } from "../../types";
+import type { ClassicEditorRenderContext, ClassicEditorSidebarSide } from "../../types";
+import { classicEditorSidebarKey } from "../../runtime/ui/state";
 
 /** Focus revisions already honored per side, keyed by the instance root. */
-const honoredRevisions = new WeakMap<HTMLElement, { left: number; right: number }>();
+const honoredRevisions = new WeakMap<HTMLElement, Record<ClassicEditorSidebarSide, number>>();
 
 /** Form controls a settings panel is edited through, preferred as the first focus target. */
 const fieldSelector = "input:not([type=hidden]), select, textarea, [role=combobox], [contenteditable=true]";
@@ -18,12 +19,12 @@ const focusableSelector = "button, a[href], [tabindex]:not([tabindex='-1'])";
  */
 export function honorSidebarPanelFocus(
   root: HTMLElement,
-  side: "left" | "right",
+  side: ClassicEditorSidebarSide,
   section: HTMLElement | undefined,
   context: ClassicEditorRenderContext
 ): void {
-  const requested = context.ui.state[side === "left" ? "leftSidebar" : "rightSidebar"].focusRevision ?? 0;
-  const honored = honoredRevisions.get(root) ?? { left: requested, right: requested };
+  const requested = context.ui.state[classicEditorSidebarKey(side)].focusRevision ?? 0;
+  const honored = honoredRevisions.get(root) ?? { left: requested, right: requested, document: requested };
   honoredRevisions.set(root, honored);
   if (requested <= honored[side]) return;
   honored[side] = requested;

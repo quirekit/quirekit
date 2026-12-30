@@ -1,7 +1,7 @@
 import type { SimpleInstance, SimpleNode } from "../../vendor/types";
 import { alignSimpleInputText } from "../../vendor/text/align";
 import { revealMindMapGeometry } from "./navigation";
-import { MIND_MAP_TYPING_ATTRIBUTE } from "./target";
+import { MIND_MAP_TYPING_ATTRIBUTE, isMindMapFoldKey } from "./target";
 import type { MindMapTypingBinding, MindMapTypingOptions } from "./types";
 
 /**
@@ -110,6 +110,12 @@ export function bindMindMapTyping(mount: HTMLElement, instance: SimpleInstance, 
   mount.addEventListener("compositionend", event => { if (event.target === input) composing = false; }, capture);
   mount.addEventListener("beforeinput", event => {
     if (event.target !== input || !waiting()) return;
+    // Some keyboards commit punctuation without a usable keydown. Only
+    // intercept a single direct keystroke in the waiting field, never IME preedit.
+    if (!composing && !event.isComposing && event.cancelable && event.inputType === "insertText"
+      && isMindMapFoldKey(event.data) && !pending() && topic()) {
+      event.preventDefault(); options.fold(); return;
+    }
     // Only text belongs here; formatting, drops and deletion have canvas meanings or none.
     if (event.inputType === "insertText" || event.inputType === "insertCompositionText") begin();
     else if (!composing) event.preventDefault();

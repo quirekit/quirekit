@@ -19,7 +19,7 @@ export { LinearConnection } from "./server/connection";
 export { MemoryLinearStore } from "./server/memory";
 export { FairQueue } from "./server/queue";
 export { LinearRoom } from "./server/room";
-export type { ConnectionOptions, ConnectionOutput, LinearActor, LinearPeer, LinearRoomOptions, LinearSnapshot, LinearStore, LinearWrite, RetentionPolicy, RoomReport, StoredEntry } from "./server/types";
+export type { ConnectionOptions, ConnectionOutput, LinearActor, LinearPeer, LinearRoomOptions, LinearSnapshot, LinearStore, LinearWrite, RetentionPolicy, RoomBase, RoomEdit, RoomEditResult, RoomReport, StoredEntry } from "./server/types";
 export type { ClientMessage, Clock, Compatibility, Outcome, PresenceRange, Receipt, Refusal, ServerMessage, WireChange, WireEntry } from "./protocol/types";
 export { deriveActivities } from "./records/derive";
 export { entryFacts } from "./records/facts";

@@ -25,3 +25,13 @@ it("rejects file budgets before reading bytes", async () => {
   await expect(readMindEditorFile(new File([new Uint8Array(4000001)], "大文件.json"))).rejects.toThrow(/4 MB/);
   await expect(readMindEditorFile(new File(["not json"], "错误.json"))).rejects.toThrow();
 });
+
+it("opens native QMind and refuses a renamed raw document or XMind JSON", async () => {
+  const document = createMindMapTemplate("project");
+  const wrapper = JSON.stringify({ format: "qmind", version: 1, mindMap: document });
+  const result = await readMindEditorFile(new File([wrapper], "项目.QMIND"));
+  expect(result.sheets[0]?.document).toEqual(document);
+  for (const source of [JSON.stringify(document), "[]", wrapper.replace('"version":1', '"version":2')]) {
+    await expect(readMindEditorFile(new File([source], "错误.qmind"))).rejects.toThrow();
+  }
+});

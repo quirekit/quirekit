@@ -3,6 +3,7 @@ export { default as EditorUIDocumentTitle } from "./document-title.vue";
 export { default as EditorUIFileMenu } from "./file-menu.vue";
 export { default as EditorUISideToggle } from "./side-toggle.vue";
 export { default as EditorUISaveStatus } from "./save-status.vue";
+export { default as EditorUIHostSlot } from "./host-slot.vue";
 export { default as EditorUINoticeOverlay } from "./notice-overlay.vue";
 export { default as EditorUIZoomControl } from "./zoom-control.vue";
 export { editorUIFileLanguage, editorUIFileLocale } from "../../workspace/file-language";

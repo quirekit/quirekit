@@ -2,7 +2,7 @@ import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState, useSyncExte
 import { bindBlockNavigation, translateBlockText, blockSearchShortcut, blockStatistics, blockWorkspaceTheme, observeBlockWorkspace, focusBlockEnd } from "@quirekit/block-editor/controls";
 import { createQuireKitToaster, QuireButton, QuireIcon, QuireIconButton, QuireLocaleProvider, QuireOverlayProvider, QuireThemeProvider,
   QuireToaster, QuireIconProvider, quireIconRegistry, useQuireKitTheme } from "@quirekit/ui-react";
-import { useEditorAssistant } from "@quirekit/editor-ui-react";
+import { resolveEditorEmbedding, useEditorAssistant } from "@quirekit/editor-ui-react";
 import { BlockSearch } from "../toolbar/search";
 import { BlockContextTools } from "../toolbar/context";
 import { BlockToolbar } from "../toolbar/surface";
@@ -40,6 +40,7 @@ export function BlockEditorWorkspace(props: BlockEditorWorkspaceProps) {
 function BlockSurface(props: BlockEditorWorkspaceProps) {
   const {instance, onChange} = props;
   const {editor} = instance;
+  const embedding = resolveEditorEmbedding(props.embedded);
   const shell = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -129,11 +130,11 @@ function BlockSurface(props: BlockEditorWorkspaceProps) {
       }}
       aria-label={t("Block Editor 文档工作区")} style={{height:props.height}}
       className={["qk-block-editor qk-scrollbars qk-type-body",wide && "is-full-width",focused && "is-focus-mode"].filter(Boolean).join(" ")}>
-      <BlockHeader {...{instance, title, rename, editable, feedback, wide, focused}} dark={scheme === "dark"}
+      {embedding.header && <BlockHeader {...{embedding, instance, title, rename, editable, feedback, wide, focused}} dark={scheme === "dark"}
         reveal={compact && reveal} end={<>{compact && end}{assistant.mobileAction}</>} toggleScheme={() => setScheme(scheme === "dark" ? "light" : "dark")}
         toggleEditing={() => { editor.setEditable(!editable); setEditable(editor.isEditable); }}
-        changeView={key => { if (key === "width") setWide(!wide); if (key === "focus") setFocused(!focused); }}/>
-      {live && !focused && <div className="qk-block-editor__toolbar">
+        changeView={key => { if (key === "width") setWide(!wide); if (key === "focus") setFocused(!focused); }}/>}
+      {live && !focused && embedding.header && <div className="qk-block-editor__toolbar">
         <BlockToolbar editor={editor} tools={tools} workspace compact={touchToolbar} feedback={feedback} options={options} onSearch={() => setSearch(search ? undefined : "replace")}/>
       </div>}
       {live && !focused && props.renderActions?.(editor)}
@@ -145,12 +146,14 @@ function BlockSurface(props: BlockEditorWorkspaceProps) {
           <main ref={viewport} className="qk-block-editor__scrollport" onPointerDown={blank}>
             <div className="qk-block-editor__scroll-content" onPointerDown={blank}>
               <article className="qk-block-editor__document" onPointerDown={blank}>
+                {!embedding.embedded && <>
                 <div className="qk-block-editor__document-label qk-type-helper"><QuireIcon name="fileText" size={16}/> {t("文档")}</div>
                 <input className="qk-block-editor__title qk-type-page-title" aria-label={t("文档标题")} value={title}
                   placeholder={t("未命名文档")} readOnly={!editable} onChange={event => rename(event.target.value)}/>
                 <div className="qk-block-editor__subtitle qk-type-helper">
                   {t(editable ? "让想法自然展开。输入 / 插入内容块。" : "阅读模式 · 内容已锁定")}
                 </div>
+                </>}
                 <div ref={host} className="qk-block-editor__content qk-prose qk-prose--compact" onPointerDown={blank}/>
               </article>
               <div ref={overlay} data-block-document-overlays="" className="qk-block-editor__document-overlays"/>

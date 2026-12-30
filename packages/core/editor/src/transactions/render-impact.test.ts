@@ -1,4 +1,5 @@
 import { EditorState, Schema, TextSelection } from "@quirekit/pm";
+import { requestQuireTransactionFrame, quireTransactionRequestsFrame } from "./frame";
 import { describe, expect, it } from "vitest";
 import {
   QUIRE_TRANSACTION_RENDER_IMPACT_META_KEY,
@@ -11,6 +12,18 @@ const schema = new Schema({ nodes: {
 } });
 
 describe("transaction render impact declaration", () => {
+  it("keeps external input cadence separate from invalidation and history", () => {
+    const state = EditorState.create({ schema });
+    const tr = state.tr.insertText("a");
+    expect(quireTransactionRequestsFrame(tr)).toBe(false);
+    requestQuireTransactionFrame(tr);
+    expect(quireTransactionRequestsFrame(tr)).toBe(true);
+    expect(quireTransactionRequestsFrame(state.tr)).toBe(false);
+    expect(readQuireTransactionRenderImpact(tr)).toBeUndefined();
+    expect(tr.getMeta("addToHistory")).toBeUndefined();
+    expect(state.apply(tr).doc.textContent).toBe("a");
+  });
+
   it("preserves the transaction, selection, steps and history policy", () => {
     const state = EditorState.create({ schema, doc: schema.node("doc", null, [
       schema.node("paragraph", null, schema.text("hello"))

@@ -28,14 +28,14 @@ describe("Menu context entry recipe", () => {
     expect(rules).toContain("transition:none");
     expect(css).toMatch(/\.qk-menu--viewport[^{]*\{[^}]*overflow-y:auto/);
     expect(css).toMatch(/\.qk-menu__positioner--modal[^{]*\{[^}]*--qk-menu-layer:calc\(var\(--qk-layer-modal\) \+ 1\)/);
-    expect(css).toContain("--z-index:calc(var(--qk-menu-layer) + var(--qk-menu-depth, 0)) !important");
+    expect(css).toContain("--z-index:calc(var(--qk-menu-layer) + var(--qk-surface-depth, 0)) !important");
     // The positioner is the stacking element: a layer set only on the static surface has no effect.
     for (const positioner of [".qk-menu__positioner", ".qk-select__positioner", ".qk-combobox__positioner"]) {
       expect(collectQuireCssRulesByPrelude(css, [positioner])).toContain("z-index:var(--z-index)");
     }
     for (const family of ["select", "combobox"]) {
       expect(css).toContain(`--qk-${family}-layer:calc(var(--qk-layer-modal) + 1)`);
-      expect(css).toContain(`--z-index:var(--qk-${family}-layer, var(--qk-layer-overlay)) !important`);
+      expect(css).toContain(`--z-index:calc(var(--qk-${family}-layer, var(--qk-layer-overlay)) + var(--qk-surface-depth, 0)) !important`);
       expect(css).toContain(`z-index:var(--qk-${family}-layer, var(--qk-layer-overlay))`);
     }
   });

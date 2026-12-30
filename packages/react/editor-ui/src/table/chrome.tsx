@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { QuireTooltipRoot, QuireTooltipTrigger, QuireTooltipContent } from "@quirekit/ui-react";
 import {
   createEditorUITableColumnBarStyle, createEditorUITableRowBarStyle, createEditorUITableRailLabel,
-  createEditorUITableGridGuideStyle, createEditorUITableRailStyles, editorUITableKeyboardNeighbor,
+  createEditorUITableGridGuideStyle, createEditorUITableRailStyles, editorUITableColumnRailInset, editorUITableKeyboardNeighbor,
   editorUITablePointerNeighbor, createEditorUITableMoveGuideStyle, createEditorUITableMoveController,
   type EditorUITableAxis
 } from "@quirekit/editor-ui/controls";
@@ -51,7 +51,9 @@ export function EditorUITableChrome(props: TableChromeProps) {
     else setColumn(next);
     setGap(boundary);
   }
+  const inset = editorUITableColumnRailInset(props.columnRailRoom);
   return createPortal(<div className="qk-editor-table__chrome" role="group"
+    style={inset === undefined ? undefined : { "--qk-editor-table-column-rail-inset": `${inset}px` } as React.CSSProperties}
     aria-label={locale === "zh-CN" ? "表格操作" : "Table actions"} data-classic-context-from-selection=""
     data-table-selection-owned={props.selectionOwned}>
     {fragment.guides.map(guide => <span key={guide.id} data-table-scroll-position="" data-table-grid-guide="" aria-hidden
@@ -63,7 +65,8 @@ export function EditorUITableChrome(props: TableChromeProps) {
         onPointerDown={event => event.preventDefault()} onClick={event => {event.stopPropagation(); corner.activate();}}/>}
     </span>
     {(["column","row"] as const).map(kind => <div key={kind} data-table-scroll-position="" data-table-rail={kind}
-      className={(kind === "column" ? "qk-editor-table__column-rail" : "qk-editor-table__row-rail")+(kind === "column" && props.columnRailYields ? " is-yielding" : "")}
+      className={(kind === "column" ? "qk-editor-table__column-rail" : "qk-editor-table__row-rail")+(kind === "column" && props.columnRailYields ? " is-yielding" : "")
+        +(kind === "column" && inset !== undefined ? " is-thinned" : "")}
       style={rail[kind]} aria-hidden onPointerMove={event => {
         if (event.buttons) return;
         const neighbor = editorUITablePointerNeighbor(fragment,kind,event.currentTarget.getBoundingClientRect(),event);

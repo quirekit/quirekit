@@ -182,6 +182,8 @@ export interface LitAstDocumentProtection {
 export interface LitAstDocumentSettings {
   /** Whether ordinary spaces at a line end participate in wrapping. */
   readonly wrapTrailSpaces?: boolean | undefined;
+  /** Whether a text underline covers trailing spaces (`w:ulTrailSpace`). */
+  readonly ulTrailSpace?: boolean | undefined;
   /** Explicit document character-spacing mode used for East Asian text. */
   readonly characterSpacingControl?: "doNotCompress" | "compressPunctuation" | "compressPunctuationAndJapaneseKana" | undefined;
   /** Whether adjacent full-width marks keep their full widths (`w:noPunctuationKerning`). */

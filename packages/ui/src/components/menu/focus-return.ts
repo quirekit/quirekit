@@ -9,6 +9,15 @@ export interface QuireKitMenuFocusReturn {
   readonly close: () => void;
 }
 
+/**
+ * Lets a command keep the focus it gave to an editor or dialog while its menu was closing.
+ * @returns The element that already took focus, or null to return to the menu's own opener.
+ */
+export function claimedMenuFocus(): HTMLElement | null {
+  const active = typeof document === "undefined" ? null : document.activeElement;
+  return active && active !== document.body && active.closest("[role=menu]") === null ? active as HTMLElement : null;
+}
+
 /** @returns Focus memory for one menu. */
 export function createMenuFocusReturn(): QuireKitMenuFocusReturn {
   let owner: HTMLElement | null = null;

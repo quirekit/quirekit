@@ -53,12 +53,18 @@ export type TaskSource = {
   readonly scope: Scope;
   readonly items: readonly SourceItem[];
 };
+/** A user-confirmed excerpt, with its own original revisions. */
+export type LinkedPassage = { readonly text: string; readonly source: TaskSource };
 export type TaskContext = {
   readonly source: TaskSource;
   readonly pageId: string;
   readonly scene: WhiteboardScene;
   readonly signal: AbortSignal;
   readonly preview: () => Promise<string>;
+  /** Axis-aligned world bounds in paint order, including reverse paths and rotation. */
+  readonly objectBounds?: () => readonly { x: number; y: number; width: number; height: number }[];
+  /** Render one-based objects within the captured scope, in paint order, at a bounded sampling scale. */
+  readonly previewRegion?: (numbers: readonly number[], maxScale: number) => Promise<string>;
 };
 export type Task = (context: TaskContext, input: never) => Promise<unknown>;
 export type FileWriter = {
@@ -84,6 +90,8 @@ export type BoardEvents = {
 export type Overlay = (context: CanvasRenderingContext2D, view: Readonly<BoardEvents["viewportUpdate"]>) => void;
 /** Host extensions own their panel content. The editor owns its lifetime and dismissal. */
 export type PanelAction = {
+  /** Stable key for rows whose visible labels can be identical. */
+  readonly key?: string;
   readonly label: string;
   readonly icon: string;
   readonly caption?: boolean;
@@ -96,12 +104,30 @@ export type PanelContext = {
   readonly close: () => void;
   readonly english: boolean;
   readonly source: TaskSource;
+  /** Set the localized heading for a new step in this panel without replacing its dismiss control. */
+  readonly setHeading?: (title: string) => void;
   /** Check the captured scope again after asynchronous work, before publishing results. */
   readonly isCurrent: () => boolean;
+  /** Fit the original beside this panel, preserving the user's manual viewport on dismissal. */
+  readonly compareSource?: () => void;
+  /** Fit one verified passage in the remaining viewport without changing selection. Omit to clear it. */
+  readonly previewSource?: (source?: TaskSource) => "shown" | "missing" | "changed";
+  /** Intercept a primary press on an original in the captured scope. Return true to consume the press. */
+  readonly onSourcePress?: (visit: (id: string, current: TaskSource) => boolean) => () => void;
   /** Runs only against the scope captured when the panel opened. */
-  readonly runTask: (name: string) => Promise<unknown>;
+  readonly runTask: (name: string, input?: Readonly<Record<string, unknown>>) => Promise<unknown>;
+  /** Return only original stamps that still match. Never reveal neighboring content or replacement revisions. */
+  readonly verifiedReferences?: (source: TaskSource) => TaskSource;
   /** Navigate only if all referenced objects still have the captured revisions. */
   readonly reveal: (source: TaskSource) => "shown" | "missing" | "changed";
+  /** Place a confirmed passage on the board. Returns a localized message if it could not be inserted. */
+  readonly insertLinkedText?: (source: TaskSource, text: string) => string | undefined;
+  /** Place an ordered selection in one transaction after validating every citation. */
+  readonly insertLinkedTexts?: (passages: readonly LinkedPassage[]) => string | undefined;
+  /** Copy only current originals already in this panel's scope, preserving local object IDs. */
+  readonly originalPage?: (source: TaskSource) => WhiteboardScene | undefined;
+  /** Append one trusted page after explicit confirmation. On success the previous panel closes. */
+  readonly appendPage?: (scene: WhiteboardScene) => TaskSource | undefined;
   /** Replace the current actions using the host's native controls. */
   readonly actions: (target: HTMLElement, items: readonly PanelAction[]) => void;
 };

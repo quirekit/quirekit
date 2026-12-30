@@ -215,6 +215,8 @@ export interface PendingVersion {
   readonly sequence: number;
   /** Creator, when a person made it. */
   readonly actor?: ActivityActor | undefined;
+  /** People whose changes it adds to the version before it; the creator is among them only when they changed something. */
+  readonly contributors?: readonly ActivityActor[] | undefined;
   /** Named versions are kept permanently. */
   readonly name?: string | undefined;
   /** How the version came to exist. */

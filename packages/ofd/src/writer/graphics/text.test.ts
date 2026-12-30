@@ -18,6 +18,22 @@ async function write(glyphTransforms: readonly OFDCharacterGlyphTransform[]) {
 }
 
 describe("character transforms in positioned TextCodes", () => {
+  it("keeps literal escape-looking text, carriage returns and control characters distinct", async () => {
+    const doc = OFDDocument.create();
+    const page = doc.addPage({ width: 160, height: 100 });
+    const text = "C:\\0041\\abcd\\4e2d\\dir\r\n\u0001\\😀";
+    page.drawText(text, {
+      font: doc.embedFont(undefined, { fontName: "Literal" }),
+      size: 4,
+      boundary: { x: 1, y: 2, width: 150, height: 20 },
+      codes: [{ x: 0, y: 5, text, deltaX: Array.from(text).slice(1).map(() => 4) }]
+    });
+    const bytes = await doc.save();
+    const xml = strFromU8(unzipSync(bytes)["Doc_0/Pages/Page_0/Content.xml"]!);
+    expect(xml).toContain("C:\\005c0041\\005cabcd\\005c4e2d\\dir&#13;");
+    expect(openOFDSource(bytes).objects[0]!.text!.codes[0]!.text).toBe(text);
+  });
+
   it("splits a scalar-aligned mapping at each TextCode and reads it back with global positions", async () => {
     const data = await write([{ codePosition: 1, codeCount: 3, glyphs: [41, 42, 43] }]);
     const xml = strFromU8(unzipSync(data)["Doc_0/Pages/Page_0/Content.xml"]!).replace(/>\s+</gu, "><");

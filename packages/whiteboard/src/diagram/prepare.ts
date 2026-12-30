@@ -1,6 +1,7 @@
 import { prepareWhiteboardSave } from "../document";
 import { readWhiteboardDocument, readWhiteboardScene } from "../validation";
 import type { WhiteboardDocument, WhiteboardScene } from "../types";
+import { arrange } from "./layout/arrange";
 import { editNode, editObject } from "./objects";
 import { whiteboardNoteTapes } from "./notes";
 import { bindingId, touchElement } from "./elements";
@@ -31,11 +32,13 @@ export function editWhiteboardScene(original: WhiteboardScene, input: Whiteboard
   }
   // Only geometric changes invalidate routing. Text/color edits must preserve
   // the user's intermediate path points and native binding order.
-  const geometry = new Set<string>();
+  const geometry = new Set<string>(), created = new Set<string>();
+  const ids = patch.layout?.ids ?? patch.nodes?.map(n => n.id) ?? [];
   (patch.nodes ?? []).forEach((node, index) => {
     const previous = elements.get(node.id);
     if (!previous || (["x", "y", "width", "height"] as const).some(key => node[key] !== undefined && node[key] !== previous[key])) geometry.add(node.id);
-    editNode(elements,node,index,tapes.get(node.id));
+    if (!previous) created.add(node.id);
+    editNode(elements,node,index,tapes.get(node.id),!!patch.layout && ids.includes(node.id));
   });
   for(const object of patch.objects ?? []) editObject(elements,object);
   (patch.edges ?? []).forEach(edge => {
@@ -44,7 +47,10 @@ export function editWhiteboardScene(original: WhiteboardScene, input: Whiteboard
     if (!previous || bindingId(previous.startBinding) !== edge.from || bindingId(previous.endBinding) !== edge.to) geometry.add(edge.id);
     putEdge(elements, edge);
   });
-  reconcileBindings(elements, geometry);
+  const routes = patch.layout && arrange(elements, { ...patch.layout, ids }, created, geometry);
+  reconcileBindings(elements, geometry, routes);
+  for (const element of original.elements) if (element.locked && JSON.stringify(element) !== JSON.stringify(elements.get(String(element.id))))
+    throw new Error("不能修改已锁定的白板对象");
   return readWhiteboardScene({ ...scene, elements: [...elements.values()] });
 }
 

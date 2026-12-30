@@ -28,7 +28,7 @@ function control(slot: QuireKitSchemaFieldSlotProps, registry: QuireKitSchemaReg
   if (!custom && (field.control === "checkbox" || field.control === "switch")) {
     // The field already owns the visible label. Bind it directly to the hidden native input.
     const root = { name, required, disabled, readOnly, invalid, checked: !!value };
-    const input = { id, "aria-describedby": association["aria-describedby"], "aria-errormessage": association["aria-errormessage"] };
+    const input = { id, "aria-describedby": association["aria-describedby"] };
     return field.control === "switch" ? <Switch.Root {...root} className="qk-switch qk-switch--sm" onCheckedChange={e => setValue(e.checked)}>
       <Switch.HiddenInput {...input} role="switch" />
       <Switch.Control className="qk-switch__control qk-switch__control--sm"><Switch.Thumb className="qk-switch__thumb qk-switch__thumb--sm" /></Switch.Control>

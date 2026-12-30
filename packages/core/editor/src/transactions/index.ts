@@ -6,5 +6,6 @@ export * from "./block-identity";
 export * from "./appended-history";
 export * from "./semantic-operation";
 export * from "./render-impact";
+export * from "./frame";
 export * from "./selection-navigation";
 export type * from "./types";

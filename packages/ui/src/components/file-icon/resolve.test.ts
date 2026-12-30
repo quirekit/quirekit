@@ -26,3 +26,15 @@ it('resolves OFD from its extension or media type while preserving explicit and 
   expect(resolveQuireKitFileIdentity({ name: '合同.pdf', mediaType: 'application/ofd' }).kind).toBe('pdf');
   expect(resolveQuireKitFileIdentity({ mediaType: 'application/x-quirekit-ofd-table+json' }).kind).toBe('code');
 });
+
+it('draws a mark for editors whose files have no familiar letters', () => {
+  for (const kind of ['block-document', 'mind-map', 'whiteboard'] as const) {
+    const identity = resolveQuireKitFileIdentity({ kind });
+    expect(identity.kind).toBe(kind);
+    expect(identity.badge).toBe('');
+    expect(identity.mark?.fill ?? identity.mark?.stroke).toBeTruthy();
+  }
+  expect(resolveQuireKitFileIdentity({ name: '规划.xmind' }).kind).toBe('mind-map');
+  expect(resolveQuireKitFileIdentity({ name: '草图.excalidraw' }).kind).toBe('whiteboard');
+  expect(resolveQuireKitFileIdentity({ name: '合同.docx' }).mark).toBeUndefined();
+});

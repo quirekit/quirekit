@@ -16,23 +16,6 @@ export interface QuireDecorationNodeGeometry {
 }
 
 /**
- * Finds the layout node that represents a node decoration range.
- *
- * Snapshots may lay out only part of the document. A decorated node outside the
- * laid-out part has no visual; an enclosing ancestor would outline unrelated content.
- *
- * @param snapshot - Layout snapshot to inspect.
- * @param range - Decoration document range.
- * @returns Start-aligned layout node, or null when the node is not laid out.
- */
-export function findQuireDecorationNode(
-  snapshot: QuireLayoutSnapshot,
-  range: QuireDocumentRange
-): QuireLayoutNode | null {
-  return findDeepestStartAlignedContainingNode(snapshot.root, range);
-}
-
-/**
  * Finds every retained Table carrier fragment represented by a node decoration.
  *
  * Native row/cell nodes are structural schema carriers, while the shared layout
@@ -119,44 +102,4 @@ function visitLayoutNodes(
 ): void {
   visitor(node);
   for (const child of node.children ?? []) visitLayoutNodes(child, visitor);
-}
-
-/**
- * Finds the deepest containing node whose start aligns with the decoration.
- *
- * @param node - Layout node to inspect recursively.
- * @param range - Decoration document range.
- * @returns Matching layout node or null.
- */
-function findDeepestStartAlignedContainingNode(
-  node: QuireLayoutNode,
-  range: QuireDocumentRange
-): QuireLayoutNode | null {
-  if (!containsRange(node.range, range)) {
-    return null;
-  }
-
-  for (const child of node.children ?? []) {
-    const match = findDeepestStartAlignedContainingNode(child, range);
-
-    if (match) {
-      return match;
-    }
-  }
-
-  return node.range.from === range.from ? node : null;
-}
-
-/**
- * Checks whether a layout range fully contains a decoration range.
- *
- * @param candidate - Candidate container range.
- * @param range - Range to test.
- * @returns Whether the candidate contains the range.
- */
-function containsRange(
-  candidate: QuireDocumentRange,
-  range: QuireDocumentRange
-): boolean {
-  return candidate.from <= range.from && candidate.to >= range.to;
 }

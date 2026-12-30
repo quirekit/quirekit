@@ -1,6 +1,7 @@
 import { graphZoom } from "@quirekit/editor-ui/workspace";
 import type { FlowchartDirection, FlowchartQuickCreate, FlowchartArrow, FlowchartCrossing, FlowchartConnector, FlowchartDrawingStyle, FlowchartShape } from "@quirekit/flowchart";
 import type { FlowchartCommand, FlowchartEditor } from "@quirekit/flowchart-x6";
+import { openSource } from "./open";
 import { downloadFlowchart } from "./download";
 import { createFlowchartTemplate } from "../templates/catalog";
 import type { FlowchartTemplateId } from "../templates/types";
@@ -9,6 +10,7 @@ import { v4 as uuidv4 } from "uuid";
 
 /** @param instance - Valid current controller. @param value - Toolbar or menu action. @param revision - Host base revision. @param locale - New template and download language. @returns Completion of the shared action. */
 export async function executeFlowAction(instance: FlowchartEditor, value: string, revision: number, locale = "zh-CN"): Promise<void> {
+  if (value === "open-source") return openSource(instance, revision);
   if (value === "format-copy") instance.copyFormat();
   else if (value === "format-paste") instance.pasteFormat();
   else if (value === "format-painter") instance.setFormatPainter(!instance.getState().paintingFormat);

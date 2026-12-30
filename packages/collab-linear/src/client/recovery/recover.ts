@@ -89,9 +89,10 @@ export function rebuild(core: ClientCore, rejected: number | undefined, reason?:
  *
  * @param core - Client state.
  * @param remote - Remote changes in order, each relative to the previous result.
+ * @param undoable - Whether they were made on the member's behalf.
  * @returns False when the result could not be applied locally.
  */
-export function applyRemote(core: ClientCore, remote: readonly Delta[]): boolean {
+export function applyRemote(core: ClientCore, remote: readonly Delta[], undoable = false): boolean {
   const state = core.host.getState();
   try {
     const started = core.host.measure === undefined ? 0 : performance.now();
@@ -99,7 +100,7 @@ export function applyRemote(core: ClientCore, remote: readonly Delta[]): boolean
     core.host.measure?.("project", performance.now() - started);
     core.counters.remote += remote.length;
     if (!projection.exact) core.counters.inexact++;
-    return dispatchOwn(core, projection.transaction, projection.target);
+    return dispatchOwn(core, projection.transaction, projection.target, undoable);
   } catch {
     return false;
   }

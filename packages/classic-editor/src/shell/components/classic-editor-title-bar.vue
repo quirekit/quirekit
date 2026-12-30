@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { EditorUIHostSlot } from "@quirekit/editor-ui/vue/workspace";
+import { resolveEditorEmbedding } from "@quirekit/editor-ui/workspace";
 import type { ClassicEditorShellModel } from "../types";
 import ClassicEditorDocumentIdentity from "./title-bar/document-identity.vue";
 import ClassicEditorProductMenu from "./title-bar/product-menu.vue";
@@ -9,14 +12,16 @@ interface ClassicEditorTitleBarProps {
   readonly model: ClassicEditorShellModel;
 }
 
-defineProps<ClassicEditorTitleBarProps>();
+const props = defineProps<ClassicEditorTitleBarProps>();
+const embedding = computed(() => resolveEditorEmbedding(props.model.options.embedded));
 </script>
 
 <template>
   <div class="qk-classic-editor__title-bar" data-qk-shell-row="identity">
     <div class="qk-classic-editor__title-leading">
       <ClassicEditorProductMenu :model="model" />
-      <ClassicEditorDocumentIdentity :model="model" />
+      <ClassicEditorDocumentIdentity v-if="!embedding.embedded" :model="model" />
+      <EditorUIHostSlot v-if="embedding.start" :mount="embedding.start" />
     </div>
   </div>
 </template>

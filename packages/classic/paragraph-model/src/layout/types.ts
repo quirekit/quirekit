@@ -77,6 +77,8 @@ export interface WordParagraphModelFormatting {
   readonly lineFit?: {
     /** Whether ordinary trailing spaces stay on the current line. */
     readonly hangTrailingSpaces?: boolean | undefined;
+    /** Include terminal ordinary spaces in underline geometry and fitting. Omit to retain run decoration without changing line fit. */
+    readonly underlineTrailingSpaces?: boolean | undefined;
     /** Whether full-width punctuation can yield its side bearing. */
     readonly compressPunctuation?: boolean | undefined;
     /** Whether adjacent full-width marks drop the blank half between them. */

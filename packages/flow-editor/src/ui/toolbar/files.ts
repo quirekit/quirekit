@@ -10,6 +10,7 @@ import type { FlowchartEditorState } from "@quirekit/flowchart-x6";
 export function flowFileItems(state: FlowchartEditorState): readonly QuireKitMenuEntry[] {
   const authoring = state.readOnly || state.presenting;
   return [
+    { value: "open-source", label: "打开流程图…", icon: "fileInput", disabled: authoring || state.composing },
     { value: "templates", label: "使用模板…", icon: "layoutDashboard", disabled: authoring },
     { value: "library", label: "图形库…", icon: "folderOpen" },
     { value: "drawing", label: "绘制风格", icon: "edit", kind: "submenu", disabled: authoring || state.composing, children: [

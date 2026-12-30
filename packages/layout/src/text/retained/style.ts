@@ -21,6 +21,7 @@ export function textFragmentStylesEqual(previous: QuireTextFragment, current: Qu
     && encodeQuireBorderBoxEdge(previous.textBorder) === encodeQuireBorderBoxEdge(current.textBorder)
     && previous.underline?.style === current.underline?.style
     && previous.underline?.color === current.underline?.color
+    && previous.underline?.endOffset === current.underline?.endOffset
     && previous.emphasisMark === current.emphasisMark
     && previous.hiddenText === current.hiddenText
     && previous.lineHeight === current.lineHeight

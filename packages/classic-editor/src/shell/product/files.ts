@@ -1,5 +1,6 @@
 import type { QuireKitMenuEntry } from "@quirekit/ui/shared";
 import type { ClassicEditorDocumentServiceMenuContribution, ClassicEditorText } from "../../types";
+import { editorHostFileItems, embeddedFileMenu, type ResolvedEditorEmbedding } from "@quirekit/editor-ui/workspace";
 import type { ClassicFileAction } from "./types";
 
 /** Both native menus place the document password action after formats and before printing. */
@@ -54,4 +55,15 @@ export function classicFileMenu(
   }
   for (const action of actions) add(action);
   return rows.sort((left, right) => left.order - right.order).map(row => row.entry);
+}
+
+/**
+ * @param items - Complete file menu of either host.
+ * @param embedding - Resolved embedding setting. Hidden ids may omit the internal prefix of their contribution.
+ * @returns Commands the surrounding page leaves to the editor.
+ */
+export function classicEmbeddedFileMenu(items: readonly QuireKitMenuEntry[], embedding: ResolvedEditorEmbedding): readonly QuireKitMenuEntry[] {
+  const prefixes = ["", "document-service:", "menu-item:", "menu:"];
+  const hiddenFileItems = embedding.hiddenFileItems.flatMap(id => prefixes.map(prefix => prefix + id));
+  return embeddedFileMenu(items, { ...embedding, hiddenFileItems }, editorHostFileItems.classic);
 }

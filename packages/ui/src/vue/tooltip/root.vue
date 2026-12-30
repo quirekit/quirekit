@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useQuireOverlayHost } from "../overlay-provider";
 import { computed, provide } from "vue";
-import { Tooltip } from "@ark-ui/vue/tooltip";
+import { Tooltip, useTooltip } from "@ark-ui/vue/tooltip";
 import type {
   TooltipOpenChangeDetails,
   TooltipRootProps
@@ -12,7 +12,6 @@ import {
   type QuireKitTooltipPlacement
 } from "../../components/tooltip";
 import { tooltipFocusPolicyKey } from "./focus-reveal";
-import { useQuireTooltip } from "./machine";
 
 /** Vue Tooltip 根组件的公开属性。 */
 interface Props {
@@ -76,7 +75,7 @@ const emit = defineEmits<Emits>();
 defineSlots<Slots>();
 provide(tooltipFocusPolicyKey, props);
 
-const tooltip = useQuireTooltip(computed(resolveRootBindings), handleOpenChange);
+const tooltip = useTooltip(computed(() => ({ ...resolveRootBindings(), onOpenChange: handleOpenChange })));
 
 /**
  * 把公开属性投影到 Zag Tooltip 状态机。

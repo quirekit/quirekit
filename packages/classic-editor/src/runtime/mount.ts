@@ -20,7 +20,6 @@ import {
 import { createClassicWordArtOutline } from "./document-fonts/wordart";
 import type { ResolvedClassicEditorOptions } from "./options";
 import { assembleClassicEditorExtensions } from "./extensions";
-import { createClassicEditorScrollInset } from "../shell/stage";
 import type { ClassicEditorFitZoomListener } from "../shell/stage/types";
 import { filterClassicEditorPluginsByAudience } from "../plugin/registry/audience";
 import { hasClassicEditorOpenDocumentHooks, isCollaborativeClassicSession, openClassicEditorDocument } from "./document-open";
@@ -158,8 +157,8 @@ export function mountClassicEditorResources(
       editable: options.resolved.editable,
       content: document,
       editorProps: {
-        scrollThreshold: createClassicEditorScrollInset(shell.root, { top: 24, right: 20, bottom: 32, left: 20 }),
-        scrollMargin: createClassicEditorScrollInset(shell.root, { top: 36, right: 28, bottom: 48, left: 28 })
+        scrollThreshold: { top: 24, right: 20, bottom: 32, left: 20 },
+        scrollMargin: { top: 36, right: 28, bottom: 48, left: 28 }
       },
       extensions
     });

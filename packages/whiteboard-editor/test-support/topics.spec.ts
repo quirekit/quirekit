@@ -5,7 +5,7 @@ test("outline to editable objects, export selection, reopen every format and pre
   await page.goto("/");
   await page.locator(".qk-board-canvas").waitFor();
   const source = "# 设计评审\n- 触控反馈\n  - 双指缩放\n- 桌面端";
-  const picker = page.locator('input[accept*=".xmind"]');
+  const picker = page.locator('input[accept*=".qmind"]');
   const scene = () => page.evaluate(async () => await window.whiteboardDemo!.getScene());
   await picker.setInputFiles({ name: "outline.md", mimeType: "text/markdown", buffer: Buffer.from(source) });
   await expect.poll(async () => (await scene()).elements.length).toBe(11);
@@ -13,13 +13,17 @@ test("outline to editable objects, export selection, reopen every format and pre
   expect(original.elements.filter((e) => e.type === "arrow" && e.startBinding && e.endBinding)).toHaveLength(3);
   expect(original.elements.filter((e) => e.containerId)).toHaveLength(4);
   const downloads = [];
-  for (const label of ["Markdown 大纲", "思维导图 JSON", "XMind", "可编辑白板文档"]) {
+  for (const label of ["QMind", "Markdown 大纲", "思维导图 JSON", "XMind", "可编辑白板文档"]) {
     await page.getByRole("button", { name: "命令菜单", exact: true }).click();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("option", { name: "将选区导出为 " + label }).click()
     ]);
     const bytes = await readFile(await download.path());
+    if (label === "QMind") {
+      expect(download.suggestedFilename()).toMatch(/\.qmind$/);
+      expect(JSON.parse(bytes.toString())).toMatchObject({ format: "qmind", version: 1, mindMap: { root: { text: "设计评审" } } });
+    }
     if (label === "Markdown 大纲") expect(bytes.toString().trim()).toBe(source);
     downloads.push({ name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: bytes });
   }

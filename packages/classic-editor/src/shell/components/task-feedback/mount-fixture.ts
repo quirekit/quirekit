@@ -98,6 +98,7 @@ function createModel(
     backend,
     theme: defaultTheme,
     options: {
+      embedded: false,
       menuBar: true,
       ribbon: true,
       toolbar: true,

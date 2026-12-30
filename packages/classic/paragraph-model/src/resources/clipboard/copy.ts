@@ -4,7 +4,7 @@ import { readAt } from "../path";
 import { findRecord, readRegistry, readStories, registryOf } from "../place";
 import { referencesOf } from "../table";
 import type { WordResource, WordResourceTable } from "../types";
-import { packResource, recordKey, storyKey } from "./transport";
+import { labelKey, packResource, recordKey, storyKey } from "./transport";
 
 /**
  * Brings along what copied content names. The clipboard looks into the stories by itself and asks again with their content.
@@ -22,6 +22,12 @@ export function copyWordResources(slice: Slice, doc: PMNode, table: WordResource
     if (story !== undefined && !entries.has(storyKey(id))) entries.set(storyKey(id), packResource(storyKey(id), story.node.toJSON()));
   };
   /** @param resource - Its declaration. @param id - Its identity. */
+  const bringLabel = (resource: WordResource, id: string): void => {
+    const place = registryOf(resource), record = place === undefined ? undefined : findRecord(readRegistry(doc, place), place, id);
+    const label = record === undefined ? undefined : resource.label?.(record), key = labelKey(resource.name, id);
+    if (label !== undefined && !entries.has(key)) entries.set(key, packResource(key, label));
+  };
+  /** @param resource - Its declaration. @param id - Its identity. */
   const bring = (resource: WordResource, id: string): void => {
     if (resource.copies === undefined || resource.kept === undefined) return;
     const place = registryOf(resource);
@@ -30,8 +36,9 @@ export function copyWordResources(slice: Slice, doc: PMNode, table: WordResource
     if (record === undefined) return;
     entries.set(key, packResource(key, record));
     for (const hold of resource.holds ?? []) for (const held of readAt(record, hold.at)) {
-      if ("resource" in hold) bring(table.named(hold.resource), held);
-      else bringStory(held);
+      if (!("resource" in hold)) bringStory(held);
+      else if (hold.tie === "loose") bringLabel(table.named(hold.resource), held);
+      else bring(table.named(hold.resource), held);
     }
   };
   const open = openNodes(slice);

@@ -1,5 +1,7 @@
 /** English errors owned by the flow editor. */
 export const errors = {
+  "请选择有效的 QuireKit 流程图源文件": "Choose a valid QuireKit diagram source file.",
+  "流程图已变化，请重新打开文件": "The diagram changed. Open the file again.",
   "PNG 导出不可用": "PNG export is unavailable.",
   "PNG 导出需要浏览器文档": "PNG export requires a browser document.",
   "SVG 缺少有效边界": "The SVG has no valid bounds.",

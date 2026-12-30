@@ -166,6 +166,8 @@ export interface QuireTextFragment {
   readonly underline?: {
     /** Standard underline token validated by the source extension. */
     readonly style: string;
+    /** Exclusive underline end relative to the fragment's document start. */
+    readonly endOffset?: number;
     /** Opaque paint color; absence follows the glyph. */
     readonly color?: string;
   };
@@ -256,6 +258,8 @@ export interface QuireTextFragmentOptions {
   readonly underline?: {
     /** Standard underline token validated by the source extension. */
     readonly style: string;
+    /** Exclusive underline end relative to the fragment's document start. */
+    readonly endOffset?: number;
     /** Opaque paint color; absence follows the glyph. */
     readonly color?: string;
   };

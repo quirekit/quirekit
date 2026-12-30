@@ -17,3 +17,5 @@ export { Extension, defineCommand } from "@quirekit/whiteboard-core";
 export type { AnyExtension, BrushDefinition, TaskContext, Intent, State, InkInput, WritingArea } from "@quirekit/whiteboard-core";
 export { StarterKit, FixedViewport, Freehand, Eraser, Pen, Pencil, Highlighter, nativeBrush, nativeTool } from "./board/extensions/preset";
 export type { WhiteboardWorkspace, WorkspaceAPI } from "./board/extensions/types";
+export { openWhiteboardLibrary } from "./books/browser";
+export type { WhiteboardFilesOptions } from "./books/types";

@@ -7,6 +7,7 @@ import { withRef } from "../shared/react";
 import { ModalOwner, Overlay, useQuireKitMessages } from "../providers/context";
 import { QuireIcon } from "../providers/icon";
 import { ThemePortal } from "../providers/portal";
+import { useSurfaceDepth } from "../providers/surface";
 import type { QuireSelectProps } from "./types";
 
 /** @param props - Single-value select and optional custom rendering. @returns A labelled trigger, listbox and native field. */
@@ -20,6 +21,7 @@ export const QuireSelect = /* @__PURE__ */ withRef(function QuireSelect({ items,
   const text = useQuireKitMessages("select");
   const modal = useContext(ModalOwner);
   const { strategy } = useContext(Overlay);
+  const depth = useSurfaceDepth();
   const view = selectSurface({ size, contentDensity, border, layerOffset }, modal);
   const collection = useMemo(() => createListCollection({
     items: [...items],
@@ -45,7 +47,7 @@ export const QuireSelect = /* @__PURE__ */ withRef(function QuireSelect({ items,
       </Select.Trigger>
     </Select.Control>
     <ThemePortal portalled={portalled} {...(portalTarget && { portalTarget })}>
-      <Select.Positioner style={view.positionerStyle as CSSProperties} className={view.positionerClass}>
+      <Select.Positioner style={{ ...depth, ...view.positionerStyle } as CSSProperties} className={view.positionerClass}>
         <Select.Content {...contentProps} className={[view.contentClass, contentProps?.className].filter(Boolean).join(" ")}
           aria-label={label} style={{ ...contentProps?.style, width: contentWidth ?? width }}>
           <Select.List className="qk-select__list">

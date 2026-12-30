@@ -204,6 +204,7 @@ function resolveShell(
 ): Required<ClassicEditorShellOptions> {
   const value = { ...(base ?? {}), ...(override ?? {}) };
   return Object.freeze({
+    embedded: value.embedded ?? false,
     menuBar: value.menuBar ?? true,
     ribbon: value.ribbon ?? true,
     toolbar: value.toolbar ?? true,

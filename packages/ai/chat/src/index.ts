@@ -15,9 +15,9 @@ export type {
   AiChatOperationResult, AiChatLayout, AiChatLocale, AiChatWorkspaceMount, AiChatWorkspaceMountOptions, AiChatWorkspaceMountState
 } from "./mount/types";
 export type {
-  AiChatAuthorizationMode, AiChatAuthorizationModeStore, AiChatAuthorizationPresentation, AiChatController, AiChatEditPreview, AiChatEditPreviewDecision, AiChatExecutionTraceEntry,
+  AiChatAuthorizationMode, AiChatAuthorizationModeStore, AiChatAuthorizationPresentation, AiChatController, AiChatEditPreview, AiChatEditPreviewDecision, AiChatExecutionTraceEntry, AiChatFailure,
   AiChatModelCapabilities, AiChatModelDescriptor, AiChatModelSelectionStore, AiChatThinkingLevel,
   AiChatDraftSelection, AiChatHeaderAction, AiChatImage, AiChatPresentation, AiChatProviderSettingsAction, AiChatProviderStatus, AiChatResponder,
   AiChatQueuedRequest, AiChatResponderRequest, AiChatResponderResult, AiChatRestoredConversation, AiChatReview, AiChatSlashCommand, AiChatSnapshot,
-  AiChatSubmitInput, AiChatWorkspaceOptions
+  AiChatSubmitInput, AiChatText, AiChatToolPresentation, AiChatToolProgress, AiChatWorkspaceOptions
 } from "./types";

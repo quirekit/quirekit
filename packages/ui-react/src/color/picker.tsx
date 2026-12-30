@@ -6,6 +6,7 @@ import { withRef } from "../shared/react";
 import { ModalOwner, Overlay, useQuireKitMessages } from "../providers/context";
 import { useModalOwner } from "../providers/modal";
 import { ThemePortal } from "../providers/portal";
+import { SurfaceScope, useSurfaceDepth } from "../providers/surface";
 import { cx } from "../shared/classes";
 import { useControllable } from "../shared/state";
 import { useAdaptivePresentation } from "../shared/presentation";
@@ -42,6 +43,7 @@ export const QuireColorPicker = /* @__PURE__ */ withRef(function QuireColorPicke
   showAlpha, showEyedropper, inputFormats, defaultInputFormat, formatContentAttributes, ...root }: QuireColorPickerProps) {
   const text = useQuireKitMessages("colorPicker");
   const modal = useContext(ModalOwner);
+  const depth = useSurfaceDepth();
   const { strategy = "fixed" } = useContext(Overlay);
   const [editor, edit] = useState(false);
   const [visible, changeOpen] = useControllable(open, defaultOpen, onOpenChange);
@@ -105,11 +107,11 @@ export const QuireColorPicker = /* @__PURE__ */ withRef(function QuireColorPicke
         </div>
       )}</ColorPicker.Context>
     </QuireColorPickerSheet> : !bottom && <ThemePortal portalled={portalled ?? true} {...(portalTarget && { portalTarget })}>
-      <ColorPicker.Positioner className={cx("qk-color-picker__positioner", modal && "qk-color-picker__positioner--modal")}>
+      <ColorPicker.Positioner className={cx("qk-color-picker__positioner", modal && "qk-color-picker__positioner--modal")} style={depth}>
         <ColorPicker.Content {...attrs} aria-label={title} data-editor-open={String(editor)}
           className={cx("qk-color-picker__content", editor && "qk-color-picker__content--editor", extra)}
           style={style}>
-          <Popover.Root open={editor} portalled={false} lazyMount unmountOnExit onOpenChange={e => edit(e.open)}
+          <SurfaceScope><Popover.Root open={editor} portalled={false} lazyMount unmountOnExit onOpenChange={e => edit(e.open)}
             positioning={{ strategy, placement: "right-start", gutter: 2, flip: ["left-start"], slide: true, overlap: true }}>
             <Popover.Anchor asChild>
               <QuireColorPalette {...palette}
@@ -122,7 +124,7 @@ export const QuireColorPicker = /* @__PURE__ */ withRef(function QuireColorPicke
                   showBack onBack={() => edit(false)} />
               </Popover.Content>
             </Popover.Positioner>
-          </Popover.Root>
+          </Popover.Root></SurfaceScope>
         </ColorPicker.Content>
       </ColorPicker.Positioner>
     </ThemePortal>}

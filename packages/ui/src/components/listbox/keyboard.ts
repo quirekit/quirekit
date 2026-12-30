@@ -14,7 +14,7 @@ export function guardListboxActivation(
   const space = event.key === " " || event.key === "Spacebar";
   if (disabled || (!space && event.key !== "Enter")) return false;
 
-  // Ark 5.39.1 does not check these cancellation boundaries in its activation branch.
+  // Ark does not check these cancellation boundaries in its activation branch.
   if (event.defaultPrevented || event.isComposing || event.keyCode === 229) {
     event.stopImmediatePropagation();
     return false;

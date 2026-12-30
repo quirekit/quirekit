@@ -33,8 +33,9 @@ export function editObject(items: Map<string, DiagramElement>, request: Whiteboa
  * @param node - Described node command.
  * @param index - Auto-placement ordinal.
  * @param tape - Matching decoration before applying the patch.
+ * @param fit - Allow new automatically positioned shapes to grow to their label.
  */
-export function editNode(items: Map<string, DiagramElement>, node: WhiteboardDiagramNode, index: number, tape?: DiagramElement): void {
+export function editNode(items: Map<string, DiagramElement>, node: WhiteboardDiagramNode, index: number, tape?: DiagramElement, fit = false): void {
   const original = items.get(node.id);
   const metadata = whiteboardRecord(original?.customData) ? original.customData : {};
   if (original?.locked || metadata.quirekitKind === "file" || metadata.quirekitKind === "noteTape" || original?.containerId)
@@ -44,14 +45,21 @@ export function editNode(items: Map<string, DiagramElement>, node: WhiteboardDia
   const label = original && [...items.values()].find(e => !e.isDeleted && e.containerId === node.id);
   if (label?.locked || tape?.locked) throw new Error("便签或文字已锁定");
   putNode(items, node.noteStyle && !original ? { width: 212, height: 150, fill: "#ffed9b", ...node } : node, index);
-  if (!note && !node.noteStyle) return;
   const paper = items.get(node.id)!;
+  const caption = items.get(label?.id ?? node.id + ":label");
+  if (fit && !original && caption?.containerId === paper.id) {
+    // Keep the text rectangle inside the shape, including sloping sides.
+    const factor = paper.type === "diamond" ? 2 : paper.type === "ellipse" ? 1.5 : 1;
+    if (!node.width) paper.width = Math.max(paper.width, factor * (caption.width + 32));
+    if (!node.height) paper.height = Math.max(paper.height, factor * (caption.height + 24));
+    placeLabel(caption, paper);
+  }
+  if (!note && !node.noteStyle) return;
   const restyled = node.noteStyle !== undefined;
   if (restyled) {
     paper.customData = { ...metadata, quirekitKind: "note", noteStyle: node.noteStyle! };
     paper.strokeColor = "transparent";
   }
-  const caption = items.get(label?.id ?? node.id + ":label");
   if (caption?.containerId === paper.id) placeLabel(caption, paper);
   // Text edits must leave an existing customized strip untouched.
   if (!restyled && (!tape || [node.x, node.y, node.width, node.height].every(value => value === undefined))) return;

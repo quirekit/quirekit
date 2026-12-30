@@ -1,6 +1,16 @@
-import type { WordRegistryPlace, WordResource } from "@quirekit/classic-paragraph-model";
+import type { WordRegistryPlace, WordResource, WordResourceRecord } from "@quirekit/classic-paragraph-model";
 import { v4 as uuidv4 } from "uuid";
 import { resolveWordNumberingRegistry } from "./registry";
+
+/** @param definition - Copied list definition. @param id - Its identity. @returns It, with levels linked only to styles the document has. */
+function withoutLostStyles(definition: WordResourceRecord, id: string): object {
+  const levels = Object.entries(definition.levels as Readonly<Record<string, WordResourceRecord>>).map(([key, level]) => {
+    if (level.paragraphStyleId !== null) return [key, level];
+    const { paragraphStyleId: _lost, ...rest } = level;
+    return [key, rest];
+  });
+  return { ...definition, id, levels: Object.fromEntries(levels) as unknown };
+}
 
 /** @param field - Records of the registry. @returns Where they are. */
 const kept = (field: "nums" | "abstractNums"): WordRegistryPlace =>
@@ -19,6 +29,7 @@ export function createWordNumberingResources(types: readonly string[]): readonly
         { at: ["splitFrom"], resource: "numbering" }],
       isRecord: value => typeof (value as { abstractNumId?: unknown }).abstractNumId === "string", fresh: () => `quirekit-num-${uuidv4()}` },
     { name: "numbering-definition", kept: kept("abstractNums"), usedBy: [], copies: "shared",
+      holds: [{ at: ["levels", "*", "paragraphStyleId"], resource: "paragraph-style", tie: "loose" }], renew: withoutLostStyles,
       isRecord: value => typeof (value as { levels?: unknown }).levels === "object", fresh: () => `quirekit-abstract-${uuidv4()}` }
   ];
 }

@@ -33,12 +33,13 @@ export function useClassicPlugins(options: ClassicEditorProps, content: ClassicE
   /**
    * @param editor - Document owner.
    * @param root - Native product root.
+   * @param media - Repository shared with document rendering, import and export.
    */
-  function mount(editor: Editor, root: HTMLElement | null): void {
+  function mount(editor: Editor, root: HTMLElement | null, media: NonNullable<ClassicEditorProps["media"]>): void {
     const { plugins } = session;
     if (!plugins.length) return;
     const context = (mounted: boolean): ClassicSessionContext => ({
-      ...latest.current, editor: mounted ? editor : undefined, root: mounted ? root ?? undefined : undefined
+      ...latest.current, instance: { media }, editor: mounted ? editor : undefined, root: mounted ? root ?? undefined : undefined
     });
     const update = () => invokeClassicEditorHooks(plugins, "onUpdate", context(true));
     const paste = (event: Parameters<typeof invokeClassicEditorPasteHooks>[2]) => {

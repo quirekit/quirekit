@@ -48,7 +48,7 @@ export const menuShortcuts = [
     "qk-menu__positioner",
     [
       // Zag only publishes --z-index; the positioner is the stacking element, so it must also apply it.
-      { "--z-index": `calc(${menuVariableReferences.layer} + var(--qk-menu-depth, 0)) !important`, "z-index": "var(--z-index)", outline: "0" }
+      { "--z-index": `calc(${menuVariableReferences.layer} + var(--qk-surface-depth, 0)) !important`, "z-index": "var(--z-index)", outline: "0" }
     ],
     { layer: "qk-recipes" }
   ],

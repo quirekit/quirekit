@@ -4,6 +4,7 @@ import type { QuirePageModelProfile, QuirePageSection } from "../../../document-
 import type { QuireLayoutSnapshotOptions } from "../../types";
 import { captureQuireLayoutProjectionSignature } from "../reuse/inputs";
 import type { CompileSectionLayout, SectionLayoutProduct } from "./types";
+import { countSectionPages } from "./count";
 import { mergeSectionDocuments } from "./merge";
 import { appendSectionPaddingPage, needsSectionPaddingPage } from "./parity";
 import { resolveTerminalPlacement, retainTerminalPlacement } from "./terminal";
@@ -82,7 +83,7 @@ export function compileSectionLayouts(options: QuireLayoutSnapshotOptions, secti
       const ranges = bodyRanges.get(page.pageIndex) ?? [];
       ranges.push(page.range); bodyRanges.set(page.pageIndex, ranges);
     }
-    sectionPageCounts[index] = pages.length;
+    sectionPageCounts[index] = countSectionPages(pages, shares);
     pageCount += shares ? pages.length - 1 : pages.length;
     nextNumber = pageModel.firstPageNumber(section) + pages.length;
     const last = pages.at(-1);
@@ -94,6 +95,7 @@ export function compileSectionLayouts(options: QuireLayoutSnapshotOptions, secti
   /** @param projection - Current viewport window. @returns Projected pages without recollecting source content. */
   const projectDocument = (projection: QuireLayoutSnapshotOptions) => mergeSectionDocuments(parts.map(part => part.projectDocument(projection)));
   return { document: deferProjection ? mergeSectionDocuments(parts.map(part => part.document)) : projectDocument(options), sourceDocument: mergeSectionDocuments(parts.map(part => part.sourceDocument)),
-    paginationTextSources: parts.flatMap(part => part.paginationTextSources ?? []),
+    paginationTextSources: parts.flatMap((part, index) => (part.paginationTextSources ?? []).map(source =>
+      ({ ...source, sectionPageCount: sectionPageCounts[index] }))),
     projectionSignature: captureQuireLayoutProjectionSignature(options), projectDocument, viewGraphOptions: parts[0]!.viewGraphOptions };
 }

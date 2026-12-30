@@ -170,6 +170,8 @@ export interface EditorUITableChromeProps {
  /** Full column rail paint. */ readonly columnBackground: string;
  /** Whether the column rail lies over document content above the table and stays transparent until hovered. */
  readonly columnRailYields?: boolean | undefined;
+ /** Pixels between the ink of the text above and the table's top; where fewer than the rail needs, it thins toward the table until hovered. */
+ readonly columnRailRoom?: number | undefined;
  /** @param mode - Selection kind. @param index - Source index. @returns Structural coverage. */
  readonly selected: (mode: "row" | "column" | "table", index?: number) => boolean;
  /** @param axis - Axis. @param index - Source index. @returns Whether the current cell crosses this track. */

@@ -29,7 +29,7 @@ export function QuireField({ label, children, id, controlId, width = "100%", req
         const input = field.getInputProps();
         return children({ status: feedback?.status, controlProps: {
           id: field.ids.control, width: "100%", required, readOnly, disabled: field.disabled, invalid,
-          "aria-describedby": input["aria-describedby"], "aria-errormessage": input["aria-errormessage"],
+          "aria-describedby": input["aria-describedby"],
           "aria-invalid": invalid ? "true" : undefined, "data-scope": "field", "data-part": "input"
         } });
       }}</Field.Context>

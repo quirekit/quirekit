@@ -1,3 +1,5 @@
+import { recognizeInk } from "../model/ink/recognize";
+import { locatePassage, promptPassage } from "../extensions/passages";
 import { regionTarget, isRegion, markRegion } from "../model/regions";
 import { vectorImage } from "../files/vector";
 import { structure } from "./structure";
@@ -27,6 +29,17 @@ export function selectAll(board: Board): void {
 export function selectionAction(board: Board, action: string): void {
   const selected = board.selection;
   if (!selected.length || board.readOnly) return;
+  if (action === "recognizeInk" && !board.fixedViewport && selected.length === 1) {
+    const shape = recognizeInk(selected[0]!);
+    if (!shape) return board.warn(board.t("未识别出直线、矩形、椭圆或菱形", "No line, rectangle, ellipse or diamond detected"));
+    if (!board.registry.addTools.has(shape.type)) return board.warn(board.t("未安装该图形工具", "This shape tool is unavailable"));
+    const before = board.scene;
+    board.commit(updateScene(before, [shape]), [shape.id]);
+    if (before !== board.scene) board.choose("selection");
+    return;
+  }
+  if (action === "locateSource") return locatePassage(board, selected[0]);
+  if (action === "linkedText") return promptPassage(board);
   if(action==="comment")return board.services.workshop?.open(board);
   const locked = selected.some(e => e.locked);
   if (action === "lock") {

@@ -1,5 +1,41 @@
 # @quirekit/whiteboard
 
+## 0.5.1
+
+### Patch Changes
+
+- Arrange selected whiteboard nodes from left to right or top to bottom using their existing connections. Programmatic edits and AI commands keep labels, note decorations and arrows editable, and reject updates that would change locked objects.
+
+  程序和 AI 可以沿现有连线从左到右或从上到下整理指定白板节点。排版后文字、便签装饰和箭头仍可编辑，涉及修改锁定对象的请求会被拒绝。
+
+- Store large whiteboards by page with a portable .qbook format, migrate existing scenes, and recover saved or draft revisions. Browser hosts can open an account-scoped IndexedDB library that reuses untouched pages and images.
+
+  白板支持按页存储和 .qbook 跨端交换，能迁移已有白板并恢复草稿或上一版。浏览器宿主可按账号打开 IndexedDB 文件库，保存时复用未修改的页面和图片。
+
+- Search saved boards offline by file name, on-page text and linked notes. Enable automatic handwriting recognition per file, review and correct matches, and jump back to the original strokes. Incomplete or overlapping stroke references leave the page available for retry. Pause recognition or clear its local index at any time.
+
+  本机文件现在支持离线搜索文件名、页内文字和关联笔记。可以为单份白板开启手迹自动识别，查看和校正搜索结果，直接跳回原笔迹，随时暂停识别或清除本机手迹索引。识别结果缺笔或重复引用时可以重试。
+
+- Inspect whiteboard flow paths, conditions, groups and changes without a window. Keep labeled branches editable when updating a diagram.
+
+  无窗口检查白板流程路径、分支条件、分组与变化。更新流程图时保留可编辑的条件标签。
+
+- Plan incremental flowchart updates from stable step keys. A refresh preserves manual layout and reports conflicting edits before applying a diagram patch.
+
+  按稳定的步骤编号增量更新流程图，保留手动排版，在应用图形变更前提示编辑冲突。
+
+- Open Page options and choose Replay strokes to review new handwriting, scrub through a page or change speed. Older strokes stay visible. Saving preserves stroke timing. Local drafts also work on LAN pages without Web Crypto digest support, and oversize edits leave the previous page intact.
+
+  在「页面选项」中选择「笔迹回放」，可以暂停、拖动进度或变速。新笔迹随文件保留书写时间，旧笔迹照常显示。局域网页面缺少浏览器摘要接口时也能在本机备份。修改超出白板容量时，保留上一次可保存的内容。
+
+- Prepare searchable passages from saved pages, verify original stroke revisions and apply corrections locally. Browser libraries keep the private index and per-book consent separate from exported drawings.
+
+  支持从已保存的白板页提取可检索片段、核对原笔迹版本并在本机校正转写。浏览器按文件单独保存索引和授权，导出原稿不会携带这些数据。
+
+- Project bound whiteboard paths in step order. Review headings, notes, and manually connected steps separately before generating a document.
+
+  按箭头顺序读取白板流程。生成说明前可分别核对独立标题、便签和手工接入的步骤与连线。
+
 ## 0.5.0
 
 ### Patch Changes

@@ -1,4 +1,7 @@
 import type { QuireKitMenuEntry } from "@quirekit/ui";
+import { whiteboardRecord } from "@quirekit/whiteboard";
+import { canRecognizeInk } from "../model/ink/recognize";
+import { canAddPassage } from "../extensions/passages";
 import { bindingPair } from "../input/structure";
 import { regionTarget, isRegion } from "../model/regions";
 import { layerRange } from "../model/layers";
@@ -16,8 +19,16 @@ export function shortcut(board: Board, key: string, shift = false): string {
 export function selectionItems(board: Board, selected: readonly Item[]): QuireKitMenuEntry[] {
   const t = board.t.bind(board);
   if (board.readOnly || !selected.length) return [];
-  if (selected.some(item => item.locked)) return [{ value: "lock", label: t("解锁", "Unlock"), icon: "lockOpen" }];
   const items: QuireKitMenuEntry[] = [];
+  const label = selected.length === 1 ? selected[0] : undefined;
+  if (label?.type === "text" && whiteboardRecord(label.customData) && whiteboardRecord(label.customData.quirekitSource))
+    items.push({ value: "locateSource", label: t("定位原迹", "Locate source"), icon: "scan" });
+  if (selected.some(item => item.locked)) return [...items, { value: "lock", label: t("解锁", "Unlock"), icon: "lockOpen" }];
+  if (label && !board.fixedViewport && canRecognizeInk(label) &&
+      ["line", "rectangle", "ellipse", "diamond"].some((type) => board.registry.addTools.has(type)))
+    items.push({ value: "recognizeInk", label: t("转为标准图形", "Convert to shape"), icon: "shapes" });
+  if (canAddPassage(board) && selected.some((item) => item.type === "freedraw"))
+    items.push({ value: "linkedText", label: t("添加关联文字", "Add linked text"), icon: "fileText" });
   if (selected.length === 1 && selected[0]!.type === "text" && !selected[0]!.containerId && selected[0]!.autoResize === false)
     items.push({ value:"autoWidth", icon:"moveHorizontal", label: t("恢复自动宽度", "Restore auto width") });
   const command=groupingAction(selected);

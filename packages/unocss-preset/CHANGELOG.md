@@ -1,5 +1,17 @@
 # @quirekit/unocss-preset
 
+## 0.5.1
+
+### Patch Changes
+
+- Menus, selects, comboboxes, color pickers and popovers opened inside another overlay now appear above it in Vue and React, whatever order they mount in. A popover opened from a menu item stays open when that menu closes, Escape closes only the submenu, and a closing menu no longer takes focus back from the editor or dialog a command moved to. Requires Ark UI 5.40.3 or later. Field errors are now referenced through `aria-describedby`.
+
+  在其他浮层里打开的菜单、选择列表、搜索选择、颜色选择和气泡会始终显示在上层，Vue 与 React 一致，不受挂载顺序影响。从菜单项打开的气泡不再随菜单一起关闭；Escape 只关闭当前子菜单；命令把焦点交给编辑器或对话框后，菜单关闭时不会再抢回。需要 Ark UI 5.40.3 或以上版本。字段的错误说明改由 `aria-describedby` 关联。
+
+- Tabs can be closed in Vue and React. Set `closable` on an item to show a close button; middle click and Delete also request closing, and the neighbouring tab takes over once you remove the item. File icons now cover block documents, mind maps and whiteboards. Notes, sticky notes and notes pages have their own icons across the editors; the former notebook names still resolve to them.
+
+  Vue 与 React 的页签支持关闭。给页签设置 `closable` 即显示关闭按钮，也可以用鼠标中键或 Delete 键关闭；移除该项后由相邻页签接替选中。文件图标新增块编辑文档、思维导图和白板三类。各编辑器的注释、便签和备注页换用各自的图标，原来的 notebook 名称仍可使用。
+
 ## 0.5.0
 
 ### Patch Changes

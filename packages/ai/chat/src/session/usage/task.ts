@@ -1,4 +1,4 @@
-import type { AiChatExecutionTraceEntry, AiChatLocale } from "../../types";
+import type { AiChatExecutionTraceEntry, AiChatLocale, AiChatWorkspaceOptions } from "../../types";
 import { requestLabel } from "./label";
 import { summarizeRequests } from "./summary";
 
@@ -28,9 +28,10 @@ export function chatTaskHeader(task: AiChatExecutionTraceEntry, locale: AiChatLo
  * Compute totals and request labels only for an open disclosure.
  * @param task - One task's sanitized request counters.
  * @param locale - Product language.
+ * @param tools - How the host's own tools read.
  * @returns Localized totals and per-request measurements. Unreported counters never masquerade as zero.
  */
-export function chatTaskDetails(task: AiChatExecutionTraceEntry, locale: AiChatLocale) {
+export function chatTaskDetails(task: AiChatExecutionTraceEntry, locale: AiChatLocale, tools?: AiChatWorkspaceOptions["tools"]) {
   const requests = task.requests ?? [];
   const total = summarizeRequests(requests);
   const numbers = new Intl.NumberFormat(locale);
@@ -50,7 +51,7 @@ export function chatTaskDetails(task: AiChatExecutionTraceEntry, locale: AiChatL
       + count(total.summariesReported === total.summaries ? total.summaryTokens : undefined) + " tokens"]);
   }
   const rows = requests.map((row,index) => ({
-    title:(index+1) + ". " + requestLabel(row,zh), duration:duration(row.durationMs,zh),
+    title:(index+1) + ". " + requestLabel(row,zh,tools), duration:duration(row.durationMs,zh),
     counts:row.tokens ? [
       (zh ? "输入 " : "In ") + count(row.tokens.input),
       (zh ? "命中 " : "Hits ") + count(row.tokens.cacheRead),

@@ -150,13 +150,7 @@ export function createPagination() {
     /** @param host - Companion element mounted by the active preset. */
     setSidebar(host: HTMLElement | null) {
       const root = (host ?? sidebar)?.closest<HTMLElement>(".qk-editor-workspace");
-      if (root && host) {
-        root.dataset.rightSidebar = "open";
-        root.dataset.rightSidebarScrollOwner = "workspace";
-      } else if (root) {
-        delete root.dataset.rightSidebar;
-        delete root.dataset.rightSidebarScrollOwner;
-      }
+      if (root) root.dataset.documentSidebar = host ? "open" : "closed";
       sidebar = host ?? undefined;
       stage?.schedule();
     },

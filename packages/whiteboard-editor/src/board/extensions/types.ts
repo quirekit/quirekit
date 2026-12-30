@@ -68,6 +68,6 @@ export type WorkspaceServices = {
     rows: (text: string) => number;
     chart: (text: string, mode: ChartKind) => Item[] | undefined;
     read: (file: File) => Promise<MindMap[]>;
-    write: (doc: MindMap, format: "json" | "xmind") => Promise<Blob>;
+    write: (doc: MindMap, format: "qmind" | "json" | "xmind") => Promise<Blob>;
   };
 };

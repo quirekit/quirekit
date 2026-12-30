@@ -7,7 +7,8 @@ import {
 } from "../../localization";
 import type {
   ClassicEditorRenderContext,
-  ClassicEditorSidebarPanelContribution
+  ClassicEditorSidebarPanelContribution,
+  ClassicEditorSidebarSide
 } from "../../types";
 
 /** Product-owned header chrome shared by standard sidebar panels. */
@@ -75,7 +76,7 @@ export function updateSidebarPanelHeader(
  */
 function createSidebarCloseButton(
   context: ClassicEditorRenderContext,
-  side: "left" | "right"
+  side: ClassicEditorSidebarSide
 ): HTMLButtonElement {
   const button = context.ownerDocument.createElement("button");
   const icon = context.ownerDocument.createElement("span");

@@ -1,5 +1,13 @@
 # @quirekit/text-diagram
 
+## 0.5.1
+
+### Patch Changes
+
+- Upgrade Mermaid to 12.4.1. Mind map labels stay centered in circles, rectangles and hexagons without a patched install.
+
+  升级 Mermaid 到 12.4.1。思维导图在圆形、矩形和六边形中的文字直接居中，安装时不再需要补丁。
+
 ## 0.5.0
 
 ## 0.4.0

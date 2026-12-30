@@ -10,6 +10,15 @@ const fragment: QuireTextFragment = { id: "sample", text: "A B", range: { from: 
 function paint(style: string) { const commands: QuireDisplayCommand[] = []; appendNativeUnderline(commands, "test", { ...fragment, underline: { style, color: "#123456" } }, fragment.range, 0, 35, "#000000"); return commands; }
 
 describe("native underline display list", () => {
+  it("ends the stroke at the supplied caret and skips suffix-only segments", () => {
+    const commands: QuireDisplayCommand[] = [];
+    const run = { ...fragment, text: "A  ", underline: { style: "single", endOffset: 1 } };
+    appendNativeUnderline(commands, "test", run, fragment.range, 0, 35, "black");
+    appendNativeUnderline(commands, "suffix", run, { from: 2, to: 4 }, 10, 25, "black");
+    expect(commands).toHaveLength(1);
+    expect(commands[0]).toMatchObject({ range: { from: 1, to: 2 }, from: { x: 10 }, to: { x: 20 } });
+  });
+
   it.each(["single", "words", "double", "thick", "dotted", "dottedHeavy", "dash", "dashedHeavy", "dashLong", "dashLongHeavy", "dotDash", "dashDotHeavy", "dotDotDash", "dashDotDotHeavy", "wave", "wavyHeavy", "wavyDouble"])("paints %s with independent color and source ranges", style => {
     const commands = paint(style);
     expect(commands.length).toBeGreaterThan(0);

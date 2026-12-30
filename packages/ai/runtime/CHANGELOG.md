@@ -1,5 +1,21 @@
 # @quirekit/ai-runtime
 
+## 0.5.1
+
+### Patch Changes
+
+- Whiteboard AI notes now ask the model to keep the original language of handwritten notes, describe flowchart steps separately from to-dos, and keep each table row with its own sources.
+
+  白板整理笔记时，AI 会按手稿原文的语言生成标题和正文，区分流程步骤与待办，并按表格行整理内容，方便逐行回查原稿。
+
+- Preview and save transcripts, meeting minutes, or open tasks as separate whiteboard notes. Minutes and tasks use local corrections offline. Transcripts keep repeated typed lines and link each one to its original.
+
+  白板笔记支持预览原文转写、会议纪要与待办清单并另存副本。纪要和待办离线使用本机校正结果。转写保留重复的排印文字，逐行关联到对应原稿。
+
+- Whiteboard note recognition now checks the complete request size, splits large pages, and links each line to its strokes. Retry a failed region without resending completed work. The editor keeps the source in view during review. Hosts can run the same recognition session without a window.
+
+  白板整理手稿时会检查完整请求大小，按版面分区识别大页，并保留每行与原笔迹的关联。某一区识别失败后可单独重试。校对时原稿会避开笔记面板。宿主也能在无窗口环境中使用同一套识别流程。
+
 ## 0.5.0
 
 ### Patch Changes

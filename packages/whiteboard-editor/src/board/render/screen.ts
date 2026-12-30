@@ -107,12 +107,20 @@ export function screen(board: Board) {
     // Expose the parent grips while its label still has focus. Pointer down
     // commits that same draft before starting the resize.
     const parent = board.editing?.dataset.parent;
-    if (parent || (board.selected.size && !board.editing && !board.lasso)) {
+    // This transient citation takes the place of the selection outline. Leave
+    // the actual selection, hit targets and exported drawing untouched.
+    if (board.comparison?.scene === scene && !parent && !board.editing && !board.lasso) {
+      const {box}=board.comparison, pad=5/k;
+      outline(ctx,{x:box.x-pad,y:box.y-pad,width:box.width+2*pad,height:box.height+2*pad},k,false);
+    } else if (parent || (board.selected.size && !board.editing && !board.lasso)) {
       const ids = parent ? expand(scene.elements, new Set([parent])) : (board.preview && board.previewCopies) || board.selected;
       const items = ids===board.selected && scene===board.scene ? board.selection : scene.elements.filter(e => ids.has(e.id));
       if (items.length) {
         let box = area(items);
-        if (board.loop && !parent) {
+        if (board.root.dataset.comparing !== undefined && !parent) {
+          const pad = 5 / k;
+          outline(ctx, { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 }, k, false);
+        } else if (board.loop && !parent) {
           // Anchor to the actual preview, including snap corrections, without changing the retained loop.
           ctx.save();
           ctx.translate(box.x, box.y);

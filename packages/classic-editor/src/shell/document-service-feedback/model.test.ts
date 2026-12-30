@@ -38,6 +38,21 @@ describe("document-service feedback model", () => {
     }
   });
 
+  it("explains unlinked controls once without exposing their text or hiding unrelated warnings", () => {
+    const diagnostic = { code: "word-parameter-unlinked", severity: "warning", message: "private text" } as const;
+    const report = { ...cleanReport, diagnostics: [diagnostic, diagnostic] };
+    const result = createDocumentServiceReportFeedback(report, message);
+    expect(result).toMatchObject({ title: "有 2 处控件未关联参数", tone: "warning" });
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]?.description).toContain("转为参数");
+    expect(JSON.stringify(result.issues)).not.toContain("private text");
+    expect(result.items).toHaveLength(2);
+    const other = { ...diagnostic, code: "word-parameter-invalid" };
+    const mixed = createDocumentServiceReportFeedback({ ...report, diagnostics: [other, diagnostic] }, englishMessage);
+    expect(mixed.issues.map(issue => issue.title)).toEqual(["Unlinked controls (1)", "Check the file contents"]);
+    expect(mixed.issues[0]?.description).toContain("Convert to parameter");
+  });
+
   it("shows one explanation per effect and retains every affecting record for copying", () => {
     const diagnostics = Array.from({ length: 400 }, (_, index) => ({
       code: "DRAWING_APPEARANCE_PRESERVED", path: `document.body[${index}]`, message: "Double line.",

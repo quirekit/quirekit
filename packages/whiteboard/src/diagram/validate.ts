@@ -11,6 +11,10 @@ const geometry = {
 export const whiteboardDiagramSchema = {
   type: "object", additionalProperties: false,
   properties: {
+    layout: { type: "object", required: ["direction"], additionalProperties: false, properties: {
+      direction: { enum: ["right", "down"] }, ids: { type: "array", minItems: 1, maxItems: 100, items: id },
+      x: geometry.x, y: geometry.y,
+    } },
     title: { type: "string", maxLength: 200 },
     nodes: { type: "array", maxItems: 100, items: { type: "object", required: ["id"], additionalProperties: false, properties: {
       id, noteStyle: { enum: ["tape","plain","window"] }, shape: { enum: ["rectangle", "ellipse", "diamond", "text"] }, label: { type: "string", maxLength: 2000 },
@@ -28,10 +32,16 @@ export const whiteboardDiagramSchema = {
 export function readWhiteboardDiagramPatch(value: unknown): WhiteboardDiagramPatch {
   if (!whiteboardRecord(value)) throw new Error("白板图形请求必须是对象");
   validate(value, whiteboardDiagramSchema);
-  if (!value.objects && !value.nodes && !value.edges && !value.remove && value.title === undefined) throw new Error("请指定要修改的节点、连线或标题");
+  if (!value.layout && !value.objects && !value.nodes && !value.edges && !value.remove && value.title === undefined) throw new Error("请指定要修改的节点、连线或标题");
   const patch = value as unknown as WhiteboardDiagramPatch;
   const ids = [...(patch.objects ?? []),...(patch.nodes ?? []), ...(patch.edges ?? [])].map(item => item.id);
   if (new Set(ids).size !== ids.length || patch.remove?.some(item => ids.includes(item))) throw new Error("白板请求包含重复或同时增删的 ID");
+  if (patch.layout) {
+    const scope = patch.layout.ids ?? patch.nodes?.map(node => node.id) ?? [];
+    if (!scope.length || new Set(scope).size !== scope.length) throw new Error("请指定不重复的白板排版节点");
+    if (patch.nodes?.some(node => scope.includes(node.id) && (node.x !== undefined || node.y !== undefined)))
+      throw new Error("自动排版的节点不能同时指定位置，请使用 layout.x 和 layout.y");
+  }
   return patch;
 }
 
@@ -47,7 +57,7 @@ function validate(value: unknown, schema: Readonly<Record<string, unknown>>): vo
       validate(item, properties[key]!);
     }
   } else if (schema.type === "array") {
-    if (!Array.isArray(value) || value.length > Number(schema.maxItems)) throw new Error("白板修改超出数量限制");
+    if (!Array.isArray(value) || value.length < Number(schema.minItems ?? 0) || value.length > Number(schema.maxItems)) throw new Error("白板修改超出数量限制");
     value.forEach(item => validate(item, schema.items as Record<string, unknown>));
   } else if (schema.type === "string") {
     if (typeof value !== "string" || value.length < Number(schema.minLength ?? 0) || value.length > Number(schema.maxLength ?? Infinity)

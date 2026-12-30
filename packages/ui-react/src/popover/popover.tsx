@@ -6,6 +6,7 @@ import { withRef } from "../shared/react";
 import { ModalOwner, Overlay, useQuireKitMessages } from "../providers/context";
 import { useModalOwner } from "../providers/modal";
 import { ThemePortal } from "../providers/portal";
+import { SurfaceScope, useSurfaceDepth, useSurfaceDismissal } from "../providers/surface";
 import { cx } from "../shared/classes";
 import { useControllable } from "../shared/state";
 import type { QuirePopoverRootProps, QuirePopoverContentProps } from "./types";
@@ -28,15 +29,17 @@ function useSurfacePart(register: ((id: string | undefined) => void) | null, id:
 
 /** @param props - Interaction and placement policy. @returns An Ark machine scoped to the current modal. */
 export function QuirePopoverRoot({ placement = "bottom-start", flipAlignment = true, hideWhenDetached = true, positioning, gutter,
-  open, defaultOpen = false, restoreFocus = true, onOpenChange, ...rest }: QuirePopoverRootProps) {
+  open, defaultOpen = false, restoreFocus = true, onOpenChange, onRequestDismiss, ...rest }: QuirePopoverRootProps) {
   const owner = useModalOwner();
   const { strategy } = useContext(Overlay);
   const [visible, change] = useControllable(open, defaultOpen, onOpenChange);
+  const dismissWithOwner = useSurfaceDismissal();
   const flip = flipAlignment ? true : [oppositePopoverPlacement(positioning?.placement ?? placement)];
   return <Popover.Root portalled autoFocus closeOnEscape closeOnInteractOutside lazyMount unmountOnExit {...rest}
     open={owner.ready && visible} restoreFocus={restoreFocus && owner.open}
     positioning={{ placement, flip, slide: true, hideWhenDetached, ...(strategy && { strategy }),
       ...(gutter === undefined ? {} : { gutter }), ...positioning }}
+    onRequestDismiss={event => { dismissWithOwner(event); onRequestDismiss?.(event); }}
     onOpenChange={event => { if (owner.ready) change(event.open); }} />;
 }
 
@@ -52,20 +55,23 @@ export const QuirePopoverTrigger = /* @__PURE__ */ withRef(function QuirePopover
 
 /** @param props - Positioned content. @returns A scrolling surface with an unclipped sibling arrow. */
 export const QuirePopoverContent = /* @__PURE__ */ withRef(function QuirePopoverContent({ border = "none", portalled, portalTarget, showArrow = true, padding,
-  width, maxHeight, style, className, ...rest }: QuirePopoverContentProps) {
+  width, maxHeight, style, className, children, ...rest }: QuirePopoverContentProps) {
   const api = usePopoverContext();
   const modal = useContext(ModalOwner);
+  const depth = useSurfaceDepth();
   const [titleId, setTitleId] = useState<string>();
   const [descriptionId, setDescriptionId] = useState<string>();
   return <ThemePortal portalled={portalled ?? api.portalled} {...(portalTarget && { portalTarget })}>
-    <Popover.Positioner className={cx("qk-popover__positioner", modal && "qk-popover__positioner--modal")}>
+    <Popover.Positioner className={cx("qk-popover__positioner", modal && "qk-popover__positioner--modal")} style={depth}>
       <TitleId.Provider value={setTitleId}>
         <DescriptionId.Provider value={setDescriptionId}>
           <Popover.Content aria-labelledby={rest["aria-label"] ? undefined : titleId} aria-describedby={descriptionId}
             {...rest} className={cx("qk-popover__content", "qk-popover__content--border-" + border, className)}
             style={{ maxHeight: maxHeight ?? anchoredSurfaceStyle.maxHeight,
               ...(width !== undefined && { width: width === "anchor" ? "min(var(--reference-width), calc(100vw - 16px))" : width }),
-              ...(padding === "none" && { padding: 0, gap: 0 }), ...style }} />
+              ...(padding === "none" && { padding: 0, gap: 0 }), ...style }}>
+            <SurfaceScope id={api.getContentProps().id}>{children}</SurfaceScope>
+          </Popover.Content>
         </DescriptionId.Provider>
       </TitleId.Provider>
       {showArrow && <Popover.Arrow aria-hidden="true" hidden={!api.open} className="qk-popover__arrow">

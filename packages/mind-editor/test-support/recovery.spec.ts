@@ -26,7 +26,7 @@ async function content(page: Page): Promise<void> {
 test("native text survives reload without Enter, preserving focus and undo before recovery", async ({ page }) => {
   await page.goto("/"); const root = page.locator(".smm-node").filter({ hasText: /^时间管理$/ }); await expect(root).toBeVisible();
   await root.dblclick(); const input = page.locator('[contenteditable="true"]:not([data-qk-mind-typing])'); await expect(input).toBeFocused();
-  await page.keyboard.insertText("刷新前没有回车");
+  await page.keyboard.press("ControlOrMeta+a"); await page.keyboard.insertText("刷新前没有回车");
   await expect.poll(() => record(page)).toMatchObject({ checkpoint: { document: { root: { text: "刷新前没有回车" } } } });
   await expect(input).toBeFocused(); await expect(input).toContainText("刷新前没有回车");
   await page.reload(); const popup = page.getByRole("dialog", { name: "恢复未保存的脑图", exact: true }); await expect(popup).toBeVisible();
@@ -69,9 +69,9 @@ test("stale host source blocks restore and discard preserves the newer source", 
 test("two pages use transaction-CAS and show storage conflict in a popup", async ({ page, context }) => {
   await page.goto("/"); await expect(page.locator(".smm-node")).toHaveCount(14);
   const second = await context.newPage(); await second.goto("/"); await expect(second.locator(".smm-node")).toHaveCount(14);
-  await page.locator(".smm-node").filter({ hasText: /^时间管理$/ }).dblclick(); await expect(page.locator('[contenteditable="true"]:not([data-qk-mind-typing])')).toBeFocused(); await page.keyboard.insertText("第一页版本");
+  await page.locator(".smm-node").filter({ hasText: /^时间管理$/ }).dblclick(); await expect(page.locator('[contenteditable="true"]:not([data-qk-mind-typing])')).toBeFocused(); await page.keyboard.press("ControlOrMeta+a"); await page.keyboard.insertText("第一页版本");
   await expect.poll(async () => JSON.stringify(await record(page))).toContain("第一页版本");
-  await second.locator(".smm-node").filter({ hasText: /^时间管理$/ }).dblclick(); await expect(second.locator('[contenteditable="true"]:not([data-qk-mind-typing])')).toBeFocused(); await second.keyboard.insertText("第二页版本");
+  await second.locator(".smm-node").filter({ hasText: /^时间管理$/ }).dblclick(); await expect(second.locator('[contenteditable="true"]:not([data-qk-mind-typing])')).toBeFocused(); await second.keyboard.press("ControlOrMeta+a"); await second.keyboard.insertText("第二页版本");
   await expect(second.getByRole("alertdialog", { name: "操作未完成", exact: true })).toBeVisible();
   expect(JSON.stringify(await record(page))).toContain("第一页版本");
   expect(JSON.stringify(await record(page))).not.toContain("第二页版本"); await second.close();
@@ -91,7 +91,7 @@ test("host force-close retains insertion draft; explicit Cancel clears it withou
     }, { url, model, id: uuidv4() });
   }
   await open(); const dialog = page.getByRole("dialog", { name: "编辑思维导图", exact: true }); await expect(dialog.locator(".smm-node")).toHaveCount(1);
-  await dialog.locator(".smm-node").dblclick(); await expect(dialog.locator('[contenteditable="true"]:not([data-qk-mind-typing])')).toBeFocused(); await page.keyboard.insertText("插入任务草稿");
+  await dialog.locator(".smm-node").dblclick(); await expect(dialog.locator('[contenteditable="true"]:not([data-qk-mind-typing])')).toBeFocused(); await page.keyboard.press("ControlOrMeta+a"); await page.keyboard.insertText("插入任务草稿");
   await page.evaluate(() => (window as unknown as { closeMindRecovery(): void }).closeMindRecovery()); await expect(dialog).toBeHidden();
   await expect.poll(async () => JSON.stringify(await record(page))).toContain("插入任务草稿");
   await open(); await page.getByRole("button", { name: "恢复草稿", exact: true }).click();

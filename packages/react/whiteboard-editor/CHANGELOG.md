@@ -1,5 +1,61 @@
 # @quirekit/whiteboard-editor-react
 
+## 0.5.1
+
+### Patch Changes
+
+- All 14 brushes, workshop tools, the collaboration client and diagram conversion now ship under MIT in `@quirekit/whiteboard-editor`. The default editor and static previews include every brush. Use `whiteboardExtensions` from `@quirekit/whiteboard-editor/extensions` to enable all tools. Existing `@quirekit/whiteboard-pro` imports remain compatible. AI notes retain their separate license.
+
+  `@quirekit/whiteboard-editor` 现以 MIT 许可提供全部 14 种笔刷、工作坊、协作客户端和图表转换。默认编辑器与静态预览支持全部笔刷。从 `@quirekit/whiteboard-editor/extensions` 导入 `whiteboardExtensions` 可启用完整工具集。原有 `@quirekit/whiteboard-pro` 导入路径继续可用，AI 笔记仍单独授权。
+
+- Choose **Append pages from file** in Commands to bring a second whiteboard into the current one. Its pages keep their drawings, images and linked text. Undo removes the whole batch and returns to the original page.
+
+  在命令菜单选择「从文件追加白板页」，把另一份白板的所有页放到末尾，保留图画、图片和关联文字。撤销一次即可移除整批页面，回到原来的位置。
+
+- Search saved boards offline by file name, on-page text and linked notes. Enable automatic handwriting recognition per file, review and correct matches, and jump back to the original strokes. Incomplete or overlapping stroke references leave the page available for retry. Pause recognition or clear its local index at any time.
+
+  本机文件现在支持离线搜索文件名、页内文字和关联笔记。可以为单份白板开启手迹自动识别，查看和校正搜索结果，直接跳回原笔迹，随时暂停识别或清除本机手迹索引。识别结果缺笔或重复引用时可以重试。
+
+- Open Page options and choose Replay strokes to review new handwriting, scrub through a page or change speed. Older strokes stay visible. Saving preserves stroke timing. Local drafts also work on LAN pages without Web Crypto digest support, and oversize edits leave the previous page intact.
+
+  在「页面选项」中选择「笔迹回放」，可以暂停、拖动进度或变速。新笔迹随文件保留书写时间，旧笔迹照常显示。局域网页面缺少浏览器摘要接口时也能在本机备份。修改超出白板容量时，保留上一次可保存的内容。
+
+- Select one hand-drawn line, rectangle, ellipse, or diamond and choose **More selection actions → Convert to shape**. The result is editable and keeps its position, color, and line width. Undo restores the original stroke.
+
+  选中一笔画出的直线、矩形、椭圆或菱形，在「更多选区操作」中选择「转为标准图形」。转换后可以继续编辑，位置、颜色和线宽保持不变。撤销即可恢复原始笔迹。
+
+- Lasso strokes and choose Add linked text, or put a paragraph from an AI note on the board. Search for the text after reopening the file and choose Locate source to select the original objects. Only the chosen paragraph is copied.
+
+  用套索圈选笔迹后可添加关联文字，也可以从 AI 笔记中把一个段落放回白板。重新打开文件后，搜索文字并选择「定位原迹」即可找到原对象。其他笔记仍保留在本机。
+
+- Vue and React hosts can enable Local files for on-demand page editing, local drafts, explicit version recovery and portable book transfer. Conflicting edits can be saved to a separate file without replacing someone else's revision.
+
+  Vue 和 React 白板可启用「本机文件」，按需打开页面、保留草稿、恢复历史版本并交换整册文件。遇到并发修改时可另存当前页，保留他人已保存的内容。
+
+- Export selected note passages and tables as editable Block backups or Word documents. Compare a previously edited copy with the note, check the original handwriting beside the preview, and keep manual text and checkbox changes when saving a new copy.
+
+  白板笔记可按段落和整表生成可编辑的块文档备份或 Word 文档。对照已编辑的副本时，可在预览旁查看原迹。另存副本默认保留手动修改的文字和待办勾选。
+
+- Turn handwritten notes into editable mind maps. Review the hierarchy, move branches, locate original strokes and compare a saved JSON copy without losing manual names or moves. Export XMind for sharing.
+
+  手写笔记可生成可编辑的思维导图。预览层级、移动分支、定位原迹，对照已保存的 JSON 副本时保留手动改名和移动，也可导出 XMind。
+
+- Export a handwritten table as an editable XLSX workbook. Preview numbers, dates, formulas and blank cells, then compare a previously saved copy to keep manual edits.
+
+  手写表格可导出为可编辑的 XLSX 工作簿。预览数字、日期、公式和空单元格，对照此前的副本并保留手动修改。
+
+- Choose **Export all linked text** in Commands to collect confirmed passages across pages into a Markdown outline or, with the conversion extension, an editable XMind map. The export contains page names and linked text only.
+
+  在命令菜单搜索「全板关联文字」，可以把各页已确认的段落汇总为 Markdown 大纲，安装转换扩展后还可以导出可编辑的 XMind 导图。文件只包含相关页名和关联文字。
+
+- Export an editable whiteboard note with its task states and references, or share a readable Markdown copy. Preview a note before importing it. Place text from multiple selected paragraphs beside the original strokes and undo it in one step.
+
+  白板笔记可以导出为保留勾选状态和原迹关联的可编辑文件，或直接阅读的 Markdown。导入前可以预览。跨段选中文字后可以批量放回原稿旁，一次撤销。
+
+- Whiteboard notes, linked text and page or selection exports now use editable QMind files by default for mind maps. The web mind map editor opens and saves the same .qmind files as the native editor. Older JSON copies still work for comparisons. Choose XMind explicitly to export an exchange copy.
+
+  白板笔记、全板关联文字、整页和选区导出思维导图时默认使用 QMind。网页导图编辑器可以打开并保存与原生编辑器互通的 .qmind 文件。旧版 JSON 副本仍能对照更新，选择 XMind 后才会导出交换副本。
+
 ## 0.5.0
 
 ### Patch Changes

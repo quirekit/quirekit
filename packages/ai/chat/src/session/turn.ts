@@ -58,10 +58,11 @@ export function submitChatTurn(state: ChatState, options: AiChatWorkspaceOptions
   /** @param error - Optional terminal adapter failure. */
   function fail(error?: unknown): void {
     const code = controller.signal.aborted ? "cancelled" : active.previewExpired ? "stale-preview" : readErrorCode(error);
+    const explanation = code === "cancelled" || code === "stale-preview" ? undefined : readUserMessage(error);
     publish(state, { errorCode: code });
     const message = state.snapshot.messages.find(item => item.id === messageId);
     updateChatMessage(state, messageId, {
-      pending: false, errorCode: code, status: code === "cancelled" ? "stopped" : "error",
+      pending: false, errorCode: code, ...(explanation ? { errorMessage: explanation } : {}), status: code === "cancelled" ? "stopped" : "error",
       parts: finalizeAiChatMessageParts(message ? settleCompactions(message).parts ?? [] : [], "", kind => `${messageId}:final:${kind}`)
     });
   }
@@ -196,4 +197,13 @@ function readErrorCode(error: unknown): string {
     && ["cancelled", "timeout", "turn-budget-exceeded", "no-progress", "provider-failed", "rate-limited", "context-exceeded",
       "session-failed", "busy", "closed", "document-mismatch", "invalid-response", "stale-revision", "stale-view", "permission-denied", "draft-discarded"].includes(error.code)) return error.code;
   return "session-failed";
+}
+
+/** Longest explanation shown under one answer. */
+const explanationLimit = 500;
+
+/** @param error - Unknown execution failure. @returns The explanation the application wrote for people, when it gave one. */
+function readUserMessage(error: unknown): string | undefined {
+  if (error === null || typeof error !== "object" || !("userMessage" in error) || typeof error.userMessage !== "string") return undefined;
+  return error.userMessage.trim().slice(0, explanationLimit) || undefined;
 }

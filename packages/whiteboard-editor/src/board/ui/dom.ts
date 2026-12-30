@@ -72,3 +72,32 @@ export function panel(board: Board, kind: string, title: string): HTMLDivElement
   board.root.append(pane);
   return pane;
 }
+
+/**
+ * @param board - 当前编辑器，只在显示提示时访问宿主窗口。
+ * @returns 替换场景、销毁或提示到期时，释放同一个计时器和提示节点。
+ */
+export function boardWarning(board: Board) {
+  let timer: number | undefined;
+  let alert: HTMLDivElement | undefined;
+
+  /** 提示属于产生它的场景，切换文件时立即移除。 */
+  function clear(): void {
+    if (timer !== undefined) board.win.clearTimeout(timer);
+    timer = undefined;
+    alert?.remove();
+    alert = undefined;
+  }
+
+  /**
+   * @param message - 已翻译的操作提示。
+   */
+  function show(message: string): void {
+    clear();
+    alert = node(board, "div", "qk-board-warning", message);
+    alert.role = "alert";
+    board.root.append(alert);
+    timer = board.win.setTimeout(clear, 4500);
+  }
+  return { show, clear };
+}

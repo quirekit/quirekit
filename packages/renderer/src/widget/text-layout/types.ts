@@ -54,6 +54,8 @@ export interface QuireTextRun {
   readonly letterSpacing?: number | undefined;
   /** Spacing each East Asian grapheme and balanced space takes beyond `letterSpacing` where the line fit balances spaces. */
   readonly wideSpacing?: number | undefined;
+  /** Count the run's ordinary spaces when fitting and aligning a line. */
+  readonly fitSpaces?: boolean | undefined;
   /** Whether pairs of letters are kerned; `false` advances every grapheme by its own width, absent keeps the measurer's default. */
   readonly kerning?: boolean | undefined;
   /** Horizontal glyph-width ratio; tracking and vertical metrics remain independent. */
@@ -528,6 +530,8 @@ export interface QuireTextLayoutOptions {
 export interface QuireTextLineFit {
   /** Allow ordinary blank advances to hang beyond the text boundary. */
   readonly hangTrailingSpaces?: boolean | undefined;
+  /** Include terminal ordinary spaces in underline geometry and fitting. Omit to retain run decoration without changing line fit. */
+  readonly underlineTrailingSpaces?: boolean | undefined;
   /** Use spare space in full-width CJK punctuation to fit the next text group. */
   readonly compressPunctuation?: boolean | undefined;
   /** Remove the blank half between adjacent full-width marks, such as a stop before a closing bracket. */

@@ -5,6 +5,7 @@ import { computed, onMounted, ref, useAttrs } from "vue";
 import { Popover, usePopoverContext } from "@ark-ui/vue/popover";
 import type { QuireKitPopoverBorder } from "../../components/popover";
 import { useModalPortal } from "../shared/surface/modal/portal";
+import { useSurfaceDepth } from "../shared/surface/stack";
 import { anchoredSurfaceStyle } from "../../shared/geometry";
 
 /** Popover Content 的公开属性。 */
@@ -44,6 +45,7 @@ const portal = useQuireOverlayHost(() => portalTarget);
 const context = usePopoverContext();
 const isPortalled = computed(resolvePortalled);
 const { hasModalOwner, disabled: portalDisabled } = useModalPortal(() => isPortalled.value, () => context.value.open);
+const depthStyle = useSurfaceDepth(() => String(context.value.getContentProps().id));
 const attrs = useAttrs();
 const contentStyle = computed(() => ({
   ...anchoredSurfaceStyle,
@@ -74,6 +76,7 @@ function resolvePortalled(): boolean {
     <QuireThemePortal>
       <Popover.Positioner
         :class="['qk-popover__positioner', hasModalOwner && 'qk-popover__positioner--modal']"
+        :style="depthStyle"
         data-scope="popover"
         data-part="positioner"
       >

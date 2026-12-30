@@ -1,5 +1,13 @@
 # @quirekit/editor-ui
 
+## 0.5.1
+
+### Patch Changes
+
+- Every document editor can hand its document name, opening, saving and interface language to the host page with `embedded`. Pass an object to leave out the header or the File menu, remove individual commands with `hiddenFileItems`, or place your own controls in the header with `start` and `end`.
+
+  各文档编辑器可用 `embedded` 把文档名、打开、保存和界面语言交给宿主页面。传入对象时，可以隐藏顶栏或“文件”菜单，用 `hiddenFileItems` 移除单个命令，用 `start` 和 `end` 在顶栏放置自己的控件。
+
 ## 0.5.0
 
 ### Patch Changes

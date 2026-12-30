@@ -33,6 +33,8 @@ export interface QuireTabsProps extends PanelProps {
   wrap?: boolean;
   /** Explicit activation, including re-selecting the current tab. */
   onTriggerClick?: (value: string, event: MouseEvent<HTMLButtonElement>) => void;
+  /** A close request from the button, middle click or Delete; remove the item to complete it and select its neighbour. */
+  onClose?: (value: string) => void;
   /** Inset for built-in panel content. */
   contentPadding?: "default" | "none";
   /** Layout and keyboard axis. */

@@ -24,7 +24,7 @@ export function QuireCheckboxGroup(props: QuireCheckboxGroupProps) {
     toggleAll: () => update(checkboxToggleAll(items, value))
   };
   return <fieldset ref={root} form={form} disabled={disabled} aria-invalid={invalid || undefined}
-    aria-describedby={input?.["aria-describedby"]} aria-errormessage={input?.["aria-errormessage"]}
+    aria-describedby={input?.["aria-describedby"]}
     className={cx("qk-checkbox-group", className)}>
     <legend id={id} className={hideLabel ? "sr-only" : "qk-checkbox-group__label"}>{label}</legend>
     <div className="qk-checkbox-group__content">

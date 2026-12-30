@@ -1,4 +1,4 @@
-import type { Schema } from "@quirekit/pm-model";
+import type { Node, Schema } from "@quirekit/pm-model";
 import type { AttemptRecord, ReceiptLookup } from "@quirekit/collab-service";
 import type { AuthorityOptions } from "../authority/types";
 import type { ActivityHint, EntryFacts, RoomRecordsOptions } from "../records/types";
@@ -115,6 +115,34 @@ export interface LinearActor {
   /** Whether the actor may submit. */
   readonly writable: boolean;
 }
+
+/** The document at one version of a room, which a change made on a member's behalf starts from. */
+export interface RoomBase {
+  /** Storage generation. */
+  readonly generation: string;
+  /** Version of the document. */
+  readonly version: number;
+  /** The document. */
+  readonly doc: Node;
+}
+
+/** A change a server makes on a member's behalf. */
+export interface RoomEdit {
+  /** Whose change it is: records name them, and it joins the undo history of their pages. */
+  readonly actor: Pick<LinearActor, "id" | "name">;
+  /** Document the change was made on, as `exclusive` gave it; what others changed since is kept. */
+  readonly base: RoomBase;
+  /** The changed document, in the room's schema. */
+  readonly doc: Node;
+  /** Hint for the collaboration record. */
+  readonly activity?: ActivityHint | undefined;
+}
+
+/** Outcome of a change made on a member's behalf. */
+export type RoomEditResult =
+  | { readonly accepted: true; readonly version: number }
+  /** `reason` is a rejection code, `generation` when the document was replaced since, `stale` when the room no longer has the base, or `closed`. */
+  | { readonly accepted: false; readonly version: number; readonly reason: string };
 
 /** Room configuration. */
 export interface LinearRoomOptions {

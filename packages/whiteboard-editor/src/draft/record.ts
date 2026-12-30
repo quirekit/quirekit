@@ -12,8 +12,13 @@ export async function draftIdentity(document: WhiteboardDocument, options: White
   // existing boards additionally guard identity, revision, title and native source.
   const source = JSON.stringify(options.insertion ? { title: document.title, scene: document.scene }
     : { id: document.id, revision: document.revision, title: document.title, scene: document.scene });
-  const hash = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
-  return { key, base: Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("") };
+  // 局域网 HTTP 页面可能没有 SubtleCrypto。沿用相同的 SHA-256，草稿仍按原文档和版本隔离。
+  const bytes = new TextEncoder().encode(source);
+  const subtle = globalThis.crypto?.subtle;
+  const hash = subtle
+    ? new Uint8Array(await subtle.digest("SHA-256", bytes))
+    : (await import("@noble/hashes/sha2.js")).sha256(bytes);
+  return { key, base: Array.from(hash, byte => byte.toString(16).padStart(2, "0")).join("") };
 }
 
 /** @param value - Untrusted browser/host storage. @returns Detached bounded checkpoint, preserving unsupported data on failure. */

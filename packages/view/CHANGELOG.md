@@ -1,5 +1,21 @@
 # @quirekit/view
 
+## 0.5.1
+
+### Patch Changes
+
+- Choose a parameter type from the library, drag it into the document or create it without inserting it. Move one occurrence without changing its format or shared answer. Rapid edits and undo or redo in a form can share a rendering frame while preserving each history step. The font picker checks candidate fonts when opened.
+
+  可以从参数库选择类型，拖入正文或仅新建。移动一处参数时保留原格式和共用值。连续填写、撤销和重做可以在同一帧绘制，每一步历史仍然保留。字体菜单在展开时检查候选字体。
+
+- Use the arrow keys to leave a selected parameter placeholder in design mode or move to the previous or next writable occurrence when filling a form. Click a parameter handle to edit its settings without scrolling the document or moving the caret. After moving a parameter by dragging or using the menu, continue typing immediately after it without replacing the answer. Undo typing and moving separately.
+
+  设计时，选中空参数后再按左右键即可移出控件。填写时，左右键从整段提示移到上一处或下一处可填参数。单击正文手柄可编辑参数，页面和光标保持原位。拖动手柄或用菜单移动参数后，光标停在参数后方，可以直接接着写正文，不会覆盖参数值。输入和移动可分开撤销。
+
+- Press Cmd+A or Ctrl+A in a rich text parameter to select only its contents without scrolling away. In fill mode, Select All stays in the current field, including a field inside a rich text answer. Typing at the end of an inline rich text parameter keeps the caret there.
+
+  在富文本参数内按 ⌘A 或 Ctrl+A 只选中其中的内容，页面保持原位。填写时，在内层参数中全选只选该项。行内富文本输入到末尾时，光标也会留在原处。
+
 ## 0.5.0
 
 ### Patch Changes

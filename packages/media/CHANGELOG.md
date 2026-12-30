@@ -1,5 +1,13 @@
 # @quirekit/media
 
+## 0.5.1
+
+### Patch Changes
+
+- Read original pixel dimensions from embedded PNG, JPEG and GIF files when reopening DOCX pictures, including cropped or scaled images.
+
+  重新打开 DOCX 时，按嵌入的 PNG、JPEG 和 GIF 文件读取原始像素尺寸，裁剪或缩放后的图片也保留原图尺寸。
+
 ## 0.5.0
 
 ## 0.4.0

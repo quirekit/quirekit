@@ -1,3 +1,4 @@
+export { parseMindMapFile, serializeQmind } from "./model/file";
 export { parseMindMap, readMindMapDocument, serializeMindMap } from "./model/document";
 export { createMindMapDocument } from "./outline/create";
 export { createMindMapTemplate } from "./templates/create";

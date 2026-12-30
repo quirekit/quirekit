@@ -20,7 +20,7 @@ export const QuireTransfer = /* @__PURE__ */ withRef(function QuireTransfer(prop
   const { items, label = text.label, required = field?.required ?? false, hideLabel, form, name, className } = props;
   const controlId = props.id ?? field?.ids.control ?? id + "-input";
   const labelId = field?.ids.label ?? id + "-label";
-  const help = cx(props["aria-describedby"], input?.["aria-describedby"], invalid && input?.["aria-errormessage"]) || undefined;
+  const help = cx(props["aria-describedby"], input?.["aria-describedby"]) || undefined;
   const source = useMemo(() => transferItems(items, value, "source"), [items, value]);
   const target = useMemo(() => transferItems(items, value, "target"), [items, value]);
   const [pendingSource, selectSource] = useState<string[]>([]);

@@ -24,7 +24,7 @@ Set your issued license with `setQuireKitLicense()` during application startup. 
 
 Use commercial component versions that support the new terms for time-limited or permanent keys. After a renewal, call `setQuireKitLicense(newKey)` to recheck mounted components. An issuer can issue an address-unbound key for desktop or Node use. Offline expiry uses the host clock.
 
-Use the `whiteboard` product for professional whiteboard tools and AI notes. The MIT editor requires no key.
+The `whiteboard` product covers AI notes. All 14 brushes, workshops, the collaboration client and file conversions are available under MIT without a key.
 
 ### OEM vendors
 

@@ -29,10 +29,16 @@ function plain(node: SourceElement) {
   return { node, size, style, positions };
 }
 
-/** @param plan - Current package transaction. @param path - Page entry. @param layer - Single stacking context. */
-function regroup(plan: StaticPlan, path: string, layer: SourceElement): void {
+/**
+ * Regroups plain text without splitting or absorbing a referenced drawing.
+ * @param plan - Current package transaction.
+ * @param path - Page entry.
+ * @param layer - Single stacking context.
+ * @param bound - Objects whose identity must survive normalization.
+ */
+function regroup(plan: StaticPlan, path: string, layer: SourceElement, bound: ReadonlySet<SourceElement>): void {
   const text = plan.base.xml.get(path)!.text;
-  const runs = layer.children.map(plain);
+  const runs = layer.children.map(node => bound.has(node) ? undefined : plain(node));
   for (let i = 0; i < runs.length; i++) {
     const run = runs[i];
     if (!run) continue;
@@ -71,12 +77,16 @@ function regroup(plan: StaticPlan, path: string, layer: SourceElement): void {
   }
 }
 
-/** @param plan - Current document. Keep identities when custom records or document actions could address them. */
-export function groupTextLines(plan: StaticPlan): void {
+/**
+ * Groups neighboring runs only when their object identities are independent.
+ * @param plan - Current document.
+ * @param bound - Drawings participating in semantic records.
+ */
+export function groupTextLines(plan: StaticPlan, bound: ReadonlySet<SourceElement>): void {
   const document = plan.base.xml.get(plan.documentPath)!.root;
   if (sourceChild(document, "CustomTags") || sourceChild(document, "Annotations") || sourceChild(document, "Extensions")) return;
   for (const { path } of plan.base.pages) {
     const content = sourceChild(plan.base.xml.get(path)!.root, "Content");
-    if (content) for (const layer of sourceChildren(content, "Layer")) regroup(plan, path, layer);
+    if (content) for (const layer of sourceChildren(content, "Layer")) regroup(plan, path, layer, bound);
   }
 }

@@ -188,3 +188,17 @@ test.describe("personal phone workspace", () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("quirekit-whiteboard-demo:v1")!).scene)).not.toHaveProperty("view");
   });
 });
+
+test("a LAN browser without SubtleCrypto can reopen a timed pen draft", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(crypto, "subtle", { value: undefined }));
+  await page.goto("/");
+  await page.getByRole("radio", { name: "画笔", exact: true }).click();
+  await page.locator(".qk-board-canvas").click({ position: { x: 330, y: 300 } });
+  await expect(page.getByRole("status").filter({ hasText: "草稿已备份到本机" })).toBeVisible();
+  const source = await page.evaluate(() => window.whiteboardDemo!.getScene());
+  expect(source.elements[0]?.customData).toMatchObject({ quirekitTiming: { offsetsMs: [0] } });
+  page.once("dialog", dialog => dialog.accept());
+  await page.reload();
+  await expect(page.getByRole("button", { name: "本机草稿", exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.whiteboardDemo!.getScene())).toEqual(source);
+});

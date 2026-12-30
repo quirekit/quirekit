@@ -112,7 +112,7 @@ export const whiteboardFileAccept = ".qboard,.excalidraw,.png,.svg,.json,.md,.ma
 
 /** @param editor - Live instance. @returns Formats with installed readers. */
 export function whiteboardAccept(editor?: WhiteboardEditor | null): string {
-  return whiteboardFileAccept + (editor?.professionalFormats ? ",.xmind" : "");
+  return whiteboardFileAccept + (editor?.professionalFormats ? ",.qmind,.xmind" : "");
 }
 
 /** @param editor - Mounted drawing surface. @param file - Explicitly chosen file.
@@ -126,7 +126,7 @@ export async function insertWhiteboardTopics(editor: WhiteboardEditor, file: Fil
       const candidate = JSON.parse(await file.text());
       if (!candidate?.root || candidate.type === "excalidraw") return false;
     } catch { return false; }
-  } else if (!/\.(md|markdown|txt|xmind)$/i.test(file.name)) return false;
+  } else if (!/\.(md|markdown|txt|qmind|xmind)$/i.test(file.name)) return false;
   await editor.insertTopics(file);
   return true;
 }

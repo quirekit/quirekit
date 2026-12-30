@@ -2,6 +2,7 @@ import { useDrawer, type UseDrawerProps } from "@ark-ui/vue/drawer";
 import { computed, provide, ref } from "vue";
 import { createDrawerCloseBoundary, handleDrawerInteractOutside } from "../../components/drawer/close-boundary";
 import { drawerInteractionKey, drawerSideKey } from "./context";
+import { useSurfaceDismissal } from "../shared/surface/stack";
 import type { DrawerRuntime, DrawerRuntimeEvents, DrawerRuntimeIdentity, DrawerRuntimeProps } from "./types";
 
 /**
@@ -12,9 +13,10 @@ import type { DrawerRuntime, DrawerRuntimeEvents, DrawerRuntimeIdentity, DrawerR
  * @returns The Ark provider value and common imperative close entry.
  */
 export function useDrawerRuntime(props: DrawerRuntimeProps, events: DrawerRuntimeEvents, identity?: DrawerRuntimeIdentity): DrawerRuntime {
+  const dismissWithOwner = useSurfaceDismissal();
   const internalOpen = ref(props.defaultOpen ?? false);
   const open = computed(() => props.open ?? internalOpen.value);
-  // Zag 1.43.3 has no public drag rollback after a controlled veto; guarded tasks never start a drag.
+  // Zag has no public drag rollback after a controlled veto; guarded tasks never start a drag.
   const dragEnabled = computed(() => props.dragEnabled !== false && props.onCloseRequest === undefined);
   const side = computed(() => props.side ?? "end");
 
@@ -69,6 +71,11 @@ export function useDrawerRuntime(props: DrawerRuntimeProps, events: DrawerRuntim
       if (props.open === undefined) internalOpen.value = true;
       events.updateOpen(true);
       events.openChange(true);
+    },
+    /** @param event - Dismissal forwarded by a closing layer; a modal task outlives the menu that opened it. */
+    onRequestDismiss(event) {
+      if (props.modal) event.preventDefault();
+      else dismissWithOwner(event);
     },
     onSnapPointChange: events.snapPointChange,
     onTriggerValueChange: events.triggerValueChange

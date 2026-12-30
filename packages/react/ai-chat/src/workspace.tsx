@@ -28,9 +28,9 @@ export function AiChatWorkspace({ controller, locale, welcome, suggestions, oper
   const { messages, reviews, documentEvents, outcome, checkpoints } = state;
   // Typing changes only the draft. Avoid projecting the conversation on every keypress.
   const switchModel = state.models.length > 1, compact = controller.options.responder.compact !== undefined;
-  const branch = state.conversations !== undefined, detailRenderer = !!renderDetail;
+  const ownTools = controller.options.tools, branch = state.conversations !== undefined, detailRenderer = !!renderDetail;
   const rows = useMemo(() => projectAiChatMessages({ messages, reviews, documentEvents, outcome, checkpoints }, language,
-    { resume:true, switchModel, compact, branch, detailRenderer, resultOperation: operationResult?.operationId }), [messages, reviews, documentEvents, outcome, checkpoints, language, switchModel, compact, branch, detailRenderer, operationResult?.operationId]);
+    { resume:true, switchModel, compact, branch, tools: ownTools, detailRenderer, resultOperation: operationResult?.operationId }), [messages, reviews, documentEvents, outcome, checkpoints, language, switchModel, compact, branch, ownTools, detailRenderer, operationResult?.operationId]);
   const list = useRef<QuireChatMessageListHandle>(null);
   const latestCompaction = useMemo(() => messages.at(-1)?.parts?.filter(part => part.kind === "compaction").at(-1)?.id, [messages]);
   useEffect(() => { if (state.compacting) list.current?.scrollToLatest(); }, [state.compacting]);
@@ -86,7 +86,7 @@ export function AiChatWorkspace({ controller, locale, welcome, suggestions, oper
                 : part.name === "document-result" && outcome ? <DocumentResult key={part.id} result={part.data as AiChatOutcome}
                   controller={controller} state={state} locale={language} draft={tools.addToDraft} located={() => { if (phone) onClose?.(); }}/>
                 : part.name === "task-progress" ? <TaskProgress task={part.data as ChatPlan} locale={language} controller={controller} tools={tools}/>
-                : part.name === "task-usage" ? <TaskUsage task={part.data as AiChatExecutionTraceEntry} locale={language}/>
+                : part.name === "task-usage" ? <TaskUsage task={part.data as AiChatExecutionTraceEntry} locale={language} tools={ownTools}/>
                 : part.name === "sources" ? <Sources log={part.data as ChatSourceLog} locale={language} tools={tools}/>
                 : part.name === "document-references" ? <References locale={language} items={part.data as readonly AiChatReference[]}
                   source={controller.options.references} located={() => { if (phone) onClose?.(); }}/>

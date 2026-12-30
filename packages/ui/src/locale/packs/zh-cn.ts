@@ -76,6 +76,7 @@ import * as selectionHandles from "../components/selection-handles";
 import * as iconCatalog from "../components/icon-catalog";
 import * as fileUpload from "../components/file-upload";
 import * as jsonViewer from "../components/json-viewer";
+import * as tabs from "../components/tabs";
 
 /** Built-in Simplified Chinese, the default when no language is chosen. */
 export const quireKitZhCN: QuireKitLocale = {
@@ -157,6 +158,7 @@ export const quireKitZhCN: QuireKitLocale = {
     iconCatalog: iconCatalog.zhCN,
     fileUpload: fileUpload.zhCN,
     htmlSandbox: htmlSandbox.zhCN,
-    jsonViewer: jsonViewer.zhCN
+    jsonViewer: jsonViewer.zhCN,
+    tabs: tabs.zhCN
   }
 };

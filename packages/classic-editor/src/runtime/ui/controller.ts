@@ -1,12 +1,13 @@
 import type {
   ClassicEditorSidebarOpenOptions,
+  ClassicEditorSidebarSide,
   ClassicEditorUiController,
   ClassicEditorUiSemanticSnapshot,
   ClassicEditorUiState,
   ClassicEditorUiStateListener,
   ClassicEditorZoomMode
 } from "../../types";
-import { createState, freezeUiState, sameUiState, withVisible } from "./state";
+import { classicEditorSidebarKey, createState, freezeUiState, sameUiState, withVisible } from "./state";
 import { builtinClassicEditorPanelIds } from "../../preset/builtin/ids";
 import {
   assertClassicEditorSemanticFreshness,
@@ -112,15 +113,14 @@ export class ClassicEditorUiControllerRuntime implements ClassicEditorUiControll
    * @param side - Sidebar side.
    * @param visible - Requested visibility.
    */
-  setSidebarVisible(side: "left" | "right", visible: boolean): void {
-    const key = side === "left" ? "leftSidebar" : "rightSidebar";
+  setSidebarVisible(side: ClassicEditorSidebarSide, visible: boolean): void {
+    const key = classicEditorSidebarKey(side);
     this.commit({ ...this.stateValue, [key]: withVisible(this.stateValue[key], visible) });
   }
 
   /** @param side - Sidebar side. */
-  toggleSidebar(side: "left" | "right"): void {
-    const key = side === "left" ? "leftSidebar" : "rightSidebar";
-    this.setSidebarVisible(side, !this.stateValue[key].visible);
+  toggleSidebar(side: ClassicEditorSidebarSide): void {
+    this.setSidebarVisible(side, !this.stateValue[classicEditorSidebarKey(side)].visible);
   }
 
   /**
@@ -129,7 +129,7 @@ export class ClassicEditorUiControllerRuntime implements ClassicEditorUiControll
    * @param options - Optional target-navigation request.
    */
   openSidebarPanel(
-    side: "left" | "right",
+    side: ClassicEditorSidebarSide,
     panelId: string,
     options?: ClassicEditorSidebarOpenOptions
   ): void {
@@ -140,7 +140,7 @@ export class ClassicEditorUiControllerRuntime implements ClassicEditorUiControll
     if (options?.targetId !== undefined && targetId === "") {
       throw new RangeError("Classic Editor sidebar target ids must not be empty.");
     }
-    const key = side === "left" ? "leftSidebar" : "rightSidebar";
+    const key = classicEditorSidebarKey(side);
     const previous = this.stateValue[key];
     this.commit({
       ...this.stateValue,
@@ -159,7 +159,7 @@ export class ClassicEditorUiControllerRuntime implements ClassicEditorUiControll
   }
 
   /** @param side - Sidebar side. */
-  closeSidebar(side: "left" | "right"): void {
+  closeSidebar(side: ClassicEditorSidebarSide): void {
     this.setSidebarVisible(side, false);
   }
 

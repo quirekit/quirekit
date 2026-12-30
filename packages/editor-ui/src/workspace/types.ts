@@ -48,3 +48,46 @@ export interface EditorToolbarPlugin<Engine> extends EditorToolbarContribution {
 
 /** Office workspace identities, shared by native shells. */
 export type OfficeProduct = keyof typeof import("./products").officeTabs;
+
+/**
+ * Renders host controls into the editor header.
+ * @param container - Empty element inside the header, kept until the editor unmounts.
+ * @returns Optional cleanup run before the container is removed.
+ */
+export type EditorHostMount = (container: HTMLElement) => void | (() => void);
+
+/** What a document platform changes about the header of an editor it embeds. */
+export interface EditorEmbedding {
+  /** Set to false to leave out the header with its task tabs and toolbar, for example while reading. */
+  readonly header?: boolean | undefined;
+  /** Set to false to leave out the File menu. */
+  readonly fileMenu?: boolean | undefined;
+  /** Further File menu commands to leave out, by value and at any level. */
+  readonly hiddenFileItems?: readonly string[] | undefined;
+  /** Host controls next to the File menu, where a standalone editor shows the document name. */
+  readonly start?: EditorHostMount | undefined;
+  /** Host controls at the trailing end of the header. */
+  readonly end?: EditorHostMount | undefined;
+}
+
+/**
+ * Whether a document platform owns the document's name, opening, saving, appearance and interface language. An object
+ * also adjusts the remaining header.
+ */
+export type EditorEmbeddingOption = boolean | EditorEmbedding;
+
+/** Embedding setting with every default applied. */
+export interface ResolvedEditorEmbedding {
+  /** Whether the editor is part of a host page. */
+  readonly embedded: boolean;
+  /** Whether the header with tabs and toolbar is rendered. */
+  readonly header: boolean;
+  /** Whether the File menu is rendered. */
+  readonly fileMenu: boolean;
+  /** Additional commands to leave out. */
+  readonly hiddenFileItems: readonly string[];
+  /** Host controls next to the File menu. */
+  readonly start: EditorHostMount | undefined;
+  /** Host controls at the trailing end. */
+  readonly end: EditorHostMount | undefined;
+}

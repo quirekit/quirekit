@@ -15,13 +15,15 @@ export const Conversion = workspaceService("conversion", {
     add("line", t("从表格插入折线图", "Line chart from table"), () => insertData(board, "line"));
     add("radar", t("从表格插入雷达图", "Radar chart from table"), () => insertData(board, "radar"));
   },
-  /** @param file - Size-checked XMind or JSON file. @returns Validated topic trees. */
+  /** @param file - Size-checked QMind, JSON or XMind file. @returns Validated topic trees. */
   async read(file) {
     if (/\.xmind$/i.test(file.name)) {
       const { importXmindFile } = await import("@quirekit/mind-map/xmind");
       return (await importXmindFile(new Uint8Array(await file.arrayBuffer()))).sheets.map(sheet => sheet.document);
     }
-    return [(await import("@quirekit/mind-map")).parseMindMap(await file.text())];
+    const { parseMindMapFile } = await import("@quirekit/mind-map");
+    const source = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    return [parseMindMapFile(source, /\.qmind$/i.test(file.name) ? "qmind" : undefined)];
   },
   /** @param doc - Semantic projection. @param format - Requested interchange. @returns Encoded download. */
   async write(doc, format) {
@@ -29,6 +31,7 @@ export const Conversion = workspaceService("conversion", {
       const { exportXmindFile } = await import("@quirekit/mind-map/xmind");
       return new Blob([new Uint8Array((await exportXmindFile(doc)).bytes)], { type: "application/octet-stream" });
     }
-    return new Blob([(await import("@quirekit/mind-map")).serializeMindMap(doc)], { type: "application/json" });
+    const { serializeQmind, serializeMindMap } = await import("@quirekit/mind-map");
+    return new Blob([format === "json" ? serializeMindMap(doc) : serializeQmind(doc)], { type: "application/json" });
   }
 });

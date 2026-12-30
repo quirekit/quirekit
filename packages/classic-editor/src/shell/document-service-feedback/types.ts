@@ -27,7 +27,7 @@ export interface ClassicEditorDocumentServiceFeedbackItem {
 /** One explanation of a distinct effect from a document operation. */
 export interface ClassicEditorDocumentServiceIssue {
   /** Stable category used to merge messages from repeated occurrences. */
-  readonly impact: Exclude<ClassicEditorDocumentServiceImpact, "none">;
+  readonly impact: Exclude<ClassicEditorDocumentServiceImpact, "none"> | "parameter-link";
   /** Localized title for the category. */
   readonly title: string;
   /** Localized effect and action the user can take. */

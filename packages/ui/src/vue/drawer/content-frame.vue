@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { panelCloseClass } from "../../shared/controls";
 import QuireThemePortal from "../theme-provider/portal.vue";
-import { Drawer } from "@ark-ui/vue/drawer";
+import { Drawer, useDrawerContext } from "@ark-ui/vue/drawer";
 import { computed, inject } from "vue";
 import type { DrawerContentFrameProps as Props } from "./types";
 import QuireIcon from "../icon/icon.vue";
 import { drawerInteractionKey, drawerSideKey } from "./context";
+import { useSurfaceDepth } from "../shared/surface/stack";
 import { useQuireKitMessages } from "../locale-provider/context";
 
 /** Drawer Content 的固定内容区域。 */
@@ -31,6 +32,8 @@ const props = withDefaults(defineProps<Props>(), {
 });
 defineSlots<Slots>();
 const text = useQuireKitMessages("drawer");
+const drawer = useDrawerContext();
+useSurfaceDepth(() => String(drawer.value.getContentProps().id));
 
 const side = inject(drawerSideKey);
 const interaction = inject(drawerInteractionKey);

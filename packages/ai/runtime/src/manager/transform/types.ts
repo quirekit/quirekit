@@ -14,6 +14,8 @@ export interface QuireAiModelCompletionRequest {
   readonly prompt: string;
   /** User-selected images for a vision-enabled task. */
   readonly images?: readonly QuireAiModelImage[] | undefined;
+  /** Optional UTF-8 limit on the serialized provider request, checked before transport. */
+  readonly maxRequestBytes?: number;
   /** Cancellation of the transform. */
   readonly signal: AbortSignal;
 }

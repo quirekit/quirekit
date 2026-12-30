@@ -1,6 +1,7 @@
 import { whiteboardMaximumBytes } from "@quirekit/whiteboard";
 import type { TaskContext, TaskOptions } from "@quirekit/whiteboard-core";
 import { validated } from "../model/scene";
+import { boxOf } from "../model/geometry";
 import { scopedScene } from "../model/subset";
 import { taskSource } from "./source";
 import { renderer } from "../render/snapshot";
@@ -63,6 +64,22 @@ export function bindTasks(board: Board) {
         pageId: source.pageId,
         signal,
         scene: structuredClone(scene),
+        objectBounds: () => scene.elements.map(boxOf),
+        async previewRegion(numbers, maxScale) {
+          signal.throwIfAborted();
+          if (!numbers.length || numbers.length > scene.elements.length || !Number.isFinite(maxScale) || maxScale <= 0)
+            throw new RangeError("invalid preview region");
+          const items = numbers.map((n, i) => {
+            const item = scene.elements[n - 1];
+            if (!Number.isInteger(n) || !item || n <= (numbers[i - 1] ?? 0)) throw new RangeError("invalid preview order");
+            return item;
+          });
+          // Keep source numbers and pixels aligned even when the user subsequently changes the viewport.
+          const subset = scopedScene(scene, items);
+          const image = await renderer(board.owner, board.registry.addInkRenderers, maxScale)(subset);
+          signal.throwIfAborted();
+          return image.preview.dataUrl;
+        },
         preview: async () => {
           signal.throwIfAborted();
           image ??= renderer(board.owner, board.registry.addInkRenderers)(scene).then((result) => result.preview.dataUrl);

@@ -1,12 +1,12 @@
 import type { QuireEditor } from "@quirekit/core";
 import type { QuirePageGeometry } from "@quirekit/layout/pagination";
 import type { QuireTextMeasurer } from "@quirekit/layout/text";
-import type { QuireDisplayList, QuireRect } from "@quirekit/renderer";
+import type { QuireDisplayList, QuireDocumentRange, QuireRect } from "@quirekit/renderer";
 import type { QuireLayoutNode, QuireParagraphFormatting } from "@quirekit/view-engine";
 
 /** Effective, format-neutral paragraph policies shared by layout and fixed-layout semantic adapters. */
 export type ClassicEditorParagraphFormatting = Pick<QuireParagraphFormatting,
-  "pagination" | "lineSpacing" | "snapToGrid" | "avoidPunctuationBreaks" | "autoSpacing" | "tabs" | "alignment" | "lineFit">;
+  "pagination" | "lineSpacing" | "snapToGrid" | "avoidPunctuationBreaks" | "autoSpacing" | "tabs" | "alignment" | "lineFit" | "frame">;
 
 /** Resolved Classic policy for one fixed-layout export pass. */
 export interface ClassicEditorFixedLayoutGeometry {
@@ -34,6 +34,12 @@ export interface ClassicEditorFixedLayoutFramePage {
   readonly pageIndex: number;
   /** Page rectangle in document-space CSS pixels. */
   readonly pageRect: QuireRect;
+  /** The physical sheet contains no document range and continues the preceding page's end position. */
+  readonly emptyContinuation?: true;
+  /** Source position of the terminal section whose bottom region fits this sheet. */
+  readonly terminalSectionPosition?: number;
+  /** Whole paragraphs suppressed by the active page model on a terminal sheet after padding. */
+  readonly omittedBandRanges?: readonly QuireDocumentRange[];
   /** Body (content) rectangle of this page in document-space CSS pixels, when layout reports it. */
   readonly bodyRect?: QuireRect;
   /** Persistent content commands, excluding caret and overlay presentation. */

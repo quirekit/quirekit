@@ -12,7 +12,7 @@ onBeforeUnmount(release);
 </script>
 <template>
   <QuireLocaleProvider :locale="locale">
-    <BlockWorkspace :instance="instance" :title="title" @update:title="emit('update:title', $event)" @change="emit('change')">
+    <BlockWorkspace :instance="instance" :embedded="embedded" :title="title" @update:title="emit('update:title', $event)" @change="emit('change')">
       <template v-if="$slots.assistant" #assistant="context"><slot name="assistant" v-bind="context" /></template>
       <template #header-actions><slot name="header-actions" /></template>
       <template #tools="context"><slot name="tools" v-bind="context" /></template>
