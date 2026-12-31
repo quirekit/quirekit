@@ -83,7 +83,7 @@ export function join(board: Board, host?: WhiteboardTransport, baseline?: typeof
     versions = next;
     const id = book.current.id;
     book.state = state;
-    board.sources.clear();
+    board.sources.leave();
     if (delta.some((e) => e.kind === "file") || id !== book.current.id) board.loadImages();
     const retained =
       id === book.current.id ? board.scene.elements.filter((e) => !e.isDeleted && board.selected.has(e.id)).map((e) => e.id) : [];

@@ -9,6 +9,8 @@ it("publishes only the last visible scale of a frame and never refreshes the too
     lifetime: new AbortController(),
     options: { onStateChange: vi.fn() },
     camera: { k: 1 },
+    viewListeners: new Set<(view: unknown) => void>(),
+    sources: { views: { settle: vi.fn() } },
     refreshZoom: vi.fn(),
     refresh: vi.fn(),
     render: vi.fn()
@@ -38,4 +40,49 @@ it("publishes only the last visible scale of a frame and never refreshes the too
   expect(host.win.cancelAnimationFrame).toHaveBeenCalledWith(12);
   draw();
   expect(requestAnimationFrame).toHaveBeenCalledTimes(3);
+});
+
+it("reports a moved view once per painted frame, survives a failing listener and stays quiet at rest", () => {
+  const frames: FrameRequestCallback[] = [];
+  const seen: unknown[] = [];
+  let reads = 0;
+  const host = {
+    win: { requestAnimationFrame: (run: FrameRequestCallback) => frames.push(run), cancelAnimationFrame: vi.fn() },
+    lifetime: new AbortController(),
+    options: {},
+    camera: { x: 0, y: 0, k: 1 },
+    /** @returns The projected center, counted to prove idle boards do no work. */
+    get view() {
+      reads++;
+      return { pageId: "p", point: { x: 400 - host.camera.x, y: 300 - host.camera.y }, k: host.camera.k, fitted: false };
+    },
+    viewListeners: new Set<(view: unknown) => void>(),
+    sources: { views: { settle: vi.fn() } },
+    refreshZoom: vi.fn(),
+    refresh: vi.fn(),
+    render: vi.fn()
+  };
+  const { draw } = schedulePresentation(host as unknown as Board);
+  draw();
+  frames.shift()!(0);
+  expect(reads).toBe(0);
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  host.viewListeners.add(() => { throw new Error("host"); });
+  host.viewListeners.add(view => seen.push(view));
+  draw();
+  frames.shift()!(16);
+  for (const x of [10, 20, 30]) {
+    host.camera.x = x;
+    draw();
+  }
+  expect(frames).toHaveLength(1);
+  frames.shift()!(32);
+  draw();
+  frames.shift()!(48);
+  expect(seen).toEqual([
+    { pageId: "p", point: { x: 400, y: 300 }, k: 1, fitted: false },
+    { pageId: "p", point: { x: 370, y: 300 }, k: 1, fitted: false }
+  ]);
+  expect(error).toHaveBeenCalledTimes(2);
+  error.mockRestore();
 });

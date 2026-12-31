@@ -4,6 +4,7 @@ import {overviewMap} from "./ui/navigation/map";
 import { resolveKit } from "./extensions/preset";
 import type { CommandPort } from "@quirekit/whiteboard-core";
 import { resizeLayer } from "./input/pointer/resize";
+import { RelationLayer } from "./files/relations/layer";
 import { FileSession } from "./files/session";
 import { PageBook } from "./pages/book";
 import { readWhiteboardDocument, WhiteboardError } from "@quirekit/whiteboard";
@@ -29,6 +30,7 @@ export class Board {
   room: import("./extensions/types").Room | undefined;
   readonly services: import("./extensions/types").WorkspaceServices;
   readonly sources: FileSession;
+  readonly relations: RelationLayer;
   erasing: ReadonlySet<string> | undefined;
   readonly map: ReturnType<typeof overviewMap>;
   tableMenu?: (text: string, rows: number, plain: () => void) => void;
@@ -41,6 +43,7 @@ export class Board {
   private cached?:{source:Scene;ids:Set<string>;items:Item[]};
   selected = new Set<string>();
   readonly selectionListeners = new Set<() => void>();
+  readonly viewListeners = new Set<(view: import("./types").WhiteboardView) => void>();
   /** @param ids - Expanded membership, replaced atomically at selection and page boundaries. */
   publishSelection(ids: Set<string>): void {
     if (this.loop && (ids.size !== this.selected.size || [...ids].some(id => !this.selected.has(id)))) this.loop = undefined;
@@ -137,6 +140,7 @@ export class Board {
     this.canvas.className = "qk-board-canvas";
     this.handles = resizeLayer(this.owner);
     this.root.append(this.canvas, this.handles);
+    this.relations = new RelationLayer(this);
     // A library page has already passed its own byte budget. The transient file wrapper is not persisted.
     const scene = options.bookPage ? options.document.scene : readWhiteboardDocument(options.document).scene;
     this.book = new PageBook(validated(scene), options.bookPage);
@@ -168,6 +172,10 @@ export class Board {
   get at(): Point {
     return scenePoint(this.camera, this.midpoint);
   }
+  /** @returns Current page and visible center, including while the page is fitted. */
+  get view(): import("./types").WhiteboardView {
+    return { pageId: this.book.current.id, point: this.at, k: this.camera.k, fitted: !!this.camera.fitted };
+  }
   /** @returns Stable selected objects in paint order. */
   get selection(): Item[] {
     if(!this.selected.size)return [];
@@ -195,6 +203,7 @@ export class Board {
     this.closePanel();
     this.lifetime.abort();
     this.selectionListeners.clear();
+    this.viewListeners.clear();
     this.sources.clear();
     this.clearWarning();
     this.root.remove();

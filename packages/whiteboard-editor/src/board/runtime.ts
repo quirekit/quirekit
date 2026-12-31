@@ -173,9 +173,18 @@ function activate(board: Board, options:WhiteboardEditorOptions):WhiteboardEdito
     },
     setFileSource: source => {
       if (board.lifetime.signal.aborted || source === board.sources.source) return;
-      board.sources.clear();
-      board.sources.source = source;
+      board.sources.replace(source);
+      board.relations.reset();
       board.state();
+    },
+    setFileRelations: relations => {
+      if (!board.lifetime.signal.aborted) board.relations.set(relations);
+    },
+    refreshFiles: ids => board.sources.views.refresh(ids),
+    getView: () => board.view,
+    onViewChange: listener => {
+      board.viewListeners.add(listener);
+      return () => board.viewListeners.delete(listener);
     },
     setEmbedOrigins: origins => {
       board.origins = origins;

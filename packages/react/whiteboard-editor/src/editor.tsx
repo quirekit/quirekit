@@ -109,6 +109,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
   });
   useEffect(() => { props.onDraftPending?.(blocked); },[blocked,props.onDraftPending]);
   useLayoutEffect(() => { run(instance => instance.setFileSource(props.fileSource)); }, [engine,props.fileSource]);
+  useLayoutEffect(() => { run(instance => instance.setFileRelations?.(props.fileRelations)); }, [engine,props.fileRelations]);
   useLayoutEffect(() => { run(instance => instance.setReadOnly(readOnly)); }, [engine,readOnly]);
   useEffect(() => { run(instance => instance.setLocale(locale)); }, [engine, locale]);
   useEffect(() => { run(instance => instance.setEmbedOrigins?.(props.embedOrigins)); }, [engine, props.embedOrigins]);
@@ -233,7 +234,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
     </section>
     {filesOpen && props.library && engine && <BookShelf options={props.library} source={engine} title={props.document.title} locale={locale} dismiss={dismissFiles}>
       {(page,ready,change)=><PageEditor key={page.key} document={page.document} {...(props.theme ? {theme:props.theme} : {})} locale={locale} header={false} bookPage={page.info}
-        extensions={page.extensions} fileSource={props.fileSource} embedOrigins={props.embedOrigins} onReady={ready} onChange={change}/>}
+        extensions={page.extensions} fileSource={props.fileSource} fileRelations={props.fileRelations} embedOrigins={props.embedOrigins} onReady={ready} onChange={change}/>}
     </BookShelf>}
   </QuireIconProvider></QuireThemeProvider></QuireLocaleProvider>;
 });

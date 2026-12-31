@@ -90,6 +90,13 @@ export interface WhiteboardEditorOptions {
   /** Lightweight source invalidation. */ readonly onChange?: () => void;
   /** @param state - Tool and viewport projection. */ readonly onStateChange?: (state: WhiteboardEditorState) => void;
 }
+/** Visible part of the active page. */
+export interface WhiteboardView {
+  /** Active page. */ readonly pageId: string;
+  /** Scene position at the center of the viewport. */ readonly point: import("./model/types").Point;
+  /** Zoom factor. */ readonly k: number;
+  /** Whether the page follows the viewport automatically. */ readonly fitted: boolean;
+}
 /** Isolated whiteboard runtime, loaded only while authoring. */
 export interface WhiteboardEditor extends WorkspaceAPI<readonly []> {
   /** Accept additional topic formats only when a converter is installed. */
@@ -134,6 +141,14 @@ export interface WhiteboardEditor extends WorkspaceAPI<readonly []> {
   setEmbedOrigins?(origins: readonly string[] | undefined): void;
   /** @param source - Replaces host permissions, cancelling stale operations and dropping authorized previews. */
   setFileSource(source: import("./files/types").WhiteboardFileSource | null | undefined): void;
+  /** @param relations - Lines between file cards, or null to hide them. They never enter the document or an export. */
+  setFileRelations?(relations: readonly import("./files/types").WhiteboardFileRelation[] | null | undefined): void;
+  /** @param fileIds - Changed originals. Omit to reread every loaded card. Old content stays until the new reading arrives. */
+  refreshFiles?(fileIds?: readonly string[]): void;
+  /** @returns The visible page area, also while it is fitted. */
+  getView?(): WhiteboardView;
+  /** @param listener - Called at most once per painted frame after the view changed. @returns Unsubscribe. */
+  onViewChange?(listener: (view: WhiteboardView) => void): () => void;
   /** @param value - Presentation theme; never persisted in source. */ setTheme(value: "light" | "dark"): void;
   /** @param value - Host interface language; never changes document content. */ setLocale(value: string): void;
   /** @returns Current manual view in scene coordinates, or null when auto-fitting. */

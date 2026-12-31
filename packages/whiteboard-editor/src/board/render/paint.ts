@@ -127,7 +127,7 @@ function drawItem(ctx: CanvasRenderingContext2D, item: Item, options: PaintOptio
       : color;
   ctx.fillStyle = "transparent";
   ctx.fillStyle = String(item.backgroundColor ?? "transparent");
-  if (fileCard(item)) paintFile(ctx, item, options.fileViews?.get(item.id), options.english);
+  if (fileCard(item)) paintFile(ctx, item, options.fileViews?.pending(item) ? "pending" : options.fileViews?.of(item), options.english);
   else if (item.type === "text") drawText(ctx, item);
   else if (item.type === "image") {
     const image = options.images?.get(String(item.fileId));

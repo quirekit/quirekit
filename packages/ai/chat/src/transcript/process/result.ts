@@ -34,13 +34,16 @@ export function projectTool(id: string, entry: AiChatExecutionTraceEntry | undef
   const title = tool?.title ?? (zh ? "文档操作" : "Document operation");
   // Built-in tools report progress in English for diagnostics, so only the host's own words are shown.
   const saying = state === "running" && !counted && (tool?.own || entry?.progress) ? progress?.summary : undefined;
+  // What a finished step dealt with, such as the file it read, tells repeated calls of one tool apart.
+  const said = state === "succeeded" && tool?.own ? entry?.progress?.summary : undefined;
   const part: QuireKitChatToolPart = {
     id, kind: "tool", state, title,
     ...(tool?.icon ? { icon: tool.icon } : {}),
     ...(waiting ? { stateLabel: locale === "zh-CN" ? "等待批准" : "Awaiting approval" }
       : counted ? { stateLabel: locale === "zh-CN" ? `已处理 ${progress.done}/${progress.total}` : `${progress.done} of ${progress.total} done` }
       : saying ? { stateLabel: saying }
-      : outcome?.label ? { stateLabel: outcome.label } : {}),
+      : outcome?.label ? { stateLabel: outcome.label }
+      : said ? { stateLabel: said } : {}),
     ...(entry?.arguments === undefined ? {} : { input: stringify(entry.arguments)! }),
     ...(output === undefined ? {} : { output: stringify(output)! }),
     ...(state === "failed" && operation?.committed ? { error: zh

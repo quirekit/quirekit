@@ -11,6 +11,7 @@ export interface WhiteboardEditorProps {
   /** Enable the page-scoped assistant and its model settings. */ readonly ai?:boolean | undefined;
   /** Mount-time tool and command set. */ readonly extensions?: readonly import("@quirekit/whiteboard-core").AnyExtension[] | undefined;
   /** Optional host file access. Omission keeps all file references inert. */ readonly fileSource?: import("../board/files/types").WhiteboardFileSource | null | undefined;
+  /** Lines between file cards, stored by the host. Null or omission hides them. */ readonly fileRelations?: readonly import("../board/files/types").WhiteboardFileRelation[] | null | undefined;
   /** Optional exact HTTPS origins for interactive web cards. An empty list keeps every card static. */
   readonly embedOrigins?: readonly string[] | undefined;
   /** Optional host transport. Content is shared only after explicit connection. */

@@ -50,3 +50,17 @@ export function portableReferences(scene: Scene): Scene {
   const rest = pages.rest.map(page => ({ ...page, scene: portableReferences(page.scene as Scene) }));
   return { ...scene, elements, quirekitPages: { ...pages, rest } };
 }
+
+const keys = new WeakMap<Item, { reference: WhiteboardFileReference; key: string } | null>();
+/** @param item - Immutable scene object. @returns Its locator with one comparable identity, validated once per object. */
+export function locate(item: Item): { reference: WhiteboardFileReference; key: string } | undefined {
+  let found = keys.get(item);
+  if (found === undefined) {
+    const reference = referenceFor(item);
+    found = reference
+      ? { reference, key: JSON.stringify([reference.namespace, reference.fileId, reference.range, reference.version]) }
+      : null;
+    keys.set(item, found);
+  }
+  return found ?? undefined;
+}

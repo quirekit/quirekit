@@ -12,6 +12,7 @@ import type { QuireClipboardResourcePastePreparation } from "./types";
  * @param copied - Validated resources carried beside the slice.
  * @param view - Mounted view that owns clipboard prop lookup.
  * @param html - Optional sanitized external HTML from the rich-paste route.
+ * @param transfer - Whether a program brings the content from another document instead of a person pasting it.
  * @returns Prepared slice and mutations, or null when no owner handled data.
  */
 export function prepareQuireClipboardResourcePaste(
@@ -19,7 +20,8 @@ export function prepareQuireClipboardResourcePaste(
   slice: Slice,
   copied: readonly QuireClipboardResource[],
   view: QuireMountedEditorView,
-  html?: string
+  html?: string,
+  transfer = false
 ): QuireClipboardResourcePastePreparation | null {
   let resources = copied;
   view.someProp("quireClipboardPastedResources", (change) => {
@@ -28,10 +30,10 @@ export function prepareQuireClipboardResourcePaste(
   });
   // What resources carry, such as a text box's text, is remapped with the pasted content in one pass.
   const attached = attachCarriedContent(slice, resources, view);
-  const prepared = prepare(editor, attached?.slice ?? slice, resources, view, html);
+  const prepared = prepare(editor, attached?.slice ?? slice, resources, view, html, transfer);
   if (prepared === null || attached === null) return prepared;
   const parts = attached.split(prepared.slice);
-  if (parts === null) return prepare(editor, slice, resources, view, html);
+  if (parts === null) return prepare(editor, slice, resources, view, html, transfer);
   return { slice: parts.slice, contributions: prepared.contributions, carried: parts.carried };
 }
 
@@ -43,6 +45,7 @@ export function prepareQuireClipboardResourcePaste(
  * @param resources - Resources of the paste.
  * @param view - Receiving view.
  * @param html - Optional external HTML.
+ * @param transfer - Whether a program brings the content from another document.
  * @returns Remapped slice and contributions, or null when no owner handled data.
  */
 function prepare(
@@ -50,7 +53,8 @@ function prepare(
   slice: Slice,
   resources: readonly QuireClipboardResource[],
   view: QuireMountedEditorView,
-  html?: string
+  html: string | undefined,
+  transfer: boolean
 ): QuireClipboardResourcePastePreparation | null {
   let preparedSlice = slice;
   const contributions: QuireClipboardResourcePasteContribution[] = [];
@@ -60,7 +64,8 @@ function prepare(
       editor,
       slice: preparedSlice,
       resources,
-      ...(html === undefined ? {} : { html })
+      ...(html === undefined ? {} : { html }),
+      ...(transfer ? { transfer } : {})
     });
     if (contribution !== null) {
       preparedSlice = contribution.slice;

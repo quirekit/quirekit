@@ -16,7 +16,7 @@ function activateAt(board: Board, point: Point): void {
     if (!item || !board.selected.has(item.id)) return;
     board.choose("selection");
   }
-  if (item && fileCard(item)) return board.sources.inspect(item);
+  if (item && fileCard(item)) return void board.sources.open(item);
   if (board.readOnly || item?.locked || (item && !hit(item, point, 8 / board.camera.k) && item.type !== "rectangle")) return;
   if (item && !sticky(item) && groups(item).length && !board.innerGroup) {
     board.innerGroup=groups(item).at(-1);

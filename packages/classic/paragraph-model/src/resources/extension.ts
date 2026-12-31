@@ -1,4 +1,4 @@
-import { Extension, type QuireEditorProps } from "@quirekit/core";
+import { Extension, readQuireDocumentTransfer, type QuireEditorProps } from "@quirekit/core";
 import { Plugin, ReplaceAroundStep, ReplaceStep, type EditorState, type Slice, type Transaction } from "@quirekit/pm";
 import type { WordRevisionSockets } from "@quirekit/classic-revision-contract";
 import { changedWordResources } from "./changed";
@@ -53,7 +53,8 @@ function createWordResourcePlugin(table: WordResourceTable): Plugin {
   };
   return new Plugin({
     key: wordResourcesKey, props,
-    filterTransaction: (tr, state) => tr.getMeta("uiEvent") !== "paste" || !insertsUse(tr, table) || !losesResource(tr, state, table),
+    filterTransaction: (tr, state) => (tr.getMeta("uiEvent") !== "paste" && readQuireDocumentTransfer(tr) === undefined)
+      || !insertsUse(tr, table) || !losesResource(tr, state, table),
     appendTransaction(transactions, _before, state) {
       const edits = transactions.filter(isLocalEdit);
       const tr = state.tr;

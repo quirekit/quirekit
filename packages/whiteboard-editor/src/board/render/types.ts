@@ -2,7 +2,7 @@
 export interface PaintOptions {
   /** Optional brush implementations provided by this surface. */
   inks?: import("@quirekit/whiteboard-core").InkRenderers | undefined;
-  /** Only live screen projection may supply resolved file information. */ fileViews?: ReadonlyMap<string, import("../files/types").WhiteboardFileResolution>;
+  /** Only live screen projection may supply resolved file information. */ fileViews?: Pick<import("../files/views").FileViews, "of" | "pending">;
   /** Locale for ephemeral and placeholder file labels. */ english?: boolean;
   /** Scene-space exclusion for the active pixel eraser. */ inkClip?: Path2D | undefined;
   /** Objects pending one erase gesture. */ erasing?: ReadonlySet<string> | undefined;

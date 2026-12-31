@@ -47,6 +47,8 @@ export function contextCommands(
   if(linked?.link)add({value:"openLink",label:t("打开链接","Open link"),icon:"externalLink"},()=>openLink(board,linked));
   if (file && board.sources.available(file)) {
     add({ value: "file", label: t("查看文件", "View file"), icon: "fileText" }, () => board.sources.inspect(file));
+    for (const { value, label, icon, disabled } of board.sources.actions(file))
+      add({ value: "file-" + value, label, icon, disabled: !!disabled }, () => void board.sources.act(file, value));
     separate();
   }
   if (board.readOnly) {

@@ -24,8 +24,8 @@ export function transitionPage(board: Board, action: () => void, browse: boolean
     return;
   }
   if (board.book.state === before) return;
-  // Crossing page or history boundaries invalidates permissions cached for the previous visit.
-  board.sources.clear();
+  // Pending host work belongs to the previous visit.
+  board.sources.leave();
   // An edit undo keeps the same surviving logical objects editable. Never carry a selection across pages.
   const retained =
     page.id === board.book.current.id && board.selected.size

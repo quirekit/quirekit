@@ -83,7 +83,8 @@ export const UndoRedo = Extension.create<UndoRedoOptions, UndoRedoStorage>({
       state: {
         ...state,
         /**
-         * Full imports establish a baseline only when the editor accepts the transaction.
+         * Full imports establish a baseline only when the editor accepts the transaction, unless the caller
+         * records the replacement as an edit of the current document.
          * Keep the import origin intact. History metadata would identify it as an undo.
          * @param tr - Accepted transaction.
          * @param previous - History for the previous document state.
@@ -92,7 +93,8 @@ export const UndoRedo = Extension.create<UndoRedoOptions, UndoRedoStorage>({
          * @returns Empty history on open, otherwise the regular history transition.
          */
         apply(tr, previous, before, after) {
-          if (tr.getMeta("quireViewUpdateReason") === "document-replace" && readQuireTransactionOrigin(tr) === "import") {
+          if (tr.getMeta("quireViewUpdateReason") === "document-replace" && readQuireTransactionOrigin(tr) === "import"
+            && tr.getMeta("addToHistory") !== true) {
             return state.init({}, after);
           }
           return state.apply(tr, previous, before, after);

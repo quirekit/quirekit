@@ -90,7 +90,10 @@ export interface AiChatToolProgress {
   readonly done?: number | undefined;
   /** Units of work in total, alongside `done`. */
   readonly total?: number | undefined;
-  /** What it is doing now, in the person's language; shown when there is nothing to count. */
+  /**
+   * What it is doing now, in the person's language; shown when there is nothing to count.
+   * On a finished trace of the host's own tool it stays beside the title, such as the name of the file that was read.
+   */
   readonly summary?: string | undefined;
 }
 

@@ -17,6 +17,7 @@ import type {
   SingleCommands
 } from "./types";
 import { isRegExp } from "./utilities/isRegExp";
+import { readPasteRuleSegments, type PasteRuleTextSegment } from "./pasteRules/segments";
 
 /** Match object returned by function-based paste rule finders. */
 export interface PasteRuleMatch {
@@ -122,15 +123,14 @@ export function pasteRulesPlugin(options: {
 
         const transaction = state.tr;
         const chainableState = createChainableState({ state, transaction });
+        const segments = readPasteRuleSegments(state.doc, trigger.from, trigger.to);
         let handled = false;
 
         for (const rule of rules) {
           handled = runPasteRule({
             editor,
             state: chainableState,
-            from: trigger.from,
-            to: trigger.to,
-            text: trigger.text,
+            segments,
             rule,
             pasteEvent: trigger.pasteEvent,
             dropEvent: trigger.dropEvent
@@ -154,12 +154,8 @@ function runPasteRule(options: {
   readonly editor: QuireEditor;
   /** Chainable editor state backed by the appended transaction. */
   readonly state: PMEditorState;
-  /** Start position of the changed document range. */
-  readonly from: number;
-  /** End position of the changed document range. */
-  readonly to: number;
-  /** Plain text representation of the changed range. */
-  readonly text: string;
+  /** Contiguous text runs of the changed range, in positions before any rule ran. */
+  readonly segments: readonly PasteRuleTextSegment[];
   /** Paste rule to execute. */
   readonly rule: PasteRule;
   /** Clipboard event associated with the paste, when available. */
@@ -167,37 +163,33 @@ function runPasteRule(options: {
   /** Drag event associated with the drop, when available. */
   readonly dropEvent: DragEvent | null;
 }): boolean {
-  const { editor, state, from, to, text, rule, pasteEvent, dropEvent } = options;
-  const matches = pasteRuleMatcherHandler(text, rule.find, pasteEvent);
-
-  if (matches.length === 0) {
-    return false;
-  }
-
+  const { editor, state, segments, rule, pasteEvent, dropEvent } = options;
   const commandManager = new QuireCommandManager({ editor, state });
   let accepted = true;
   let handled = false;
 
-  for (const match of matches) {
-    if (typeof match.index !== "number") {
-      continue;
+  for (const segment of segments) {
+    for (const match of pasteRuleMatcherHandler(segment.text, rule.find, pasteEvent)) {
+      if (typeof match.index !== "number") {
+        continue;
+      }
+
+      // Earlier matches of this paste already changed the document; positions start in the pasted state.
+      const start = segment.from + match.index;
+      const result = rule.handler({
+        state,
+        range: { from: state.tr.mapping.map(start), to: state.tr.mapping.map(start + match[0].length) },
+        match,
+        commands: commandManager.commands,
+        chain: commandManager.chain,
+        can: commandManager.can,
+        pasteEvent,
+        dropEvent
+      });
+
+      handled = true;
+      accepted = accepted && result !== null;
     }
-
-    const mappedFrom = state.tr.mapping.map(from + match.index);
-    const mappedTo = state.tr.mapping.map(from + match.index + match[0].length);
-    const result = rule.handler({
-      state,
-      range: { from: mappedFrom, to: mappedTo },
-      match,
-      commands: commandManager.commands,
-      chain: commandManager.chain,
-      can: commandManager.can,
-      pasteEvent,
-      dropEvent
-    });
-
-    handled = true;
-    accepted = accepted && result !== null;
   }
 
   return handled && accepted;
@@ -221,38 +213,23 @@ function getPasteRuleTrigger(
       readonly from: number;
       /** End position of the changed range. */
       readonly to: number;
-      /** Text inserted or changed by the paste. */
-      readonly text: string;
       /** Clipboard event associated with the paste, when available. */
       readonly pasteEvent: ClipboardEvent | null;
       /** Drag event associated with the drop, when available. */
       readonly dropEvent: DragEvent | null;
     }
   | undefined {
-  const firstTransaction = transactions[0];
-  const simulatedPaste = firstTransaction?.getMeta("applyPasteRules") as
+  const simulatedPaste = transactions[0]?.getMeta("applyPasteRules") as
     | { readonly from: number; readonly text: string | PMNode | Fragment }
     | undefined;
-
-  if (simulatedPaste) {
-    const text = serializePasteRuleContent(simulatedPaste.text, state);
-
-    return {
-      from: simulatedPaste.from,
-      to: simulatedPaste.from + text.length,
-      text,
-      pasteEvent: createSyntheticClipboardEvent(text),
-      dropEvent: null
-    };
-  }
-
   const isPaste = transactions.some((transaction) => transaction.getMeta("uiEvent") === "paste");
   const isDrop = transactions.some((transaction) => transaction.getMeta("uiEvent") === "drop");
 
-  if (!isPaste && !isDrop) {
+  if (!simulatedPaste && !isPaste && !isDrop) {
     return undefined;
   }
 
+  // Rules match the changed document range; the inserted content's own serialization only feeds the event.
   const from = oldState.doc.content.findDiffStart(state.doc.content);
   const to = oldState.doc.content.findDiffEnd(state.doc.content);
 
@@ -263,8 +240,7 @@ function getPasteRuleTrigger(
   return {
     from,
     to: to.b,
-    text: state.doc.textBetween(from, to.b, undefined, "\ufffc"),
-    pasteEvent: null,
+    pasteEvent: simulatedPaste ? createSyntheticClipboardEvent(simulatedPaste.text, state) : null,
     dropEvent: null
   };
 }
@@ -330,17 +306,18 @@ function serializePasteRuleContent(
 /**
  * Creates a best-effort clipboard event for simulated paste rules.
  *
- * @param text - Text represented by the event.
+ * @param content - Simulated paste content.
+ * @param state - State whose schema serializes nodes.
  * @returns Clipboard event when the runtime can create one.
  */
-function createSyntheticClipboardEvent(text: string): ClipboardEvent | null {
+function createSyntheticClipboardEvent(content: string | PMNode | Fragment, state: PMEditorState): ClipboardEvent | null {
   if (typeof ClipboardEvent === "undefined") {
     return null;
   }
 
   try {
     const event = new ClipboardEvent("paste");
-    event.clipboardData?.setData("text/plain", text);
+    event.clipboardData?.setData("text/plain", serializePasteRuleContent(content, state));
 
     return event;
   } catch {

@@ -13,6 +13,7 @@ export * from "../components/kbd/labels";
 export { isApple } from "../components/kbd/platform";
 export * from "../components/toolbar";
 export * from "../components/tooltip";
+export { holdActionToasts } from "../components/toast/duration";
 export type * from "../components/button/types";
 export type * from "../components/dialog";
 export type * from "../components/select";

@@ -61,6 +61,23 @@ it("shows what a host tool says while there is nothing to count", async () => {
   await controller.destroy();
 });
 
+it("keeps what a finished host step dealt with beside its name", async () => {
+  const fixture = createChatFixture({ respond: async request => {
+    const shared = { runId: request.id, kind: "tool-call" as const, status: "succeeded" as const, startedAt: new Date().toISOString() };
+    for (const [id, summary] of [["1", "合同.docx"], ["2", "报价.xlsx"]] as const) request.onTrace({ ...shared, id, toolName: "find_contract", label: "find_contract", progress: { summary } });
+    request.onTrace({ ...shared, id: "3", toolName: "draw", label: "draw" });
+    return { content: "Done" };
+  } });
+  const controller = createAiChatController({ ...fixture.options, tools });
+  controller.setDraft("Find it");
+  await controller.submit();
+  const part = projectChatMessages(controller.getSnapshot(), "zh-CN", { tools })[1]!.parts!.find(item => item.kind === "custom")!;
+  const [first, second, last] = ((part as { data?: unknown }).data as ProcessSequence).steps.map(step => step.part);
+  expect([first, second]).toMatchObject([{ title: "查询合同", stateLabel: "合同.docx" }, { title: "查询合同", stateLabel: "报价.xlsx" }]);
+  expect(last).not.toHaveProperty("stateLabel");
+  await controller.destroy();
+});
+
 it("shows only the explanation the application wrote for people", async () => {
   const fixture = createChatFixture({ respond: vi.fn()
     .mockRejectedValueOnce(Object.assign(new Error("private body"), { code: "rate-limited", userMessage: " 本月额度已用完，请联系管理员。 " }))

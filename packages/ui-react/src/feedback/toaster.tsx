@@ -1,4 +1,4 @@
-import { panelCloseClass } from "@quirekit/ui/shared";
+import { holdActionToasts, panelCloseClass } from "@quirekit/ui/shared";
 import { createToaster, Toast, Toaster } from "@ark-ui/react/toast";
 import { useQuireKitMessages } from "../providers/context";
 import { QuireIcon } from "../providers/icon";
@@ -6,7 +6,7 @@ import type { QuireKitCreateToasterProps, QuireKitToaster, QuireToasterProps } f
 
 /** @param props - Placement and queuing policy. @returns A notification store local to its application. */
 export function createQuireKitToaster(props: QuireKitCreateToasterProps): QuireKitToaster {
-  return createToaster(props);
+  return holdActionToasts(createToaster(props), props.duration);
 }
 
 const icons = { success: "circleCheck", warning: "triangleAlert", error: "circleX", loading: "loaderCircle", info: "circleInfo" };

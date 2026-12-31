@@ -58,7 +58,7 @@ export function bindKeys(board: Board, shortcut: (key: string) => boolean): void
     else if (key === "enter" && event.target === root && board.selection.length) {
       const item = editableTarget(board.selection);
       if (!item) return;
-      if (fileCard(item)) board.sources.inspect(item);
+      if (fileCard(item)) void board.sources.open(item);
       else if (["rectangle", "ellipse", "diamond", "text", "line", "arrow"].includes(item.type)) editText(board, item, item);
     } else if (key.startsWith("arrow")) {
       const d = event.shiftKey ? 10 : 1;

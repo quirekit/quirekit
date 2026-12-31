@@ -107,7 +107,7 @@ async function mount(): Promise<void> {
     });
     if (ticket !== generation) { editor.destroy(); return; }
     runtime.value = editor; draft.restoreView(); editor.setLocale(locale.value); editor.setTheme(theme.value.scheme); editor.setReadOnly(readOnly.value);
-    editor.setEmbedOrigins?.(props.embedOrigins); editor.setFileSource(props.fileSource); emit("ready", editor);
+    editor.setEmbedOrigins?.(props.embedOrigins); editor.setFileSource(props.fileSource); editor.setFileRelations?.(props.fileRelations); emit("ready", editor);
   } catch (reason) { if (ticket === generation && !controller.signal.aborted) report(reason); }
   finally { if (ticket === generation) loading.value = false; }
 }
@@ -181,6 +181,7 @@ watch([() => props.document, () => props.drafts], () => { void mount(); });
 watch(readOnly, value => runtime.value?.setReadOnly(value), { flush: "sync" });
 watch(draft.blocked, value => emit("draftPending", value), { flush: "sync" });
 watch(() => props.fileSource, value => runtime.value?.setFileSource(value), { flush: "sync" });
+watch(() => props.fileRelations, value => runtime.value?.setFileRelations?.(value));
 watch(() => props.embedOrigins, value => runtime.value?.setEmbedOrigins?.(value), { flush: "sync" });
 watch(locale, value => runtime.value?.setLocale(value));
 watch(() => theme.value.scheme, value => runtime.value?.setTheme(value));
@@ -251,7 +252,7 @@ onBeforeUnmount(() => { generation++; releaseHeader?.(); draft.stop(); releaseLe
     <BookShelf v-if="filesOpen && library && runtime" :options="library" :source="runtime" :title="document.title" :locale="locale" @dismiss="dismissFiles"
       v-slot="{ page, ready, change }">
       <Editor :key="page.key" :theme="theme" :document="page.document" :header="false" :book-page="page.info" :extensions="page.extensions"
-        :file-source="fileSource" :embed-origins="embedOrigins" @ready="ready" @change="change" />
+        :file-source="fileSource" :file-relations="fileRelations" :embed-origins="embedOrigins" @ready="ready" @change="change" />
     </BookShelf>
   </QuireIconProvider></QuireThemeProvider>
 </template>

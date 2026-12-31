@@ -201,6 +201,35 @@
 .qk-board-file-body p { margin:0; white-space:pre-wrap; max-height:160px; overflow:auto; }
 .qk-board-file-body .qk-board-button { justify-content:flex-start; background:var(--board-hover); }
 
+/* File relations belong to the host. Only their labels and the grip take a pointer. */
+.qk-board .qk-board-relations { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
+.qk-board .qk-board-relations > * { position:absolute; left:0; top:0; }
+.qk-board .qk-board-relation {
+  min-width:0; height:auto; max-width:180px; padding:2px 8px; border:1px solid var(--board-border); border-radius:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:500 12px/18px system-ui,sans-serif; color:var(--board-subtle); background:var(--board-bg); pointer-events:auto; cursor:pointer;
+}
+.qk-board .qk-board-relation:disabled { pointer-events:none; }
+.qk-board .qk-board-relation[data-tone=warning] { color:#80480a; background:#fdf0da; border-color:#efd3a3; }
+.qk-board .qk-board-relation[data-tone=danger] { color:#a02a30; background:#fbe6e6; border-color:#efc2c4; }
+.qk-board .qk-board-relation:not(:disabled):hover { color:var(--board-text); border-color:var(--board-brand); }
+.qk-board .qk-board-relation:focus-visible,.qk-board .qk-board-connect:focus-visible { outline:2px solid var(--board-brand); outline-offset:2px; }
+.qk-board .qk-board-connect {
+  min-width:0; width:24px; height:24px; display:grid; place-items:center; padding:0; border:1.5px solid var(--board-brand); border-radius:50%;
+  color:var(--board-brand); background:var(--board-bg); pointer-events:auto; cursor:crosshair; touch-action:none;
+}
+.qk-board .qk-board-connect[hidden],.qk-board .qk-board-connect-tip[hidden] { display:none; }
+.qk-board .qk-board-connect svg { width:14px; height:14px; }
+.qk-board .qk-board-connect:hover { color:var(--board-bg); background:var(--board-brand); }
+.qk-board .qk-board-connect-tip {
+  max-width:260px; padding:5px 9px; border:1px solid var(--board-border); border-radius:7px; font:12px/18px system-ui,sans-serif;
+  color:var(--board-text); background:var(--board-bg); box-shadow:0 3px 12px #1f2c4422;
+}
+.qk-board .qk-board-connect-tip[data-refused] { color:#a02a30; }
+.qk-board[data-drag] .qk-board-relation { pointer-events:none; }
+@media (pointer:coarse) {
+  .qk-board .qk-board-connect { width:32px; height:32px; }
+}
+
 /* Keep the middle clear for selection handles in short landscape containers. */
 @container board (min-width:500px) and (min-height:174px) and (max-height:300px) {
   .qk-board[data-selection] .qk-board-style {

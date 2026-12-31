@@ -82,6 +82,7 @@ export function screen(board: Board) {
       },
       viewport
     );
+    board.relations.paint(ctx, scene, viewport);
     // Export order belongs to the editor overlay only. Raster output stays free of badges.
     if (previous !== scene.elements) {
       previous = scene.elements;

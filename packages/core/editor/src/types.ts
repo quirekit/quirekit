@@ -242,6 +242,11 @@ export interface QuireClipboardResourcePasteContext {
   readonly resources: readonly QuireClipboardResource[];
   /** Sanitized external HTML chosen by rich paste; absent for private transfers and plain text. */
   readonly html?: string | undefined;
+  /**
+   * Whether a program brings the content from another document instead of a person pasting it. Owners then renew its
+   * identities even where a paste would refuse the content.
+   */
+  readonly transfer?: boolean | undefined;
 }
 
 /** One feature-owned contribution to a composed private-resource paste. */

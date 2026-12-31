@@ -170,7 +170,9 @@ export function controls(board: Board) {
       board.nib.width,
       board.nib.color,
       board.noteStyle,
-      ...board.selection.map(e => e.id + "-" + e.version)
+      ...board.selection.map(e => e.id + "-" + e.version),
+      // Host commands follow the state of the file, not only the selection.
+      board.selected.size === 1 && board.selection[0] ? JSON.stringify(board.sources.actions(board.selection[0]).map(({ value, label, icon, disabled }) => [value, label, icon, !!disabled])) : ""
     ].join("/");
     if (key !== styleKey || (board.selected.size && styleScene !== board.scene)) {
       styleScene = board.scene;

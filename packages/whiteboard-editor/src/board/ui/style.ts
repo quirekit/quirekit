@@ -86,6 +86,9 @@ function populate(board: Board, bar: HTMLElement, controls: WhiteboardFormat[]):
   }
   if (selected.length === 1 && item && board.sources.available(item))
     add({ kind: "command", label: board.t("查看文件", "View file"), icon: "fileText", execute: () => board.sources.inspect(item) });
+  if (selected.length === 1 && item)
+    for (const { value, label, icon, disabled } of board.sources.actions(item))
+      add({ kind: "command", label, icon, disabled: !!disabled, execute: () => void board.sources.act(item, value) });
   if (!selected.some(e => e.locked) && !(item && fileCard(item))) {
     arrangeControl(board,bar,controls);
     if (item?.type==="image"){

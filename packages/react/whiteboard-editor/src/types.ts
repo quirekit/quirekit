@@ -16,6 +16,7 @@ export interface WhiteboardEditorProps extends EditorSurfaceProps<WhiteboardDocu
   /** Enable the page-scoped assistant and its model settings. */ readonly ai?:boolean | undefined;
   /** Mount-time tool and command set. */ readonly extensions?: import("@quirekit/whiteboard-editor/controls").WhiteboardEditorOptions["extensions"];
   /** Optional host file access. Omission keeps all file references inert. */ readonly fileSource?: import("@quirekit/whiteboard-editor/controls").WhiteboardFileSource | null | undefined;
+  /** Lines between file cards, stored by the host. Null or omission hides them. */ readonly fileRelations?: readonly import("@quirekit/whiteboard-editor/controls").WhiteboardFileRelation[] | null | undefined;
   /** Optional exact HTTPS origins for interactive web cards. An empty list keeps every card static. */
   readonly embedOrigins?: readonly string[] | undefined;
   /** Optional host transport. Content is shared only after explicit connection. */

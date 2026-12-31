@@ -83,3 +83,20 @@ it("starts fresh history only on a successful full document opening", () => {
     expect(editor.getText()).toBe("");
   } finally { editor.destroy(); }
 });
+
+it("keeps a full replacement undoable when its caller records it", () => {
+  const editor = createEditor({ extensions: [UndoRedo,
+    Node.create({ name: "doc", topNode: true, content: "block+" }),
+    Node.create({ name: "paragraph", group: "block", content: "inline*" }),
+    Node.create({ name: "text", group: "inline" })
+  ] });
+  const next = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "restored" }] }] };
+  try {
+    editor.commands.insertContent("first");
+    editor.commands.closeHistory();
+    editor.chain().replaceDocument(next).setMeta("addToHistory", true).run();
+    expect(editor.getText()).toBe("restored");
+    editor.commands.undo(); expect(editor.getText()).toBe("first");
+    editor.commands.undo(); expect(editor.getText()).toBe("");
+  } finally { editor.destroy(); }
+});
