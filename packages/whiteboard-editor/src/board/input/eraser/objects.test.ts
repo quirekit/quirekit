@@ -23,3 +23,13 @@ it("does not erase locked ink or the support behind a cluster of marks", () => {
   eraseObjects([base, one, two, locked], [tap, tap], 8, 1, removed);
   expect(removed).toEqual(new Set([one.id, two.id]));
 });
+
+it("leaves a file card and what it covers, and still erases the ink on it", () => {
+  const below = { ...createItem("rectangle", { x: 0, y: 0 }), width: 200, height: 100 };
+  const card = { ...createItem("rectangle", { x: 0, y: 0 }), width: 200, height: 100,
+    customData: { quirekitKind: "file", reference: { namespace: "docs", fileId: "a" } } };
+  const note = mark(100), beside = { ...createItem("rectangle", { x: 300, y: -50 }), width: 60, height: 100 };
+  const removed = new Set<string>();
+  eraseObjects([below, card, note, beside], [{ x: -20, y: 10 }, { x: 340, y: 10 }], 7, 1, removed);
+  expect(removed).toEqual(new Set([note.id, beside.id]));
+});

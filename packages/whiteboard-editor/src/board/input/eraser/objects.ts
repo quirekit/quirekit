@@ -1,3 +1,4 @@
+import { fileCard } from "../../files/reference";
 import { inkBounds } from "../../model/ink/coverage";
 import { boxOf, extentOf, hit, hitOwner, intersects } from "../../model/geometry";
 import { candidates } from "../../model/spatial";
@@ -35,7 +36,8 @@ export function eraseObjects(items: readonly Item[], batch: Point[], radius: num
       }
       if (!ink) {
         const root = hitOwner(items, item);
-        if (!root.locked && !item.locked) removed.add(root.id);
+        // A file card stands for a linked document, so only an explicit delete takes it off the board.
+        if (!root.locked && !item.locked && !fileCard(root)) removed.add(root.id);
       }
       break;
     }

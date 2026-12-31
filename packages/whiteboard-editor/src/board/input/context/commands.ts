@@ -49,6 +49,8 @@ export function contextCommands(
     add({ value: "file", label: t("查看文件", "View file"), icon: "fileText" }, () => board.sources.inspect(file));
     for (const { value, label, icon, disabled } of board.sources.actions(file))
       add({ value: "file-" + value, label, icon, disabled: !!disabled }, () => void board.sources.act(file, value));
+    const flow = board.readOnly ? [] : board.relations.connected(file);
+    if (flow.length) add({ value: "connected", label: t("选中相连的文件", "Select connected files"), icon: "network" }, () => board.select(flow));
     separate();
   }
   if (board.readOnly) {

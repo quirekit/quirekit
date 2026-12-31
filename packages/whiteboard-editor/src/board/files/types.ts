@@ -76,6 +76,11 @@ export interface WhiteboardFileSource {
   actions?(reference: WhiteboardFileReference): readonly WhiteboardFileAction[];
   /** @param value - Chosen command. @param reference - Selected file. @param signal - Request lifetime. @returns Completion of the host task. */
   act?(value: string, reference: WhiteboardFileReference, signal: AbortSignal): Promise<void>;
+  /**
+   * Called after the user deletes cards. Files and relations are unaffected.
+   * @param references - Files of the deleted cards. @param undo - Puts them back while nothing else has changed. Returns whether it did.
+   */
+  removed?(references: readonly WhiteboardFileReference[], undo: () => boolean): void;
   /** @param relation - Activated line. @param anchor - Its label, for positioning a host popover. */
   openRelation?(relation: WhiteboardFileRelation, anchor: HTMLElement): void;
   /** @param from - Source file. @param to - Possible user of its content. @returns A reason to refuse, or nothing to allow it. */

@@ -899,6 +899,18 @@ describe("QuireEditor", () => {
     expect(generated.name).toBe("generated-extension");
   });
 
+  it("does not hold extensions created from a shared definition", () => {
+    const shared = Extension.create({ name: "shared" });
+    const before = new Set(Reflect.ownKeys(shared));
+    const configured = shared.configure({ onRender: () => undefined });
+    const extended = shared.extend({ name: "extended" });
+
+    // The shared definition outlives every editor, so a link to a configured copy would keep that editor's document.
+    expect(Reflect.ownKeys(shared).filter(key => !before.has(key))).toEqual([]);
+    expect(Reflect.ownKeys(shared).map(key => Reflect.get(shared, key))).not.toContain(configured);
+    expect(extended.parent).toBe(shared);
+  });
+
   it("supports Tiptap-compatible configure and extend contexts", () => {
     const extension = Extension.create<
       { label: string; nested: { left: number; right: number } },

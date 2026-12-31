@@ -6,7 +6,7 @@ import type { Item, Point } from "../model/types";
 import type { Board } from "../session";
 import { node, panel } from "../ui/dom";
 import { fileDetails } from "./panel";
-import { locate, readReference, referenceFor } from "./reference";
+import { fileCard, locate, readReference, referenceFor } from "./reference";
 import type { WhiteboardFileAction, WhiteboardFileReference, WhiteboardFileSource } from "./types";
 import { FileViews } from "./views";
 
@@ -80,6 +80,23 @@ export class FileSession {
   async act(item: Item, value: string): Promise<void> {
     const ref = referenceFor(item);
     if (ref) await this.perform(signal => this.source?.act?.(value, ref, signal));
+  }
+
+  /** @param items - Objects the user just deleted. Tell the host which of its cards left the board. */
+  removed(items: readonly Item[]): void {
+    const { board, source } = this;
+    if (!source?.removed) return;
+    const references = items.flatMap(item => {
+      const ref = fileCard(item) ? referenceFor(item) : undefined;
+      return ref && ref.namespace === source.namespace ? [ref] : [];
+    });
+    if (!references.length) return;
+    const entry = board.book.past.at(-1);
+    source.removed(references, () => {
+      if (board.readOnly || board.lifetime.signal.aborted || !entry || board.book.past.at(-1) !== entry) return false;
+      board.history();
+      return true;
+    });
   }
 
   /** @param task - Host work started by the user. @returns Completion, with failures reported once. */

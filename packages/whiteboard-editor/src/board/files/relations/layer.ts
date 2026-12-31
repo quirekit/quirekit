@@ -1,11 +1,13 @@
-import { boxOf, center, intersects, union } from "../../model/geometry";
+import { boxOf, center, intersects } from "../../model/geometry";
 import type { Box, Item, Scene } from "../../model/types";
 import type { Board } from "../../session";
 import { node } from "../../ui/dom";
 import { fileCard, referenceFor } from "../reference";
 import type { WhiteboardFileRelation, WhiteboardFileTone } from "../types";
 import { connectionGrip } from "./connect";
-import { type CardBox, labelBox, labelSize, relationPath, relationRoutes, type RelationRoute } from "./route";
+import { pathBox } from "./detour";
+import type { RelationPath } from "./path";
+import { type CardBox, connectedCards, labelBox, labelSize, relationPath, relationRoutes, type RelationRoute } from "./route";
 
 const maximumRelations = 2000;
 // Zoomed out, ordinary labels would cover the lines. Relations needing attention stay readable longer.
@@ -18,7 +20,7 @@ const colors: Record<WhiteboardFileTone, readonly [string, string]> = {
 const active = "#3975ef";
 
 /** @param ctx - Scene context. @param points - Cubic path. @param color - Line color. @param k - Zoom, for a constant screen width. @param dashed - Whether the connection is not made yet. */
-function drawPath(ctx: CanvasRenderingContext2D, points: RelationRoute["points"], color: string, k: number, dashed = false): void {
+function drawPath(ctx: CanvasRenderingContext2D, points: RelationPath, color: string, k: number, dashed = false): void {
   const [a, b, c, d] = points;
   const angle = Math.atan2(d.y - c.y, d.x - c.x), size = 8 / k;
   ctx.strokeStyle = ctx.fillStyle = color;
@@ -43,6 +45,7 @@ export class RelationLayer {
   private readonly grip: ReturnType<typeof connectionGrip>;
   private source: readonly Item[] | undefined;
   private cards = new Map<string, CardBox[]>();
+  private routes: RelationRoute[] | undefined;
 
   /** @param board - Mount owner. */
   constructor(private readonly board: Board) {
@@ -54,6 +57,7 @@ export class RelationLayer {
   /** @param relations - Current host data, or null to hide lines, labels and the connection grip. */
   set(relations: readonly WhiteboardFileRelation[] | null | undefined): void {
     this.relations = relations?.slice(0, maximumRelations);
+    this.routes = undefined;
     this.board.draw();
   }
 
@@ -62,6 +66,7 @@ export class RelationLayer {
     if (this.source === elements) return this.cards;
     this.source = elements;
     this.cards = new Map();
+    this.routes = undefined;
     const namespace = this.board.sources.source?.namespace;
     for (const item of elements) {
       const ref = !item.isDeleted && fileCard(item) ? referenceFor(item) : undefined;
@@ -71,6 +76,14 @@ export class RelationLayer {
       this.cards.set(ref.fileId, list);
     }
     return this.cards;
+  }
+
+  /** @param item - Selected placement. @returns It and every card it is connected to, or nothing when it stands alone or lines are hidden. */
+  connected(item: Item): string[] {
+    const ref = fileCard(item) ? referenceFor(item) : undefined;
+    if (!ref || !this.relations || ref.namespace !== this.board.sources.source?.namespace) return [];
+    const ids = connectedCards(this.locate(this.board.scene.elements), this.relations, ref.fileId);
+    return ids.length > 1 ? ids : [];
   }
 
   /** Forget extents tied to the previous host. */
@@ -87,7 +100,8 @@ export class RelationLayer {
       return;
     }
     const cards = this.locate(scene.elements), { k } = board.camera;
-    const routes = relationRoutes(cards, relations).filter(route => intersects(pathBox(route.points), viewport));
+    // Panning and zooming repaint often without moving a card.
+    const routes = (this.routes ??= relationRoutes(cards, relations)).filter(route => intersects(pathBox(route.points), viewport));
     const { pending } = this.grip;
     if (routes.length || pending) {
       ctx.save();
@@ -163,9 +177,4 @@ export class RelationLayer {
       this.labels.delete(key);
     }
   }
-}
-
-/** @param points - Cubic path. @returns A box holding its control polygon. */
-function pathBox(points: RelationRoute["points"]): Box {
-  return union(points.map(p => ({ ...p, width: 0, height: 0 })));
 }

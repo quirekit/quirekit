@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { type CardBox, labelBox, pathPoint, relationPath, relationRoutes } from "./route";
+import { pathPoint } from "./path";
+import { type CardBox, connectedCards, labelBox, relationPath, relationRoutes } from "./route";
 
 /** @param id - Card. @param x - Left. @param y - Top. @returns A default-sized card. */
 function card(id: string, x: number, y: number): CardBox {
@@ -53,4 +54,39 @@ it("covers as little as possible when a gap is narrower than the label", () => {
   const points = relationPath(card("a", 0, 0).box, card("b", 700, 0).box), wall = { x: 330, y: 0, width: 340, height: 120 };
   const box = labelBox(points, [card("a", 0, 0).box, wall, card("b", 700, 0).box], [], { width: 60, height: 26 });
   expect(box.x + 60 < 400 || box.x > 610).toBe(true);
+});
+
+/** @param points - Path. @param box - Card. @returns Whether the path runs behind the card. */
+function passes(points: Parameters<typeof pathPoint>[0], box: CardBox["box"]): boolean {
+  return Array.from({ length: 101 }, (_, i) => pathPoint(points, i / 100))
+    .some(p => p.x > box.x && p.x < box.x + box.width && p.y > box.y && p.y < box.y + box.height);
+}
+
+it("goes around a card standing between two connected ones, in a row or a column", () => {
+  for (const [x, y] of [[400, 0], [-400, 0], [0, 180], [0, -180]] as const) {
+    const middle = card("m", x, y), far = card("b", x * 2, y * 2);
+    const cards = new Map([["a", [card("a", 0, 0)]], ["m", [middle]], ["b", [far]]]);
+    const [route] = relationRoutes(cards, [{ id: "r", from: "a", to: "b" }]);
+    expect(passes(relationPath(card("a", 0, 0).box, far.box), middle.box)).toBe(true);
+    expect(passes(route!.points, middle.box)).toBe(false);
+  }
+  // A clear line is left exactly as it was.
+  const clear = new Map([["a", [card("a", 0, 0)]], ["m", [card("m", 400, 600)]], ["b", [card("b", 800, 0)]]]);
+  expect(relationRoutes(clear, [{ id: "r", from: "a", to: "b" }])[0]!.points).toEqual(relationPath(card("a", 0, 0).box, card("b", 800, 0).box));
+});
+
+it("bows to the open side when another card blocks the nearer one", () => {
+  const middle = card("m", 400, 10), above = card("n", 400, -150);
+  const cards = new Map([["a", [card("a", 0, 0)]], ["m", [middle]], ["n", [above]], ["b", [card("b", 800, 0)]]]);
+  const { points } = relationRoutes(cards, [{ id: "r", from: "a", to: "b" }])[0]!;
+  expect(passes(points, middle.box) || passes(points, above.box)).toBe(false);
+});
+
+it("collects a whole flow from any of its cards, without files that stand alone", () => {
+  const cards = new Map(["data", "report", "bid", "note"].map((id, at) => [id, [card(id, at * 400, 0)]]));
+  cards.get("report")!.push(card("report-copy", 0, 400));
+  const relations = [{ id: "1", from: "data", to: "report" }, { id: "2", from: "report", to: "bid" }, { id: "3", from: "gone", to: "note" }];
+  for (const file of ["data", "report", "bid"])
+    expect(connectedCards(cards, relations, file).sort()).toEqual(["bid", "data", "report", "report-copy"]);
+  expect(connectedCards(cards, relations, "note")).toEqual(["note"]);
 });

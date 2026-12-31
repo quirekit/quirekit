@@ -31,9 +31,6 @@ export class Extendable<
   /** Parent extension in an `extend()` chain. */
   parent?: Extendable<any, any, any> | undefined;
 
-  /** Most recent child extension created from this instance. */
-  child?: Extendable<any, any, any> | undefined;
-
   /** Extension name resolved from config. */
   name = "";
 
@@ -164,7 +161,6 @@ export class Extendable<
     }) as Extendable<ExtendedOptions, ExtendedStorage, ExtendedConfig>;
 
     extension.parent = this;
-    this.child = extension;
     extension.name = Object.prototype.hasOwnProperty.call(extendedConfig, "name")
       ? extension.name
       : this.name;

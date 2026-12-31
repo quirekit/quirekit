@@ -27,7 +27,7 @@ export const fileIconStaticCss = `
 .qk-file-icon[data-kind="font"] { color: var(--qk-file-icon-font, #8b79a8); }
 .qk-file-icon[data-kind="block-document"] { color: var(--qk-file-icon-block-document, #4b67f2); }
 .qk-file-icon[data-kind="mind-map"] { color: var(--qk-file-icon-mind-map, #0f8f83); }
-.qk-file-icon[data-kind="whiteboard"] { color: var(--qk-file-icon-whiteboard, #5a6785); }
+.qk-file-icon[data-kind="whiteboard"] { color: var(--qk-file-icon-whiteboard, #dc9a1e); }
 @media (forced-colors: active) { .qk-file-icon { forced-color-adjust: none; color: CanvasText !important; } .qk-file-icon__badge, .qk-file-icon__mark { fill: Canvas; } .qk-file-icon__stroke { stroke: Canvas; } }
 `;
 /** Public standalone CSS discovery. */

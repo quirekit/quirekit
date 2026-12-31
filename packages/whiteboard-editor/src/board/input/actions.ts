@@ -56,7 +56,7 @@ export function selectionAction(board: Board, action: string): void {
     return;
   }
   if (action === "delete" || action === "duplicate" || action === "group" || action === "ungroup") {
-    board.port.commands[action+"Selection"]!();
+    if (board.port.commands[action+"Selection"]!() && action === "delete") board.sources.removed(selected);
     return;
   }
   if (action === "front" || action === "back" || action === "raise" || action === "lower") {

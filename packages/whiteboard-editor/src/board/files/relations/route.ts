@@ -1,6 +1,8 @@
 import { center } from "../../model/geometry";
-import type { Box, Point } from "../../model/types";
+import type { Box } from "../../model/types";
 import type { WhiteboardFileRelation } from "../types";
+import { detour } from "./detour";
+import { pathPoint, type RelationPath } from "./path";
 
 /** Current extent of one file card. */
 export interface CardBox {
@@ -13,11 +15,11 @@ export interface RelationRoute {
   /** Identity stable across frames. */ readonly key: string;
   /** Host relation. */ readonly relation: WhiteboardFileRelation;
   /** Connected card identities. */ readonly cards: readonly [string, string];
-  /** Start, two controls and end of a cubic path. */ readonly points: readonly [Point, Point, Point, Point];
+  /** Start, two controls and end of a cubic path. */ readonly points: RelationPath;
 }
 
 /** @param from - Source extent. @param to - Extent of the card using it. @returns A cubic path leaving and entering facing sides. */
-export function relationPath(from: Box, to: Box): RelationRoute["points"] {
+export function relationPath(from: Box, to: Box): RelationPath {
   const a = center(from), b = center(to);
   const right = b.x >= a.x, below = b.y >= a.y;
   const gapX = right ? to.x - from.x - from.width : from.x - to.x - to.width;
@@ -33,13 +35,6 @@ export function relationPath(from: Box, to: Box): RelationRoute["points"] {
   return [start, { x: start.x, y: start.y + bend }, { x: end.x, y: end.y - bend }, end];
 }
 
-/** @param points - Cubic path. @param t - Position from 0 to 1. @returns The point at that position. */
-export function pathPoint(points: RelationRoute["points"], t: number): Point {
-  const [a, b, c, d] = points, u = 1 - t;
-  const [p, q, r, s] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t] as const;
-  return { x: p * a.x + q * b.x + r * c.x + s * d.x, y: p * a.y + q * b.y + r * c.y + s * d.y };
-}
-
 /** @param a - Box. @param b - Box. @returns Shared area, or 0. */
 function overlap(a: Box, b: Box): number {
   const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
@@ -53,7 +48,7 @@ function overlap(a: Box, b: Box): number {
  * @param size - Label extent in scene units.
  * @returns The label box covering the least, nearest the middle of the path.
  */
-export function labelBox(points: RelationRoute["points"], cards: readonly Box[], taken: readonly Box[], size: { width: number; height: number }): Box {
+export function labelBox(points: RelationPath, cards: readonly Box[], taken: readonly Box[], size: { width: number; height: number }): Box {
   let best: Box | undefined, least = Infinity;
   for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9, 0.04, 0.96]) {
     const p = pathPoint(points, t), box = { x: p.x - size.width / 2, y: p.y - size.height / 2, ...size };
@@ -87,7 +82,7 @@ export function relationRoutes(
   cards: ReadonlyMap<string, readonly CardBox[]>,
   relations: readonly WhiteboardFileRelation[]
 ): RelationRoute[] {
-  const routes: RelationRoute[] = [];
+  const routes: RelationRoute[] = [], placed = [...cards.values()].flat();
   for (const relation of relations) {
     const sources = cards.get(relation.from), users = cards.get(relation.to);
     if (!sources?.length || !users || relation.from === relation.to) continue;
@@ -105,9 +100,32 @@ export function relationRoutes(
         key: relation.id + "\n" + user.id,
         relation,
         cards: [nearest.id, user.id],
-        points: relationPath(nearest.box, user.box)
+        points: detour(relationPath(nearest.box, user.box), placed.filter(card => card !== nearest && card !== user).map(card => card.box))
       });
     }
   }
   return routes;
+}
+
+/**
+ * @param cards - Every placement on the page, grouped by file.
+ * @param relations - Host relations.
+ * @param file - Starting file.
+ * @returns Every card reached from it through relations in either direction, including its own placements.
+ */
+export function connectedCards(
+  cards: ReadonlyMap<string, readonly CardBox[]>,
+  relations: readonly WhiteboardFileRelation[],
+  file: string
+): string[] {
+  const near = new Map<string, string[]>();
+  for (const { from, to } of relations) {
+    if (!cards.has(from) || !cards.has(to)) continue;
+    near.set(from, [...near.get(from) ?? [], to]);
+    near.set(to, [...near.get(to) ?? [], from]);
+  }
+  // A set also visits entries added while it is iterated.
+  const files = new Set([file]);
+  for (const id of files) for (const next of near.get(id) ?? []) files.add(next);
+  return [...files].flatMap(id => cards.get(id)?.map(card => card.id) ?? []);
 }
