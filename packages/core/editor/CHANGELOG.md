@@ -1,5 +1,17 @@
 # @quirekit/core
 
+## 0.5.2
+
+### Patch Changes
+
+- Excerpts that follow their source are no longer treated as something a person pasted. Content with fields inside tracked changes, or fields whose results hold more than text, can now be placed, refreshed and unlinked, and its fields get numbers of their own. Locked controls the excerpt brought no longer stop it from being refreshed or unlinked, while an excerpt inside a control the user locked, or in a protected document, is still refused. Asterisks and underscores in the text stay as they are, and a refused change says why: `protected`, `locked` or `refused`. Programs can mark content they bring from another document with `setQuireDocumentTransfer`.
+
+  跟随来源的引用不再当作用户粘贴处理。修订里有域、或域结果不只是文字的内容，现在也能放入、刷新和断开，域会换上新编号。引用自带的锁住的控件不再妨碍刷新和断开；引用放在用户锁住的控件里、或文档受保护时仍会拒绝。正文里的星号和下划线保持原样，拒绝时会说明原因：`protected`、`locked` 或 `refused`。程序从另一篇文档带入内容时，可以用 `setQuireDocumentTransfer` 标记。
+
+- Paste rules now find their matches at the right place in multi-paragraph pastes and next to inline objects such as pictures or line breaks, so pasting text that contains `*…*` or `_…_` no longer deletes the wrong letters or formats the wrong words. Pasted code blocks keep their text, and `applyPasteRules` also works without a browser.
+
+  粘贴规则在多段粘贴、以及图片和换行等行内对象旁边都能找准位置，粘贴含有 `*…*`、`_…_` 的文字时不再删错字或标错格式。粘贴的代码块保持原文，`applyPasteRules` 在没有浏览器时也能用。
+
 ## 0.5.1
 
 ### Patch Changes

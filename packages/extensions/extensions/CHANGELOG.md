@@ -1,5 +1,13 @@
 # @quirekit/extensions
 
+## 0.5.2
+
+### Patch Changes
+
+- Undo a backup import in the block editor again. Since 0.5.1 any full document replacement cleared the undo history, including replacements recorded with `addToHistory: true`. Those now stay undoable, while opening another document still starts a fresh history.
+
+  块编辑器导入备份后可以再次撤销。0.5.1 起，整篇替换都会清空撤销历史，连用 `addToHistory: true` 要求记录的替换也不例外。现在这类替换可以撤销，打开另一份文档仍然从空的历史开始。
+
 ## 0.5.1
 
 ### Patch Changes

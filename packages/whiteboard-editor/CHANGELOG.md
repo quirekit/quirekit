@@ -1,5 +1,13 @@
 # @quirekit/whiteboard-editor
 
+## 0.5.2
+
+### Patch Changes
+
+- File cards on a whiteboard can now load by themselves, with a thumbnail, a state such as pending updates, and your own commands in the toolbar. Double-click a card to open the original, or let people place several files at once. Pass `fileRelations` to show which file uses which, and drag from a card to connect two files. `getView` and `onViewChange` report the visible area while people pan and zoom.
+
+  白板上的文件卡片可以自动显示内容，包括缩略图、待更新等状态，工具条里也能放宿主自己的操作。双击卡片直接打开原件，一次可以放入多份文件。传入 `fileRelations` 会显示文件之间谁引用了谁，从卡片拖线可以建立引用。平移和缩放时，`getView` 与 `onViewChange` 会给出当前可见范围。
+
 ## 0.5.1
 
 ### Patch Changes

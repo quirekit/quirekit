@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/cm-commands",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Collection of editing commands for the CodeMirror code editor",
   "license": "MIT",
   "repository": {

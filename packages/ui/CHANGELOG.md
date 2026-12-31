@@ -1,5 +1,13 @@
 # @quirekit/ui
 
+## 0.5.2
+
+### Patch Changes
+
+- Keep notifications that carry an action, such as undo, on screen for eight seconds. A success notification used to close after two, before the button could be reached. An explicit `duration` still wins.
+
+  带操作按钮的通知（例如“撤销”）默认停留八秒。成功通知原来两秒就关闭，来不及点按钮。自己设置的 `duration` 仍然优先。
+
 ## 0.5.1
 
 ### Patch Changes

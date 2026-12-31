@@ -1,5 +1,13 @@
 # @quirekit/ai-chat
 
+## 0.5.2
+
+### Patch Changes
+
+- Keep the progress summary of a finished host tool beside its name, so repeated steps such as reading several files can be told apart without opening each one.
+
+  宿主自有工具做完后，说明文字会留在名称旁边。连续读取几份文件时，不用逐条展开就能看出每一步读的是哪份。
+
 ## 0.5.1
 
 ### Patch Changes

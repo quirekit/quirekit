@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/core-react",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "React host and bounded subscriptions for document editors.",
   "license": "MIT",
   "author": {
