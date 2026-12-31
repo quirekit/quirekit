@@ -1,5 +1,17 @@
 # @quirekit/whiteboard-editor
 
+## 0.5.3
+
+### Patch Changes
+
+- Relation lines on the whiteboard go around cards standing between two files, so a line no longer looks connected to a card it only passes. "Select connected files" in the card menu selects a whole flow. `fileSource.removed` tells the host which cards the user deleted and offers an undo for that deletion.
+
+  白板上的引用线会绕开挡在中间的卡片，不再看起来像连到了它。卡片菜单新增“选中相连的文件”，一次选中整个流程。宿主可以通过 `fileSource.removed` 得知用户删掉了哪些卡片，并提供撤销。
+
+- Keep file cards on the whiteboard when the object eraser passes over them. Ink drawn on a card is still erased, and a selected card is still removed with Delete.
+
+  白板的对象橡皮擦经过文件卡片时不再把卡片擦掉。画在卡片上的笔迹仍然可以擦，选中卡片后按删除键仍然可以移除。
+
 ## 0.5.2
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @quirekit/core
 
+## 0.5.3
+
+### Patch Changes
+
+- Extensions no longer keep a reference to the last extension created from them with `extend()` or `configure()`. A shared extension kept the last editor and its document in memory after the editor was destroyed. The unused `child` property is removed.
+
+  扩展不再记住最近一次用 `extend()` 或 `configure()` 创建出来的扩展。此前编辑器销毁后，共用的扩展仍会把最后一个编辑器和文档留在内存里。没有用到的 `child` 属性已移除。
+
 ## 0.5.2
 
 ### Patch Changes

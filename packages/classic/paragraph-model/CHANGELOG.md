@@ -1,5 +1,7 @@
 # @quirekit/classic-paragraph-model
 
+## 0.5.3
+
 ## 0.5.2
 
 ### Patch Changes

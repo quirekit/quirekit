@@ -1,5 +1,13 @@
 # @quirekit/unocss-preset
 
+## 0.5.3
+
+### Patch Changes
+
+- Whiteboard file icons are amber instead of slate gray. Set `--qk-file-icon-whiteboard` to use another color.
+
+  白板文件图标由灰色改为琥珀色。需要其他颜色时设置 `--qk-file-icon-whiteboard`。
+
 ## 0.5.2
 
 ## 0.5.1
