@@ -4,6 +4,7 @@ import { panelCloseClass, createDrawerCloseBoundary, handleDrawerInteractOutside
 import { inertAttribute, withRef } from "../shared/react";
 import { ThemePortal } from "../providers/portal";
 import { SurfaceScope, useSurfaceDismissal } from "../providers/surface";
+import { ModalNotices } from "../feedback/notices";
 import { ModalScope } from "../providers/modal";
 import { QuireIcon } from "../providers/icon";
 import { useQuireKitMessages } from "../providers/context";
@@ -109,6 +110,7 @@ export function QuireDrawerContent({ title, description, children, header, heade
           </header>}
           <div className={cx("qk-drawer__body", bottom && "qk-drawer__body--bottom")} style={bodyStyle}>{children}</div>
           {footer && <footer className={cx("qk-drawer__footer", bottom && "qk-drawer__footer--bottom")}>{footer}</footer>}
+          {api.open && <ModalNotices />}
         </SurfaceScope></ModalScope>
       </Drawer.Content>
     </Drawer.Positioner>

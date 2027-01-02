@@ -34,3 +34,5 @@ export * from "./provider-settings/dialog/model/catalog";
 export * from "./provider-settings/dialog/model/presentation";
 export type { QuireAiProviderModelInfo } from "./provider-settings/catalog";
 export { resolveQuireAiVisionModel } from "./connection/saved";
+export { createQuireAiPageProviders } from "./pages/providers";
+export type { QuireAiPageConnection, QuireAiPageProviderHost, QuireAiPageProviders } from "./pages/types";

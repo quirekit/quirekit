@@ -86,7 +86,7 @@ export interface WhiteboardEditorOptions {
   /** @param task - Current page menu or dialog. Omit to use the native DOM fallback. */ readonly onPageTask?: (task: import("./pages/types").WhiteboardPageTask | undefined) => void;
   /** @param group - Changed controls. @param controls - Native component outlets. Omit for the standalone DOM controls. */
   readonly onControls?: (group: WhiteboardControlGroup, controls: WhiteboardControl[]) => void;
-  /** @param book - Whether a named or multi-page source needs the native file format. @param regions - Number of active-page crops. */ readonly onFileModeChange?: (book: boolean, regions: number) => void;
+  /** @param book - Whether a named or multi-page source needs the native file format. @param regions - Number of active-page crops. @param pdf - Whether the original is a PDF. */ readonly onFileModeChange?: (book: boolean, regions: number, pdf: boolean) => void;
   /** Lightweight source invalidation. */ readonly onChange?: () => void;
   /** @param state - Tool and viewport projection. */ readonly onStateChange?: (state: WhiteboardEditorState) => void;
 }
@@ -101,6 +101,8 @@ export interface WhiteboardView {
 export interface WhiteboardEditor extends WorkspaceAPI<readonly []> {
   /** Accept additional topic formats only when a converter is installed. */
   readonly professionalFormats?: boolean;
+  /** PDF pages have an immutable crop and export as a full, composited page. */
+  readonly hasPdf?: boolean;
   /** Optional renderers for region exports using the same projections as the workspace. */
   readonly inkRenderers?: import("@quirekit/whiteboard-core").InkRenderers;
   /** Whether the installed kit delegates camera placement to the host. */

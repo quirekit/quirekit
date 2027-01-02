@@ -64,7 +64,7 @@ export function whiteboardMenu(files: readonly QuireKitMenuEntry[], utilities: Q
   const items: QuireKitMenuEntry[] = [];
   const candidate = state?.candidate;
   const pending = !!candidate && state.status !== "ready";
-  const label = pending || (!files.length && candidate) ? text.draftOptions : text.fileMenu;
+  const label = pending || (!files.length && candidate) ? text.draftOptions : files.length ? text.fileMenu : text.moreTools;
   /** @param group - Add a disabled divider only between non-empty groups. */
   function append(group: readonly QuireKitMenuEntry[]): void {
     if (!group.length) return;
@@ -96,5 +96,5 @@ export function whiteboardMenu(files: readonly QuireKitMenuEntry[], utilities: Q
     else if (value === "draft:discard") handlers.discard();
     else handlers.select(value);
   }
-  return { items, label, pending, activate, icon: pending || (!files.length && !utilities.length) ? "fileClock" : "menu" };
+  return { items, label, pending, activate, icon: pending || (!files.length && !utilities.length) ? "fileClock" : files.length ? "menu" : "moreHorizontal" };
 }

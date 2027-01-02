@@ -3,6 +3,7 @@ import { createWorkbookStructuredFormulaProjection, formatWorkbookLocalBindings,
   workbookDefinedNameLookup, workbookStructuredTableData, type WorkbookAddress, type WorkbookAppearance, type WorkbookCalculationSource, type WorkbookCell } from "@quirekit/workbook";
 import { v4 as uuidv4 } from "uuid";
 import { toUniverCell } from "../cells";
+import { projectExcelFormula } from "./excel/projection";
 
 /** @param snapshot - Canonical calculation checkpoint. @param appearance - Retained table definitions at the same revision.
  * @param projectExternal - Resolves standard external references against the instance's offline source data.
@@ -21,7 +22,7 @@ export function createUniverDefinedNames(snapshot: Pick<WorkbookCalculationSourc
   for (const entry of names) {
     const expression = formatWorkbookNameTarget(entry.target, id => sheets.get(id)!);
     const formulaOrRefString = entry.target.kind === "range" && !entry.target.spill ? expression.slice(1)
-      : formatWorkbookSpillReferences(expression, "function").formula;
+      : formatWorkbookSpillReferences(projectExcelFormula(expression), "function").formula;
     if (entry.target.kind === "range" && entry.target.spill) spillExpressions.set(entry.id, formulaOrRefString.slice(1));
     let name = entry.name;
     if (entry.scopeSheetId) {
@@ -44,7 +45,7 @@ export function createUniverDefinedNames(snapshot: Pick<WorkbookCalculationSourc
   /** @param sheetId - Formula's owner. @param source - Authored formula. @param address - Optional evaluation point.
    * @returns Formula with scoped names and structured references projected. */
   function formula(sheetId: string, source: string, address?: WorkbookAddress): string {
-    const projected = tables.project(source, address) ?? "=#REF!";
+    const projected = tables.project(projectExcelFormula(source), address) ?? "=#REF!";
     const scoped = !names.length || !localAliases.size && !spillExpressions.size && !projected.includes("!") ? projected : mapWorkbookNameReferences(projected, ref => {
       const name = resolve(ref.name, sheetId, ref.qualifier);
       return name ? spillExpressions.get(name.id) ?? localAliases.get(name.id) : ref.qualifier ? "#NAME?" : undefined;

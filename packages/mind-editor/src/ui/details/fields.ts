@@ -27,8 +27,10 @@ export function focusMindTopicField(request: MindEditorDetailRequest, panel: HTM
   if (request.range) return selectMindTopicRange(panel, request.field, request.range, request.focus !== false);
   return focusMindPanelField(panel, () => {
     const field = panel.querySelector<HTMLElement>(`[data-mind-field="${request.field}"]`);
-    const control = field?.matches("input,textarea,button") ? field : field?.querySelector<HTMLElement>("input,textarea,button");
+    const control = field?.matches("input,textarea,button") ? field : field?.querySelector<HTMLElement>("input:not([hidden],[type=hidden]),textarea") ?? field?.querySelector<HTMLElement>("button");
     control?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // The tag field treats a toolbar press as leaving, although the toolbar keeps the caret here: enter it again.
+    if (request.field === "labels" && control && control === panel.ownerDocument.activeElement) control.blur();
     return control ?? null;
   });
 }

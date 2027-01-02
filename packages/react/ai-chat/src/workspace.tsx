@@ -21,13 +21,13 @@ import { AiChatDocumentReview } from "./review/card";
 import type { AiChatWorkspaceProps } from "./types";
 
 /** @param props - Current host session and extensions. @returns Controller-backed chat history, review and composer. */
-export function AiChatWorkspace({ controller, locale, welcome, suggestions, operationResult, renderCustom, renderDetail, onClose, layout:requested = "side", layouts, onLayoutChange }: AiChatWorkspaceProps) {
+export function AiChatWorkspace({ controller, locale, welcome, suggestions, avatar, operationResult, renderCustom, renderDetail, onClose, layout:requested = "side", startView, layouts, onLayoutChange }: AiChatWorkspaceProps) {
   const inherited = useQuireKitLocale(), language = (locale ?? inherited).startsWith("en") ? "en" : "zh-CN";
   const subscribe = useCallback((update: () => void) => controller.subscribe(update), [controller]);
   const state = useSyncExternalStore(subscribe, controller.getSnapshot, controller.getSnapshot);
   const { messages, reviews, documentEvents, outcome, checkpoints } = state;
   // Typing changes only the draft. Avoid projecting the conversation on every keypress.
-  const switchModel = state.models.length > 1, compact = controller.options.responder.compact !== undefined;
+  const switchModel = controller.options.modelSelection !== false && state.models.length > 1, compact = controller.options.responder.compact !== undefined;
   const ownTools = controller.options.tools, branch = state.conversations !== undefined, detailRenderer = !!renderDetail;
   const rows = useMemo(() => projectAiChatMessages({ messages, reviews, documentEvents, outcome, checkpoints }, language,
     { resume:true, switchModel, compact, branch, tools: ownTools, detailRenderer, resultOperation: operationResult?.operationId }), [messages, reviews, documentEvents, outcome, checkpoints, language, switchModel, compact, branch, ownTools, detailRenderer, operationResult?.operationId]);
@@ -35,14 +35,15 @@ export function AiChatWorkspace({ controller, locale, welcome, suggestions, oper
   const latestCompaction = useMemo(() => messages.at(-1)?.parts?.filter(part => part.kind === "compaction").at(-1)?.id, [messages]);
   useEffect(() => { if (state.compacting) list.current?.scrollToLatest(); }, [state.compacting]);
   const theme = useQuireKitTheme() ?? defaultTheme;
-  const { anchor, panel, phone, visible, inline, mount } = useChatViewport(!!onClose);
+  const composerOnly = startView === "composer" && !rows.length;
+  const { anchor, panel, phone, visible, inline, mount } = useChatViewport(!!onClose && !composerOnly);
   const directory = conversationPresentation(requested, phone, state, language);
   const { layout, listed } = directory;
-  const prominent = !rows.length && !phone && layout !== "side" && !welcome;
+  const prominent = !rows.length && !phone && !composerOnly && layout !== "side" && !welcome;
   const tools = useChatTools({controller, state, locale:language});
   const input = <DocumentComposer tools={tools} controller={controller} state={state} locale={language} phone={phone} prominent={prominent}/>;
   const workspace = <QuireThemeProvider theme={theme}><QuireIconProvider registry={quireIconRegistry}>
-    <section ref={panel} className="qk-ai-chat" hidden={phone && !!onClose && !visible} data-layout={layout} data-listed={listed || undefined}
+    <section ref={panel} className="qk-ai-chat" hidden={phone && !!onClose && !visible && !composerOnly} data-start-view={composerOnly ? "composer" : undefined} data-layout={layout} data-listed={listed || undefined}
       tabIndex={visible ? -1 : undefined} role={visible ? "dialog" : undefined} aria-modal={visible || undefined}
       data-qk-devtools-ignore-interactions data-empty={!rows.length || undefined} data-phone={visible || undefined}
       aria-label="Quire AI" data-ai-chat-workspace="true" onKeyDown={event => {
@@ -54,11 +55,11 @@ export function AiChatWorkspace({ controller, locale, welcome, suggestions, oper
           onClose?.();
         } else controller.cycleModel();
       }}>
-      {!phone && <ChatResize layout={layout} locale={language}/>}
-      {listed && state.conversations && <ConversationSidebar controller={controller} items={state.conversations}
+      {!phone && !composerOnly && <ChatResize layout={layout} locale={language}/>}
+      {listed && !composerOnly && state.conversations && <ConversationSidebar controller={controller} items={state.conversations}
         current={state.conversationId} pending={state.pending} locale={language}/>}
       <div className="qk-ai-chat__main">
-        <DocumentHeader open={tools.open} state={state} controller={controller} locale={language} onClose={onClose} phone={phone} directory={directory} layouts={phone ? [] : layouts} onLayoutChange={onLayoutChange}/>
+        {!composerOnly && <DocumentHeader avatar={avatar} open={tools.open} state={state} controller={controller} locale={language} onClose={onClose} phone={phone} directory={directory} layouts={phone ? [] : layouts} onLayoutChange={onLayoutChange}/>}
         {rows.length ? <QuireChatMessageList ref={list} height="100%" messages={rows} conversationId={state.conversationId}
           label={language === "zh-CN" ? "对话内容" : "Conversation"} onAction={tools.onAction}
           renderText={({part}) => <TurnText conversation={state.conversationId} locale={language} part={part}/>}
@@ -75,7 +76,8 @@ export function AiChatWorkspace({ controller, locale, welcome, suggestions, oper
               } : undefined}/>
             : part.name === "operation-result" && operationResult && part.data === operationResult.operationId
               ? <div ref={target => { if (target && operationResult.element.parentNode !== target) target.append(operationResult.element); }}/>
-            : part.name === "process-steps" ? <ProcessSteps sequence={part.data as AiChatProcessSequence} locale={language} />
+            : part.name === "process-steps" ? <ProcessSteps sequence={part.data as AiChatProcessSequence} locale={language}
+              unfolded={controller.options.openProcess === true && state.pending && (part.data as AiChatProcessSequence).messageId === state.messages.at(-1)?.id}/>
             : part.name === "compaction" ? <CompactionMarker locale={language} compaction={part.data as AiChatCompaction | undefined}
               stoppable={state.compacting === true} retryable={compact && !state.pending && part.id === latestCompaction}
               stop={() => controller.stop()} retry={() => void tools.compact()}/>
@@ -91,7 +93,7 @@ export function AiChatWorkspace({ controller, locale, welcome, suggestions, oper
                 : part.name === "document-references" ? <References locale={language} items={part.data as readonly AiChatReference[]}
                   source={controller.options.references} located={() => { if (phone) onClose?.(); }}/>
                 : typeof part.data === "string" ? part.data : part.fallback)} />
-          : <QuireScrollArea className="qk-ai-chat__welcome-area" contentClass="qk-ai-chat__welcome-content"
+          : !composerOnly && <QuireScrollArea className="qk-ai-chat__welcome-area" contentClass="qk-ai-chat__welcome-content"
             label={language === "en" ? "Document assistant" : "文档助手"}>
             {welcome ?? <DocumentStart controller={controller} layout={layout} locale={language} place={tools.place}>{prominent && input}{suggestions}</DocumentStart>}
           </QuireScrollArea>}

@@ -105,6 +105,8 @@ export * from './tree-select';
 export * from './cascader';
 
 export * from './hover-card';
+export * from './tour';
+export type { QuireKitTourFinish, QuireKitTourProps, QuireKitTourStep } from '../components/tour';
 
 export * from "./popconfirm";
 export * from './image';

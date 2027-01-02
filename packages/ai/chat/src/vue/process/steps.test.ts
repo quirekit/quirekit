@@ -41,6 +41,24 @@ it("keeps one line and its focus while concurrent steps settle, and shows failur
   } finally { app.unmount(); root.remove(); }
 });
 
+it("shows the steps during the answer and folds them afterwards, unless the reader chose", async () => {
+  const unfolded = shallowRef(true), root = document.createElement("div"); document.body.append(root);
+  const app = createApp({ render: () => h(ProcessSteps, { sequence: { messageId: "answer", steps: [step("a", "succeeded")] }, locale: "en", unfolded: unfolded.value }) });
+  app.mount(root);
+  /** @returns Whether the steps are open. */
+  const open = () => root.querySelector("button")!.getAttribute("aria-expanded");
+  try {
+    await vi.waitFor(() => expect(open()).toBe("true"));
+    unfolded.value = false;
+    await vi.waitFor(() => expect(open()).toBe("false"));
+    root.querySelector<HTMLButtonElement>("button")!.click();
+    await vi.waitFor(() => expect(open()).toBe("true"));
+    unfolded.value = true; await nextTick(); unfolded.value = false; await nextTick();
+    await new Promise(done => setTimeout(done, 30));
+    expect(open()).toBe("true");
+  } finally { app.unmount(); root.remove(); }
+});
+
 it("measures from the first start to the last end instead of adding parallel steps", () => {
   const root = document.createElement("div");
   const app = createApp(ProcessSteps, { locale: "zh-CN", sequence: { messageId: "answer", steps: [

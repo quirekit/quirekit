@@ -47,6 +47,26 @@ it("offers panel positions only for two or more layouts and lists conversations 
   } finally { await view.unmount(); }
 });
 
+it("leaves the model picker to the host when told so", async () => {
+  const shown = mount(createChatFixture().options);
+  expect(shown.root.querySelector("[data-ai-model-trigger]")).not.toBeNull();
+  await shown.unmount();
+  const hidden = mount({ ...createChatFixture().options, modelSelection: false });
+  expect(hidden.root.querySelector("[data-ai-model-trigger]")).toBeNull();
+  await hidden.unmount();
+});
+
+it("shows the host's portrait before the title", async () => {
+  const controller = createAiChatController(createChatFixture().options), root = document.createElement("div");
+  const app = createApp({ render: () => h(Workspace, { controller, locale: "zh-CN" }, { avatar: () => h("i", { id: "portrait" }) }) });
+  app.mount(root);
+  try {
+    const bar = root.querySelector(".qk-ai-chat__bar")!;
+    expect(bar.firstElementChild?.matches(".qk-ai-chat__avatar:has(#portrait)")).toBe(true);
+    expect(bar.children[1]?.className).toContain("qk-ai-chat__identity");
+  } finally { app.unmount(); await controller.destroy(); }
+});
+
 it("puts a start task's skill in the composer as a command the model reads expanded", async () => {
   const fixture = createChatFixture();
   const view = mount({ ...fixture.options,
@@ -134,4 +154,39 @@ it("keeps the title and three actions in the header and moves the rest into the 
     usage.click();
     await vi.waitFor(() => expect(document.body.textContent).toContain("这个对话还没有模型用量"));
   } finally { await view.unmount(); }
+});
+
+it("keeps a pinned host action on the title bar", async () => {
+  const run = vi.fn();
+  const view = mount({ ...createChatFixture().options, headerActions: [{ id: "dock", label: "放到右侧", icon: "panelRight", pinned: true, run },
+    { id: "skills", label: "技能库", icon: "bookOpen", run: vi.fn() }], providerStatus: { state: "connected", label: { "zh-CN": "已连接", en: "Connected" } } });
+  try {
+    const buttons = [...view.root.querySelectorAll<HTMLElement>(".qk-ai-chat__header-actions button")];
+    expect(buttons.map(button => button.getAttribute("aria-label"))).toEqual(["放到右侧", "新对话", "更多", "关闭"]);
+    buttons[0]!.click();
+    expect(run).toHaveBeenCalledOnce();
+    const labels = [...(await openMenu(view.root)).querySelectorAll(".qk-menu__label")].map(label => label.textContent);
+    expect(labels).toContain("技能库");
+    expect(labels).not.toContain("放到右侧");
+  } finally { await view.unmount(); }
+});
+
+it("shows only the message box until the conversation starts when the host supplies the welcome", async () => {
+  const options = { ...createChatFixture().options, conversations: createAiChatMemoryConversationLibrary(), documentKey: "doc" };
+  const controller = createAiChatController(options), root = document.createElement("div"); document.body.append(root);
+  const app = createApp({ render: () => h(Workspace, { controller, locale: "zh-CN", layout: "page", startView: "composer" }) });
+  app.mount(root);
+  try {
+    await nextTick();
+    const parts = [".qk-ai-chat__header", "[data-ai-conversation-sidebar]", ".qk-ai-start", ".qk-ai-chat__resize"];
+    expect(parts.map(part => root.querySelector(part))).toEqual(parts.map(() => null));
+    const composer = root.querySelector(".qk-ai-chat__composer-region");
+    expect(composer).not.toBeNull();
+    await controller.ready;
+    controller.setDraft("你好");
+    await controller.submit();
+    await vi.waitFor(() => expect(root.querySelector(".qk-ai-chat__header")).not.toBeNull());
+    // The message box the person typed in stays mounted, with its focus and draft.
+    expect(root.querySelector(".qk-ai-chat__composer-region")).toBe(composer);
+  } finally { app.unmount(); root.remove(); await controller.destroy(); }
 });

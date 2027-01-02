@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveClassicMobileVisualFrame } from "./viewport";
+import { classicMobileWidth, resolveClassicMobileVisualFrame } from "./viewport";
 
 describe("compact visual viewport frame", () => {
   it("offsets by the pan when client rects follow the layout viewport", () => {
@@ -22,5 +22,12 @@ describe("compact visual viewport frame", () => {
   it("follows the visible part of a host scrolled partly out of view", () => {
     expect(resolveClassicMobileVisualFrame({ top: -50, bottom: 750 }, { pageTop: 50, height: 600, documentTop: -50 }))
       .toEqual({ offset: 50, height: 600 });
+  });
+});
+
+describe("phone layout width", () => {
+  it("uses the phone layout sooner on touch devices than with a mouse", () => {
+    const win = (coarse: boolean) => ({ matchMedia: () => ({ matches: coarse }) }) as unknown as Window;
+    expect([classicMobileWidth(win(true)), classicMobileWidth(win(false))]).toEqual([768, 480]);
   });
 });

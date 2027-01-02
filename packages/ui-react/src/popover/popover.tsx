@@ -3,6 +3,7 @@ import { Popover, usePopoverContext } from "@ark-ui/react/popover";
 import { panelCloseClass, anchoredSurfaceStyle, oppositePopoverPlacement } from "@quirekit/ui/shared";
 import { createContext, useContext, useLayoutEffect, useState, type ComponentPropsWithRef } from "react";
 import { withRef } from "../shared/react";
+import { ModalNotices } from "../feedback/notices";
 import { ModalOwner, Overlay, useQuireKitMessages } from "../providers/context";
 import { useModalOwner } from "../providers/modal";
 import { ThemePortal } from "../providers/portal";
@@ -71,6 +72,7 @@ export const QuirePopoverContent = /* @__PURE__ */ withRef(function QuirePopover
               ...(width !== undefined && { width: width === "anchor" ? "min(var(--reference-width), calc(100vw - 16px))" : width }),
               ...(padding === "none" && { padding: 0, gap: 0 }), ...style }}>
             <SurfaceScope id={api.getContentProps().id}>{children}</SurfaceScope>
+            {api.open && api.getContentProps()["aria-modal"] && <ModalNotices />}
           </Popover.Content>
         </DescriptionId.Provider>
       </TitleId.Provider>

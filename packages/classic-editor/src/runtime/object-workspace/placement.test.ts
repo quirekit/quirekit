@@ -4,7 +4,8 @@ import { classicEditorObjectToolbarOptions, resolveClassicEditorObjectBarAnchor,
 
 describe("object floating-bar placement", () => {
   it("docks object tools and their popups within the width of the embed", () => {
-    expect([320,480,767,768].map(resolveClassicEditorObjectBarLayout)).toEqual(["narrow","compact","compact","wide"]);
+    expect([320,480,767,768].map(width => resolveClassicEditorObjectBarLayout(width,768))).toEqual(["narrow","compact","compact","wide"]);
+    expect([479,480].map(width => resolveClassicEditorObjectBarLayout(width,480))).toEqual(["narrow","wide"]);
     expect(classicEditorObjectToolbarOptions("compact")).toMatchObject({mode:"mobile",popupPresentation:"bottom",overflow:"scroll"});
     expect(classicEditorObjectToolbarOptions("wide")).toMatchObject({mode:"desktop",popupPresentation:"anchored"});
   });

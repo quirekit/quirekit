@@ -1,3 +1,5 @@
+import type { QuireKitMenuEntry } from "@quirekit/ui/shared";
+
 /** Product-owned visibility decision for a workspace notice. */
 export interface EditorNoticeSource {
   /** Reads the latest decision without exposing the underlying entitlement. */
@@ -64,6 +66,14 @@ export interface EditorEmbedding {
   readonly fileMenu?: boolean | undefined;
   /** Further File menu commands to leave out, by value and at any level. */
   readonly hiddenFileItems?: readonly string[] | undefined;
+  /**
+   * Host commands shown in the same File menu, for example version history or moving the document. The menu reads them
+   * each time it opens. An editor command with the same value is left out. The editor's commands follow the host's,
+   * unless an entry with the value `editorFileItemsSlot` marks another place for them.
+   */
+  readonly fileItems?: (() => readonly QuireKitMenuEntry[]) | undefined;
+  /** @param value - Chosen entry of `fileItems`, at any level. */
+  readonly onFileSelect?: ((value: string) => void) | undefined;
   /** Host controls next to the File menu, where a standalone editor shows the document name. */
   readonly start?: EditorHostMount | undefined;
   /** Host controls at the trailing end of the header. */
@@ -86,6 +96,10 @@ export interface ResolvedEditorEmbedding {
   readonly fileMenu: boolean;
   /** Additional commands to leave out. */
   readonly hiddenFileItems: readonly string[];
+  /** Reads the host's own File menu commands. */
+  readonly fileItems: EditorEmbedding["fileItems"];
+  /** Runs one of the host's commands. */
+  readonly onFileSelect: EditorEmbedding["onFileSelect"];
   /** Host controls next to the File menu. */
   readonly start: EditorHostMount | undefined;
   /** Host controls at the trailing end. */

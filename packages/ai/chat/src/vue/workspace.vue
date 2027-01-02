@@ -48,9 +48,11 @@ const props = withDefaults(defineProps<{
   readonly locale: "zh-CN" | "en";
   /** Where the host placed the workspace. */
   readonly layout?: AiChatLayout;
+  /** Whole start page or only the message box before the first message. */
+  readonly startView?: import("../mount/types").AiChatStartView;
   /** Layouts the host arranges; the menu shows for two or more. */
   readonly layouts?: readonly AiChatLayout[];
-}>(), { layout: "side", layouts: () => [] });
+}>(), { layout: "side", startView: "page", layouts: () => [] });
 const emit = defineEmits<{
   /** Hide this surface while preserving its session. */ close: [];
   /** Ask the host for another layout. */ layout: [layout: AiChatLayout];
@@ -58,6 +60,8 @@ const emit = defineEmits<{
 const slots = defineSlots<{
   /** Document actions on the welcome screen and above the composer during a conversation. */
   suggestions?: () => unknown;
+  /** The assistant's portrait before the title; phones show the back button there. */
+  avatar?: () => unknown;
   /** Host-owned details of one assistant answer. @param context Serialized data returned with that answer. */
   detail?: (context: { readonly data: unknown }) => unknown;
 }>();
@@ -76,7 +80,7 @@ const outcome = computed(() => snapshot.value.outcome);
 const checkpoints = computed(() => snapshot.value.checkpoints);
 const documentEvents = computed(() => snapshot.value.documentEvents);
 // Each offer is a boolean, so draft keystrokes that publish snapshots do not project the transcript again.
-const canSwitchModel = computed(() => snapshot.value.models.length > 1);
+const canSwitchModel = computed(() => props.controller.options.modelSelection !== false && snapshot.value.models.length > 1);
 const canBranch = computed(() => snapshot.value.conversations !== undefined);
 const canCompact = props.controller.options.responder.compact !== undefined;
 const messages = computed(() => projectChatMessages({ messages: history.value, reviews: reviews.value, documentEvents: documentEvents.value, outcome: outcome.value, checkpoints: checkpoints.value }, props.locale,
@@ -88,7 +92,9 @@ const list = ref<InstanceType<typeof QuireChatMessageList>>();
 watch(() => snapshot.value.compacting, compacting => { if (compacting) list.value?.scrollToLatest(); }, { flush: "post" });
 const filePreview = ref<InstanceType<typeof FilePreview>>();
 const theme = useQuireKitTheme();
-const { anchor, panel, phone, visible, target } = usePhoneChat();
+// The host page keeps its own welcome around the message box until the conversation starts.
+const composerOnly = computed(() => props.startView === "composer" && !messages.value.length);
+const { anchor, panel, phone, visible, target } = usePhoneChat(() => composerOnly.value);
 const directory = computed(() => conversationPresentation(props.layout, phone.value, snapshot.value, props.locale));
 const layout = computed(() => directory.value.layout);
 
@@ -162,20 +168,21 @@ defineExpose({ focusComposer, phone });
   <span ref="anchor" class="qk-ai-chat__mount-anchor" aria-hidden="true"></span>
   <Teleport :to="target" :disabled="!visible">
   <QuireThemeProvider :theme="theme ?? defaultTheme">
-  <section :hidden="phone && !visible" ref="panel" class="qk-ai-chat" :data-phone="visible || undefined"
-    :role="visible ? 'dialog' : undefined" :aria-modal="visible || undefined" :tabindex="visible ? -1 : undefined" :data-layout="layout" :data-listed="listed || undefined" :data-empty="!messages.length || undefined"
+  <section :hidden="phone && !visible && !composerOnly" ref="panel" class="qk-ai-chat" :data-phone="visible || undefined"
+    :role="visible ? 'dialog' : undefined" :aria-modal="visible || undefined" :tabindex="visible ? -1 : undefined" :data-layout="layout" :data-listed="listed || undefined" :data-empty="!messages.length || undefined" :data-start-view="composerOnly ? 'composer' : undefined"
     data-ai-chat-workspace="true" data-qk-devtools-ignore-interactions aria-label="Quire AI" @keydown="onKeydown">
-    <ResizeHandle v-if="!phone" :layout="layout" :locale="locale" />
-    <ConversationSidebar v-if="listed" :conversations="snapshot.conversations!" :current-id="snapshot.conversationId" :disabled="snapshot.pending" :locale="locale"
+    <ResizeHandle v-if="!phone && !composerOnly" :layout="layout" :locale="locale" />
+    <ConversationSidebar v-if="listed && !composerOnly" :conversations="snapshot.conversations!" :current-id="snapshot.conversationId" :disabled="snapshot.pending" :locale="locale"
       @create="controller.reset()" @open="controller.openConversation($event)" @rename="(id, title) => controller.renameConversation(id, title)"
       @pin="(id, pinned) => controller.pinConversation(id, pinned)" @remove="controller.removeConversation($event)" />
     <div class="qk-ai-chat__main">
-      <header class="qk-ai-chat__header">
+      <header v-if="!composerOnly" class="qk-ai-chat__header">
         <QuireSpace class="qk-ai-chat__bar" block justify="between" :gap="phone ? 0 : 'inline'" :wrap="false">
           <QuireIconButton v-if="phone" class="qk-ai-chat__back" variant="text" size="xl"
             :label="locale === 'zh-CN' ? '返回文档' : 'Back to document'" @click="emit('close')">
             <QuireIcon name="chevronLeft" :size="20" />
           </QuireIconButton>
+          <span v-if="slots.avatar && !phone" class="qk-ai-chat__avatar"><slot name="avatar" /></span>
           <QuireTypography v-if="listed" as="h2" variant="control" class="qk-ai-chat__heading">{{ directory.title }}</QuireTypography>
           <ConversationSwitcher v-else-if="snapshot.conversations" :switch-label="directory.switchLabel" :conversations="snapshot.conversations" :current-id="snapshot.conversationId"
             :title="directory.title" :disabled="snapshot.pending" :locale="locale"
@@ -186,10 +193,8 @@ defineExpose({ focusComposer, phone });
             <QuireTypography as="span" variant="control">{{ controller.options.title ?? 'Quire AI' }}</QuireTypography>
           </div>
           <QuireSpace class="qk-ai-chat__header-actions" :gap="0" :wrap="false">
-            <template v-if="headerActions.disconnected">
-              <!-- A host's own recovery, such as reconnecting, stays one step away. -->
-              <QuireIconButton v-for="action in headerActions.pinned" :key="action.id" :label="action.labelForLocale?.(locale) ?? action.label" :title="action.labelForLocale?.(locale) ?? action.label" size="sm" variant="ghost" @click="runAction(action)"><QuireIcon :name="action.icon" :size="16" /></QuireIconButton>
-            </template>
+            <!-- Pinned host actions, and a host's own recovery such as reconnecting, stay one step away. -->
+            <QuireIconButton v-for="action in headerActions.pinned" :key="action.id" :label="action.labelForLocale?.(locale) ?? action.label" :title="action.labelForLocale?.(locale) ?? action.label" size="sm" variant="ghost" @click="runAction(action)"><QuireIcon :name="action.icon" :size="16" /></QuireIconButton>
             <QuireIconButton v-if="!listed" :label="conversationLabels(locale).fresh" :title="conversationLabels(locale).fresh" size="sm" variant="ghost" @click="controller.reset()"><QuireIcon name="plus" :size="16" /></QuireIconButton>
             <HeaderMenu :actions="headerActions.menu" :configurable="controller.options.providerSettings !== undefined" :layout="layout" :layouts="phone ? [] : layouts" :locale="locale"
               @files="showDialog('files', true)" @usage="showDialog('usage', true)" @preferences="showDialog('preferences', true)" @settings="openSettings" @action="runAction" @update:layout="emit('layout', $event)" />
@@ -197,21 +202,21 @@ defineExpose({ focusComposer, phone });
           </QuireSpace>
         </QuireSpace>
       </header>
-      <QuireScrollArea v-if="!messages.length" class="qk-ai-chat__welcome-area" content-class="qk-ai-chat__welcome-content"
+      <QuireScrollArea v-if="!messages.length && !composerOnly" class="qk-ai-chat__welcome-area" content-class="qk-ai-chat__welcome-content"
         :label="locale === 'zh-CN' ? '文档助手' : 'Document assistant'">
         <StartPage :page="startPage" :locale="locale" :layout="layout" @task="onTask" @template="onTemplate">
           <template v-if="layout !== 'side'" #composer><ComposerRegion ref="composer" @settings="openSettings" @preview="filePreview?.preview($event)" :controller="controller" :snapshot="snapshot" :locale="locale" prominent /></template>
           <template #suggestions><slot name="suggestions" /></template>
         </StartPage>
       </QuireScrollArea>
-      <QuireChatMessageList v-else ref="list" :messages="messages" :conversation-id="snapshot.conversationId" height="100%"
+      <QuireChatMessageList v-else-if="messages.length" ref="list" :messages="messages" :conversation-id="snapshot.conversationId" height="100%"
         :label="locale === 'zh-CN' ? '对话内容' : 'Conversation'" @action="onMessageAction"
         @attachment-action="filePreview?.preview($event.attachmentId)"
         @question-draft-change="controller.answerQuestion($event.partId, $event.answers, true)"
         @question-submit="controller.answerQuestion($event.partId, $event.answers)">
         <template #text="{ part }"><QuireMarkdown v-if="part.format === 'markdown'" :content="part.text" :components="expandedCodeComponents" :identity="`${snapshot.conversationId}:${part.id}`" :locale="locale" :status="chatMarkdownStatus(part.state)" /><QuireTypography v-else class="qk-ai-chat__user-text" variant="body">{{ part.text }}</QuireTypography></template>
         <template #custom="{ part }"><SelectionQuote v-if="part.name === 'selection-quote'" :excerpt="part.fallback" :locale="locale" /><SteerNote v-else-if="part.name === 'steer'" :text="String(part.data)" :locale="locale" /><CompactionMarker v-else-if="part.name === 'compaction'" :compaction="asCompaction(part.data)" :locale="locale" :stoppable="snapshot.compacting === true"
-          :retryable="canCompact && !snapshot.pending && part.id === latestCompaction" @stop="controller.stop()" @retry="composer?.compact()" /><ProcessSteps v-else-if="part.name === 'process-steps'" :sequence="asProcess(part.data)" :locale="locale" /><DocumentReview v-else-if="part.name === 'document-review'" :review="asReview(part.data)" :locale="locale" :diagnostics="controller.options.diagnostics === true"
+          :retryable="canCompact && !snapshot.pending && part.id === latestCompaction" @stop="controller.stop()" @retry="composer?.compact()" /><ProcessSteps v-else-if="part.name === 'process-steps'" :sequence="asProcess(part.data)" :locale="locale" :unfolded="controller.options.openProcess === true && snapshot.pending && asProcess(part.data).messageId === snapshot.messages.at(-1)?.id" /><DocumentReview v-else-if="part.name === 'document-review'" :review="asReview(part.data)" :locale="locale" :diagnostics="controller.options.diagnostics === true"
           :outcome="describeReviewOutcome(asReview(part.data), snapshot.documentEvents, controller.options.document, locale)" @redo="redoEdit"
           :locatable="controller.options.locateChange !== undefined" :resolve-image="controller.options.resolveImage" @decide="controller.decidePreview" @locate="controller.options.locateChange?.(asReview(part.data), $event); showDocument()" />
           <SourceList v-else-if="part.name === 'sources'" :data="part.data" :locale="locale" @preview="(id, page, line, picture) => filePreview?.preview(id, page, line, picture)" @resume="resume" />
@@ -224,7 +229,7 @@ defineExpose({ focusComposer, phone });
           <QuireTypography v-else variant="body">{{ part.fallback }}</QuireTypography>
         </template>
       </QuireChatMessageList>
-      <ComposerRegion v-if="layout === 'side' || messages.length" ref="composer" :phone="phone" @settings="openSettings" @preview="filePreview?.preview($event)" :controller="controller" :snapshot="snapshot" :locale="locale">
+      <ComposerRegion v-if="layout === 'side' || messages.length || composerOnly" ref="composer" :phone="phone" @settings="openSettings" @preview="filePreview?.preview($event)" :controller="controller" :snapshot="snapshot" :locale="locale">
         <slot v-if="messages.length" name="suggestions" />
       </ComposerRegion>
     </div>

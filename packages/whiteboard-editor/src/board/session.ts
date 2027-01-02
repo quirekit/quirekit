@@ -16,6 +16,7 @@ import { transitionPage } from "./pages/navigation";
 import { fitCamera } from "./model/viewport";
 import type { ArrowStyle, Box, Camera, Item, Point, Scene, Tool } from "./model/types";
 import type { WhiteboardEditorOptions } from "./types";
+import { whiteboardPdfSize } from "@quirekit/whiteboard";
 import { schedulePresentation } from "./render/schedule";
 import { imagesFor } from "./render/snapshot";
 
@@ -292,7 +293,9 @@ export class Board {
   /** @param items - Objects to reveal. */
   fit(items = this.scene.elements): void {
     if (this.dragging) return;
-    this.camera = fitCamera(items, this.midpoint, items === this.scene.elements);
+    const whole = items === this.scene.elements;
+    const frame = whole && this.book.state.pdf?.pages[this.book.state.active];
+    this.camera = fitCamera(items, this.midpoint, whole, frame ? {x:0,y:0,...whiteboardPdfSize(frame)} : undefined);
     this.state();
   }
   /** @param flush - Commit the active text operation. @returns A detached scene, with no transient UI. */

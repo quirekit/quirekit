@@ -1,4 +1,5 @@
-import type { MindMapTopicDetails } from "@quirekit/mind-map";
+import { mindMapLabelColorNames, type MindMapLabelColor, type MindMapLabelColorsPatch, type MindMapTopicDetails } from "@quirekit/mind-map";
+import { mindMapLabelFill, mindMapLabelFills } from "@quirekit/mind-map-simple";
 import type { MindMapOutlineEntry, MindMapTopicKindOption } from "@quirekit/mind-map-simple";
 import type { MindEditorTranslate } from "../../locale/types";
 
@@ -68,4 +69,22 @@ export function mindTopicImageSize(image: MindMapTopicDetails["image"], value: s
   const width = Number(value);
   if (!image || !Number.isFinite(width) || width <= 0) return;
   return { image: { ...image, width, height: Math.max(1, Math.round(width * image.height / image.width)) } };
+}
+
+/** @param t - Workspace language. @param color - Current label colour; absent for the default.
+ * @returns The neutral default, every preset and the exact colour, each with the fill drawn on the canvas, and the one in use. */
+export function mindLabelColorChoices(t: MindEditorTranslate, color: MindMapLabelColor | undefined) {
+  const names = { red: "colorRed", orange: "colorOrange", yellow: "colorYellow", green: "colorGreen", blue: "colorBlue", purple: "colorPurple" } as const;
+  const fill = mindMapLabelFill(color), custom = color !== undefined && color.startsWith("#");
+  const items = [{ value: "default", label: t("colorDefault"), fill: mindMapLabelFill(undefined) },
+    ...mindMapLabelColorNames.map(value => ({ value, label: t(names[value]), fill: mindMapLabelFills[value] })),
+    { value: "custom", label: t("customColor"), fill: custom ? fill : undefined }];
+  return { items, fill, value: custom ? "custom" : color ?? "default" };
+}
+
+/** @param label - Label to colour. @param choice - Preset name, `#rrggbb` in any case, or the default, which clears the colour.
+ * @returns A patch limited to this label. */
+export function mindLabelColorPatch(label: string, choice: string): MindMapLabelColorsPatch {
+  const exact = choice.toLowerCase();
+  return { [label]: exact.startsWith("#") ? exact as MindMapLabelColor : mindMapLabelColorNames.find(name => name === choice) ?? null };
 }

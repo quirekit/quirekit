@@ -1,6 +1,6 @@
 import { mindMapRuntimeMessages } from "./locale";
-import { setMindMapLayout, focusMindMapBranch, applyMindMapContent, addMindMapFloatingTopic, moveMindMapTopic, removeMindMapTopics, pasteMindMapTopics, readMindMapDocument, serializeMindMap, editMindMapStructure, reorderMindMapTopics, revealMindMapTopic, formatMindMapTopics, putMindMapAnnotation, removeMindMapAnnotation, setMindMapTopicDetails,
-  type MindMapClipboard, type MindMapDocument, type MindMapPoint, type MindMapLayout, type MindMapStructureCommand, type MindMapStylePatch, type MindMapAnnotation, type MindMapDetailsPatch, type MindMapContentUpdate } from "@quirekit/mind-map";
+import { setMindMapLabelColors, setMindMapLayout, focusMindMapBranch, applyMindMapContent, addMindMapFloatingTopic, moveMindMapTopic, removeMindMapTopics, pasteMindMapTopics, readMindMapDocument, serializeMindMap, editMindMapStructure, reorderMindMapTopics, revealMindMapTopic, formatMindMapTopics, putMindMapAnnotation, removeMindMapAnnotation, setMindMapTopicDetails,
+  type MindMapClipboard, type MindMapLabelColorsPatch, type MindMapDocument, type MindMapPoint, type MindMapLayout, type MindMapStructureCommand, type MindMapStylePatch, type MindMapAnnotation, type MindMapDetailsPatch, type MindMapContentUpdate } from "@quirekit/mind-map";
 import { fromSimpleTree, toSimpleTree } from "../codec/mapping";
 import type { SimpleInstance } from "../vendor/types";
 import { settleMindMapLayout } from "./layout";
@@ -68,6 +68,11 @@ export function createMindMapStructure(instance: SimpleInstance, base: MindMapDo
     async details(ids: readonly string[], patch: MindMapDetailsPatch | null): Promise<void> {
       const source = current(), next = setMindMapTopicDetails(source, ids, patch);
       if (next !== source) await commit(next, ids);
+    },
+    /** @param patch - Colour per label text; null restores the default. @returns One atomic change of every topic carrying the labels. */
+    async labelColors(patch: MindMapLabelColorsPatch): Promise<void> {
+      const source = current(), next = setMindMapLabelColors(source, patch);
+      if (next !== source) await commit(next, instance.renderer.activeNodeList.map(node => String(node.getData("uid"))));
     },
     /** @param value - Object to upsert, or ID to remove. @returns Single source history operation. */
     async annotate(value: MindMapAnnotation | string): Promise<void> {

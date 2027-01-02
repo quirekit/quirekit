@@ -16,6 +16,8 @@ import {
   inches,
   loadPresentation,
   setShapeTextAutoFit,
+  setShapeTextWrap,
+  setShapeParagraphs,
   setShapeText,
   setShapeTextColumns,
   type PresentationData,
@@ -53,6 +55,28 @@ const boxWith = async (opts: { w: number; h: number; autofit: 'none' | 'normal' 
 };
 
 describe('shapeAutoFitScale', () => {
+  it('fits only the overflowing no-wrap paragraph without changing its saved point size', async () => {
+    const { pres, slide } = await deck();
+    const shape = addSlideTextBox(slide, { x: inches(0), y: inches(0), w: inches(5), h: inches(2), text: 'Title' });
+    setShapeParagraphs(shape, [
+      { align: 'center', runs: [{ text: 'SUITE', format: { size: 12 } }] },
+      { align: 'center', runs: [{ text: 'LONG FALLBACK LINE', format: { size: 66 } }] },
+    ]);
+    setShapeTextWrap(shape, 'none');
+    setShapeTextAutoFit(shape, 'shape');
+    /** @param text - Visible glyphs. @returns Substitute width. */
+    const measureText = (text: string) => ({ widthPx: text.length * 32 });
+    const html = renderSlideToSvg(pres, slide, { measureText });
+    expect(html.match(/transform:scaleX\(0\./gu)).toHaveLength(1);
+    expect(html).toContain('transform-origin:center');
+    expect(html).toContain('font-size:88.00px');
+    const svg = renderSlideToSvg(pres, slide, { textLayout: 'svg', measureText });
+    expect(svg.match(/scale\(0\.\d+ 1\)/gu)).toHaveLength(1);
+    expect(svg).toContain('data-pptx-paragraph="1"');
+    expect(shapeAutoFitScale(pres, shape)).toBe(1);
+    setShapeTextAutoFit(shape, 'none');
+    expect(renderSlideToSvg(pres, slide, { measureText })).not.toContain('scaleX(');
+  });
   it('preserves the opening size of a title with only inherited automatic fitting', async () => {
     const pres = await loadPresentation(await readFile(fixturePath));
     const layout = findSlideLayout(pres, 'Title and Content')!;

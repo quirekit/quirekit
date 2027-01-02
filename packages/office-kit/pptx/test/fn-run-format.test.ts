@@ -8,7 +8,12 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  addContentSlide,
+  createPresentation,
+  findSlidePlaceholder,
   getShapeParagraphCount,
+  getShapeXmlString,
+  setShapeTextField,
   getShapeRunCount,
   getShapeRunText,
   getSlideShapes,
@@ -81,4 +86,17 @@ describe('fn API: per-run text editing', () => {
     expect(() => setShapeRunFormat(shape, 5, 0, { bold: true })).toThrow(RangeError);
     expect(() => setShapeRunText(shape, 0, 5, 'x')).toThrow(RangeError);
   });
+});
+
+it('updates field text in place without consuming a normal run index', async () => {
+  const deck = createPresentation();
+  const slide = addContentSlide(deck, { title: '销量', body: '内容' });
+  const shape = findSlidePlaceholder(slide, 'body')!;
+  setShapeTextField(shape, 'slidenum', { text: '008' });
+  const before = getShapeXmlString(shape);
+  expect(() => setShapeRunText(shape, 0, 0, 'x')).toThrow(RangeError);
+  expect(() => setShapeRunText(shape, 0, { fieldIndex: 1 }, 'x')).toThrow(RangeError);
+  setShapeRunText(shape, 0, { fieldIndex: 0 }, '021');
+  const copy = getSlides(await loadPresentation(await savePresentation(deck)))[0]!;
+  expect(getShapeXmlString(findSlidePlaceholder(copy, 'body')!)).toBe(before.replace('>008<', '>021<'));
 });

@@ -1,5 +1,37 @@
 # @quirekit/ai-chat
 
+## 0.5.4
+
+### Patch Changes
+
+- The AI chat title bar accepts the assistant's portrait: the `avatar` slot in Vue, the `avatar` prop in React.
+
+  AI 对话面板的标题前可以放助手头像：Vue 用 `avatar` 插槽，React 用 `avatar` 属性。
+
+- The AI chat title bar reads `--qk-ai-chat-header-padding-block`, so a host can line it up with the document title beside it.
+
+  AI 对话面板的标题栏支持用 `--qk-ai-chat-header-padding-block` 调整上下内边距，便于和旁边的文件标题对齐。
+
+- Add `modelSelection: false` to hide the model picker in the composer when the host chooses models in its own settings.
+
+  新增 `modelSelection: false`：宿主自己在设置里选模型时，输入框旁边不再显示模型选择。
+
+- Add `openProcess` to keep the steps of an answer open while it is being written, and keep following fast reasoning text instead of stopping after the first lines.
+
+  新增 `openProcess`：回答还在写的时候展开每一步，写完自动收起。思考内容来得快时也会一直跟到最新一行。
+
+- AI chat `headerActions` accept `pinned: true`, which keeps an action on the title bar as an icon button instead of in the menu.
+
+  AI 对话面板的 `headerActions` 支持 `pinned: true`，让操作以图标按钮留在标题栏，不收进菜单。
+
+- Line the start page of a wide side assistant up with its message box.
+
+  AI 面板较宽时，起始页的标题和建议与输入框对齐。
+
+- Embedded editors can show the host's own commands in their File menu: `embedded.fileItems` supplies the entries and `embedded.onFileSelect` receives the choice, so a page needs only one menu. The Vue PDF editor and the OFD editor accept `readOnly` for viewing only, the spreadsheet accepts `formulaBar: false`, and the AI chat accepts `startView: "composer"` to show only the message box before the first message.
+
+  嵌入的编辑器可以在“文件”菜单里显示宿主自己的命令：`embedded.fileItems` 提供菜单项，`embedded.onFileSelect` 接收选择，页面只需一个菜单。Vue 版 PDF 编辑器和 OFD 编辑器支持 `readOnly`，只供查看；表格支持 `formulaBar: false`；AI 对话支持 `startView: "composer"`，第一条消息之前只显示输入框。
+
 ## 0.5.3
 
 ## 0.5.2

@@ -1,5 +1,17 @@
 # @quirekit/classic-editor-react
 
+## 0.5.4
+
+### Patch Changes
+
+- Keep the Classic command bar in narrow desktop windows. The phone layout now starts at 768 px on touch devices and at 480 px with a mouse.
+
+  Classic 在较窄的电脑窗口里保留顶部功能区。触屏设备在 768 像素及以下使用手机布局，用鼠标时在 480 像素及以下才使用。
+
+- Embedded editors can show the host's own commands in their File menu: `embedded.fileItems` supplies the entries and `embedded.onFileSelect` receives the choice, so a page needs only one menu. The Vue PDF editor and the OFD editor accept `readOnly` for viewing only, the spreadsheet accepts `formulaBar: false`, and the AI chat accepts `startView: "composer"` to show only the message box before the first message.
+
+  嵌入的编辑器可以在“文件”菜单里显示宿主自己的命令：`embedded.fileItems` 提供菜单项，`embedded.onFileSelect` 接收选择，页面只需一个菜单。Vue 版 PDF 编辑器和 OFD 编辑器支持 `readOnly`，只供查看；表格支持 `formulaBar: false`；AI 对话支持 `startView: "composer"`，第一条消息之前只显示输入框。
+
 ## 0.5.3
 
 ## 0.5.2

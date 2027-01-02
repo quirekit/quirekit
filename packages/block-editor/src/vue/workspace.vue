@@ -152,7 +152,7 @@ onBeforeUnmount(() => { toaster.remove(); releaseLayout?.(); props.instance.unmo
         <BlockContainers :editor="instance.editor" :compact="compact" />
       </QuireOverlayProvider>
       <section ref="shell" :lang="locale" class="qk-block-editor qk-scrollbars qk-type-body" :data-editable="editable" :data-compact="compact || undefined" :class="{ 'is-full-width': fullWidth, 'is-focus-mode': focusMode }" @keydown="workspaceKey" :aria-label="t('Block Editor 文档工作区')">
-        <header v-if="embedding.header" class="qk-block-editor__header">
+        <header v-if="embedding.header" class="qk-block-editor__header" :data-embedded="embedding.embedded || undefined">
           <div class="qk-block-editor__identity">
             <BlockFiles :embedding="embedding" :editor="instance.editor" :title="title" :editable="editable" @title="emit('update:title', $event)" @feedback="showFeedback" />
           <div v-if="compact && !outlineOpen && !focusMode" ref="outlineButton" class="qk-block-editor__outline-trigger">

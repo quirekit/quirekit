@@ -22,7 +22,8 @@ function bytes(value: object): number {
  * @returns Byte length of the exact file, without re-encoding old pen points or images.
  */
 export function bookBytes(state: PageState, flat = false): number {
-  let content = 0;
+  // The immutable original belongs to the book, never to a stroke's byte estimate.
+  let content = !flat && state.pdf ? bytes(state.pdf) + ',"pdf":'.length : 0;
   const shell = state.pages.map(page => {
     const { elements, files } = page.scene;
     let n = size.get(elements);
@@ -35,5 +36,5 @@ export function bookBytes(state: PageState, flat = false): number {
     content += n + bytes(files) - 2;
     return { ...page, scene: { ...page.scene, elements: [], files: {} } };
   });
-  return content + encoder.encode(JSON.stringify(flat ? shell[0]!.scene : joinWhiteboardPages(shell))).byteLength;
+  return content + encoder.encode(JSON.stringify(flat ? shell[0]!.scene : joinWhiteboardPages(shell, !!state.pdf))).byteLength;
 }

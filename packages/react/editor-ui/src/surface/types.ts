@@ -15,6 +15,8 @@ export interface EditorSurfaceProps<Source, Engine> {
   readOnly?: boolean;
   /** Host theme or the nearest provider. */
   theme?: QuireKitTheme;
+  /** Interface colors; the theme's own when omitted. Document content keeps its own colors. */
+  colorScheme?: "light" | "dark";
   /** Host locale or the nearest provider. */
   locale?: string;
   /** Override the accessible workspace name. */

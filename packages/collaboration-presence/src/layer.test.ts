@@ -10,7 +10,8 @@ describe("passive presence layer lifecycle", () => {
     const schema = new Schema({ nodes: { doc: { content: "text*" }, text: {} } });
     const doc = schema.node("doc", null, schema.text("abcdef"));
     const viewport = document.createElement("div");
-    document.body.append(viewport);
+    const file = document.createElement("section");
+    file.append(viewport); document.body.append(file);
     vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 50, 200, 150));
     let frame: FrameRequestCallback | undefined;
     const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation(callback => { frame = callback; return 7; });
@@ -45,6 +46,7 @@ describe("passive presence layer lifecycle", () => {
       ]);
       expect(nodes.every(node => node.style.pointerEvents === "none")).toBe(true);
       expect(document.querySelector(".qk-presence-layer")!.getAttribute("aria-hidden")).toBe("true");
+      expect(document.querySelector(".qk-presence-layer")!.parentElement).toBe(viewport.parentElement);
       layer.update({ document: doc, participants: [{ ...peer, selection: { anchor: 5, head: 5 } }] });
       frame!(0);
       expect(document.querySelectorAll(".qk-presence-selection")).toHaveLength(0);
@@ -57,6 +59,17 @@ describe("passive presence layer lifecycle", () => {
       const count = request.mock.calls.length;
       document.dispatchEvent(new Event("scroll")); window.dispatchEvent(new Event("resize")); geometryUpdate();
       expect(request).toHaveBeenCalledTimes(count);
-    } finally { layer.destroy(); viewport.remove(); vi.restoreAllMocks(); }
+    } finally { layer.destroy(); file.remove(); vi.restoreAllMocks(); }
+  });
+
+  it("mounts the layer in the container the host names", () => {
+    const viewport = document.createElement("div");
+    const area = document.createElement("section");
+    document.body.append(area, viewport);
+    const layer = mountPresenceLayer({ view: { state: { doc: null } } as unknown as QuireMountedEditorView, viewport, container: area });
+    expect(area.querySelector(".qk-presence-layer")).not.toBeNull();
+    layer.destroy();
+    expect(area.childElementCount).toBe(0);
+    area.remove(); viewport.remove();
   });
 });

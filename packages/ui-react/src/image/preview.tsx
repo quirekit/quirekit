@@ -5,6 +5,7 @@ import { Fragment, useLayoutEffect, useMemo, useReducer, useRef, type CSSPropert
 import { useQuireKitMessages } from "../providers/context";
 import { QuireButton, QuireIconButton } from "../button/button";
 import { QuireIcon } from "../providers/icon";
+import { ModalNotices } from "../feedback/notices";
 import { ThemePortal } from "../providers/portal";
 import { useModalOwner } from "../providers/modal";
 import { useControllable } from "../shared/state";
@@ -129,6 +130,7 @@ export function QuireImagePreview({ items, open, defaultOpen = false, index, def
                   }}><img src={entry.thumbnail || entry.src} alt="" loading="lazy" draggable={false} style={{ backgroundColor: entry.background }} /></button>)}
               </nav>}
             </footer>
+            <ModalNotices />
           </Dialog.Content>
         </div>
       </ThemePortal>

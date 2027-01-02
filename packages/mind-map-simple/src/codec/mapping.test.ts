@@ -1,6 +1,6 @@
-import { simpleKindLabel } from "./details";
+import { mindMapLabelDefaultColor, mindMapLabelFills, toSimpleDetails, simpleKindLabel } from "./details";
 import { expect, it } from "vitest";
-import { readMindMapDocument, moveMindMapTopic, formatMindMapTopics } from "@quirekit/mind-map";
+import { readMindMapDocument, moveMindMapTopic, formatMindMapTopics, setMindMapLabelColors } from "@quirekit/mind-map";
 import { fromSimpleTree, toSimpleTree } from "./mapping";
 
 const source = readMindMapDocument({ version: 1, revision: 2, layout: "logical-left",
@@ -99,4 +99,25 @@ it("shows a host kind name in the tag while keeping the stored identifier", () =
   const tree = toSimpleTree(document, simpleKindLabel([{ value: "case", label: "用例" }]));
   expect(tree.data.tag).toEqual([expect.objectContaining({ text: "用例" })]);
   expect(fromSimpleTree(tree, document).root.details).toEqual({ kind: "case" });
+});
+
+it("carries label colours through history and paints only the labels that have one", () => {
+  const plain = readMindMapDocument({ version: 8, revision: 1, layout: "mind-map", root: { id: "r", text: "用例", collapsed: false, children: [],
+    details: { labels: ["P0", "回归"] } }, floatingTopics: [], annotations: [] });
+  const colored = setMindMapLabelColors(plain, { P0: "red" }), vendor = toSimpleTree(colored);
+  expect(fromSimpleTree(vendor, plain)).toEqual(colored);
+  expect(fromSimpleTree(toSimpleTree(plain), colored)).toEqual(plain);
+  expect(vendor.data.tag).toEqual([{ text: "P0", style: { fill: mindMapLabelFills.red } }, { text: "回归", style: { fill: mindMapLabelDefaultColor } }]);
+});
+
+it("draws exact colours and turns the text dark on light ones", () => {
+  const { tag } = toSimpleDetails({ labels: ["浅", "深"] }, undefined, undefined, { 浅: "#ffe08a", 深: "#123456" });
+  expect(tag).toEqual([{ text: "浅", style: { fill: "#ffe08a", color: "#1e293b" } }, { text: "深", style: { fill: "#123456" } }]);
+});
+
+it("keeps white label text readable on every fill", () => {
+  for (const fill of [...Object.values(mindMapLabelFills), mindMapLabelDefaultColor]) {
+    const [r, g, b] = [1, 3, 5].map(at => parseInt(fill.slice(at, at + 2), 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    expect(1.05 / (0.2126 * r! + 0.7152 * g! + 0.0722 * b! + 0.05), fill).toBeGreaterThanOrEqual(4.5);
+  }
 });

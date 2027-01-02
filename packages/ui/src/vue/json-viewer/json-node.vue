@@ -41,21 +41,16 @@ const scalarText = computed(() => scalarExpanded.value || scalar.value.length <=
 function showMore(): void {
   visibleCount.value = Math.min(entries.value.length, visibleCount.value + props.pageSize);
 }
-
-/** Tracks native details disclosure so unopened descendants are not mounted. @param event - Native toggle event. */
-function onToggle(event: Event): void {
-  open.value = (event.currentTarget as HTMLDetailsElement).open;
-}
 </script>
 
 <template>
   <div class="qk-json-viewer__node" :style="{ '--qk-json-depth': depth }">
-    <details v-if="isBranch" class="qk-json-viewer__branch" :open="open" @toggle="onToggle">
-      <summary class="qk-json-viewer__summary">
+    <div v-if="isBranch" class="qk-json-viewer__branch" :data-state="open ? 'open' : 'closed'">
+      <button type="button" class="qk-json-viewer__summary" :aria-expanded="open" @click="open = !open">
         <span v-if="name !== null" class="qk-json-viewer__key">{{ name }}<span class="qk-json-viewer__punctuation">: </span></span>
         <span class="qk-json-viewer__punctuation">{{ isArray ? '[' : '{' }}</span>
         <span class="qk-json-viewer__count">{{ text.entries(entries.length) }}</span>
-      </summary>
+      </button>
       <template v-if="open && depth < maxDepth">
         <JsonNode v-for="[key, child] in visibleEntries" :key="key" :name="key" :value="child" :depth="depth + 1"
           :max-depth="maxDepth" :page-size="pageSize" :max-value-length="maxValueLength" :text="text" />
@@ -64,7 +59,7 @@ function onToggle(event: Event): void {
       </template>
       <div v-else-if="open" class="qk-json-viewer__limit" :style="{ '--qk-json-depth': depth + 1 }">{{ text.depthLimit }}</div>
       <div v-if="open" class="qk-json-viewer__close" :style="{ '--qk-json-depth': depth }">{{ isArray ? ']' : '}' }}</div>
-    </details>
+    </div>
     <div v-else class="qk-json-viewer__scalar">
       <span v-if="name !== null" class="qk-json-viewer__key">{{ name }}<span class="qk-json-viewer__punctuation">: </span></span>
       <span :data-kind="value === null ? 'null' : typeof value" class="qk-json-viewer__value">{{ scalarText }}</span>

@@ -116,6 +116,8 @@ export interface SessionEvents {
  * whenever it redraws, since local and remote changes keep moving them.
  */
 export interface RemotePresence {
+  /** Actor id from the server's authentication, the same in every window of one account; absent from older servers. */
+  readonly userId?: string | undefined;
   /** Display name the server filled from the member's actor. */
   readonly name: string;
   /** Selection anchor. */

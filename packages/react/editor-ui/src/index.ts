@@ -28,7 +28,7 @@ export { EditorUIContextCardAction, EditorUISideToggle, EditorUIBookmarkList } f
 export { EditorUIColorButton, EditorUIColorSplitButton, EditorUIColorMenu } from "./formatting/color";
 export { EditorUIFileMenu } from "./workspace/file";
 export { EditorUIHostSlot } from "./workspace/host-slot";
-export { editorHostFileItems, embeddedFileMenu, resolveEditorEmbedding } from "@quirekit/editor-ui/workspace";
+export { editorFileItemsSlot, editorHostFileItems, embeddedFileMenu, joinHostFileItems, resolveEditorEmbedding, selectHostFileItem } from "@quirekit/editor-ui/workspace";
 export type { EditorEmbedding, EditorEmbeddingOption, EditorHostMount, ResolvedEditorEmbedding } from "@quirekit/editor-ui/workspace";
 export { EditorUIContextCard } from "./overlays/card";
 export * from "./workspace/blocks";

@@ -12,6 +12,8 @@ import { type CardBox, connectedCards, labelBox, labelSize, relationPath, relati
 const maximumRelations = 2000;
 // Zoomed out, ordinary labels would cover the lines. Relations needing attention stay readable longer.
 const ordinaryZoom = 0.6, attentionZoom = 0.35;
+// Labels shrink with the cards, down to the smallest size still readable.
+const smallestLabel = 0.7;
 const colors: Record<WhiteboardFileTone, readonly [string, string]> = {
   neutral: ["#8d99ac", "#8291a8"],
   warning: ["#c27a16", "#dba04b"],
@@ -148,7 +150,7 @@ export class RelationLayer {
   /** @param routes - Labelled connections. @param viewport - Visible extent. Reuse labels by identity so focus and pointer presses survive a repaint. */
   private label(routes: readonly RelationRoute[], viewport: Box): void {
     if (!routes.length && !this.labels.size) return;
-    const { board } = this, { x, y, k } = board.camera;
+    const { board } = this, { x, y, k } = board.camera, scale = Math.max(smallestLabel, Math.min(1, k));
     const unused = new Set(this.labels.keys());
     const cards = [...this.cards.values()].flat().map(card => card.box).filter(box => intersects(box, viewport)), taken: Box[] = [];
     for (const { key, relation, points } of routes) {
@@ -167,9 +169,9 @@ export class RelationLayer {
       if (button.textContent !== relation.label) button.textContent = relation.label;
       button.disabled = !open;
       button.dataset.tone = relation.tone ?? "neutral";
-      const size = labelSize(relation.label), box = labelBox(points, cards, taken, { width: size.width / k, height: size.height / k }), at = center(box);
+      const size = labelSize(relation.label), box = labelBox(points, cards, taken, { width: size.width * scale / k, height: size.height * scale / k }), at = center(box);
       taken.push(box);
-      const transform = `translate(${x + at.x * k}px,${y + at.y * k}px) translate(-50%,-50%)`;
+      const transform = `translate(${x + at.x * k}px,${y + at.y * k}px) translate(-50%,-50%) scale(${scale})`;
       if (button.style.transform !== transform) button.style.transform = transform;
     }
     for (const key of unused) {

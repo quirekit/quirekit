@@ -34,6 +34,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
   const [pageTask, setPageTask] = useState<WhiteboardPageTask>();
   const [assistant,setAssistant]=useState(false), [started,setStarted]=useState(false);
   const [attempt,retry]=useState(0);
+  const [pdf,setPdf]=useState(false);
   const [book,setBook]=useState(false);
   const [regions,setRegions]=useState(0);
   const [dirty, mark] = useState(false);
@@ -84,7 +85,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
         });
       },
       onPageTask: task => { if (!signal.aborted) setPageTask(task); },
-      onFileModeChange:(value,count)=>{if(!signal.aborted){setBook(value);setRegions(count);}},
+      onFileModeChange:(value,count,paper)=>{if(!signal.aborted){setPdf(paper);setBook(value);setRegions(count);}},
       onChange:() => { if (!signal.aborted && !draft.snapshot().blocked) { draft.change(); changed(); } }
     });
     draft.restoreView();
@@ -129,7 +130,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
     const owner = host.current?.ownerDocument.defaultView;
     if (dirty && owner && !props.bookPage) return guardWhiteboardLeave(owner);
   }, [dirty, host]);
-  const controls = whiteboardControls(text, unavailable, blocked ? text.recoveryRequired : props.readOnly ? text.boardReadonly : undefined, book, regions, engine?.fixedViewport);
+  const controls = whiteboardControls(text, unavailable, blocked ? text.recoveryRequired : props.readOnly ? text.boardReadonly : undefined, book, regions, engine?.fixedViewport,pdf);
   const toolbar = bindWhiteboardControls(controls,props.toolbarPlugins,!engine || readOnly || task.busy);
 
   /** @param file - Board selected by the user, confirmed again if it changed during the read. */
@@ -156,7 +157,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
     run(instance => toolbar.execute(instance, key, value => {
       if (value === "fit") return instance.fit();
       if (value === "import" && !readOnly) input.current?.click();
-      if (value === "source" || value === "png") {
+      if (value === "source" || value === "png" || value === "pdf") {
         const owner = host.current!.ownerDocument;
         return task.run(signal => exportWhiteboardFile(owner, instance, props.document.title, value, signal));
       }
@@ -225,7 +226,7 @@ export const WhiteboardEditor = forwardRef<WhiteboardEditorHandle, WhiteboardEdi
         {(error || task.error) && <QuireAlert className="qk-whiteboard-editor__error" color="danger" role="alert" closable description={error?.message ?? task.error}/>}
       </div>
       {props.header !== false && <footer className="qk-whiteboard-editor__footer">
-        {status ? <span className="qk-whiteboard-editor__backup" data-failed={recovery?.state?.status === "unavailable" || undefined} role="status">{status}</span> : props.embedded && book ? <span className="qk-whiteboard-editor__scope">{text.embedHint}</span> : <>
+        {status ? <span className="qk-whiteboard-editor__backup" data-failed={recovery?.state?.status === "unavailable" || undefined} role="status">{status}</span> : props.embedded && book ? <span className="qk-whiteboard-editor__scope">{text.embedHint}</span> : props.hints !== false && <>
           <span className="qk-whiteboard-editor__hint">{text.hint}</span>
           <span className="qk-whiteboard-editor__touch">{text.touchHint}</span>
         </>}

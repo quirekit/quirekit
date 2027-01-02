@@ -2,8 +2,10 @@
 import { dialogRootDefaults } from "../../shared/defaults";
 import { Dialog } from "@ark-ui/vue/dialog";
 import type { DialogOpenChangeDetails, DialogRootProps } from "@ark-ui/vue/dialog";
-import { computed, watch } from "vue";
+import { computed, provide, watch } from "vue";
 import type { QuireKitDialogRole } from "../../components/dialog/types";
+import type { QuireKitPersistentElement } from "../../components/toast/modal";
+import { persistentElementsKey } from "../toast/context";
 import { useSurfaceDismissal } from "../shared/surface/stack";
 import { usePointerRelease } from "../shared/surface/use-pointer-release";
 
@@ -35,6 +37,8 @@ interface Props {
   readonly initialFocusEl?: () => HTMLElement | null;
   /** 关闭时显式接收焦点的元素解析器。 */
   readonly finalFocusEl?: () => HTMLElement | null;
+  /** 打开时仍可点击、可用键盘到达、读屏可读的外部元素；通知已默认包含。 */
+  readonly persistentElements?: readonly QuireKitPersistentElement[];
   /** 是否延迟挂载内容。 */
   readonly lazyMount?: boolean;
   /** 退出完成后是否卸载内容。 */
@@ -66,6 +70,7 @@ const emit = defineEmits<Emits>();
 defineSlots<Slots>();
 const releasePointer = usePointerRelease();
 const dismissWithOwner = useSurfaceDismissal();
+provide(persistentElementsKey, () => props.persistentElements ?? []);
 watch(() => props.open, open => { if (open === false) releasePointer(); }, { flush: "post" });
 
 const rootBindings = computed<DialogRootProps>(() => ({
@@ -80,6 +85,7 @@ const rootBindings = computed<DialogRootProps>(() => ({
   closeOnInteractOutside: props.closeOnInteractOutside,
   lazyMount: props.lazyMount,
   unmountOnExit: props.unmountOnExit,
+  ...(props.persistentElements === undefined ? {} : { persistentElements: [...props.persistentElements] }),
   ...(props.ariaLabel === undefined ? {} : { "aria-label": props.ariaLabel }),
   ...(props.initialFocusEl === undefined ? {} : { initialFocusEl: props.initialFocusEl }),
   ...(props.finalFocusEl === undefined ? {} : { finalFocusEl: props.finalFocusEl })

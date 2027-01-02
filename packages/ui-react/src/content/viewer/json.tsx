@@ -14,7 +14,7 @@ function indentation(depth: number) {
   return { "--qk-json-depth": depth } as CSSProperties;
 }
 
-/** @param props - Parsed value and local display budgets. @returns One native disclosure or serialized scalar. */
+/** @param props - Parsed value and local display budgets. @returns One disclosure or serialized scalar. */
 function JsonNode({ value, name, depth, maxDepth, pageSize, maxValueLength }: JsonNodeProps) {
   const text = useQuireKitMessages("jsonViewer");
   const [open, setOpen] = useState(depth === 0);
@@ -26,11 +26,11 @@ function JsonNode({ value, name, depth, maxDepth, pageSize, maxValueLength }: Js
   const scalar = entries ? "" : JSON.stringify(value) ?? "null";
   const key = name !== null && <span className="qk-json-viewer__key">{name}<span className="qk-json-viewer__punctuation">: </span></span>;
   return <div className="qk-json-viewer__node" style={indentation(depth)}>
-    {entries ? <details className="qk-json-viewer__branch" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary className="qk-json-viewer__summary">
+    {entries ? <div className="qk-json-viewer__branch" data-state={open ? "open" : "closed"}>
+      <button type="button" className="qk-json-viewer__summary" aria-expanded={open} onClick={() => setOpen(!open)}>
         {key}<span className="qk-json-viewer__punctuation">{array ? "[" : "{"}</span>
         <span className="qk-json-viewer__count">{text.entries(entries.length)}</span>
-      </summary>
+      </button>
       {open && (depth < maxDepth ? <>
         {entries.slice(0, count).map(([field, child]) => <JsonNode key={field} name={field} value={child}
           depth={depth + 1} maxDepth={maxDepth} pageSize={pageSize} maxValueLength={maxValueLength} />)}
@@ -40,7 +40,7 @@ function JsonNode({ value, name, depth, maxDepth, pageSize, maxValueLength }: Js
         </button>}
       </> : <div className="qk-json-viewer__limit" style={indentation(depth + 1)}>{text.depthLimit}</div>)}
       {open && <div className="qk-json-viewer__close" style={indentation(depth)}>{array ? "]" : "}"}</div>}
-    </details> : <div className="qk-json-viewer__scalar">
+    </div> : <div className="qk-json-viewer__scalar">
       {key}<span data-kind={value === null ? "null" : typeof value} className="qk-json-viewer__value">
         {expanded || scalar.length <= maxValueLength ? scalar : scalar.slice(0, maxValueLength) + "…"}
       </span>

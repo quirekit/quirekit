@@ -1,4 +1,5 @@
 import { mindMapMarkerFields } from "../details/markers";
+import { setMindMapLabelColors } from "../details/label-colors/operations";
 import { setMindMapTopicDetails } from "../details/operations";
 import type { MindMapDetailsPatch } from "../details/types";
 import { readMindMapDocument } from "../model/document";
@@ -31,6 +32,7 @@ export function editMindMapDiagram(document: MindMapDocument, patch: MindMapDiag
   for (const topic of patch.topics ?? []) {
     if (topic.ref && !findTopic(map, topic.ref)) throw new Error(`主题 ${topic.id} 引用的主题不存在：${topic.ref}`);
   }
+  if (patch.labelColors) map = setMindMapLabelColors(map, patch.labelColors);
   return patch.layout ? setMindMapLayout(map, patch.layout) : map;
 }
 

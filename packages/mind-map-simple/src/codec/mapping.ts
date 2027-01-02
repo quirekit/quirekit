@@ -19,11 +19,12 @@ export function toSimpleTree(document: MindMapDocument, kindLabel?: (kind: strin
   /** @param node - Canonical subtree. @returns Vendor subtree without renderer state. */
   function visit(node: MindMapNode): SimpleTree {
     return { data: { uid: node.id, text: node.text, expand: !node.collapsed, richText: false,
-      ...(node.side === undefined ? {} : { dir: node.side }), ...toSimpleStyle(node.style), ...toSimpleDetails(node.details, id => texts.get(id), kindLabel) }, children: node.children.map(visit) };
+      ...(node.side === undefined ? {} : { dir: node.side }), ...toSimpleStyle(node.style), ...toSimpleDetails(node.details, id => texts.get(id), kindLabel, source.labelColors) }, children: node.children.map(visit) };
   }
   const tree = visit(source.root);
   tree.data._quirekitLayout = source.layout;
   if (source.annotations) tree.data._quirekitAnnotations = structuredClone(source.annotations);
+  if (source.labelColors) tree.data._quirekitLabelColors = { ...source.labelColors };
   if (source.version !== 1) {
     tree.data._quirekitVersion = source.version;
     tree.children.push(...source.floatingTopics!.map(topic => {
@@ -64,8 +65,8 @@ export function fromSimpleTree(input: unknown, base: MindMapDocument): MindMapDo
     const node = record(candidate, ["data", "children", "smmVersion", "inserting"]);
     if (seen.has(node)) throw new TypeError("Repeated SimpleMindMap node");
     seen.add(node);
-    const data = record(node.data, ["uid", "text", "expand", "richText", "isActive", "dir", "resetRichText", "_quirekitFree", "_quirekitVersion", "_quirekitLayout", "_quirekitAnnotations", ...simpleStyleKeys, ...simpleDetailsKeys]);
-    if ((data._quirekitFree !== undefined && depth !== 1) || ((data._quirekitVersion !== undefined || data._quirekitLayout !== undefined || data._quirekitAnnotations !== undefined) && depth !== 0)) {
+    const data = record(node.data, ["uid", "text", "expand", "richText", "isActive", "dir", "resetRichText", "_quirekitFree", "_quirekitVersion", "_quirekitLayout", "_quirekitAnnotations", "_quirekitLabelColors", ...simpleStyleKeys, ...simpleDetailsKeys]);
+    if ((data._quirekitFree !== undefined && depth !== 1) || ((data._quirekitVersion !== undefined || data._quirekitLayout !== undefined || data._quirekitAnnotations !== undefined || data._quirekitLabelColors !== undefined) && depth !== 0)) {
       throw new TypeError("Invalid forest carrier metadata");
     }
     if ((data.richText !== undefined && data.richText !== false) || data.resetRichText === true) {
@@ -79,8 +80,8 @@ export function fromSimpleTree(input: unknown, base: MindMapDocument): MindMapDo
       ...(data.dir === undefined ? {} : { side: data.dir }), ...(style ? { style } : {}), ...(details ? { details } : {}) };
   }
   const tree = record(input, ["data", "children", "smmVersion", "inserting"]);
-  const data = record(tree.data, ["uid", "text", "expand", "richText", "isActive", "dir", "resetRichText", "_quirekitVersion", "_quirekitLayout", "_quirekitAnnotations", ...simpleStyleKeys, ...simpleDetailsKeys]);
-  if (data._quirekitVersion !== undefined && ![2, 3, 4, 5, 6, 7, 8, 9].includes(data._quirekitVersion as number)) throw new TypeError("Invalid forest version");
+  const data = record(tree.data, ["uid", "text", "expand", "richText", "isActive", "dir", "resetRichText", "_quirekitVersion", "_quirekitLayout", "_quirekitAnnotations", "_quirekitLabelColors", ...simpleStyleKeys, ...simpleDetailsKeys]);
+  if (data._quirekitVersion !== undefined && ![2, 3, 4, 5, 6, 7, 8, 9, 10].includes(data._quirekitVersion as number)) throw new TypeError("Invalid forest version");
   const projected = visit(input, 0) as MindMapNode;
   const children = tree.children as { data: Record<string, unknown> }[];
   const floatingTopics = children.flatMap((child, index) => {
@@ -89,10 +90,11 @@ export function fromSimpleTree(input: unknown, base: MindMapDocument): MindMapDo
     return [{ root: projected.children[index], position: { x: position.x, y: position.y }, side: position.side }];
   });
   if (floatingTopics.length && data._quirekitVersion === undefined) throw new TypeError("Missing forest version");
-  const { floatingTopics: _previous, annotations: _annotations, ...metadata } = base;
+  const { floatingTopics: _previous, annotations: _annotations, labelColors: _labelColors, ...metadata } = base;
   return readMindMapDocument({ ...metadata, version: data._quirekitVersion ?? 1,
     layout: data._quirekitLayout ?? base.layout,
     root: { ...projected, children: projected.children.filter((_, index) => !Object.hasOwn(children[index]!.data, "_quirekitFree")) },
     ...(data._quirekitVersion !== undefined ? { floatingTopics } : {}),
-    ...(data._quirekitAnnotations !== undefined ? { annotations: data._quirekitAnnotations } : {}) });
+    ...(data._quirekitAnnotations !== undefined ? { annotations: data._quirekitAnnotations } : {}),
+    ...(data._quirekitLabelColors !== undefined ? { labelColors: data._quirekitLabelColors } : {}) });
 }

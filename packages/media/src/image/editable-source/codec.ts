@@ -7,6 +7,17 @@ import { isQuireMediaEditableSource, quireMediaEditableSourceMaxLength } from ".
 const editableSourceKeyword = "quirekit-source";
 
 /**
+ * Checks the container before flattening the bitmap. Unknown editor versions
+ * still own their source and must survive resampling by an older reader.
+ * @param png - PNG rendering proposed for static compression.
+ * @returns Whether the PNG has neither an animation nor an editable source.
+ */
+export function canResampleQuireMediaPng(png: Uint8Array): boolean {
+  const chunks = readPngChunks(png);
+  return chunks?.[0]?.type === "IHDR" && !chunks.some(chunk => chunk.type === "acTL" || isEditableSourceChunk(chunk));
+}
+
+/**
  * Writes an editable source into a PNG rendering as a compressed `iTXt` chunk.
  *
  * The chunk follows `IHDR`; any earlier QuireKit source chunk is replaced. Word

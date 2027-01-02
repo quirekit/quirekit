@@ -179,10 +179,10 @@ defineExpose({ focus, addToDraft, placeTask, compact, openModelMenu: () => model
           <QuireButton v-if="view.steer" size="xs" variant="soft" color="primary" :disabled="files.blocked.value" :title="view.steerTitle" @click="enqueue(true)">{{ view.steerLabel }}</QuireButton>
           <QuireButton size="xs" :disabled="files.blocked.value" :variant="view.steer ? 'ghost' : 'soft'" @click="enqueue()">{{ view.queueLabel }}</QuireButton>
         </template>
-        <ModelSelect v-else-if="!view.disconnected" ref="modelMenu" :models="snapshot.models" :model-value="snapshot.selectedModelId" :pinned="snapshot.pinnedModelIds"
+        <ModelSelect v-else-if="!view.disconnected && controller.options.modelSelection !== false" ref="modelMenu" :models="snapshot.models" :model-value="snapshot.selectedModelId" :pinned="snapshot.pinnedModelIds"
           :thinking-level="snapshot.thinkingLevel" :locale="locale" :disabled="snapshot.pending" @update:model-value="controller.selectModel"
           @pin="(id, pinned) => controller.pinModel(id, pinned)" @thinking="controller.selectThinkingLevel" />
-        <QuireButton v-else-if="controller.options.providerSettings" size="xs" variant="ghost"
+        <QuireButton v-else-if="view.disconnected && controller.options.providerSettings" size="xs" variant="ghost"
           :aria-label="zh ? '连接 AI 模型' : 'Connect an AI model'" @click="emit('settings')"><template #leading><QuireIcon name="link" :size="16" /></template>{{ zh ? '连接 AI 模型' : phone ? 'Connect' : 'Connect an AI model' }}</QuireButton>
       </template>
       <template v-if="view.queue && !view.generating" #submit>

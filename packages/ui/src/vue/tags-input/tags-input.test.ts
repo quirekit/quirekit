@@ -38,3 +38,21 @@ it("keeps Chinese without a provider and honors a host placeholder", async () =>
   expect(host.querySelector(".qk-tags-input__input")?.getAttribute("placeholder")).toBe("输入关键词");
   expect(host.textContent).toContain("请检查标签内容");
 });
+
+it("places host content before a tag without selecting the tag on press", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ render: () => h(QuireTagsInput, { label: "Tags", defaultValue: ["P0"] },
+    { itemStart: ({ value }: { value: string }) => h("button", { class: "dot" }, value) }) });
+  app.mount(host);
+  cleanups.push(() => { app.unmount(); host.remove(); });
+  await nextTick();
+  const preview = host.querySelector(".qk-tags-input__item-preview")!, dot = host.querySelector(".dot")!;
+  expect(preview.firstElementChild!.contains(dot)).toBe(true);
+  expect(dot.textContent).toBe("P0");
+  dot.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+  dot.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+  await nextTick();
+  expect(preview.hasAttribute("data-highlighted")).toBe(false);
+  expect(host.querySelector(".qk-tags-input__delete")).toBeTruthy();
+});

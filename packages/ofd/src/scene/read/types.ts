@@ -29,6 +29,8 @@ export interface SceneSnapshot {
   readonly documents: ReadonlyMap<string, string>;
   /** Current pages and their dependency proofs. */
   readonly pages: ReadonlyMap<string, ScenePageSnapshot>;
+  /** Validated trees keyed by the exact entry bytes retained by this reader. */
+  readonly roots: WeakMap<Uint8Array, SourceElement>;
   /** Current dependency payloads shared across pages and unchanged reads. */
   readonly assets: ReadonlyMap<string, Uint8Array | undefined>;
 }

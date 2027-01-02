@@ -26,6 +26,8 @@ export function bindMindEditorDrafts(editor: MindMapEditor, drafts: MindEditorDr
     async format(patch) { await drafts.settled(); return editor.format(patch); },
     /** @param patch - Explicit content fields. @param ids - Captured topic identities. @returns Content completion. */
     async setDetails(patch, ids) { await drafts.settled(); return editor.setDetails(patch, ids); },
+    /** @param patch - Colour per label text. @returns Colour completion after pending labels are published. */
+    async setLabelColors(patch) { await drafts.settled(); return editor.setLabelColors(patch); },
     /** @param value - Semantic object. @returns Annotation completion. */
     async putAnnotation(value) { await drafts.settled(); return editor.putAnnotation(value); },
     /** @param id - Annotation identity. @returns Removal completion after preserving its property history. */

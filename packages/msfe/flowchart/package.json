@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/msfe-flowchart",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Editable flowchart blocks stored as Markdown fences in the MSFE source editor.",
   "license": "MIT",
   "author": {

@@ -1,9 +1,10 @@
 import { type RefObject, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { MindMapDetailsPatch } from "@quirekit/mind-map";
 import { applyMindTopicImage, focusMindTopicField, mindTopicFields, openMindTopicLink, parseMindProperties, mindTopicKinds, mindTopicKindChoice, mindTopicLabels,
-  mindTopicReferences, mindTopicImageSizes, mindTopicImageSize } from "@quirekit/mind-editor/controls";
+  mindTopicReferences, mindTopicImageSizes, mindTopicImageSize, mindLabelColorPatch } from "@quirekit/mind-editor/controls";
 import { QuireButton, QuireCollapsible, QuireCombobox, QuireField, QuireInput, QuireSelect,
   QuireTagsInput, QuireTextarea } from "@quirekit/ui-react";
+import { LabelColor } from "./label-color";
 import { useMindPanelFeedback } from "./feedback";
 import type { MindPanelProps } from "../types";
 
@@ -16,6 +17,7 @@ export function Details({engine,state,t,request,options,revision,locale,openedIm
   const [draft, refresh] = useReducer(value => value + 1,0);
   const [source,setSource] = useState<ReturnType<typeof engine.getDetails>>(null);
   const [outline,setOutline] = useState<ReturnType<typeof engine.getOutline>>([]);
+  const [colors,setColors] = useState<ReturnType<typeof engine.getLabelColors>>({});
   const [uploading,setUploading] = useState(false);
   const details = useMemo(() => mindTopicFields(source,engine.drafts.readDetails(id)),[engine,source,draft,id]);
   const {kind,labels,reference} = details;
@@ -25,6 +27,7 @@ export function Details({engine,state,t,request,options,revision,locale,openedIm
   useLayoutEffect(() => {
     if (state.busy || state.composing) return;
     setSource(engine.getDetails());
+    setColors(engine.getLabelColors());
     setOutline(engine.getOutline());
     refresh();
   }, [engine,revision,state.busy,state.composing,state.selectionVersion]);
@@ -80,8 +83,10 @@ export function Details({engine,state,t,request,options,revision,locale,openedIm
       <QuireTextarea {...controlProps} value={details.note ?? ""} data-mind-field="note" width="100%" placeholder={t("addNote")}
         rows={5} maxLength={10000} readOnly={readOnly} disabled={composing} onValueChange={note => stage({note:note || null})}/>}</QuireField>
     <QuireTagsInput data-mind-field="labels" label={t("topicLabels")} description={t("labelsHelp")} value={labels}
-      onValueChange={items => stage({labels:items.length ? items : null})} max={20} maxLength={64} delimiter={/[,，、]/u}
-      blurBehavior="add" readOnly={readOnly} disabled={composing}/>
+      onValueChange={items => stage({labels:items.length ? items : null},true)} max={20} maxLength={64} delimiter={/[,，、]/u}
+      blurBehavior="add" readOnly={readOnly} disabled={composing}
+      renderItemStart={({value}) => <LabelColor label={value} color={colors[value]} disabled={disabled} t={t}
+        onPick={choice => void execute(() => engine.setLabelColors(mindLabelColorPatch(value,choice)))}/>}/>
     {!!suggestions.length && !readOnly && <div className="qk-mind-editor__label-suggestions" aria-label={t("labelSuggestions")} role="group">
       {suggestions.map(label => <QuireButton key={label} size="xs" variant="soft" disabled={composing || labels.length >= 20}
         onClick={() => stage({labels:[...labels,label]},true)}>{label}</QuireButton>)}

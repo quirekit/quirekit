@@ -1,5 +1,13 @@
 # @quirekit/ofd
 
+## 0.5.4
+
+### Patch Changes
+
+- Keep the original layout when first editing an imported OFD and reduce the pause when saving text with a new font. Text outlines follow typing and return to their original size on undo.
+
+  首次编辑导入的 OFD 时保留原有版式，减少首次嵌入字体时切换编辑区域的停顿。文字区边框随输入同步更新，撤销后恢复原有边界。
+
 ## 0.5.3
 
 ## 0.5.2

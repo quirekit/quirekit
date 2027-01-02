@@ -1,5 +1,13 @@
 # @quirekit/whiteboard
 
+## 0.5.4
+
+### Patch Changes
+
+- Open a multi-page PDF on a whiteboard, edit and save ink separately in a .qboard file, and export an annotated PDF copy that keeps the original text. Note references can return to the marked page and check the linked strokes.
+
+  白板支持打开多页 PDF，在 .qboard 中分层保存原件与可编辑笔迹，导出保留原文的批注 PDF 副本。笔记可按引用返回原页，并核对关联笔迹。
+
 ## 0.5.3
 
 ## 0.5.2

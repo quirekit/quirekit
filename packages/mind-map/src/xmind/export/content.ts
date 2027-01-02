@@ -1,5 +1,6 @@
 import { readMindMapDocument } from "../../model/document";
 import type { MindMapDocument } from "../../model/types";
+import { reportXmind } from "../reading";
 import type { XmindExportResult } from "../types";
 import { exportXmindAnnotations } from "./annotations";
 import { exportXmindTopic } from "./topics";
@@ -20,6 +21,7 @@ export function exportXmindContent(input: MindMapDocument | readonly MindMapDocu
       children.detached = document.floatingTopics.map((free, i) => ({ ...exportXmindTopic(free.root, context, `${path}.floatingTopics[${i}].root`, topics),
         position: free.position, structureClass: free.side === "left" ? "org.xmind.ui.logic.left" : "org.xmind.ui.logic.right" }));
     }
+    if (document.labelColors) reportXmind(context.report, "unsupported-field", `${path}.labelColors`, "XMind labels do not carry colours.");
     const relationships = exportXmindAnnotations(document.annotations ?? [], topics, context, path);
     return Object.freeze({ id: `sheet-${index + 1}`, title: document.root.text, rootTopic: root, ...(relationships.length ? { relationships } : {}) });
   });

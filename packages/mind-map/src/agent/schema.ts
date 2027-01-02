@@ -1,3 +1,4 @@
+import { mindMapLabelColorNames, mindMapLabelColorPattern } from "../details/label-colors/read";
 import { mindMapMarkerGroups } from "../details/markers";
 const identity = { type: "string", minLength: 1, maxLength: 160 };
 
@@ -17,6 +18,7 @@ export const mindMapDiagramSchema = Object.freeze({
       ...Object.fromEntries(mindMapMarkerGroups.map(({ field, admitted }) => [field, { anyOf: [{ type: "string", enum: [...admitted] }, { type: "null" }] }])),
       labels: { anyOf: [{ type: "array", minItems: 1, maxItems: 20, uniqueItems: true, items: { type: "string", minLength: 1, maxLength: 64 } }, { type: "null" }] }
     } } },
+    labelColors: { type: "object", maxProperties: 100, additionalProperties: { anyOf: [{ type: "string", enum: [...mindMapLabelColorNames] }, { type: "string", pattern: mindMapLabelColorPattern }, { type: "null" }] } },
     remove: { type: "array", maxItems: 400, items: identity },
     layout: { type: "string", enum: ["mind-map", "logical-right", "logical-left", "organization", "timeline"] }
   },

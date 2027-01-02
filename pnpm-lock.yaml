@@ -6582,6 +6582,9 @@ importers:
 
   packages/whiteboard-editor:
     dependencies:
+      '@embedpdf/pdfium':
+        specifier: 2.15.1
+        version: 2.15.1
       '@noble/hashes':
         specifier: 2.2.0
         version: 2.2.0
@@ -6630,6 +6633,9 @@ importers:
       fflate:
         specifier: 0.8.3
         version: 0.8.3
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
       perfect-freehand:
         specifier: 1.2.3
         version: 1.2.3
@@ -7154,6 +7160,9 @@ packages:
 
   '@embedpdf/fonts-sc@1.0.0':
     resolution: {integrity: sha512-ETXl7XCwaQLSSvMO3EUDwMNqtL64kX2LlFxarTRi/NsIGGOIxUurGfKtrkmtnKHrWy1jAJSt6oxK2uJhvdvQIw==}
+
+  '@embedpdf/pdfium@2.15.1':
+    resolution: {integrity: sha512-qDH4gEkGSQT0iM+07Hpm3LyvoB7PEFbW3Qyk6+LPkEYLJYfHagkHM1OzYlDq2EDOhJRguykTkzdMOT3/w27x5Q==}
 
   '@emnapi/core@1.10.0':
     resolution: {integrity: sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw==}
@@ -14048,6 +14057,8 @@ snapshots:
   '@earendil-works/pi-telemetry@0.87.1': {}
 
   '@embedpdf/fonts-sc@1.0.0': {}
+
+  '@embedpdf/pdfium@2.15.1': {}
 
   '@emnapi/core@1.10.0':
     dependencies:

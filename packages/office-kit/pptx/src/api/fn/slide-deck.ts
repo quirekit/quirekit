@@ -60,6 +60,7 @@ import {
   getSlideLayouts,
   getSlideLayoutPlaceholders,
 } from './layouts.ts';
+import { prepareComments } from '../comments/transfer.ts';
 import { rebindCopiedComments } from '../comments/slide-link.ts';
 import { buildSlideData, getSlides, refreshSlideOrder } from './slide-query.ts';
 import { setSlideBody, setSlideTitle } from './embedded.ts';
@@ -701,55 +702,85 @@ export const duplicateSlideAt = (
  * media and unknown extension parts. Shared dependencies and cycles retain
  * their relationships; external hyperlinks are preserved. Missing dependencies
  * fail before writing any imported parts.
- * Returns the new slide appended to the target presentation.
+ * @param targetPres - Destination document.
+ * @param sourceSlide - Source page.
+ * @param targetLayout - Optional destination layout.
+ * @returns The new slide appended to the target presentation.
  */
 export const importSlide = (
   targetPres: PresentationData,
   sourceSlide: SlideData,
   targetLayout?: SlideLayoutData,
 ): SlideData => {
-  const sourcePkg = sourceSlide[INTERNAL_PACKAGE];
-  const sourcePartName = sourceSlide[SLIDE_PART_NAME];
-  const sourcePart = sourcePkg.getPart(sourcePartName);
-  if (!sourcePart) throw new Error(`importSlide: source ${sourcePartName} not found`);
-  const sourceRels = sourcePkg.getRels(sourcePartName);
+  return importSelection(targetPres,[sourceSlide],[targetLayout])[0]!;
+};
 
+/**
+ * Allocate every destination before following links. A master or workbook
+ * shared by several pages is copied once, even if the page order changes.
+ * @param targetPres - Destination presentation.
+ * @param pages - Ordered slides from one package.
+ * @param layouts - Corresponding target layouts or undefined for source format.
+ * @returns Newly published slides.
+ */
+function importSelection(
+  targetPres: PresentationData,
+  pages: readonly SlideData[],
+  layouts: readonly (SlideLayoutData | undefined)[],
+): readonly SlideData[] {
+  if (!pages.length) return [];
+  const sourcePkg = pages[0]![INTERNAL_PACKAGE];
   const targetPkg = targetPres[INTERNAL_PACKAGE];
   const presPart = targetPkg.getPart(PRES_PART_NAME);
   if (!presPart) throw new Error('presentation.xml missing in target');
   const presDoc = parseXml(decode(presPart.data));
   const sldIdLst = ensureSldIdLst(presDoc.root);
-  const newSldId = allocateSldId(sldIdLst);
-
-  const slideN = allocateSlideN(targetPkg);
-  const newSlidePartName = partName(`/ppt/slides/slide${slideN}.xml`);
-
-  const layoutPartName = targetLayout?.[LAYOUT_PART_NAME];
-  if (layoutPartName && targetPkg.getPart(layoutPartName) === null) {
-    throw new Error(`importSlide: layout ${layoutPartName} not in target package`);
+  const firstId = allocateSldId(sldIdLst);
+  if (firstId + pages.length - 1 > SLD_ID_MAX) throw new Error('Slide IDs exhausted');
+  const firstNumber = allocateSlideN(targetPkg);
+  const roots = new Map<PartName,PartName>();
+  const bindings = new Map<PartName,PartName>();
+  for (const [i, page] of pages.entries()) {
+    const path = page[SLIDE_PART_NAME];
+    if (roots.has(path) || page[INTERNAL_PACKAGE] !== sourcePkg || !sourcePkg.getPart(path)) {
+      throw new Error('Expected distinct slides from one source package');
+    }
+    roots.set(path,partName('/ppt/slides/slide' + (firstNumber+i) + '.xml'));
+    const layout = layouts[i]?.[LAYOUT_PART_NAME];
+    if (!layout) continue;
+    if (!targetPkg.getPart(layout)) throw new Error('importSlide: layout ' + layout + ' not in target package');
+    const rel = sourcePkg.getRels(path)?.items.find(r => r.type === REL_TYPES.slideLayout);
+    if (rel) bindings.set(resolveTarget(path,rel.target),layout);
   }
-  const layoutRel = sourceRels?.items.find((rel) => rel.type === REL_TYPES.slideLayout);
-  const mappedLayouts = new Map<PartName, PartName>();
-  if (layoutRel && layoutPartName)
-    mappedLayouts.set(resolveTarget(sourcePartName, layoutRel.target), layoutPartName);
-  const copies = copyPartGraphs(
-    sourcePkg,
-    targetPkg,
-    new Map([[sourcePartName, newSlidePartName]]),
-    new Set(),
-    mappedLayouts,
-  );
-  if (!layoutRel && layoutPartName) {
-    const rels = targetPkg.getRels(newSlidePartName) ?? emptyRels();
-    rels.items.push({
-      id: nextRelId(rels.items.map((rel) => rel.id)),
-      type: REL_TYPES.slideLayout,
-      target: layoutPartName,
-      targetMode: 'Internal',
-    });
-    targetPkg.setRels(newSlidePartName, rels);
+  for (const path of roots.keys()) {
+    for (const rel of sourcePkg.getRels(path)?.items ?? []) {
+      if (rel.type !== REL_TYPES.slide || rel.targetMode === 'External') continue;
+      const linked = resolveTarget(path,rel.target);
+      if (roots.has(linked)) continue;
+      const old = sourcePkg.getPart(linked)?.data;
+      const current = targetPkg.getPart(linked)?.data;
+      if (!old || !current || old.length !== current.length || !old.every((byte,i) => byte === current[i])) {
+        throw new Error('Include the linked slide in the selection');
+      }
+      bindings.set(linked,linked);
+    }
   }
-
+  const comments = [false,true].map(modern => prepareComments(sourcePkg,targetPkg,roots.keys(),modern));
+  const copies = copyPartGraphs(sourcePkg,targetPkg,roots,new Set(),bindings);
+  for (const write of comments) write?.(copies);
+  // One source layout can be mapped differently for individual slides by the caller.
+  for (const [i, path] of [...roots.values()].entries()) {
+    const layout = layouts[i]?.[LAYOUT_PART_NAME];
+    if (!layout) continue;
+    const rels = targetPkg.getRels(path) ?? emptyRels();
+    const index = rels.items.findIndex(rel => rel.type === REL_TYPES.slideLayout);
+    if (index < 0) {
+      rels.items.push({id:nextRelId(rels.items.map(r=>r.id)), type:REL_TYPES.slideLayout, target:layout, targetMode:'Internal'});
+    } else {
+      rels.items[index] = {...rels.items[index]!,target:layout};
+    }
+    targetPkg.setRels(path,rels);
+  }
   // presentation → slide rel + sldIdLst entry.
   const presRels = targetPkg.getRels(PRES_PART_NAME) ?? emptyRels();
   // Imported masters must be discoverable from presentation.xml as well as layouts.
@@ -782,53 +813,35 @@ export const importSlide = (
       );
     }
   }
-  const newRId = nextRelId(presRels.items.map((r) => r.id));
-  presRels.items.push({
-    id: newRId,
-    type: REL_TYPES.slide,
-    target: `slides/slide${slideN}.xml`,
-    targetMode: 'Internal',
-  });
-  targetPkg.setRels(PRES_PART_NAME, presRels);
-
-  sldIdLst.children.push(
-    elem(NAME_SLD_ID, {
-      attrs: [attr(ATTR_ID, String(newSldId)), attr(ATTR_R_ID, newRId)],
-    }),
-  );
+  for (const [i, path] of [...roots.values()].entries()) {
+    const id = nextRelId(presRels.items.map(r=>r.id));
+    presRels.items.push({id, type:REL_TYPES.slide, target:path, targetMode:'Internal'});
+    sldIdLst.children.push(elem(NAME_SLD_ID, {
+      attrs:[attr(ATTR_ID,String(firstId+i)),attr(ATTR_R_ID,id)],
+    }));
+  }
+  targetPkg.setRels(PRES_PART_NAME,presRels);
   presPart.data = encode(serializeXml(presDoc));
-
   refreshSlideOrder(targetPres);
-  const slides = getSlides(targetPres);
-  const last = slides[slides.length - 1];
-  if (!last) throw new Error('importSlide: post-condition failed');
-  return last;
-};
+  const added = getSlides(targetPres).slice(-pages.length);
+  for (const [i, slide] of added.entries()) rebindCopiedComments(slide,firstId+i);
+  return added;
+}
 
 /**
- * Appends every slide from `sourcePres` into `targetPres`, in source
- * order. Built on top of `importSlide`: dependencies are preserved, and the slide's
- * layout is rebound to `targetLayout` on the target side.
- *
- * `targetLayout` can be a single layout used for every imported
- * slide (common), or a function called once per source slide for
- * per-slide layout selection.
- *
- * Returns the imported slides in target order.
+ * Append a selection in one graph transaction, keeping links between imported slides.
+ * @param targetPres - Destination presentation.
+ * @param sourcePres - Source presentation.
+ * @param targetLayout - Layout override per slide, omitted for the source appearance.
+ * @param selection - Ordered source selection. Defaults to every slide.
+ * @returns Newly published slides.
  */
 export const mergePresentations = (
   targetPres: PresentationData,
   sourcePres: PresentationData,
-  targetLayout: SlideLayoutData | ((sourceSlide: SlideData, index: number) => SlideLayoutData),
+  targetLayout?: SlideLayoutData | ((sourceSlide: SlideData,index:number)=>SlideLayoutData | undefined),
+  selection: readonly SlideData[] = getSlides(sourcePres),
 ): ReadonlyArray<SlideData> => {
-  const sourceSlides = getSlides(sourcePres);
-  const out: SlideData[] = [];
-  const resolveLayout =
-    typeof targetLayout === 'function' ? targetLayout : (): SlideLayoutData => targetLayout;
-  for (let i = 0; i < sourceSlides.length; i++) {
-    const src = sourceSlides[i]!;
-    const layout = resolveLayout(src, i);
-    out.push(importSlide(targetPres, src, layout));
-  }
-  return out;
+  if (selection.some(slide=>slide[INTERNAL_PACKAGE]!==sourcePres[INTERNAL_PACKAGE])) throw new Error('Slide belongs to another presentation');
+  return importSelection(targetPres,selection,selection.map((slide,index)=>typeof targetLayout==='function'?targetLayout(slide,index):targetLayout));
 };

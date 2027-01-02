@@ -97,7 +97,7 @@ export function OfficeFiles({embedding, root, input, product, files, en, execute
     return () => owner.removeEventListener("keydown", keydown);
   }, [root, canOpen, !!files.embedded, standard.open.value, save.value, saveAs, print]);
   return <>
-    {embedding.fileMenu && !!items.length && <EditorUIFileMenu iconSize={mobileSheet ? 20 : 16} label={en ? "File" : "文件"} backLabel={en ? "Back to File" : "返回文件菜单"}
+    {embedding.fileMenu && !!(items.length || embedding.fileItems) && <EditorUIFileMenu embedding={embedding} iconSize={mobileSheet ? 20 : 16} label={en ? "File" : "文件"} backLabel={en ? "Back to File" : "返回文件菜单"}
       open={menu} onOpenChange={next => { if (!next || files.beforeMenu?.() !== false) show(next); }} items={items} onSelect={select}/>}
     {canOpen && <input hidden ref={input} type="file" accept={files.accept ?? standard.extension} onClick={event => {
       event.currentTarget.dataset.command = picking.current;

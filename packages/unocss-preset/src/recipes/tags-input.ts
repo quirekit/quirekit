@@ -21,6 +21,7 @@ export const tagsInputRecipeCatalog = Object.freeze([
 
   "qk-tags-input__item",
   "qk-tags-input__item-preview",
+  "qk-tags-input__item-start",
   "qk-tags-input__item-text",
   "qk-tags-input__item-input",
   "qk-tags-input__delete",
@@ -53,6 +54,7 @@ export const tagsInputShortcuts = [
     "inline-flex h-[var(--qk-tags-input-item-height)] max-w-full cursor-default items-center gap-1 rounded-qk-control bg-qk-surface-selected px-2 text-inherit leading-inherit text-qk-text-primary data-[highlighted]:bg-qk-action-soft data-[highlighted]:text-qk-action-text data-[disabled]:cursor-not-allowed data-[disabled]:text-qk-text-disabled",
     { layer: "qk-recipes" }
   ],
+  ["qk-tags-input__item-start", "-ms-1 inline-flex shrink-0 items-center", { layer: "qk-recipes" }],
   ["qk-tags-input__item-text", "max-w-40 truncate", { layer: "qk-recipes" }],
   ["qk-tags-input__item-input", "h-[var(--qk-tags-input-item-height)] min-w-16 max-w-40 rounded-qk-control border border-qk-border-focus bg-qk-surface-page px-1.5 text-inherit outline-none", { layer: "qk-recipes" }],
   ["qk-tags-input__delete", "[--qk-field-action-size:1rem]", { layer: "qk-recipes" }],

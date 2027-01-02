@@ -6,6 +6,8 @@ import type { LinearPeer, RoomMessage } from "./types";
 export class RoomPeers {
   private readonly peers = new Set<LinearPeer>();
   private readonly presenceLimit: PresenceLimit;
+  /** Connections whose caret the others may be showing. */
+  private readonly shown = new WeakSet<LinearPeer>();
 
   /** @param generation - Reads the room's current generation. @param now - Clock for the presence limit. */
   constructor(private readonly generation: () => string, now: () => number) {
@@ -42,7 +44,18 @@ export class RoomPeers {
   presence(peer: LinearPeer, message: Extract<ClientMessage, { type: "presence" }>): void {
     if (!this.peers.has(peer) || !this.presenceLimit.admit(peer)) return;
     const ranges = presenceRanges(message.ranges);
-    this.broadcast({ type: "presence", client: peer.client, name: peer.actor.name, version: message.version, anchor: message.anchor, head: message.head, ...(ranges === undefined ? {} : { ranges }) }, peer);
+    this.shown.add(peer);
+    this.broadcast({ type: "presence", client: peer.client, user: peer.actor.id, name: peer.actor.name, version: message.version, anchor: message.anchor, head: message.head, ...(ranges === undefined ? {} : { ranges }) }, peer);
+  }
+
+  /**
+   * Tells the others to drop a caret. Only a caret that was forwarded is withdrawn, so the presence limit bounds
+   * these messages too. It goes out as `leave`, which clients of every version understand.
+   *
+   * @param peer - Connection that stays in the room.
+   */
+  away(peer: LinearPeer): void {
+    if (this.peers.has(peer) && this.shown.delete(peer)) this.broadcast({ type: "leave", client: peer.client }, peer);
   }
 
   /**

@@ -1,5 +1,17 @@
 # @quirekit/collaboration-presence
 
+## 0.5.4
+
+### Patch Changes
+
+- `mountPresenceLayer` accepts `container`, the element that holds the remote carets. The default stays the document viewport's parent.
+
+  `mountPresenceLayer` 支持 `container`，用来指定协作光标挂在哪个元素里；默认仍是文档视口的父元素。
+
+- Mount remote carets beside the document viewport instead of on the page, so they hide with the document and stay below page-level panels. Linear collaboration also reports the account behind each caret, which lets a host leave out other windows of the same person.
+
+  协作光标改为挂在文档视口旁边，不再挂到整个网页上：文档隐藏时光标一起隐藏，也不会盖住页面上的面板。线性协作同时给出每个光标所属的账号，宿主可以不显示同一个人的其他窗口。
+
 ## 0.5.3
 
 ## 0.5.2

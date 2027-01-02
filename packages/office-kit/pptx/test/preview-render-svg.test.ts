@@ -386,12 +386,11 @@ describe('renderSlideToSvg', () => {
         /<path d="M[^"]*" fill="(#\w+)" stroke="none"\/>|<path d="M[^"]*" fill="none" stroke="(#\w+)"/g,
       ),
     ].map((m) => (m[1] ? `fill:${m[1]}` : `stroke:${m[2]}`));
-    // Later elements paint on top in SVG. Both the fill and the stroke of the
-    // first-authored series (#2E75B6) must be last (topmost) in each pair.
+    // The front fill must also cover the rear stroke, wherever they overlap.
     expect(paintOrder).toEqual([
       'fill:#C00000',
-      'fill:#2E75B6',
       'stroke:#C00000',
+      'fill:#2E75B6',
       'stroke:#2E75B6',
     ]);
   });

@@ -15,7 +15,7 @@ export function BlockHeader(props: BlockHeaderProps & {
   const t = useBlockCopy();
   const locale = instance.locale;
   const mode = blockModeControl(locale,editable);
-  return <header className="qk-block-editor__header">
+  return <header className="qk-block-editor__header" data-embedded={embedding.embedded || undefined}>
     <div className="qk-block-editor__identity">
       <BlockFiles {...props}/>
       {reveal}

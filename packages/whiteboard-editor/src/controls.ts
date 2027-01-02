@@ -1,3 +1,4 @@
+export { importWhiteboardPdf, exportWhiteboardPdf } from "./board/pdf/file";
 export { whiteboardHeader, whiteboardMenu, observeWhiteboardHeader } from "./ui/header";
 export { whiteboardMessages, whiteboardErrorMessage } from "./locale/resolve";
 export { bindWhiteboardControls, whiteboardControls, whiteboardFileItems, exportWhiteboardFile, insertWhiteboardTopics, whiteboardAccept, whiteboardFileAccept, readWhiteboardFile } from "./ui/files";

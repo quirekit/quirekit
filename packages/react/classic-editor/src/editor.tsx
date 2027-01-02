@@ -46,7 +46,7 @@ function useClassicSurface(options: ClassicEditorProps, ref: ForwardedRef<Editor
   useLayoutEffect(() => { if (shell) shell.lang = activeLanguage; }, [shell, activeLanguage]);
   const [editHost, setEditHost] = useState<HTMLDivElement | null>(null);
   const [mobileActions, setActions] = useState<HTMLDivElement | null>(null);
-  const compact = useQuireNarrowLayout(chrome ? shell : null, classicMobileWidth);
+  const compact = useQuireNarrowLayout(chrome ? shell : null, shell ? classicMobileWidth(shell.ownerDocument.defaultView!) : 0);
   const [view, setView] = useState<"canvas" | "svg">("canvas");
   const [name,setFilename] = useState<string>();
   const filename = name ?? options.title ?? (en ? "Untitled document" : "未命名文档");

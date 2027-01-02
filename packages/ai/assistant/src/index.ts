@@ -29,3 +29,5 @@ export type { QuireAiDashScopeImageOptions, QuireAiImageGenerator, QuireAiImageR
 export { chooseQuireAiOcr } from "./ocr/choose";
 export { createQuireAiProviderHost } from "./connection/provider";
 export { resolveQuireAiVisionModel } from "./connection/saved";
+export { createQuireAiPageProviders } from "./pages/providers";
+export type { QuireAiPageConnection, QuireAiPageProviderHost, QuireAiPageProviders } from "./pages/types";

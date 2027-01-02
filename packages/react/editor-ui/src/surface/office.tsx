@@ -1,7 +1,7 @@
 import { officeHistoryActions } from "../office/history";
 import { useLayoutEffect, useReducer, useMemo, useState, type ForwardedRef } from "react";
-import { QuireOverlayProvider, createTheme, useQuireKitLocale, useQuireNarrowLayout } from "@quirekit/ui-react";
-import { bindEditorToolbar, resolveEditorEmbedding, officeTabs, officeTheme, projectHistoryTools, type OfficeProduct } from "@quirekit/editor-ui/workspace";
+import { QuireOverlayProvider, useQuireKitLocale, useQuireNarrowLayout } from "@quirekit/ui-react";
+import { bindEditorToolbar, resolveEditorEmbedding, officeTabs, officeTheme, projectHistoryTools, themeInScheme, type OfficeProduct } from "@quirekit/editor-ui/workspace";
 import { useEditorSurface } from "./mount";
 import { editorToolLabels } from "./graph";
 import { OfficeHeader } from "./header";
@@ -32,7 +32,9 @@ export function useOfficeWorkspace<Session extends OfficeSession, Props extends 
   const compact = observeCompact ? observed : measured;
   const [language, setLanguage] = useState<string>();
   useLayoutEffect(() => {setLanguage(undefined);}, [props.locale]);
-  const [scheme, setScheme] = useState<"light" | "dark">();
+  const [picked, setScheme] = useState<"light" | "dark">();
+  useLayoutEffect(() => {setScheme(undefined);}, [props.colorScheme]);
+  const scheme = picked ?? props.colorScheme;
   const parent = useQuireKitLocale(), locale = language ?? props.locale ?? parent, en = locale.startsWith("en");
   const [, render] = useReducer((v: number) => v + 1, 0);
   useLayoutEffect(() => engine?.subscribe(render), [engine]);
@@ -43,7 +45,7 @@ export function useOfficeWorkspace<Session extends OfficeSession, Props extends 
   const tab = active ?? first;
   const theme = useMemo(() => {
     const base = props.theme ?? (product && officeTheme(product));
-    return !base || !scheme || base.scheme === scheme ? base : createTheme({scheme,profile:base.profile,sources:base.sources});
+    return base && themeInScheme(base, scheme);
   }, [props.theme, product, scheme]);
 
   /** @param spec - Active entry projection and product actions. @returns Shared responsive work area. */

@@ -24,7 +24,15 @@ function fixture(
   return value;
 }
 
+/** Reports a coarse pointer, so a 720px shell uses the phone layout. */
+function touchDevice(): void {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation(query =>
+    query === "(pointer: coarse)" ? { ...matchMedia(query), matches: true } : matchMedia(query));
+}
+
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const value of fixtures.splice(0)) value.mounted.destroy();
   document.body.replaceChildren();
 });
@@ -50,6 +58,7 @@ describe("Classic Insert mounted surface", () => {
   });
 
   it("does not filter on Chinese IME preedit and commits once composition ends", async () => {
+    touchDevice();
     const { context, trigger, mounted } = fixture(720);
     mounted.handle.open(trigger);
     await nextTick();

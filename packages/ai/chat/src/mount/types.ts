@@ -8,6 +8,9 @@ export type { AiChatLocale } from "../types";
  */
 export type AiChatLayout = "side" | "wide" | "page";
 
+/** What the workspace shows before the first message. */
+export type AiChatStartView = "page" | "composer";
+
 /** Transient host UI. Only the operation ID enters the message projection, never the element or draft. */
 export interface AiChatOperationResult {
   /** Stable operation owning the assistant reply. */ readonly operationId: string;
@@ -22,6 +25,11 @@ export interface AiChatWorkspaceMountState extends AiChatPresentation {
   readonly onClose: () => void;
   /** Current layout; default side. */
   readonly layout?: AiChatLayout | undefined;
+  /**
+   * What a conversation shows before its first message: the whole start page (default), or only the message box, sized
+   * to its content, for a host page that has its own welcome.
+   */
+  readonly startView?: AiChatStartView | undefined;
   /** Layouts the host can arrange; the layout menu shows when there are two or more. */
   readonly layouts?: readonly AiChatLayout[] | undefined;
   /**

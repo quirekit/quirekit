@@ -97,6 +97,15 @@ export class LinearSession {
     this.core.send({ type: "presence", version: from.version, anchor: from.pos, head: to.pos, ...(shared === undefined || shared.length === 0 ? {} : { ranges: shared }) });
   }
 
+  /**
+   * Takes the member's caret away from the others at once while the session stays connected, such as when the
+   * document goes to the background. The next `publishPresence` shows it again. Servers before 0.5.4 ignore it,
+   * and the caret then goes when it expires.
+   */
+  withdrawPresence(): void {
+    if (this.core.welcomed) this.core.send({ type: "away" });
+  }
+
   /** Sends the hello of a new connection, or again after the client id changed. */
   private sendHello(): void {
     const core = this.core;
@@ -185,7 +194,7 @@ export class LinearSession {
   private presence(message: Message<"presence">): void {
     this.carets.touch(message.client);
     const at = (pos: number) => ({ version: message.version, pos });
-    this.core.events.presence?.(message.client, { name: message.name, anchor: at(message.anchor), head: at(message.head),
+    this.core.events.presence?.(message.client, { name: message.name, ...(message.user === undefined ? {} : { userId: message.user }), anchor: at(message.anchor), head: at(message.head),
       ...(message.ranges === undefined ? {} : { ranges: message.ranges.map(([from, to]) => ({ from: at(from), to: at(to) })) }) });
   }
 

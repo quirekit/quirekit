@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { editorHostFileItems, embeddedFileMenu, resolveEditorEmbedding } from "./embedding";
+import { describe, expect, it, vi } from "vitest";
+import { editorFileItemsSlot, editorHostFileItems, embeddedFileMenu, joinHostFileItems, resolveEditorEmbedding, selectHostFileItem } from "./embedding";
 
 const menu = [
   { value: "open", label: "Open" },
@@ -33,5 +33,36 @@ describe("editor embedding", () => {
   it("shows the header and file menu unless the host turns them off", () => {
     expect(resolveEditorEmbedding(true)).toMatchObject({ embedded: true, header: true, fileMenu: true });
     expect(resolveEditorEmbedding({ header: false, fileMenu: false })).toMatchObject({ embedded: true, header: false, fileMenu: false });
+  });
+
+  it("puts host commands before the editor's own and leaves out a clash", () => {
+    let version = "History";
+    const embedding = resolveEditorEmbedding({ fileItems: () => [{ value: "history", label: version }, { value: "save", label: "Publish" }] });
+    const own = embeddedFileMenu(menu, embedding, ["open"]);
+    expect(joinHostFileItems(own, embedding).map(item => item.value))
+      .toEqual(["history", "save", "editor-items-start", "export", "s2", "language"]);
+    version = "Versions";
+    expect(joinHostFileItems(own, embedding)[0]?.label).toBe("Versions");
+    expect(joinHostFileItems([], embedding).map(item => item.value)).toEqual(["history", "save"]);
+    expect(joinHostFileItems(own, resolveEditorEmbedding(true))).toBe(own);
+  });
+
+  it("lets the host choose where the editor's commands go", () => {
+    const slot = { value: editorFileItemsSlot, label: "", kind: "separator" as const };
+    const embedding = resolveEditorEmbedding({ fileItems: () => [{ value: "history", label: "History" }, slot, { value: "trash", label: "Delete" }] });
+    expect(joinHostFileItems([{ value: "print", label: "Print" }], embedding).map(item => item.value))
+      .toEqual(["history", "editor-items-start", "print", "editor-items-end", "trash"]);
+    expect(joinHostFileItems([], embedding).map(item => item.value)).toEqual(["history", "editor-items-start", "trash"]);
+  });
+
+  it("returns only host commands to the host", () => {
+    const onFileSelect = vi.fn();
+    const embedding = resolveEditorEmbedding({ onFileSelect, fileItems: () => [
+      { value: "move", label: "Move", kind: "submenu", children: [{ value: "move:a", label: "A" }] }
+    ] });
+    expect(selectHostFileItem("move:a", embedding)).toBe(true);
+    expect(selectHostFileItem("print", embedding)).toBe(false);
+    expect(selectHostFileItem("print", undefined)).toBe(false);
+    expect(onFileSelect.mock.calls).toEqual([["move:a"]]);
   });
 });

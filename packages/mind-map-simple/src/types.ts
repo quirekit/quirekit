@@ -1,5 +1,5 @@
 import type { MindMapSelectionBounds, MindMapOverview } from "./runtime/overview/types";
-import type { MindMapDocument, MindMapSnapshot, MindMapLayout, MindMapStructureCommand, MindMapStylePatch, MindMapFormatting, MindMapAnnotation, MindMapAnchorSide, MindMapTopicDetails, MindMapDetailsPatch, MindMapContentUpdate, MindMapPoint } from "@quirekit/mind-map";
+import type { MindMapDocument, MindMapSnapshot, MindMapLayout, MindMapStructureCommand, MindMapStylePatch, MindMapFormatting, MindMapAnnotation, MindMapAnchorSide, MindMapTopicDetails, MindMapDetailsPatch, MindMapLabelColors, MindMapLabelColorsPatch, MindMapContentUpdate, MindMapPoint } from "@quirekit/mind-map";
 import type { MindMapOutlineEntry } from "./runtime/outline/types";
 import type { MindMapViewInsets } from "./runtime/search/types";
 export type { MindMapOutlineEntry } from "./runtime/outline/types";
@@ -118,6 +118,10 @@ export interface MindMapEditor {
   applyContent(update: MindMapContentUpdate): Promise<void>;
   /** @param patch - Explicit content edits. @param ids - Optional captured topic IDs. @returns One atomic content change. */
   setDetails(patch: MindMapDetailsPatch | null, ids?: readonly string[]): Promise<void>;
+  /** @returns Colour per label text; labels without one use the neutral default. */
+  getLabelColors(): MindMapLabelColors;
+  /** @param patch - Colour per label text; null restores the default. @returns One undoable change of every topic carrying those labels. */
+  setLabelColors(patch: MindMapLabelColorsPatch): Promise<void>;
   /** @returns Only current selected identities; never traverses the source tree. */
   getSelectedTopicIds(): readonly string[];
   /**

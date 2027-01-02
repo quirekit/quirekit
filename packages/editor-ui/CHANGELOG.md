@@ -1,5 +1,17 @@
 # @quirekit/editor-ui
 
+## 0.5.4
+
+### Patch Changes
+
+- Spreadsheet, presentation, PDF and OFD editors take `colorScheme: "light" | "dark"`, so a host page can keep them in step with its own appearance. The spreadsheet, presentation and OFD `Editor` also have `setColorScheme()` for switching while a file is open. Pages, slides and cells keep their own colors.
+
+  表格、演示、PDF 和 OFD 编辑器新增 `colorScheme: "light" | "dark"`，接入页面可以让编辑器跟随自己的外观。表格、演示和 OFD 的 `Editor` 还提供 `setColorScheme()`，文件打开时也能切换。纸面、幻灯片和单元格的颜色不变。
+
+- Embedded editors can show the host's own commands in their File menu: `embedded.fileItems` supplies the entries and `embedded.onFileSelect` receives the choice, so a page needs only one menu. The Vue PDF editor and the OFD editor accept `readOnly` for viewing only, the spreadsheet accepts `formulaBar: false`, and the AI chat accepts `startView: "composer"` to show only the message box before the first message.
+
+  嵌入的编辑器可以在“文件”菜单里显示宿主自己的命令：`embedded.fileItems` 提供菜单项，`embedded.onFileSelect` 接收选择，页面只需一个菜单。Vue 版 PDF 编辑器和 OFD 编辑器支持 `readOnly`，只供查看；表格支持 `formulaBar: false`；AI 对话支持 `startView: "composer"`，第一条消息之前只显示输入框。
+
 ## 0.5.3
 
 ## 0.5.2

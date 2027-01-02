@@ -1,5 +1,13 @@
 # @quirekit/ai-assistant
 
+## 0.5.4
+
+### Patch Changes
+
+- `createQuireAiPageProviders` connects an application's own models to the PDF editor: the assistant, proofreading, translation, the outline and diagrams. It returns callbacks named like the properties of `PdfEditor`.
+
+  `createQuireAiPageProviders` 把应用自己管理的模型接到 PDF 编辑器，包括助手、校对、翻译、生成目录和图示。返回值与 `PdfEditor` 的属性同名，可以直接传入。
+
 ## 0.5.3
 
 ## 0.5.2

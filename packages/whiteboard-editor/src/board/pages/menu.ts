@@ -18,7 +18,7 @@ export function addButton(board: Board): HTMLButtonElement {
 export function overview(board: Board, observe: (tile: HTMLElement, index: number) => void): void {
   const pane = panel(board, "overview", board.t("全部页面", "All pages") + " · " + board.book.state.pages.length);
   const actions = node(board, "div", "qk-board-row");
-  if (!board.readOnly) {
+  if (!board.readOnly && !board.book.state.pdf) {
     const add = addButton(board);
     add.append(node(board, "span", "", add.title));
     actions.append(add);

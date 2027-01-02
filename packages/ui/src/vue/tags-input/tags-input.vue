@@ -76,6 +76,8 @@ interface Props {
 interface Slots {
   /** 替换一个标签的预览内容。 */
   readonly item?: (props: QuireKitTagsInputItemSlotProps) => unknown;
+  /** 标签文字前的内容，例如颜色按钮；其中的指针与双击不会选中或编辑标签。 */
+  readonly itemStart?: (props: { readonly value: string; readonly index: number }) => unknown;
   /** 标签右侧的数量或局部状态。 */
   readonly meta?: (props: { readonly count: number; readonly atMax: boolean }) => unknown;
   /** 替换当前说明或错误文本。 */
@@ -239,6 +241,7 @@ function handleValueInvalid(details: TagsInputValidityChangeDetails): void {
                 :highlighted="item.highlighted"
                 :remove="() => { if (!disabled && !readOnly) tagsInput.setValue(tagsInput.value.filter((_, itemIndex) => itemIndex !== index)); }"
               >
+                <span v-if="$slots.itemStart" class="qk-tags-input__item-start" @pointerdown.stop @mousedown.stop @dblclick.stop><slot name="itemStart" :value="value" :index="index" /></span>
                 <TagsInput.ItemText class="qk-tags-input__item-text">{{ value }}</TagsInput.ItemText>
                 <!-- A touch on Remove must reach click without triggering the parent tag's pointer guard. -->
                 <TagsInput.ItemDeleteTrigger

@@ -86,7 +86,7 @@ export const QuireChatMessageList = /* @__PURE__ */ withRef(function QuireChatMe
       </div>
     </QuireScrollArea>
     {!following && below && <div className="qk-chat-message-list__latest">
-      <QuireIconButton label={text.latest} title={text.latest} shape="circle" size="lg"
+      <QuireIconButton label={text.latest} title={text.latest} shape="circle" size="md"
         variant="ghost" color="neutral" onClick={jump}>
         <QuireIcon name="arrowDown" size={16} />
       </QuireIconButton>

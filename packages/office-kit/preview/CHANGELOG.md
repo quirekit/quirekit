@@ -1,5 +1,13 @@
 # @quirekit/office-kit-pptx-preview
 
+## 0.5.4
+
+### Patch Changes
+
+- Keep oversized titles in auto-sized, unwrapped text boxes legible with substitute fonts. Area charts now respect fill opacity and draw each series with its own outline.
+
+  自动文本框禁止换行时，替代字体过宽的标题不再被截断。面积图按系列绘制填充和轮廓，并保留填充透明度。
+
 ## 0.5.3
 
 ## 0.5.2

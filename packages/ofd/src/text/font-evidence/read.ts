@@ -1,5 +1,5 @@
 import { create, type Font } from "fontkit";
-import { digestOFDBytes } from "../../resources/digest";
+import { digestOFDFont } from "./digest";
 import type { OFDFontEvidence } from "./types";
 
 const faces = new WeakMap<Uint8Array, { readonly face: Font; readonly digest: string }>();
@@ -19,7 +19,7 @@ export function inspectOFDFont(data: Uint8Array, text = ""): OFDFontEvidence {
       throw new Error("Font evidence requires one standalone face.");
     }
 
-    cached = { face, digest: digestOFDBytes(data) };
+    cached = { face, digest: digestOFDFont(data) };
     faces.set(data, cached);
   }
 

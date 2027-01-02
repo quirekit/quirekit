@@ -217,6 +217,23 @@ describe('chart fidelity vs the reference desktop app', () => {
     expect(svg).toContain('stroke="#ABCDEF"');
   });
 
+  it('paints each area with its own stroke and retained fill opacity', async () => {
+    const svg = await renderChart({
+      kind: 'area',
+      categories: ['A', 'B'],
+      series: [
+        { name: 'Front', values: [8, 6], color: '#135793', fillOpacity: 0.4 },
+        { name: 'Back', values: [2, 4], color: '#a31529' },
+      ],
+    });
+    const paths = (svg.toLowerCase().match(/<path [^>]+>/gu) ?? []).filter(line => /#135793|#a31529/u.test(line));
+    expect(paths[0]).toContain('fill="#a31529"');
+    expect(paths[1]).toContain('stroke="#a31529"');
+    expect(paths[2]).toContain('fill="#135793"');
+    expect(paths[2]).toContain('fill-opacity="0.4');
+    expect(paths[3]).toContain('stroke="#135793"');
+  });
+
   it('fills area charts opaquely and draws no markers', async () => {
     const svg = await renderChart({
       kind: 'area',

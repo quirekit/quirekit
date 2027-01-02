@@ -64,6 +64,7 @@ session.start();
 - `MemoryLinearStore` is for development and tests; in production use the PostgreSQL store or implement `LinearStore`.
 - How each feature combines concurrent changes is declared by its package through `addCollabRules()`; see `@quirekit/collab-contract`.
 - Until the first connection the editor holds a placeholder that is then replaced by the room's document. Keep the editor read-only until the session first reports `status(true)`; anything typed earlier triggers `reset` and is kept as a recovery branch.
+- Send the caret with `publishPresence()`. When the document moves to the background, `withdrawPresence()` hides it from the others at once; without it the caret goes 10 seconds after its last update.
 
 ## License
 

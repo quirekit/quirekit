@@ -134,6 +134,7 @@ export * from './hierarchy-picker';
 
 export * from './hover-card';
 export * from './popconfirm';
+export * from './tour';
 export * from './image-preview';
 export * from './timeline';
 export * from './result';

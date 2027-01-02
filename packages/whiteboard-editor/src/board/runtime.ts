@@ -77,13 +77,18 @@ function activate(board: Board, options:WhiteboardEditorOptions):WhiteboardEdito
   async function snapshotScope(selection: boolean) {
     if (board.dragging || board.composing) throw new WhiteboardError("composing", "请先完成当前输入");
     board.editing?.blur();
-    return renderer(board.owner, board.registry.addInkRenderers)(scopedScene(board.scene, selection ? board.selection : undefined));
+    const { pdf, active } = board.book.state;
+    const paper = !selection && pdf ? { pdf, index: active } : undefined;
+    return renderer(board.owner, board.registry.addInkRenderers, Infinity, paper)(
+      scopedScene(board.scene, selection ? board.selection : undefined)
+    );
   }
   return {
     // Public declarations narrow the dynamic dispatch table to the built-ins and the caller's tuple.
     ...board.port as unknown as Pick<WhiteboardEditor,"commands"|"can"|"chain"|"hasCommand">,
     ...board.adapters,
     fixedViewport: board.fixedViewport,
+    get hasPdf() { return !!board.book.state.pdf; },
     inkRenderers: board.registry.addInkRenderers,
     on:board.registry.on,
     ...(board.services.collaboration && { connectRoom: (transport, baseline) => {
@@ -153,6 +158,10 @@ function activate(board: Board, options:WhiteboardEditorOptions):WhiteboardEdito
       if (new Blob([source]).size > whiteboardMaximumBytes) throw new WhiteboardError("tooLarge", "白板超过 16 MB");
       const before = board.scene;
       const next = validated(await exchangeInput(board.owner, source));
+      if (next.quirekitPages?.pdf) {
+        const { verifyPdf } = await import("./pdf/file");
+        await verifyPdf(next.quirekitPages.pdf);
+      }
       if (board.lifetime.signal.aborted || board.readOnly || board.scene !== before || board.dragging || board.editing)
         throw new WhiteboardError("boardReadonly", "画布已改变，请重试");
       board.capture(true);

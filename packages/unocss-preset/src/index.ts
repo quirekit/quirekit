@@ -97,6 +97,7 @@ export * from './recipes/hierarchy-picker';
 
 export * from './recipes/hover-card';
 export * from './recipes/popconfirm';
+export * from './recipes/tour';
 export * from './recipes/image-preview';
 export * from './recipes/timeline';
 export * from './recipes/result';

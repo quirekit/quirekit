@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { panelCloseClass } from "../../shared/controls";
 import { Toast, Toaster, type ToastOptions } from "@ark-ui/vue/toast";
+import { useId } from "vue";
 import type {
   QuireKitToastAppearance,
   QuireKitToastType
@@ -38,6 +39,8 @@ withDefaults(defineProps<Props>(), {
   appearance: "outline"
 });
 defineSlots<Slots>();
+defineOptions({ inheritAttrs: false });
+const region = `qk-notices-${useId()}`;
 const text = useQuireKitMessages("toast");
 
 /**
@@ -69,7 +72,9 @@ function getVisualType(type: string | undefined): QuireKitToastType {
 </script>
 
 <template>
-  <Toaster :toaster="toaster" class="qk-toast__group">
+  <!-- Ark names viewports by placement only; this unnamed region gives each one a unique id for open modals. -->
+  <div :id="region" role="region" class="qk-layout-contents" data-qk-notices>
+  <Toaster v-bind="$attrs" :toaster="toaster" class="qk-toast__group">
     <template #default="toast">
       <Toast.Root
         :class="[
@@ -114,4 +119,5 @@ function getVisualType(type: string | undefined): QuireKitToastType {
       </Toast.Root>
     </template>
   </Toaster>
+  </div>
 </template>

@@ -1,3 +1,4 @@
+import { validatePdfBook } from "./pdf";
 import { whiteboardPageLimit } from "./pages";
 import { WhiteboardError } from "./error";
 import type { WhiteboardDocument, WhiteboardScene } from "./types";
@@ -49,6 +50,7 @@ export function readWhiteboardScene(value: unknown): WhiteboardScene {
     count += child.elements.length;
     if (count > 10_000) throw new WhiteboardError("elementLimit", "白板最多支持 10,000 个元素");
   }
+  validatePdfBook(scene.quirekitPages!);
   return scene;
 }
 

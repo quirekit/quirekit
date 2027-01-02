@@ -2,6 +2,7 @@ import { createMindMapNodeReader } from "./nodes";
 import type { MindMapDocument, MindMapFloatingTopic, MindMapLayout } from "./types";
 import { readRecord } from "./validation";
 import { readMindMapAnnotations } from "../annotations/validation";
+import { readMindMapLabelColors } from "../details/label-colors/read";
 import { mindMapTopicIds } from "../annotations/references";
 
 /**
@@ -10,8 +11,8 @@ import { mindMapTopicIds } from "../annotations/references";
  * @returns An immutable document with no caller-owned references.
  */
 export function readMindMapDocument(input: unknown): MindMapDocument {
-  const value = readRecord(input, ["version", "revision", "layout", "root", "floatingTopics", "annotations"], "document");
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(value.version as number) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 0) {
+  const value = readRecord(input, ["version", "revision", "layout", "root", "floatingTopics", "annotations", "labelColors"], "document");
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(value.version as number) || !Number.isSafeInteger(value.revision) || (value.revision as number) < 0) {
     throw new TypeError("document: unsupported version or revision");
   }
   if (value.version === 1 ? Object.hasOwn(value, "floatingTopics") : !Array.isArray(value.floatingTopics)) {
@@ -21,6 +22,7 @@ export function readMindMapDocument(input: unknown): MindMapDocument {
     throw new TypeError("document.layout: unsupported layout");
   }
   if ((value.version as number) < 4 && Object.hasOwn(value, "annotations")) throw new TypeError("document: annotations require version 4");
+  if ((value.version as number) < 10 && Object.hasOwn(value, "labelColors")) throw new TypeError("document: label colours require version 10");
   const visit = createMindMapNodeReader((value.version as number) >= 3, (value.version as number) >= 5,
     (value.version as number) >= 9 ? 9 : (value.version as number) >= 8 ? 8 : (value.version as number) >= 7 ? 7 : 5);
   const root = visit(value.root, 0);
@@ -38,7 +40,8 @@ export function readMindMapDocument(input: unknown): MindMapDocument {
   return Object.freeze({ version: value.version as MindMapDocument["version"], revision: value.revision as number,
     layout: value.layout as MindMapLayout, root,
     ...(value.version !== 1 ? { floatingTopics: Object.freeze(floatingTopics) } : {}),
-    ...((value.version as number) >= 4 ? { annotations: readMindMapAnnotations(value.annotations, topics) } : {}) });
+    ...((value.version as number) >= 4 ? { annotations: readMindMapAnnotations(value.annotations, topics) } : {}),
+    ...(value.labelColors !== undefined ? { labelColors: readMindMapLabelColors(value.labelColors) } : {}) });
 }
 
 /**

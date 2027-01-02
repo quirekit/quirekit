@@ -27,7 +27,15 @@ function fixture(width: number): ClassicEditorObjectWorkspaceFixture {
   return value;
 }
 
+/** Reports a coarse pointer, so a 720px shell uses the phone layout. */
+function touchDevice(): void {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation(query =>
+    query === "(pointer: coarse)" ? { ...matchMedia(query), matches: true } : matchMedia(query));
+}
+
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const value of fixtures.splice(0)) value.mounted.destroy();
   document.body.replaceChildren();
 });
@@ -159,6 +167,7 @@ describe("Classic object workspace mounted surfaces", () => {
   });
 
   it.each([720, 390])("uses a bottom bar and full-height Inspector Sheet at %i", async (width) => {
+    touchDevice();
     const value = fixture(width);
     await nextTick();
     const expected = width === 390 ? "narrow" : "compact";

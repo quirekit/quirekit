@@ -12,7 +12,7 @@ export { createAiChatSemanticRank } from "./attachments/semantic";
 export { createAiChatOcr } from "./attachments/ocr";
 export type { AiChatStartPage, AiChatStartTask, AiChatStartTemplate } from "./start/types";
 export type {
-  AiChatOperationResult, AiChatLayout, AiChatLocale, AiChatWorkspaceMount, AiChatWorkspaceMountOptions, AiChatWorkspaceMountState
+  AiChatOperationResult, AiChatLayout, AiChatStartView, AiChatLocale, AiChatWorkspaceMount, AiChatWorkspaceMountOptions, AiChatWorkspaceMountState
 } from "./mount/types";
 export type {
   AiChatAuthorizationMode, AiChatAuthorizationModeStore, AiChatAuthorizationPresentation, AiChatController, AiChatEditPreview, AiChatEditPreviewDecision, AiChatExecutionTraceEntry, AiChatFailure,

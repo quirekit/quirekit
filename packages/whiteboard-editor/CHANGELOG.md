@@ -1,5 +1,33 @@
 # @quirekit/whiteboard-editor
 
+## 0.5.4
+
+### Patch Changes
+
+- On phones, name the whiteboard's tool menu More when the host page shows the file commands itself.
+
+  手机上由宿主页面显示文件命令时，白板右上角的工具菜单改名为“更多”，不再与“文件”菜单混淆。
+
+- The whiteboard editor accepts `hints={false}` (`:hints="false"` in Vue) to leave out the drawing tips under the board. Zoom and view commands stay.
+
+  白板编辑器新增 `hints`，设为 `false` 时不显示画布下方的操作提示，缩放等视图命令保留。
+
+- Review transcribed equations beside their source strokes. Edit a fraction, root or script and save the selected lines as editable block formulas or LaTeX topics in QMind. Reopen a copy alongside the original note.
+
+  白板可对照原迹逐行校正转写的公式，修改分数、根式和上下标。所选行可另存为可编辑的块文档公式或 QMind 中的 LaTeX 主题，修改后可回到原笔记对照。
+
+- Turn whiteboard notes and matching QMind outlines into editable PowerPoint slides. Review page breaks, locate the original ink and keep text edits from an earlier presentation in a new copy.
+
+  白板笔记和同源 QMind 提纲可导出为可编辑的演示文稿。支持调整分页、定位原迹，对照已有 PPTX 时可保留手改文字并另存副本。
+
+- Open a multi-page PDF on a whiteboard, edit and save ink separately in a .qboard file, and export an annotated PDF copy that keeps the original text. Note references can return to the marked page and check the linked strokes.
+
+  白板支持打开多页 PDF，在 .qboard 中分层保存原件与可编辑笔迹，导出保留原文的批注 PDF 副本。笔记可按引用返回原页，并核对关联笔迹。
+
+- Labels on file relations now shrink with the cards when zoomed out, and adding several files no longer leaves them all selected.
+
+  缩小白板时，文件连线上的标签跟着卡片一起变小；一次放入多份文件后不再全部选中。
+
 ## 0.5.3
 
 ### Patch Changes

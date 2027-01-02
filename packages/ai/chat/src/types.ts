@@ -133,6 +133,8 @@ export interface AiChatHeaderAction {
   readonly label: string;
   /** Icon name from the QuireKit icon registry. */
   readonly icon: string;
+  /** Keep the action on the title bar as an icon button; other actions sit in its menu. */
+  readonly pinned?: boolean;
   /** @param locale - Live workspace language. @returns Accessible label in that language. */
   labelForLocale?(locale: AiChatLocale): string;
   /** @param presentation - Current appearance for actions mounting their own dialogs. */
@@ -581,6 +583,8 @@ export interface AiChatWorkspaceOptions {
   readonly authorizationModeStore?: AiChatAuthorizationModeStore;
   /** Whether the composer offers multiple authorization modes. Defaults to true. */
   readonly authorizationModeSelection?: boolean;
+  /** Whether the composer shows the model picker. Defaults to true. Turn it off when the host picks models in its own settings. */
+  readonly modelSelection?: boolean;
   /** Safe connection presentation. */
   readonly providerStatus?: AiChatProviderStatus;
   /** Application connection settings entry. */
@@ -613,6 +617,8 @@ export interface AiChatWorkspaceOptions {
   readonly restore?: AiChatRestoredConversation;
   /** Shows raw view and structure differences on review cards, for developers. */
   readonly diagnostics?: boolean;
+  /** Opens the steps of an answer while it is being written; they fold once it ends unless the reader chose otherwise. Default: folded. */
+  readonly openProcess?: boolean | undefined;
   /**
    * Shows one listed change in the document; omitted leaves the list static.
    * @param review - Review holding the change; its state tells which document is current.

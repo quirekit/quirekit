@@ -112,6 +112,9 @@ export class LinearRoom {
   /** @param peer - Sender. @param message - Caret. */
   presence(peer: LinearPeer, message: Presence): void { this.peers.presence(peer, message); }
 
+  /** @param peer - Member whose caret the others drop; it stays in the room. */
+  away(peer: LinearPeer): void { this.peers.away(peer); }
+
   /**
    * Announces a drain (R19): clients send what they hold and reload; the room
    * keeps accepting submissions until the deadline, then closes them.

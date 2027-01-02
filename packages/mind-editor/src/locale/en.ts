@@ -235,6 +235,8 @@ export const en: MindEditorMessages = {
   "symbolExclam": "Exclamation",
   "symbolQuestion": "Question",
   "topicLabels": "Labels",
+  "labelColor": "Color of “{label}”",
+  "labelColorHelp": "Changes this label everywhere in the map",
   "labelsHelp": "Press Enter or type a comma to add; up to 20",
   "topicKind": "Topic type",
   "kindPlaceholder": "Choose or enter a type",

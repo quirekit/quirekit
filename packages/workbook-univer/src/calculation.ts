@@ -11,6 +11,7 @@ import { captureWorkbookFormulaResults, indexWorkbookFormulaResults, indexWorkbo
   type WorkbookSnapshot } from "@quirekit/workbook";
 import { fromUniverResult } from "./cells";
 import { registerUniverAverage } from "./formula/average";
+import { registerExcelFunctions } from "./formula/excel/register";
 import { createUniverFormulaCatalog } from "./formula/catalog";
 import { bindUniverConditionalPreviews } from "./formula/conditional/registry";
 import { createUniverExternalFormulaResults } from "./formula/external-results";
@@ -72,6 +73,7 @@ async function openUniverCalculationProjection(snapshot: WorkbookCalculationSour
       univer, snapshot, appearance, names, external, cached, shareFilledFormulas, precision);
     const functions = injector.get(IFunctionService);
     registerUniverAverage(functions);
+    registerExcelFunctions(functions);
     registerUniverSpillReference(functions);
     const commands = injector.get(ICommandService);
     const formula = injector.get(FormulaCalculationSessionService);

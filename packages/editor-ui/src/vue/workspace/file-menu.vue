@@ -3,6 +3,8 @@ import type { QuireKitIconSize, QuireKitMenuEntry } from "@quirekit/ui";
 import FileTrigger from "./file-trigger.vue";
 import { QuireMenu, QuireThemeProvider } from "@quirekit/ui/vue";
 import { computed, ref, watch } from "vue";
+import { joinHostFileItems, selectHostFileItem } from "../../workspace/embedding";
+import type { ResolvedEditorEmbedding } from "../../workspace/types";
 import { fileDirectory } from "./file-directory";
 
 const props = defineProps<{
@@ -10,6 +12,8 @@ const props = defineProps<{
   label: string;
   /** Product commands, permission state and localized copy. */
   items: readonly QuireKitMenuEntry[];
+  /** Embedding setting of the editor. Commands the host adds join the menu and return to the host. */
+  embedding?: Pick<ResolvedEditorEmbedding, "fileItems" | "onFileSelect">;
   /** Localized action for returning from a format or language panel. */
   backLabel?: string;
   /** Menu width for the available space. */
@@ -25,10 +29,15 @@ const compact = ref(false);
 const menuTheme = computed(() => compact.value ? { components: { Menu: { itemHeight: "44px" } } } : {});
 const path = ref<string[]>([]);
 let highlighted: string | null = null;
+const entries = computed(() => {
+  // A host without Vue state is read again on every opening.
+  void open.value;
+  return joinHostFileItems(props.items, props.embedding);
+});
 const directory = computed(() => compact.value && open.value
-  ? fileDirectory(props.items, path.value, props.backLabel ?? props.label)
+  ? fileDirectory(entries.value, path.value, props.backLabel ?? props.label)
   : undefined);
-const rows = computed(() => directory.value?.rows ?? props.items);
+const rows = computed(() => directory.value?.rows ?? entries.value);
 watch(open, visible => {
   if (!visible) {
     highlighted = null;
@@ -54,7 +63,7 @@ function select(value: string): void {
   const view = directory.value;
   if (view?.depth && value === view.back) path.value.pop();
   else if (view?.branches.has(value)) path.value.push(value);
-  else emit("select", value);
+  else if (!selectHostFileItem(value, props.embedding)) emit("select", value);
 }
 
 /** @param value Current keyboard or pointer target in the active panel. */

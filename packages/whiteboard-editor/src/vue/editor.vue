@@ -23,7 +23,7 @@ import type { WhiteboardPageTask } from "../board/pages/types";
 import BoardMenu from "./navigation/menu.vue";
 import "./styles.css";
 
-const props = withDefaults(defineProps<WhiteboardEditorProps>(), { header: true }), emit = defineEmits<WhiteboardEditorEmits>();
+const props = withDefaults(defineProps<WhiteboardEditorProps>(), { header: true, hints: true }), emit = defineEmits<WhiteboardEditorEmits>();
 defineSlots<WhiteboardEditorSlots>();
 const filesOpen = ref(false);
 watch([()=>props.library?.namespace,()=>props.library?.access,()=>props.document,readOnlySource], () => { filesOpen.value=false; });
@@ -53,7 +53,7 @@ function toggleAssistant(open: boolean): void {
   assistant.value = open;
 }
 
-const book=ref(false), regions=ref(0);
+const pdf=ref(false), book=ref(false), regions=ref(0);
 const pendingImport = shallowRef<File>();
 const draft = useWhiteboardDraft({ runtime, readOnly: () => !!props.readOnly, changed: markChanged });
 const readOnly = computed(() => !!props.readOnly || draft.blocked.value);
@@ -70,7 +70,7 @@ let generation = 0, abort: AbortController | undefined;
 const controls = computed(() => {
   const unavailable = !runtime.value ? text.value.notReady : busy.value ? text.value.processing : undefined;
   const files = whiteboardControls(text.value, unavailable, draft.blocked.value ? text.value.recoveryRequired
-    : readOnly.value ? text.value.boardReadonly : undefined, book.value, regions.value, runtime.value?.fixedViewport);
+    : readOnly.value ? text.value.boardReadonly : undefined, book.value, regions.value, runtime.value?.fixedViewport,pdf.value);
   return bindWhiteboardControls(files,props.toolbarPlugins,!!unavailable || readOnly.value);
 });
 /** @param reason - Current action error. */
@@ -101,7 +101,7 @@ async function mount(): Promise<void> {
         outlets.value = next;
       },
       onPageTask: task => { if (ticket === generation) pageTask.value = task; },
-      onFileModeChange: (value,count)=>{if(ticket===generation){book.value=value;regions.value=count;}},
+      onFileModeChange: (value,count,paper)=>{if(ticket===generation){pdf.value=paper;book.value=value;regions.value=count;}},
       /** Records source invalidation only for the live mount. */
       onChange() { if (ticket === generation && !draft.blocked.value) markChanged(); },
     });
@@ -126,7 +126,7 @@ async function runFileAction(editor: WhiteboardEditor, action: Pick<QuireKitTool
   busy.value = true; error.value = "";
   try {
     const owner = container.value!.ownerDocument;
-    if (action.value === "source" || action.value === "png") {
+    if (action.value === "source" || action.value === "png" || action.value === "pdf") {
       await exportWhiteboardFile(owner, editor, props.document.title, action.value);
     }
   } catch (reason) { report(reason); } finally { busy.value = false; }
@@ -242,7 +242,7 @@ onBeforeUnmount(() => { generation++; releaseHeader?.(); draft.stop(); releaseLe
       <footer v-if="header" class="qk-whiteboard-editor__footer">
         <span v-if="draft.message.value" class="qk-whiteboard-editor__backup" :data-failed="draft.state.value?.status === 'unavailable' || undefined" role="status">{{ draft.message.value }}</span>
         <span v-else-if="embedded && book" class="qk-whiteboard-editor__scope">{{ text.embedHint }}</span>
-        <template v-else>
+        <template v-else-if="hints">
           <span class="qk-whiteboard-editor__hint">{{ text.hint }}</span>
           <span class="qk-whiteboard-editor__touch">{{ text.touchHint }}</span>
         </template>

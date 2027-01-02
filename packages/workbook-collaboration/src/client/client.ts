@@ -9,7 +9,7 @@ import type { WorkbookRoomClient, WorkbookRoomClientOptions, WorkbookRoomTranspo
 /** @param transport - Authorized room protocol. @param options - Replica calculation and display basis.
  * @returns Workbook API for the editor and AI with all writes sent to the same room. */
 export async function connectWorkbookRoom(transport: WorkbookRoomTransport, options: WorkbookRoomClientOptions = {}): Promise<WorkbookRoomClient> {
-  const replica = createWorkbookRoomReplica(transport, options.workbook ?? {});
+  const replica = createWorkbookRoomReplica(transport, options.workbook ?? {}, options.reconnect ?? true);
   try { await replica.refresh(); }
   catch (error) { await replica.close(); throw error; }
   const local = replica.workbook();

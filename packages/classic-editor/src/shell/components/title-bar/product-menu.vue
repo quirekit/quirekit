@@ -95,7 +95,7 @@ function menuItemEntry(key: string, item: ClassicEditorMenuItemContribution): Qu
     class="qk-classic-editor__menu-bar qk-control-group"
     :aria-label="message('documentMenus')"
   >
-    <EditorUIFileMenu v-if="embedding.fileMenu && productMenuOptions.length" v-model:open="productMenuOpen" v-bind="contentProps"
+    <EditorUIFileMenu v-if="embedding.fileMenu && (productMenuOptions.length || embedding.fileItems)" :embedding="embedding" v-model:open="productMenuOpen" v-bind="contentProps"
       :trigger-props="ownerAttributes" :items="productMenuOptions" :label="message('fileMenu')"
       :back-label="message('fileMenuBack')" @select="execute" />
   </nav>

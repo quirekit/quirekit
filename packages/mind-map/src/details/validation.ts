@@ -44,11 +44,16 @@ export function readMindMapDetails(input: unknown): MindMapTopicDetails {
     ...Object.fromEntries(mindMapMarkerFields.filter(field => field !== "marker" && field !== "flag" && value[field] !== undefined).map(field => [field, value[field]])) });
 }
 
+/** @param input - Untrusted label. @returns Whether a topic can carry it: trimmed single-line text of at most 64 characters. */
+export function isMindMapLabel(input: unknown): input is string {
+  return typeof input === "string" && !!input && input.length <= 64 && input.trim() === input && !/[\r\n\u0000-\u001f\u007f]/u.test(input);
+}
+
 /** @param input - Untrusted labels. @returns Detached ordered labels without blanks or repeats. */
 function readLabels(input: unknown): readonly string[] {
   if (!Array.isArray(input) || !input.length || input.length > 20) throw new TypeError("details.labels: expected 1 to 20 labels");
   for (const label of input) {
-    if (typeof label !== "string" || !label || label.length > 64 || label.trim() !== label || /[\r\n\u0000-\u001f\u007f]/u.test(label)) {
+    if (!isMindMapLabel(label)) {
       throw new TypeError("details.labels: expected trimmed single-line text of at most 64 characters");
     }
   }

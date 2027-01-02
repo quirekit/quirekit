@@ -9,7 +9,7 @@ import { settleMindMapLayout } from "../layout";
 /** @param context - Owned mutation and lifetime authorities. @param queue - Serialized public intents.
  * @returns Property consumers that never subscribe to viewport frames. */
 export function createMindMapProperties(context: MindMapCommandContext, queue: ReturnType<typeof createMindMapQueue>):
-  Pick<MindMapEditor, "replaceDocument" | "getSelectedTopicIds" | "getAnnotations" | "putAnnotation" | "removeAnnotation" | "getFormatting" | "format" | "getDetails" | "setDetails" | "applyContent" | "focusBranch" | "setTopicText"> {
+  Pick<MindMapEditor, "replaceDocument" | "getSelectedTopicIds" | "getAnnotations" | "putAnnotation" | "removeAnnotation" | "getFormatting" | "format" | "getDetails" | "setDetails" | "getLabelColors" | "setLabelColors" | "applyContent" | "focusBranch" | "setTopicText"> {
   const { instance, assertActive, assertWritable, structure, cancel } = context;
   /** @returns Current visible selection identities. */
   function getSelectedTopicIds(): readonly string[] {
@@ -54,6 +54,13 @@ export function createMindMapProperties(context: MindMapCommandContext, queue: R
     setDetails(patch, targets = getSelectedTopicIds()) {
       const ids = [...targets], update = structuredClone(patch);
       return queue.run(async () => { assertWritable(); cancel(); await structure.details(ids, update); });
+    },
+    /** @returns Detached colours from the retained carrier, without getData or history reads. */
+    getLabelColors() { assertActive(); return { ...instance.renderer.renderTree.data._quirekitLabelColors }; },
+    /** @param patch - Colour per label text; null restores the default. @returns One serialized change across the map. */
+    setLabelColors(patch) {
+      const update = { ...patch };
+      return queue.run(async () => { assertWritable(); cancel(); await structure.labelColors(update); });
     },
     /** @returns Detached selected-node fields; reading never snapshots the document. */
     getFormatting() { assertActive(); return mindMapSelectionFormatting(instance); },

@@ -105,6 +105,8 @@ export interface QuireTagsInputProps extends EditOptions<readonly string[]> {
   onValueInvalid?: (details: QuireKitTagsInputInvalidDetails) => void;
   /** Custom tag and removal action. */
   renderItem?: (state: QuireKitTagsInputItemSlotProps) => ReactNode;
+  /** Content before the tag text, such as a colour button; its presses neither select nor edit the tag. */
+  renderItemStart?: (state: { value: string; index: number }) => ReactNode;
   /** Header summary. */
   renderMeta?: (state: { count: number; atMax: boolean }) => ReactNode;
   /** Accessible feedback contents. */

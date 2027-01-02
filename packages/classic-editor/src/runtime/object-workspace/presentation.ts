@@ -1,10 +1,10 @@
 import type { EditorUIClientAnchorResolution } from "@quirekit/editor-ui";
 import type { ClassicEditorObjectWorkspaceLayout } from "../../types/object-workspace";
 
-/** @param width - Width of the owning editor. @returns Object-bar layout independent of the surrounding app. */
-export function resolveClassicEditorObjectBarLayout(width: number): ClassicEditorObjectWorkspaceLayout {
+/** @param width - Width of the owning editor. @param mobile - Widest phone layout of the document shell. @returns Object-bar layout independent of the surrounding app. */
+export function resolveClassicEditorObjectBarLayout(width: number, mobile: number): ClassicEditorObjectWorkspaceLayout {
   if (width < 480) return "narrow";
-  if (width < 768) return "compact";
+  if (width < mobile) return "compact";
   return "wide";
 }
 

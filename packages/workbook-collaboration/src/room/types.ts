@@ -1,6 +1,6 @@
 import type { WorkbookRoomDraftRequest, WorkbookRoomDraftResult } from "./draft/types";
 import type { RoomRuntimeOptions, RoomRuntimeState } from "@quirekit/collab-service";
-import type { WorkbookEdit, WorkbookFillChoice, WorkbookJournalEntry, WorkbookRange, WorkbookReceipt, WorkbookSessionOptions, WorkbookSnapshot } from "@quirekit/workbook";
+import type { WorkbookCommentActor, WorkbookEdit, WorkbookFillChoice, WorkbookJournalEntry, WorkbookRange, WorkbookReceipt, WorkbookSessionOptions, WorkbookSnapshot } from "@quirekit/workbook";
 import type { WorkbookRoomProtection, WorkbookRoomProtectionAction, WorkbookRoomProtectionChange } from "./protection/types";
 import type { WorkbookActivityPage, WorkbookActivityQuery } from "./activity/types";
 import type { WorkbookCollectionBinding, WorkbookCollectionDraft, WorkbookCollectionGrant, WorkbookCollectionSubmission } from "./collection/types";
@@ -256,6 +256,8 @@ export interface WorkbookRoomSync {
   readonly revisions: readonly WorkbookRoomRevision[];
   /** Authenticated ability to request writes now. */
   readonly writable: boolean;
+  /** The current writer's identity for local comment previews. The authority checks each write again. */
+  readonly commentActor?: WorkbookCommentActor | undefined;
   /** Per-author history at the head. */
   readonly history: WorkbookRoomHistory;
   /** Latest confirmed room protection capability and rules, when supported by this host. */

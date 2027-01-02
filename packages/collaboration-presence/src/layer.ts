@@ -14,8 +14,10 @@ export function mountPresenceLayer(options: PresenceLayerOptions): PresenceLayer
   const layer = document.createElement("div");
   layer.className = "qk-presence-layer";
   layer.setAttribute("aria-hidden", "true");
-  layer.style.cssText = "position:fixed;pointer-events:none;overflow:hidden;z-index:40;contain:layout style paint";
-  document.body.append(layer);
+  // Beside the viewport, so hiding the document hides the carets and page-level panels stay above them.
+  layer.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;overflow:hidden;z-index:5;contain:layout style paint";
+  (options.container ?? viewport.parentElement ?? document.body).append(layer);
+  const place = { left: 0, top: 0 };
   const nodes = new Map<string, HTMLElement>();
   const ranges = new Map<string, HTMLElement>();
   let snapshot: PresenceSnapshot | null = null;
@@ -39,9 +41,13 @@ export function mountPresenceLayer(options: PresenceLayerOptions): PresenceLayer
       return;
     }
     const clip = viewport.getBoundingClientRect();
+    const current = layer.getBoundingClientRect();
     const carets = measurePresenceCarets(view, snapshot);
     const selections = measurePresenceSelections(view, snapshot);
-    Object.assign(layer.style, { left: `${clip.left}px`, top: `${clip.top}px`, width: `${clip.width}px`, height: `${clip.height}px` });
+    // The containing block belongs to the host; correcting by the measured gap works for any of them.
+    place.left += clip.left - current.left;
+    place.top += clip.top - current.top;
+    Object.assign(layer.style, { left: `${place.left}px`, top: `${place.top}px`, width: `${clip.width}px`, height: `${clip.height}px` });
     syncPresenceSelections(layer, ranges, selections, clip);
     const active = new Set<string>();
     for (const caret of carets) {

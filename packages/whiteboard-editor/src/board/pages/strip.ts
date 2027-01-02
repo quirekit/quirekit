@@ -45,12 +45,12 @@ export function pageControls(board: Board, dock: HTMLElement) {
       { active, pages } = state;
     const relabel = board.english !== language || board.readOnly !== locked;
     if (previous === state && !relabel) return;
-    const book = pages.length > 1 || !!pages[0]!.title;
+    const book = !!state.pdf || pages.length > 1 || !!pages[0]!.title;
     const regions = pages[active]!.scene.elements.filter(isRegion).length;
-    if (mode !== book || exported !== regions) {
+    if (mode !== book || exported !== regions || previous?.pdf !== state.pdf) {
       exported = regions;
       mode = book;
-      board.options.onFileModeChange?.(book, regions);
+      board.options.onFileModeChange?.(book, state.pdf ? 0 : regions, !!state.pdf);
     }
     const prior = previous;
     previous = state;
@@ -133,7 +133,7 @@ export function pageControls(board: Board, dock: HTMLElement) {
     strip.toggleAttribute("data-multiple", pages.length > 1);
     fold.setAttribute("aria-expanded", String(!collapsed));
     strip.replaceChildren(arrow(-1), all, arrow(1), fold);
-    if (!locked) {
+    if (!locked && !state.pdf) {
       const add = addButton(board);
       add.classList.add("qk-board-new");
       if (collapsed) strip.append(add);

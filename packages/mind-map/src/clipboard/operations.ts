@@ -2,6 +2,7 @@ import { readMindMapDocument } from "../model/document";
 import type { MindMapDocument, MindMapNode, MindMapPoint } from "../model/types";
 import { readMindMapClipboard } from "./codec";
 import type { MindMapClipboard, MindMapPasteResult } from "./types";
+import { mindMapLabelsIn, withMindMapLabelColors } from "../details/label-colors/operations";
 import { mindMapAnnotationTopics, mindMapTopicIds } from "../annotations/references";
 
 /** @param node - Source subtree. @returns Portable tree without parent-owned directions. */
@@ -26,8 +27,10 @@ export function copyMindMapTopics(document: MindMapDocument, ids: readonly strin
   const source = readMindMapDocument(document);
   visit(source.root); source.floatingTopics?.forEach(topic => visit(topic.root));
   const included = mindMapTopicIds(topics);
-  return readMindMapClipboard({ version: source.version >= 9 ? 7 : source.version >= 8 ? 6 : source.version >= 7 ? 5 : source.version >= 5 ? 4 : source.version >= 4 ? 3 : source.version === 3 ? 2 : 1, topics,
-    ...(source.annotations ? { annotations: source.annotations.filter(item => mindMapAnnotationTopics(item).every(id => included.has(id))) } : {}) });
+  const used = mindMapLabelsIn(topics), colors = Object.entries(source.labelColors ?? {}).filter(([label]) => used.has(label));
+  return readMindMapClipboard({ version: colors.length ? 8 : source.version >= 9 ? 7 : source.version >= 8 ? 6 : source.version >= 7 ? 5 : source.version >= 5 ? 4 : source.version >= 4 ? 3 : source.version === 3 ? 2 : 1, topics,
+    ...(source.annotations ? { annotations: source.annotations.filter(item => mindMapAnnotationTopics(item).every(id => included.has(id))) } : {}),
+    ...(colors.length ? { labelColors: Object.fromEntries(colors) } : {}) });
 }
 
 /**
@@ -41,7 +44,7 @@ export function copyMindMapTopics(document: MindMapDocument, ids: readonly strin
 export function pasteMindMapTopics(document: MindMapDocument, clipboard: MindMapClipboard,
   destination: string | MindMapPoint, createId: () => string): MindMapPasteResult {
   const original = readMindMapDocument(document), fragment = readMindMapClipboard(clipboard);
-  const version = Math.max(original.version, fragment.version === 7 ? 9 : fragment.version === 6 ? 8 : fragment.version === 5 ? 7 : fragment.version === 1 ? 1 : fragment.version + 1);
+  const version = Math.max(original.version, fragment.version >= 7 ? 9 : fragment.version === 6 ? 8 : fragment.version === 5 ? 7 : fragment.version === 1 ? 1 : fragment.version + 1);
   const source = readMindMapDocument({ ...original, version,
     ...(version >= 2 ? { floatingTopics: original.floatingTopics ?? [] } : {}),
     ...(version >= 4 ? { annotations: original.annotations ?? [] } : {}) });
@@ -74,5 +77,9 @@ export function pasteMindMapTopics(document: MindMapDocument, clipboard: MindMap
   if (fragment.annotations?.length) candidate = { ...candidate, annotations: [...(candidate.annotations ?? []),
     ...fragment.annotations.map(item => item.kind === "relation" ? { ...item, id: createId(), from: identities.get(item.from)!, to: identities.get(item.to)! }
       : { ...item, id: createId(), topicIds: item.topicIds.map(id => identities.get(id)!) })] };
+  // This map's own choice wins: a label it already uses, coloured or not, keeps its look.
+  const own = mindMapLabelsIn([original.root, ...(original.floatingTopics ?? []).map(topic => topic.root)]);
+  const added = Object.entries(fragment.labelColors ?? {}).filter(([label]) => !own.has(label) && !Object.hasOwn(original.labelColors ?? {}, label));
+  if (added.length) candidate = withMindMapLabelColors(candidate, new Map([...Object.entries(original.labelColors ?? {}), ...added]));
   return { document: readMindMapDocument(candidate), ids: topics.map(node => node.id) };
 }

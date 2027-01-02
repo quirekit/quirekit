@@ -131,7 +131,7 @@ export const generalIconGroups = [
     ["moon", "moon"], ["sunMoon", "sun-moon"],
   ] },
   { id: "tools", category: "tools", scope: "general", entries: [
-    ["sparkles", "sparkles"], ["bot", "bot"],
+    ["sparkles", "sparkles"], ["bot", "custom"],
     ["wandSparkles", "wand-sparkles"], ["zap", "zap"],
     ["lightbulb", "lightbulb"], ["languages", "languages"],
     ["globe", "globe"], ["wifi", "wifi"],

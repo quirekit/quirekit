@@ -10,10 +10,13 @@ export interface AiChatWorkspaceProps {
   /** Interface language. */ locale?: string;
   /** Dismiss a document-bound conversation through its host. */ onClose?: () => void;
   /** Current position of the workspace. */ layout?: AiChatLayout | undefined;
+  /** Whole start page (default) or only the message box before the first message. */
+  startView?: import("@quirekit/ai-chat/session").AiChatStartView | undefined;
   /** Layouts supported by the application. */ layouts?: readonly AiChatLayout[] | undefined;
   /** Request a new host layout. */ onLayoutChange?: ((layout: AiChatLayout) => void) | undefined;
   /** Welcome content before the first turn. */ welcome?: ReactNode;
   /** Contextual document actions available before and during a conversation. */ suggestions?: ReactNode;
+  /** The assistant's portrait before the title; phones show the back button there. */ avatar?: ReactNode;
   /** Render a structured answer that explicitly carries its content in detail. */ renderDetail?: (data: unknown) => ReactNode;
   /** Host renderers for document-specific message parts. */ renderCustom?: (name: string, data: unknown) => ReactNode;
 }

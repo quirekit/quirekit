@@ -365,6 +365,8 @@ export interface BulletInput {
 }
 
 export interface ParaInput {
+  /** Horizontal advance correction around the aligned text origin. */
+  readonly advanceScale?: number;
   /** OOXML `latinLnBrk`; the omitted/default value in the reference desktop app is false. */
   readonly latinLineBreak?: boolean | undefined;
   readonly tabStops?: readonly {
@@ -930,7 +932,7 @@ export const layoutTextSvg = (input: TextBodyInput, measure: TextMeasurer): stri
   const { vert, cx, cy } = core;
   const { defs, placements } = resolveFillPaints(core.placements);
   const body =
-    defs + emitPlacements(placements, input.effectsOnly === true, input.effectKind ?? 'all');
+    defs + emitPlacements(placements, input.paragraphs, input.effectsOnly === true, input.effectKind ?? 'all');
   if (vert === 'none' || vert === 'upright') return body;
   const deg = vert === 'cw90' ? 90 : 270;
   return `<g transform="rotate(${deg} ${fmt(cx)} ${fmt(cy)})">${body}</g>`;
@@ -1128,6 +1130,7 @@ const placeColumns = (
  */
 const emitPlacements = (
   placements: Placement[],
+  data: readonly ParaInput[],
   effectsOnly = false,
   effectKind: TextEffectKind = 'all',
 ): string => {
@@ -1162,6 +1165,11 @@ const emitPlacements = (
         );
       }
     }
+    const factor = data[line.paraIndex]?.advanceScale ?? 1;
+    if (factor !== 1) {
+      const shift = (line.anchorX + dx + GRID_NUDGE_X) * (1 - factor);
+      parts.push(`<g transform="translate(${fmt(shift)} 0) scale(${factor} 1)">`);
+    }
     parts.push(
       emitLine(
         line,
@@ -1173,6 +1181,7 @@ const emitPlacements = (
         effectKind,
       ),
     );
+    if (factor !== 1) parts.push('</g>');
   }
   close();
   return paragraphs.join('');

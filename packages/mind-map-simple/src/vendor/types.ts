@@ -1,4 +1,4 @@
-import type { MindMapLayout, MindMapAnnotation } from "@quirekit/mind-map";
+import type { MindMapLayout, MindMapAnnotation, MindMapLabelColors } from "@quirekit/mind-map";
 
 /** Instance-owned SVG group operations admitted for pure world translation. */
 export interface SimpleSvgGroup {
@@ -195,12 +195,13 @@ export interface SimpleTree {
     dir?: "left" | "right";
     /** Adapter-only transport metadata, excluded from the canonical node. */
     _quirekitFree?: { /** Root-relative x. */ x: number; /** Root-relative y. */ y: number; /** Growth direction. */ side: "left" | "right" };
-    /** Adapter transport schema, present only on the main carrier. */ _quirekitVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+    /** Adapter transport schema, present only on the main carrier. */ _quirekitVersion?: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
     /** Canonical annotations carried by the same atomic history. */ _quirekitAnnotations?: readonly MindMapAnnotation[];
+    /** Colour per label text, carried by the same history. */ _quirekitLabelColors?: MindMapLabelColors;
     /** Layout carried through the same history as the source tree. */ _quirekitLayout?: MindMapLayout;
     /** Marker icon names. */ icon?: string[];
     /** Canonical topic kind identifier. */ _quirekitKind?: string;
-    /** Display-only tags for the topic kind, labels and reference; never read back into the source. */ tag?: { /** Shown text. */ text: string; /** Tag colour. */ style: { /** Background colour. */ fill: string } }[];
+    /** Display-only tags for the topic kind, labels and reference; never read back into the source. */ tag?: { /** Shown text. */ text: string; /** Tag colour. */ style: { /** Background colour. */ fill: string; /** Text colour; white when absent. */ color?: string } }[];
   };
   /** Ordered subtrees. */
   children: SimpleTree[];

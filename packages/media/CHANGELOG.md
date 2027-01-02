@@ -1,5 +1,13 @@
 # @quirekit/media
 
+## 0.5.4
+
+### Patch Changes
+
+- Picture compression now skips SVG pictures, animated PNGs and diagrams with embedded editing data. Ordinary images keep their crop.
+
+  图片压缩会跳过 SVG、动画 PNG 和包含编辑源数据的图示。普通图片保留裁剪范围。
+
 ## 0.5.3
 
 ## 0.5.2

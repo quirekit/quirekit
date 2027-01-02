@@ -8,7 +8,7 @@ import { decisionStaticCss } from './decision';
 
 /** Chat composition owns reading rhythm and the shared composer field boundary. */
 export const chatShortcuts: StaticShortcut[] = [
-  ['qk-chat-message-list', 'relative min-h-0 min-w-0 font-qk-product text-qk-body leading-qk-body text-qk-text-primary', { layer: 'qk-recipes' }],
+  ['qk-chat-message-list', 'relative grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] min-h-0 min-w-0 font-qk-product text-qk-body leading-qk-body text-qk-text-primary', { layer: 'qk-recipes' }],
   ['qk-chat-message-list__area', 'h-full min-h-0', { layer: 'qk-recipes' }],
   ['qk-chat-message-list__viewport', '[overflow-anchor:none] overscroll-contain', { layer: 'qk-recipes' }],
   ['qk-chat-message-list__content', 'box-border min-w-0 w-full mx-auto p-qk-surface [max-width:calc(var(--qk-chat-content-width,48rem)+2*var(--qk-space-surface))]', { layer: 'qk-recipes' }],
@@ -16,7 +16,7 @@ export const chatShortcuts: StaticShortcut[] = [
   ['qk-chat-message-list__item', 'min-w-0', { layer: 'qk-recipes' }],
   ['qk-chat-message-list__history', 'flex justify-center pb-qk-surface', { layer: 'qk-recipes' }],
   ['qk-chat-message-list__empty', 'flex min-h-40 items-center justify-center', { layer: 'qk-recipes' }],
-  ['qk-chat-message-list__latest', 'absolute inset-x-0 bottom-qk-surface-compact mx-auto flex w-fit rounded-qk-pill bg-qk-surface-raised shadow-qk-raised [&>.qk-icon-button]:border-qk-border-subtle', { layer: 'qk-recipes' }],
+  ['qk-chat-message-list__latest', 'mx-auto my-qk-inline flex w-fit rounded-qk-pill bg-qk-surface-raised shadow-qk-raised [&>.qk-icon-button]:border-qk-border-subtle', { layer: 'qk-recipes' }],
   ...messageShortcuts,
   ...partShortcuts,
   ...processShortcuts,
@@ -37,8 +37,9 @@ const readingCss = `
     padding-inline-end: calc(var(--qk-control-touch-target) + var(--qk-space-surface-compact));
   }
   .qk-chat-message-list .qk-chat-message-list__latest {
-    inset-inline: auto var(--qk-space-surface-compact);
-    margin-inline: 0;
+    position: absolute;
+    inset: auto var(--qk-space-surface-compact) var(--qk-space-surface-compact) auto;
+    margin: 0;
   }
 }
 @media (max-width: 40rem) {

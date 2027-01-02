@@ -53,7 +53,7 @@ it("keeps a confirmed write durable when catch-up stays offline and only retries
       if (after && offline) { failures++; throw new Error("offline"); }
       return source.sync(after);
     }
-  }, { workbook });
+  }, { workbook, reconnect: false });
   const book = client.workbook;
   const total = { sheetId: "totals", row: 0, column: 0 };
   try {

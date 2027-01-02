@@ -59,6 +59,15 @@ export interface MindMapMarkerGroupDefinition {
 export type MindMapFlag = "flag-red" | "flag-orange" | "flag-yellow" | "flag-dark-blue" | "flag-purple"
   | "flag-green" | "flag-blue" | "flag-gray" | "flag-dark-green" | "flag-dark-gray";
 
+/** Preset label colours, stored by name so every host picks its own readable shade. */
+export type MindMapLabelColorName = "red" | "orange" | "yellow" | "green" | "blue" | "purple";
+/** A preset, or an exact colour as lowercase `#rrggbb`. */
+export type MindMapLabelColor = MindMapLabelColorName | `#${string}`;
+/** Colour per label text, shared by every topic carrying that label. */
+export type MindMapLabelColors = Readonly<Record<string, MindMapLabelColor>>;
+/** Label colours to set; null returns a label to the neutral default. */
+export type MindMapLabelColorsPatch = Readonly<Record<string, MindMapLabelColor | null>>;
+
 /** Explicit updates; null deletes that field and omission leaves it unchanged. */
 export type MindMapDetailsPatch = { readonly [Key in keyof MindMapTopicDetails]?: MindMapTopicDetails[Key] | null };
 

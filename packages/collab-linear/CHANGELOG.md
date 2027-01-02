@@ -1,5 +1,17 @@
 # @quirekit/collab-linear
 
+## 0.5.4
+
+### Patch Changes
+
+- Mount remote carets beside the document viewport instead of on the page, so they hide with the document and stay below page-level panels. Linear collaboration also reports the account behind each caret, which lets a host leave out other windows of the same person.
+
+  协作光标改为挂在文档视口旁边，不再挂到整个网页上：文档隐藏时光标一起隐藏，也不会盖住页面上的面板。线性协作同时给出每个光标所属的账号，宿主可以不显示同一个人的其他窗口。
+
+- `LinearSession.withdrawPresence()` takes the member's caret away from the others at once while the session stays connected, for example when the document moves to a background tab. The next `publishPresence()` shows it again.
+
+  新增 `LinearSession.withdrawPresence()`：文档切到后台等情况下，保持连接并立刻让其他人看不到自己的光标，下次 `publishPresence()` 时重新显示。
+
 ## 0.5.3
 
 ## 0.5.2

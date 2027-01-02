@@ -1,8 +1,8 @@
-import type { WhiteboardPage } from "@quirekit/whiteboard";
+import type { WhiteboardPdf, WhiteboardPage } from "@quirekit/whiteboard";
 import type { Scene, Tool, ViewAnchor } from "../model/types";
 
 export type Page = WhiteboardPage & { readonly scene: Scene };
-export type PageState = { readonly pages: readonly Page[]; readonly active: number };
+export type PageState = { readonly pdf?: WhiteboardPdf | undefined; readonly pages: readonly Page[]; readonly active: number };
 export type PageAction = "add" | "duplicate" | "rename" | "left" | "right" | "remove";
 export type PageEntry = { before: PageState; after: PageState; drawing?: Tool | undefined };
 

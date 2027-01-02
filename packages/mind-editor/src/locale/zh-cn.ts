@@ -232,6 +232,8 @@ export const zhCN = {
   "symbolExclam": "感叹号",
   "symbolQuestion": "问号",
   "topicLabels": "标签",
+  "labelColor": "“{label}”的颜色",
+  "labelColorHelp": "全图相同的标签会一起变色",
   "labelsHelp": "输入后按回车或逗号添加，最多 20 个",
   "topicKind": "主题类型",
   "kindPlaceholder": "选择或输入类型",

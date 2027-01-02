@@ -113,7 +113,7 @@ defineExpose<QuireKitChatMessageListHandle>({ scrollToLatest, scrollToMessage })
       </div>
     </QuireScrollArea>
     <div v-if="!following && latestBelow" class="qk-chat-message-list__latest">
-      <QuireIconButton :label="text.list.latest" :title="text.list.latest" shape="circle" size="lg"
+      <QuireIconButton :label="text.list.latest" :title="text.list.latest" shape="circle" size="md"
         variant="ghost" color="neutral" @click="jumpToLatest">
         <QuireIcon name="arrowDown" :size="16" />
       </QuireIconButton>

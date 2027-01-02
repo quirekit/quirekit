@@ -1,5 +1,29 @@
 # @quirekit/unocss-preset
 
+## 0.5.4
+
+### Patch Changes
+
+- Redraw the block document file icon as a letter Q whose tail is a pen nib, and give an embedded block editor the same 44px header as the other editors. The assistant icon now uses the QuireKit mark as a face instead of a generic robot.
+
+  重画块编辑文档的文件图标，改为带笔尖尾巴的字母 Q；嵌入使用时，块编辑器的顶栏与其他编辑器同高（44px）。AI 助手图标改用由 QuireKit 标志变化而来的小脸，不再用通用的机器人。
+
+- The "Back to latest" button of the AI chat message list takes a row of its own under the messages instead of covering their text. In very short panels it stays in the side channel reserved for it.
+
+  AI 对话消息列表里的“回到底部”按钮在消息下方单独占一行，不再挡住文字；特别矮的面板里仍放在右侧预留的位置。
+
+- Add `QuireTour`, a guided tour that dims the page and leaves one element uncovered with an explanation next to it. A step can wait for the reader to use the uncovered control, for a panel to open, or for a moment so the last result can be seen.
+
+  新增操作引导 `QuireTour`：整页压暗，只亮出当前要用的一处，旁边写明要做什么。可以等用户点了亮着的控件再往下走，也会等窗口打开，或先停一会儿让人看清刚才的变化。
+
+- `QuireJsonViewer` opens and closes objects and arrays with buttons that report their expanded state, instead of the browser's `details` element.
+
+  `QuireJsonViewer` 改用按钮展开和收起对象、数组，并标明是否展开，不再使用浏览器自带的 `details` 标签。
+
+- Mind map labels can be coloured. Click the dot on a label to choose red, orange, yellow, green, blue or purple, or any other colour with the colour picker; every topic with the same label changes together, and the default stays grey. Label text turns dark on light colours. Maps with coloured labels are saved as document version 10, which earlier releases cannot open. TagsInput gains an `itemStart` slot (`renderItemStart` in React) for content before the tag text.
+
+  思维导图的标签可以设置颜色。点标签上的圆点，选红、橙、黄、绿、蓝、紫，或用取色器选任意颜色，全图相同的标签一起变色，默认仍是灰色。选浅色时标签文字自动变深。设过标签颜色的导图保存为文档版本 10，旧版本无法打开。TagsInput 新增 `itemStart` 插槽（React 为 `renderItemStart`），用来在标签文字前放内容。
+
 ## 0.5.3
 
 ### Patch Changes

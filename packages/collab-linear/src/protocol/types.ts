@@ -72,6 +72,7 @@ export type ClientMessage = { readonly generation: string | null } & (
   | { readonly type: "submit"; readonly attempt: string; readonly version: number; readonly changes: readonly WireChange[] }
   | { readonly type: "pull"; readonly request: string; readonly version: number }
   | { readonly type: "presence"; readonly version: number; readonly anchor: number; readonly head: number; readonly ranges?: readonly PresenceRange[] | undefined }
+  | { readonly type: "away" }
   | { readonly type: "leave" }
   | { readonly type: "ping" }
   | { readonly type: "pong" });
@@ -90,7 +91,7 @@ export type ServerMessage = { readonly generation: string } & (
   | { readonly type: "snapshot"; readonly request: string; readonly doc: unknown; readonly version: number; readonly hash: string }
   | { readonly type: "busy"; readonly attempt: string; readonly retryMs: number }
   | { readonly type: "forbidden" }
-  | { readonly type: "presence"; readonly client: string; readonly name: string; readonly version: number; readonly anchor: number; readonly head: number;
+  | { readonly type: "presence"; readonly client: string; readonly user?: string | undefined; readonly name: string; readonly version: number; readonly anchor: number; readonly head: number;
     readonly ranges?: readonly PresenceRange[] | undefined }
   | { readonly type: "leave"; readonly client: string }
   | { readonly type: "drain"; readonly deadline: number }

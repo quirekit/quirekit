@@ -2,7 +2,7 @@ import { quireIconRegistry, type QuireKitTheme } from "@quirekit/ui";
 import { QuireIconProvider, QuireLocaleProvider, QuireThemeProvider } from "@quirekit/ui/vue";
 import { createApp, h, shallowReactive } from "vue";
 import AiChatWorkspace from "../vue/workspace.vue";
-import type { AiChatLayout, AiChatLocale, AiChatWorkspaceMount, AiChatWorkspaceMountOptions } from "./types";
+import type { AiChatLayout, AiChatLocale, AiChatStartView, AiChatWorkspaceMount, AiChatWorkspaceMountOptions } from "./types";
 
 /** Reactive host facts read by the mounted workspace. */
 interface AiChatMountState {
@@ -14,6 +14,8 @@ interface AiChatMountState {
   locale: AiChatLocale;
   /** Current layout. */
   layout: AiChatLayout;
+  /** Content before the first message. */
+  startView: AiChatStartView;
   /** Layouts the host arranges. */
   layouts: readonly AiChatLayout[];
 }
@@ -27,7 +29,7 @@ interface AiChatMountState {
 export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiChatWorkspaceMount {
   let onClose = options.onClose;
   let onLayoutChange = options.onLayoutChange;
-  const state = shallowReactive<AiChatMountState>({ operationResult: options.operationResult, theme: options.theme, locale: options.locale, layout: options.layout ?? "side", layouts: options.layouts ?? [] });
+  const state = shallowReactive<AiChatMountState>({ operationResult: options.operationResult, theme: options.theme, locale: options.locale, layout: options.layout ?? "side", startView: options.startView ?? "page", layouts: options.layouts ?? [] });
   const element = options.ownerDocument.createElement("div");
   element.className = "qk-ai-chat-mount";
   // The workspace owns its own Vue app because the host may bundle a separate
@@ -41,6 +43,7 @@ export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiCh
             operationResult: state.operationResult,
             locale: state.locale,
             layout: state.layout,
+            startView: state.startView,
             layouts: state.layouts,
             onClose: () => onClose(),
             onLayout: (layout: AiChatLayout) => onLayoutChange?.(layout)
@@ -63,6 +66,7 @@ export function mountAiChatWorkspace(options: AiChatWorkspaceMountOptions): AiCh
       if (state.theme !== next.theme) state.theme = next.theme;
       state.locale = next.locale;
       state.layout = next.layout ?? "side";
+      state.startView = next.startView ?? "page";
       if (next.layouts !== undefined && next.layouts.join() !== state.layouts.join()) state.layouts = next.layouts;
     },
     destroy() {

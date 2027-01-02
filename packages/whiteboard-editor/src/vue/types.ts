@@ -22,6 +22,7 @@ export interface WhiteboardEditorProps {
   /** Stable host document identity captured for this workspace; omission disables local recovery. */ readonly drafts?: WhiteboardDraftOptions | undefined;
   /** Whether to show title, files and action slots. */
   readonly header?: boolean | undefined;
+  /** Whether the bar under the board shows drawing tips. Defaults to true; zoom and view commands stay either way. */ readonly hints?: boolean | undefined;
   /** Optional display title, leaving the source and export name intact. */
   readonly title?: string | undefined;
   /** Unified controls and scene chrome. */ readonly theme?: QuireKitTheme | undefined;

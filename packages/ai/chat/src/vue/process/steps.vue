@@ -11,10 +11,13 @@ const props = defineProps<{
   readonly sequence: ProcessSequence;
   /** Current presentation language. */
   readonly locale: "zh-CN" | "en";
+  /** Whether the steps show while the reader has not chosen, such as during the answer. */
+  readonly unfolded?: boolean | undefined;
 }>();
-const open = ref(false);
+const chosen = ref<boolean>();
 const expandedReasoning = reactive(new Set<string>());
 const view = computed(() => chatProcessView(props.sequence, props.locale));
+const open = computed({ get: () => chosen.value ?? props.unfolded === true, set: value => { chosen.value = value; } });
 const time = useElapsed(() => view.value.work, () => props.locale);
 
 // Follow only a new stream. The reader can still collapse it while tokens arrive.

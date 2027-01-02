@@ -27,7 +27,7 @@ export const mindMapAiCapabilities: readonly QuireAiCapability[] = [{
 export function mindMapAiLabel(mind: MindMapEmbed): string {
   const items = mindMapAiItems(mind);
   const elements = items.slice(0, 40).map(item => ({ id: item.id, ...item.properties, ...(item.label ? { label: item.label.slice(0, 160) } : {}) }));
-  return `思维导图 ${JSON.stringify({ id: mind.id, revision: mind.document.revision, title: mind.title, layout: mind.document.layout, total: items.length, elements })}`;
+  return `思维导图 ${JSON.stringify({ id: mind.id, revision: mind.document.revision, title: mind.title, layout: mind.document.layout, ...(mind.document.labelColors ? { labelColors: mind.document.labelColors } : {}), total: items.length, elements })}`;
 }
 
 /**

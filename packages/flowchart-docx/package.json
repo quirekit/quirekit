@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/flowchart-docx",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Shared Flow Editor Word image projection and source recovery.",
   "license": "MIT",
   "author": {

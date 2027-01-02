@@ -15,7 +15,7 @@ import type { Page, PageAction, PageEntry, PageState } from "./types";
 
 /** @param scene - Validated portable source. @returns Session state with the cover selected. */
 function open(scene: Scene): PageState {
-  return { pages: whiteboardPages(scene) as readonly Page[], active: 0 };
+  return { pdf: scene.quirekitPages?.pdf, pages: whiteboardPages(scene) as readonly Page[], active: 0 };
 }
 
 /** Retain immutable page snapshots. Browsing never creates or changes a history entry. */
@@ -38,7 +38,10 @@ export class PageBook {
   source(preview?: Scene): Scene {
     const { pages, active } = this.state;
     if (this.external) return preview ?? this.current.scene;
-    return joinWhiteboardPages(preview ? pages.map((p, i) => (i === active ? { ...p, scene: preview } : p)) : pages) as Scene;
+    const { pdf } = this.state;
+    const current = preview ? pages.map((p, i) => (i === active ? { ...p, scene: preview } : p)) : pages;
+    const result = joinWhiteboardPages(current, !!pdf) as Scene;
+    return pdf ? { ...result, quirekitPages: { ...result.quirekitPages!, pdf } } : result;
   }
   /** @param after - Prospective state subject to the shared document budget. */
   private check(after: PageState): void {
@@ -53,7 +56,7 @@ export class PageBook {
   /** @param scene - Prospective replacement of the active page. @returns Candidate without touching either history stack. */
   private candidate(scene: Scene): PageState {
     const { pages, active } = this.state;
-    return { pages: pages.map((page, i) => (active === i ? { ...page, scene } : page)), active };
+    return { ...this.state, pages: pages.map((page, i) => (active === i ? { ...page, scene } : page)), active };
   }
   /** @param scene - Preview the same checks as an actual edit. */
   checkEdit(scene: Scene): void {
@@ -77,6 +80,7 @@ export class PageBook {
    * @param scene - Validated file whose pages are copied together into this board.
    */
   append(scene: Scene): void {
+    if (this.state.pdf || scene.quirekitPages?.pdf) throw new WhiteboardError("pdf", "请单独打开 PDF 白板");
     const { pages } = this.state;
     // Page IDs own cameras and external note lookups. Object IDs are local to
     // each page and must survive intact for connectors and linked handwriting.
@@ -88,7 +92,7 @@ export class PageBook {
   }
   /** @param scene - Independent new artwork. @param title - Proposed name. */
   insert(scene: Scene, title: string): void {
-    if (this.state.pages.length >= whiteboardPageLimit) return;
+    if (this.state.pdf || this.state.pages.length >= whiteboardPageLimit) return;
     const pages = this.state.pages.slice(),
       active = this.state.active + 1;
     pages.splice(active, 0, { id: uuid(), title: title.trim().slice(0, 80), scene });
@@ -105,13 +109,14 @@ export class PageBook {
   /** @param from - Current index. @param to - Destination in the final order. */
   move(from: number, to: number): void {
     const pages = this.state.pages.slice();
-    if (!pages[from] || !pages[to] || from === to) return;
+    if (this.state.pdf || !pages[from] || !pages[to] || from === to) return;
     const moved = pages.splice(from, 1)[0]!;
     pages.splice(to, 0, moved);
     this.record({ pages, active: pages.indexOf(this.current) });
   }
   /** @param action - Structural operation. @param title - Optional user or copy title. */
   change(action: PageAction, title = ""): void {
+    if (this.state.pdf && action !== "rename") return;
     const pages = this.state.pages.slice(),
       page = this.current;
     let { active } = this.state;
@@ -131,7 +136,7 @@ export class PageBook {
     } else {
       return this.move(active, active + (action === "left" ? -1 : 1));
     }
-    this.record({ pages, active });
+    this.record({ ...this.state,pages, active });
   }
   /** @param redo - Whether to replay the exact post-edit state. */
   history(redo: boolean): void {

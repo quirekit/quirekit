@@ -1,5 +1,21 @@
 # @quirekit/workbook-collaboration
 
+## 0.5.4
+
+### Patch Changes
+
+- Share the current writer’s comment identity and moderation permission with editors after synchronization so they can show the correct edit and delete actions. The service checks permissions again on submission.
+
+  同步完成后，协作服务向当前可编辑成员返回本人的评论身份和管理权限，供编辑器展示相应的编辑与删除操作。提交时服务端会再次检查权限。
+
+- The spreadsheet session can mark cells whose content comes from somewhere else. `setReferences` takes a list of `{ id, cell, label, stale }`, marks those cells in the corner, and keeps the marks on their cells when rows or columns are inserted, deleted, moved or sorted. `subscribeReference` reports the marked cell the user is on and its position on screen. `openOutput("pdf")` opens the editor's own export window, and `sharePosition(false)` hides this user's selection from others.
+
+  Collaboration rooms reconnect by themselves after the connection drops, and everyone's selection is restored, including one made while offline. Set `reconnect: false` to handle it in the host. While disconnected, the status bar shows a button that reconnects at once. `columnMenu` can leave out the menu button in column headings on phones or everywhere.
+
+  表格会话可以标记“内容来自别处”的单元格：`setReferences` 接收 `{ id, cell, label, stale }` 列表，在格子一角显示标记，插入、删除、移动行列或排序后标记仍跟着原来的格子；`subscribeReference` 通知用户当前停在哪个有标记的格子，以及它在屏幕上的位置。`openOutput("pdf")` 打开编辑器自己的导出窗口，`sharePosition(false)` 不让其他人看到自己的选框。
+
+  协作断线后会自动重连，并恢复所有人的选框，包括断线期间新选的位置；宿主要自己处理时传 `reconnect: false`。断线期间状态栏显示一个按钮，点击可以立即重连。新增 `columnMenu`，可以只在手机上或全部去掉表头里的菜单按钮。
+
 ## 0.5.3
 
 ## 0.5.2

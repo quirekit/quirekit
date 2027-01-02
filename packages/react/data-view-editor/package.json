@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/data-view-editor-react",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Editable data view workspaces and inline tables for React.",
   "license": "MIT",
   "author": {

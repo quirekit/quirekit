@@ -24,8 +24,19 @@ export function resolveClassicMobileVisualFrame(
   };
 }
 
-/** Shared container breakpoint for the whole document shell, including its command surface. */
-export const classicMobileWidth = 768;
+/** Widest document shell shown as the phone layout on a touch device. */
+const touchWidth = 768;
+/** Widest one with a mouse, where the command bar folds what does not fit instead. */
+const pointerWidth = 480;
+
+/**
+ * Shared container breakpoint for the whole document shell, including its command surface.
+ * @param win - Window owning the shell.
+ * @returns Widest shell that uses the phone layout with the device's main input.
+ */
+export function classicMobileWidth(win: Window): number {
+  return win.matchMedia?.("(pointer: coarse)").matches ? touchWidth : pointerWidth;
+}
 
 /**
  * @param root - Document shell in client space.
@@ -35,7 +46,7 @@ export const classicMobileWidth = 768;
 export function applyClassicVisualFrame(root: HTMLElement, host: HTMLElement): boolean {
   const win = root.ownerDocument.defaultView!;
   const rect = host.getBoundingClientRect();
-  const compact = rect.width > 0 && rect.width <= classicMobileWidth;
+  const compact = rect.width > 0 && rect.width <= classicMobileWidth(win);
   root.dataset.layout = compact ? "compact" : "desktop";
   const visual = win.visualViewport;
   if (compact && visual && visual.scale === 1) {

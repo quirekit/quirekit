@@ -8,7 +8,7 @@ import type { Board } from "../session";
  */
 export function reorderTile(board: Board, tile: HTMLButtonElement, index: number, reordered?: (index: number) => void): void {
   tile.dataset.page = String(index);
-  if (board.readOnly) return;
+  if (board.readOnly || board.book.state.pdf) return;
   const state = board.book.state;
   tile.setAttribute("aria-description", board.t("拖动排序，或按 Alt 加左右键", "Drag to reorder, or use Alt and the arrow keys"));
   /** @param to - Absolute destination. Keep the active page, even when moving another. */

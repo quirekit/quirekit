@@ -1,5 +1,21 @@
 # @quirekit/block-editor
 
+## 0.5.4
+
+### Patch Changes
+
+- Hide the empty paragraph hint in the block editor while an input method is composing text.
+
+  块编辑器在输入拼音等组字文字时不再显示空段落提示，避免两段文字叠在一起。
+
+- Redraw the block document file icon as a letter Q whose tail is a pen nib, and give an embedded block editor the same 44px header as the other editors. The assistant icon now uses the QuireKit mark as a face instead of a generic robot.
+
+  重画块编辑文档的文件图标，改为带笔尖尾巴的字母 Q；嵌入使用时，块编辑器的顶栏与其他编辑器同高（44px）。AI 助手图标改用由 QuireKit 标志变化而来的小脸，不再用通用的机器人。
+
+- Embedded editors can show the host's own commands in their File menu: `embedded.fileItems` supplies the entries and `embedded.onFileSelect` receives the choice, so a page needs only one menu. The Vue PDF editor and the OFD editor accept `readOnly` for viewing only, the spreadsheet accepts `formulaBar: false`, and the AI chat accepts `startView: "composer"` to show only the message box before the first message.
+
+  嵌入的编辑器可以在“文件”菜单里显示宿主自己的命令：`embedded.fileItems` 提供菜单项，`embedded.onFileSelect` 接收选择，页面只需一个菜单。Vue 版 PDF 编辑器和 OFD 编辑器支持 `readOnly`，只供查看；表格支持 `formulaBar: false`；AI 对话支持 `startView: "composer"`，第一条消息之前只显示输入框。
+
 ## 0.5.3
 
 ## 0.5.2

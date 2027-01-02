@@ -962,7 +962,7 @@ export const quireKitEditorIconGroups = [
       },
       {
         "name": "bot",
-        "upstream": "bot"
+        "upstream": "custom"
       },
       {
         "name": "wandSparkles",

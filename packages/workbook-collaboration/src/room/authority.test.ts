@@ -123,6 +123,9 @@ it("uses the authenticated comment author and prevents undo from deleting someon
     kind: "edit", operationId: name, basis: room.sync(actor, origin).head, commands: [{ name, target, params }]
   });
   try {
+    expect(room.sync("Alice", origin).commentActor).toEqual({ id: "Alice", name: "Alice", moderate: true });
+    expect(room.sync("Bob", origin).commentActor).toEqual({ id: "Bob", name: "Bob", moderate: false });
+    expect(room.sync("reader", origin).commentActor).toBeUndefined();
     const root = await submit("Alice", "addCellComment", { text: "复核" });
     const thread = root.receipt.commentChanges![0]!.after!;
     expect(thread.messages[0]?.author).toEqual({ id: "Alice", name: "Alice" });

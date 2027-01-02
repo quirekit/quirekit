@@ -21,7 +21,7 @@ export type * from "../conversations/types";
 export type * from "../document/types";
 export type * from "../attachments/types";
 export type * from "../start/types";
-export type { AiChatLayout, AiChatOperationResult } from "../mount/types";
+export type { AiChatLayout, AiChatOperationResult, AiChatStartView } from "../mount/types";
 export { bindChatResize, chatResizeLabels } from "../layout/resize";
 export { chatWelcome, chatStartView, defaultStartPage as defaultAiChatStartPage } from "../start/defaults";
 export { composerHint as aiChatComposerHint, composerPlaceholder as aiChatComposerPlaceholder } from "../composer/hint";

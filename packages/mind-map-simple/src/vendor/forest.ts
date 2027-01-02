@@ -1,6 +1,7 @@
 import type { SimpleInstance, SimpleNode, SimpleTree } from "./types";
 import { installSimpleTextLayout, isolateFirstDraw } from "./text";
 import { installSimpleTranslation } from "./translation";
+import { installSimpleTagText } from "./tags";
 import { installSimpleFoldLine } from "./fold";
 
 /**
@@ -29,6 +30,7 @@ export function installSimpleForest(instance: SimpleInstance): void {
   layout.createNode = (data, parent, root, depth, index, ancestors) => {
     const node = create(data, parent, root, depth + (position ? 1 : 0), index, ancestors);
     installSimpleTextLayout(node);
+    installSimpleTagText(node);
     installSimpleTranslation(node.group);
     if (root) { node.parent = null; node.dir = position?.side; }
     else if (logicalLeft !== undefined) node.dir = layout.isUseLeft ? "left" : "right";

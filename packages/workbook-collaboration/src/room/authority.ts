@@ -74,6 +74,7 @@ export async function openWorkbookRoom(options: WorkbookRoomOptions): Promise<Wo
       const revisions = workbookRoomPage(store, id, after?.sequence ?? 0);
       const caughtUp = (revisions.at(-1)?.sequence ?? after?.sequence ?? 0) === head.sequence;
       return { workbookId: session.id, head: { sequence: head.sequence, revision: head.revision }, writable: grant.writable, history: writer.history(actor),
+        ...(caughtUp && grant.writable && { commentActor: { id: grant.id, name: grant.name, moderate: grant.moderateComments === true } }),
         ...(caughtUp && { protection: writer.protection(grant.writable && grant.manageProtectedRanges === true) }),
         ...(caughtUp && options.finalization && { finalization: writer.finalizations.state(grant) }),
         ...(after === null && { baseline: structuredClone(baseline.workbook) }), revisions };

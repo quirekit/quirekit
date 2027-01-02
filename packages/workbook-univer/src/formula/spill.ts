@@ -1,6 +1,6 @@
-import type { ICellData, IObjectMatrixPrimitiveType, IRange, Nullable } from "@univerjs/core";
+import { CellValueType, type ICellData, type IObjectMatrixPrimitiveType, type IRange, type Nullable } from "@univerjs/core";
 import type { FormulaDataModel, IArrayFormulaRangeType, IArrayFormulaUnitCellType } from "@univerjs/engine-formula";
-import { formatWorkbookSpillReferences, WorkbookError, workbookColumns, workbookRangeSize, workbookSpillAnchor, workbookTransactionCellLimit, type WorkbookCachedFormulaResult,
+import { formatWorkbookSpillReferences, isWorkbookSpreadsheetErrorCode, WorkbookError, workbookColumns, workbookRangeSize, workbookSpillAnchor, workbookTransactionCellLimit, type WorkbookCachedFormulaResult,
   type WorkbookAddress, type WorkbookCellChange, type WorkbookCellResult, type WorkbookFormulaSpill,
   type WorkbookStoredFormulaResult } from "@quirekit/workbook";
 import { fromUniverResult } from "../cells";
@@ -8,6 +8,11 @@ import { toUniverResultData } from "./result-cache";
 
 /** @param cell - Native array cell. @returns Its computed value, error, or unavailable cache. */
 function arrayValue(cell: Nullable<ICellData>): WorkbookCachedFormulaResult {
+  // Spill children have no formula text. Univer stores errors as STRING
+  // and explicit text such as VALUETOTEXT(NA()) as FORCE_STRING.
+  if (cell?.t === CellValueType.STRING && typeof cell.v === "string" && isWorkbookSpreadsheetErrorCode(cell.v)) {
+    return { status: "error", code: cell.v };
+  }
   const result = fromUniverResult(cell || null);
   if (result.status === "error") return result;
   if (result.status === "value" && result.value !== null) return { status: "value", value: result.value };

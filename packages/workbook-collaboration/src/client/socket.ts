@@ -105,6 +105,13 @@ export function createWorkbookSocketTransport(options: WorkbookSocketTransportOp
         disconnected(binding, event.code);
         reject(withdrawn ? denied() : unavailable());
       }, { once: true });
+      // Some runtimes report a refused handshake only as an error, without a close event.
+      socket.addEventListener("error", () => {
+        if (socket.readyState === WebSocket.OPEN || active !== binding || binding.authenticated) return;
+        clearTimeout(timeout);
+        disconnected(binding, 1006);
+        reject(unavailable());
+      }, { once: true });
       socket.addEventListener("open", () => {
         clearTimeout(timeout);
         void invoke(binding, { kind: "hello", id: uuidv4(), room: options.room, credential: options.credential, presence: true }).then(response => {

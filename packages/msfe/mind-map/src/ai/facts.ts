@@ -28,7 +28,7 @@ export const msfeMindMapAiCapabilities: readonly QuireAiSourceCapability[] = [{
       const topics: { id: string; text: string; parent?: string }[] = [];
       collect(mind.document.root, null, topics);
       return {
-        label: `思维导图 ${JSON.stringify({ id: mind.id, revision: mind.document.revision, title: mind.title, total: topics.length, topics: topics.slice(0, shownTopics) })}`,
+        label: `思维导图 ${JSON.stringify({ id: mind.id, revision: mind.document.revision, title: mind.title, total: topics.length, ...(mind.document.labelColors ? { labelColors: mind.document.labelColors } : {}), topics: topics.slice(0, shownTopics) })}`,
         title: `思维导图“${mind.title}”`,
         command: "updateMindMap"
       };

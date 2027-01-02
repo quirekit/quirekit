@@ -50,6 +50,9 @@
 /* The start page of the wide layouts holds the composer itself. */
 .qk-ai-chat[data-empty]:not([data-layout="side"]) .qk-ai-chat__main { grid-template-rows: auto minmax(0, 1fr); }
 .qk-ai-chat__heading { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--qk-type-heading-font-weight); }
+/* Only the message box: the host page places it and supplies the welcome around it. */
+.qk-ai-chat[data-start-view="composer"] { height: auto; background: transparent; }
+.qk-ai-chat[data-start-view="composer"] .qk-ai-chat__composer-region { padding: 0; }
 /* Wide layouts: the conversation list is a quiet column inside the panel's card, without a dividing line. */
 .qk-ai-chat__sidebar {
   display: grid; flex: none; grid-template-rows: auto minmax(0, 1fr); gap: var(--qk-space-inline); width: clamp(200px, 24cqi, 260px); min-height: 0;
@@ -62,17 +65,21 @@
 .qk-ai-chat__sidebar .qk-ai-chat__sidebar-new { justify-content: flex-start; }
 /* The full page keeps the transcript and composer at a reading width. */
 .qk-ai-chat[data-layout="page"] .qk-ai-chat__main > .qk-ai-chat__composer-region { box-sizing: border-box; width: min(100%, 52rem); margin-inline: auto; }
+/* Hosts align the title bar with a neighbouring document title through this variable. */
 .qk-ai-chat__header {
-  padding: var(--qk-space-surface-compact) var(--qk-space-surface);
+  padding: var(--qk-ai-chat-header-padding-block, var(--qk-space-surface-compact)) var(--qk-space-surface);
 }
 .qk-ai-chat__identity { display: flex; min-width: 0; align-items: center; gap: var(--qk-space-surface-compact); }
 .qk-ai-chat__identity > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--qk-type-heading-font-weight); }
 .qk-ai-chat__identity > .qk-icon { flex: none; color: var(--qk-color-text-accent); }
 .qk-ai-chat__header-actions { flex: none; }
+.qk-ai-chat__avatar { display: flex; flex: none; }
+/* The title stays beside the portrait and the actions stay at the end. */
+.qk-ai-chat__avatar + * { margin-inline-end: auto; }
 .qk-ai-chat__welcome-area { height: 100%; min-height: 0; }
 .qk-ai-chat__welcome-content { display: grid; min-height: 100%; grid-template-rows: minmax(1rem, 1fr) auto minmax(1.5rem, 4fr); }
 .qk-ai-chat:not([data-layout="side"]) .qk-ai-chat__welcome-content { grid-template-rows: minmax(1.5rem, 1fr) auto minmax(2rem, 2fr); }
-.qk-ai-start { grid-row: 2; display: grid; gap: var(--qk-space-group); width: min(100% - 2 * clamp(1rem, 6cqi, 2.5rem), 24rem); min-width: 0; margin-inline: auto; }
+.qk-ai-start { grid-row: 2; display: grid; gap: var(--qk-space-group); width: min(100% - 2rem, 40rem); min-width: 0; margin-inline: auto; }
 .qk-ai-start:not([data-layout="side"]) { width: min(100% - 2 * clamp(1rem, 4cqi, 3rem), 52rem); gap: var(--qk-space-section); }
 .qk-ai-start .qk-ai-start__title { margin: 0; text-wrap: balance; }
 .qk-ai-start:not([data-layout="side"]) .qk-ai-start__title { text-align: center; }

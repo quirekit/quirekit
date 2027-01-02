@@ -13,6 +13,8 @@ const layer = mountPresenceLayer({
   view: editor.view,
   viewport: documentViewport,
   label: peer => peer.name,
+  // 可选：光标层挂在哪个元素里，默认是 viewport 的父元素。
+  container: documentArea,
 })
 
 // Provider 必须完成身份校验、租约、位置映射，并排除自己的连接。

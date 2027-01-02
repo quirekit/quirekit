@@ -987,16 +987,25 @@ export const setParagraphBullet = (
 };
 
 /**
- * Sets the text of a single run. Existing rPr (font, size, color, ...)
- * is preserved — only the visible characters change.
+ * Sets text without replacing the paragraph, field identity or run properties.
+ * @param shape - Target text shape.
+ * @param paragraphIndex - Zero-based paragraph position.
+ * @param runIndex - Zero-based run position, or a field position counting only fields.
+ * @param text - Literal text or the display value cached in the field.
  */
 export const setShapeRunText = (
   shape: SlideShapeData,
   paragraphIndex: number,
-  runIndex: number,
+  runIndex: number | { readonly fieldIndex: number },
   text: string,
 ): void => {
-  const run = requireRun(shape, paragraphIndex, runIndex);
+  const run = typeof runIndex === 'number'
+    ? requireRun(shape, paragraphIndex, runIndex)
+    : requireParagraph(shape, paragraphIndex).children.filter(
+      (item): item is XmlElement => item.kind === 'element' &&
+        item.name.namespaceURI === NAME_A_R.namespaceURI && item.name.localName === 'fld',
+    )[runIndex.fieldIndex];
+  if (!run) throw new RangeError('field index out of range');
   writeRunText(run, text);
   commitAndRefresh(shape);
 };

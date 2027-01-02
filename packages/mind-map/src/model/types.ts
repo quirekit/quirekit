@@ -1,5 +1,5 @@
 import type { MindMapNodeStyle } from "../formatting/types";
-import type { MindMapTopicDetails } from "../details/types";
+import type { MindMapLabelColors, MindMapTopicDetails } from "../details/types";
 import type { MindMapAnnotation } from "../annotations/types";
 
 /** Layouts admitted by the renderer-independent schema. */
@@ -26,7 +26,7 @@ export interface MindMapNode {
 /** The portable source of truth shared by every editor host. */
 export interface MindMapDocument {
   /** QuireKit format version, independent of the rendering library version. */
-  readonly version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  readonly version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   /** Host revision, incremented only by a successful atomic save. */
   readonly revision: number;
   /** Arrangement of the tree. */
@@ -37,6 +37,8 @@ export interface MindMapDocument {
   readonly floatingTopics?: readonly MindMapFloatingTopic[];
   /** Semantic objects, required from version 4 and absent in earlier versions. */
   readonly annotations?: readonly MindMapAnnotation[];
+  /** Colour per label text, admitted from version 10; absent labels use the neutral default. */
+  readonly labelColors?: MindMapLabelColors;
 }
 
 /** Unscaled coordinates relative to the main root's top-left corner. */

@@ -9,8 +9,24 @@ export interface WhiteboardPageInfo {
 export interface WhiteboardPage extends WhiteboardPageInfo {
   /** One flat page, without another page collection. */ readonly scene: WhiteboardScene;
 }
+/** Visible crop in unrotated PDF points. Rotation is clockwise. */
+export type WhiteboardPdfPage = {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly rotation: 0 | 90 | 180 | 270;
+};
+/** Original bytes live once on the parent book. Pages contain editable marks only. */
+export type WhiteboardPdf = {
+  readonly version: 1;
+  readonly id: string;
+  readonly data: string;
+  readonly pages: readonly WhiteboardPdfPage[];
+};
 /** Optional extension to ordinary single-page scenes. */
 export interface WhiteboardPageCollection {
+  /** Original PDF, independent of selection, history and per-page artwork. */ readonly pdf?: WhiteboardPdf;
   /** Page collection version independent of the exchange format. */ readonly version: 1;
   /** The first page uses the top-level scene, including its original extension fields. */ readonly first: WhiteboardPageInfo;
   /** Subsequent pages in reading order. */ readonly rest: readonly WhiteboardPage[];

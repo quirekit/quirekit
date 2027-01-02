@@ -1,5 +1,21 @@
 # @quirekit/office-kit-pptx
 
+## 0.5.4
+
+### Patch Changes
+
+- Keep comment authors, replies, shared masters and internal slide links intact when importing a selection of slides. A missing linked page now stops the import before any pages are added.
+
+  跨文稿导入所选页面时保留批注作者、回复关系、共用母版和页间跳转。缺少跳转目标页时在写入前停止导入。
+
+- Update the cached text of a presentation field with setShapeRunText and a fieldIndex while preserving its identifier, formatting and surrounding text.
+
+  使用 setShapeRunText 和 fieldIndex 更新演示文稿域的显示文字，保留域标识、文字格式及周围内容。
+
+- Group shapes into an existing frame without losing its identity, transform, stacking order or animations when adding or removing diagram rows.
+
+  增删图示项目时可在原有组合内更新形状，保留组合标识、变换、叠放顺序和动画。
+
 ## 0.5.3
 
 ## 0.5.2

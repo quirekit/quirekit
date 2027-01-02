@@ -56,6 +56,7 @@ import * as breadcrumb from "../components/breadcrumb";
 import * as dialog from "../components/dialog";
 import * as drawer from "../components/drawer";
 import * as popconfirm from "../components/popconfirm";
+import * as tour from "../components/tour";
 import * as popover from "../components/popover";
 import * as toast from "../components/toast";
 import * as navigationMenu from "../components/navigation-menu";
@@ -138,6 +139,7 @@ export const quireKitZhCN: QuireKitLocale = {
     dialog: dialog.zhCN,
     drawer: drawer.zhCN,
     popconfirm: popconfirm.zhCN,
+    tour: tour.zhCN,
     popover: popover.zhCN,
     toast: toast.zhCN,
     navigationMenu: navigationMenu.zhCN,

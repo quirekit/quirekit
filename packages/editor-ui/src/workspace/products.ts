@@ -1,4 +1,4 @@
-import { createTheme, defaultTheme } from "@quirekit/ui/shared";
+import { createTheme, defaultTheme, type QuireKitTheme } from "@quirekit/ui/shared";
 import type { OfficeProduct } from "./types";
 
 /** Stable command domains. Extension tabs are merged by hosts at their own registered positions. */
@@ -29,6 +29,17 @@ export const officeHeaderParts = {
   pptx: { ...documentHeader, icon: "monitor" },
   ofd: { ...documentHeader, saving: "is-saving", icon: "fileText" }
 } as const;
+
+/**
+ * Changes a theme between light and dark while keeping its brand color and profile.
+ * @param theme - Product or host theme.
+ * @param scheme - Requested color scheme; the theme's own when omitted.
+ * @returns The same theme when it already uses that scheme.
+ */
+export function themeInScheme(theme: QuireKitTheme, scheme: "light" | "dark" | undefined): QuireKitTheme {
+  return !scheme || theme.scheme === scheme ? theme
+    : createTheme({ scheme, profile: theme.profile, sources: theme.sources });
+}
 
 /** @param product - Product receiving the shared theme. @returns The same semantic source for either renderer. */
 export function officeTheme(product: OfficeProduct) {

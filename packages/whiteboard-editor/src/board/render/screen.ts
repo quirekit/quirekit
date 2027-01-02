@@ -1,3 +1,4 @@
+import { paperLayer } from "../pdf/screen";
 import { erasePreview } from "../input/erase";
 import { pendingPath } from "./pending";
 import { gridStep } from "../input/pointer/snap";
@@ -41,6 +42,7 @@ function outline(ctx: CanvasRenderingContext2D, box: Box, k: number, handles: bo
 
 /** @param board - Workspace. @returns Full repaint projection shared by both hosts. */
 export function screen(board: Board) {
+  const paper=paperLayer(board);
   const { canvas } = board,
     note = noteWindow(board), websites = websiteLayer(board);
   let lastCamera:typeof board.camera|undefined;
@@ -67,6 +69,7 @@ export function screen(board: Board) {
     canvas.style.backgroundColor = board.dark ? "#1d2330" : String(scene.appState.viewBackgroundColor ?? "#ffffff");
     ctx.setTransform(k * ratio, 0, 0, k * ratio, x * ratio, y * ratio);
     const viewport = { ...scenePoint(board.camera, { x: -32, y: -32 }), width: (width + 64) / k, height: (height + 64) / k };
+    paper(ctx);
     paint(
       ctx,
       scene.elements,

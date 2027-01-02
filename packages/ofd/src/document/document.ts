@@ -33,6 +33,7 @@ import {
   type OFDViewerPreferences
 } from "./types";
 import { validateOFDDocument } from "../validation";
+import { digestOFDFont } from "../text/font-evidence/digest";
 import { digestOFDBytes } from "../resources/digest";
 import { encodeCatalogFont } from "../text/font-subset/cff/embedding";
 import { assertOFDPackage } from "../verification";
@@ -122,7 +123,7 @@ export class OFDDocument {
       throw new TypeError("OFD font bytes must be TrueType or OpenType.");
     }
 
-    const digest = bytes ? digestOFDBytes(bytes) : "logical";
+    const digest = bytes ? digestOFDFont(bytes) : "logical";
     const resourceKey = `${digest}:${stableFontOptions(options)}`;
     const existing = this.fontsByKey.get(resourceKey);
 

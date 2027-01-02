@@ -52,6 +52,11 @@ export interface PresenceLayerOptions {
   readonly view: PresenceView;
   /** Visible document viewport used for clipping, independent of page placement. */
   readonly viewport: HTMLElement;
+  /**
+   * Element that holds the layer, the viewport's parent by default. Name one when the product stacks its own panels
+   * inside that parent; carets stay clipped to the viewport either way.
+   */
+  readonly container?: HTMLElement | undefined;
   /** Optional product-localized label. @param participant - Authenticated peer. @returns Label; default is the display name. */
   readonly label?: (participant: PresenceParticipant) => string;
 }

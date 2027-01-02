@@ -1,4 +1,4 @@
-import { mindMapMarkerGroupOf, mindMapTopicMarkers, readMindMapDetails, type MindMapTopicDetails } from "@quirekit/mind-map";
+import { mindMapMarkerGroupOf, mindMapTopicMarkers, readMindMapDetails, type MindMapLabelColor, type MindMapLabelColorName, type MindMapLabelColors, type MindMapTopicDetails } from "@quirekit/mind-map";
 import { fromSimpleMarkerIcon, toSimpleMarkerIcon } from "./markers/vendor";
 import type { MindMapTopicKindOption } from "../types";
 // Kinds, properties and references travel under adapter keys; `tag` only displays them and is never read back.
@@ -6,22 +6,50 @@ export const simpleDetailsKeys = ["hyperlink", "note", "icon", "image", "imageSi
 
 /** Longest referenced-topic text shown in a reference tag. */
 const REFERENCE_TAG_LENGTH = 24;
-/** One neutral tag colour; the renderer draws tag text in white and otherwise colours each tag by its text. */
-const TAG_STYLE = Object.freeze({ fill: "#64748b" });
+/** Neutral tag fill of kinds, references and labels without a colour; the renderer would otherwise colour each tag by its text. */
+export const mindMapLabelDefaultColor = "#64748b";
+/** Label fills by colour name, each dark enough for the white tag text the renderer draws. */
+export const mindMapLabelFills: Readonly<Record<MindMapLabelColorName, string>> = Object.freeze({
+  red: "#d3203f", orange: "#c2500a", yellow: "#8f6a00", green: "#18794e", blue: "#2563eb", purple: "#8145b5",
+});
+/** Tag text on fills too light for white. */
+const DARK_TAG_TEXT = "#1e293b";
+
+/** @param color - Stored label colour; absent for the default. @returns Fill drawn behind the label. */
+export function mindMapLabelFill(color: MindMapLabelColor | undefined): string {
+  if (color === undefined) return mindMapLabelDefaultColor;
+  return color.startsWith("#") ? color : mindMapLabelFills[color as MindMapLabelColorName];
+}
+
+/** @param fill - `#rrggbb` background. @returns Dark text where white would fall below 4.5:1 and dark reads better; otherwise undefined for white. */
+function tagTextColor(fill: string): string | undefined {
+  const [r, g, b] = [1, 3, 5].map(at => parseInt(fill.slice(at, at + 2), 16) / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  // Dark slate has a relative luminance of about 0.022; the two contrasts meet where (L + .05)² = 1.05 × .072.
+  return luminance > 0.225 ? DARK_TAG_TEXT : undefined;
+}
 
 /**
  * @param details - Admitted canonical content.
  * @param topicText - Reads the text of a topic in the same map, for reference tags; undefined when it no longer exists.
  * @param kindLabel - Display name of a kind identifier in its tag.
+ * @param labelColors - Colour per label text of the whole map.
  * @returns Literal pinned fields consumed by native measurement.
  */
 export function toSimpleDetails(details: MindMapTopicDetails | undefined, topicText: (id: string) => string | undefined = () => undefined,
-  kindLabel: (kind: string) => string = kind => kind): Record<string, unknown> {
+  kindLabel: (kind: string) => string = kind => kind, labelColors: MindMapLabelColors = {}): Record<string, unknown> {
   if (!details) return {};
   const target = details.ref === undefined ? undefined : topicText(details.ref);
   const reference = details.ref === undefined ? undefined
     : target === undefined ? "↗ 引用已失效" : `↗ ${target.length > REFERENCE_TAG_LENGTH ? `${target.slice(0, REFERENCE_TAG_LENGTH)}…` : target}`;
-  const tags = [details.kind === undefined ? undefined : kindLabel(details.kind), ...(details.labels ?? []), reference].filter((tag): tag is string => tag !== undefined).map(text => ({ text, style: { ...TAG_STYLE } }));
+  /** @param text - Shown text. @param color - Label colour, if any. @returns Display-only vendor tag. */
+  const tag = (text: string, color?: MindMapLabelColor) => {
+    const fill = mindMapLabelFill(color), ink = tagTextColor(fill);
+    return { text, style: { fill, ...(ink ? { color: ink } : {}) } };
+  };
+  const tags = [...(details.kind === undefined ? [] : [tag(kindLabel(details.kind))]),
+    ...(details.labels ?? []).map(label => tag(label, Object.hasOwn(labelColors, label) ? labelColors[label] : undefined)),
+    ...(reference === undefined ? [] : [tag(reference)])];
   return { ...(details.kind !== undefined ? { _quirekitKind: details.kind } : {}), ...(details.props !== undefined ? { _quirekitProps: { ...details.props } } : {}),
     ...(details.ref !== undefined ? { _quirekitRef: details.ref } : {}), ...(details.labels !== undefined ? { _quirekitLabels: [...details.labels] } : {}), ...(tags.length ? { tag: tags } : {}), ...(details.link !== undefined ? { hyperlink: details.link } : {}), ...(details.note !== undefined ? { note: details.note } : {}),
     ...(mindMapTopicMarkers(details).length ? { icon: mindMapTopicMarkers(details).map(toSimpleMarkerIcon) } : {}),

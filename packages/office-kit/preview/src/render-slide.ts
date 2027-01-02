@@ -4,7 +4,7 @@ import { renderStock, renderSurface as renderSurfaceChart } from './chart/statis
 import { circlePaint, pathPattern, pathRamp, polygonOutline } from './drawing/path-gradient.ts';
 import { gradientExtent, outerShadow } from './drawing/paint.ts';
 import { buildArrowMarker } from './drawing/line-ends.ts';
-import { drawTextWarps } from './warp/draw.ts';
+import { drawTextWarps, readTextWarp } from './warp/draw.ts';
 import { renderHierarchy } from './smartart.ts';
 import { resolveTextBodyRect, shapeTextRect } from './text-body-rect.ts';
 import { textColumnsStyle, verticalTextStyle } from './text-body-style.ts';
@@ -1497,6 +1497,8 @@ type RunData = {
   hrefTip?: string;
 };
 interface ParaData {
+  /** Display-only advance correction for an oversized substitute face. */
+  readonly advanceScale?: number;
   readonly emptySizePt?: number;
   readonly latinLineBreak?: boolean | undefined;
   readonly tabStops?: ReturnType<typeof getParagraphPropertiesEffective>['tabStops'];
@@ -1900,6 +1902,7 @@ export const buildSvgTextInput = (a: SvgTextArgs): TextBodyInput => {
     return {
       latinLineBreak: para.latinLineBreak,
       align: alignOf(para.align),
+      ...(para.advanceScale === undefined ? {} : { advanceScale: para.advanceScale }),
       tabStops: (para.tabStops ?? []).map((stop) => ({
         positionPx: (stop.positionEmu / EMU_PER_PX) * scale,
         alignment: stop.alignment,
@@ -2405,17 +2408,22 @@ export const resolveTextBodyModel = (
   // Inheritance exposes the editing policy, but is not a saved shrink request.
   // Keep inherited baked scales above; estimate only a shape-local request.
   const shrink = authoredAutofit && autoFitScale === 1 && getShapeTextAutoFit(shape) === 'normal';
-  const caption = effectiveBody.autoFit === 'shape' && effectiveBody.wrap !== 'none' &&
+  const autoBox = effectiveBody.autoFit === 'shape' &&
     !diagramTextFrame && !isShapePlaceholder(shape) && isShapeTextBox(shape) &&
     verticalLayoutOf(effectiveBody.vert) === 'none' && (effectiveBody.columns?.count ?? 1) === 1 &&
+    getShapeTextAutoFit(shape) === 'shape';
+  const fitRows = autoBox && effectiveBody.wrap === 'none' && !readTextWarp(shape) &&
+    paraData.every(para => para.level === 0 && (para.bulletStyle === null || para.bulletStyle === 'none') &&
+      !para.indent.leftEmu && !para.indent.rightEmu && !para.indent.firstLineEmu &&
+      para.runs.every(run => !run.math && !/[\n\r\t]/u.test(run.text)));
+  const caption = autoBox && effectiveBody.wrap !== 'none' &&
     paraData.length === 1 && paraData[0]!.level === 0 &&
     (paraData[0]!.bulletStyle === null || paraData[0]!.bulletStyle === 'none') &&
-    paraData[0]!.runs.every(run => !run.math && !/[\n\r\t]/u.test(run.text)) &&
-    getShapeTextAutoFit(shape) === 'shape';
+    paraData[0]!.runs.every(run => !run.math && !/[\n\r\t]/u.test(run.text));
   // A saved SmartArt label has its own rectangle. Substituted fonts may
   // add lines, but the drawing cannot grow or push the next node away.
   const diagramLabel = diagramTextFrame && autoFitScale === 1 && effectiveBody.wrap !== 'none';
-  if (shrink || caption || diagramLabel) {
+  if (shrink || caption || diagramLabel || fitRows) {
     const fitVert = verticalLayoutOf(effectiveBody.vert ?? getShapeTextDirection(shape));
     const fitCols = effectiveBody.columns;
     const fitColumns: ColumnLayout | null =
@@ -2456,7 +2464,22 @@ export const resolveTextBodyModel = (
       resolveFamily,
       ...(eastAsianFamily === undefined ? {} : { eastAsianFamily }),
     };
-    if (caption) {
+    if (fitRows) {
+      // Each no-wrap paragraph has its own alignment anchor. Do not scale
+      // its baseline, the other lines or the source run formatting.
+      const browser = measure === defaultMeasurer ? browserTextMeasurer() : undefined;
+      const input = buildSvgTextInput({
+        ...fitArgsBase, ...(browser ? BROWSER_FAMILIES : {}), autoFitScale: 1,
+      });
+      const available = fitRect.w / EMU_PER_PX;
+      for (const { line } of layoutCore(input, browser ?? measure).placements) {
+        const natural = line.tokens.reduce((sum, token) => sum + token.width, 0);
+        const para = paraData[line.paraIndex];
+        if (para && available > 0 && natural > available + 0.5 && Number.isFinite(natural)) {
+          paraData[line.paraIndex] = { ...para, advanceScale: available / natural };
+        }
+      }
+    } else if (caption) {
       // A producer-sized caption exactly one line tall can gain an orphan
       // glyph when a substitute face is wider. Keep the authored point size
       // and alignment. Longer edits still wrap and can grow the text box.
@@ -2656,6 +2679,14 @@ const renderHtmlParagraphs = (
         : 0;
     const pStyles: string[] = [
       'margin:0',
+      // An overflowing CSS line otherwise starts at its left edge even
+      // under text-align:center. Align the full intrinsic line before scaling.
+      ...(para.advanceScale === undefined ? [] : [
+        'width:max-content',
+        `align-self:${para.align === 'right' ? 'flex-end' : para.align === 'center' ? 'center' : 'flex-start'}`,
+        `transform:scaleX(${para.advanceScale})`,
+        `transform-origin:${para.align === 'right' || para.align === 'center' ? para.align : 'left'} center`,
+      ]),
       // Fixed leading needs the first run's font strut to place its baseline.
       // Otherwise an inherited fallback must not enlarge smaller runs.
       para.lineSpacing?.kind === 'pts'
@@ -4909,12 +4940,10 @@ const renderLineChart = (
   // accumulation math assumes); line charts (fill=false) have no occlusion
   // concern either, so both keep authored order.
   const paintOrder = fill && !isStacked ? perSeries.slice().reverse() : perSeries;
-  if (fill) {
-    for (const { color, areaPath } of paintOrder) {
-      out.push(`<path d="${areaPath}" fill="${color}" stroke="none"/>`);
+  for (const { s, series, color, ptsRaw, pts, areaPath, dPath } of paintOrder) {
+    if (fill) {
+      out.push(`<path d="${areaPath}" fill="${color}"${chartFillOpacityAttr(series.fillOpacity)} stroke="none"/>`);
     }
-  }
-  for (const { s, series, color, ptsRaw, pts, dPath } of paintOrder) {
     // Authored line width / dash on the series (<c:ser><c:spPr><a:ln>).
     const lineWPx = series.lineWidthEmu ? Math.max(0.3, series.lineWidthEmu / EMU_PER_PX) : 1.5;
     const dashAttr = series.lineDash

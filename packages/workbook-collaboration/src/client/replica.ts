@@ -5,12 +5,16 @@ import type { WorkbookRoomCursor, WorkbookRoomParticipant, WorkbookSelectionRequ
 import { createWorkbookProtectionReplica } from "./protection";
 import type { WorkbookRoomClientState, WorkbookRoomTransport } from "./types";
 
+/** Waiting time before the first reconnection attempt. Later waits double up to the longest one. */
+const firstRetryMs = 1000, longestRetryMs = 15_000;
+
 /**
  * @param transport - Authenticated transport supplying only confirmed revisions.
  * @param options - Local calculation and retained layout.
+ * @param reconnect - Whether an opened replica retries its reads until the room answers again.
  * @returns Replica loader with a coalescing catch-up lane.
  */
-export function createWorkbookRoomReplica(transport: WorkbookRoomTransport, options: Omit<WorkbookSessionOptions, "isEditable">) {
+export function createWorkbookRoomReplica(transport: WorkbookRoomTransport, options: Omit<WorkbookSessionOptions, "isEditable">, reconnect = true) {
   let journal: WorkbookJournal | undefined;
   let cursor: WorkbookRoomCursor | null = null;
   let status: WorkbookRoomClientState["status"] = "disconnected";
@@ -27,6 +31,8 @@ export function createWorkbookRoomReplica(transport: WorkbookRoomTransport, opti
   let advertise = false;
   let sync: Promise<void> | undefined;
   let requested = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let failures = 0;
   const observers = new Set<(state: WorkbookRoomClientState) => void>();
   const selectionObservers = new Set<(peers: readonly WorkbookRoomParticipant[]) => void>();
 
@@ -79,6 +85,7 @@ export function createWorkbookRoomReplica(transport: WorkbookRoomTransport, opti
   /** @returns Completion after catching up from the last successfully installed revision. */
   function refresh(): Promise<void> {
     requested = true;
+    clearTimeout(retry);
     sync ??= catchUp().finally(() => { sync = undefined; });
     return sync;
   }
@@ -135,13 +142,23 @@ export function createWorkbookRoomReplica(transport: WorkbookRoomTransport, opti
         participants = page.participants ?? [];
       } while (requested);
       status = "ready";
+      failures = 0;
       publish();
       publishSelections();
       publishLocalSelection();
     } catch (error) {
       if (!isClosed()) {
         if (error instanceof WorkbookError && error.code === "permission-denied") await close();
-        else { status = "disconnected"; publish(); publishSelections(); }
+        else {
+          status = "disconnected";
+          // A room that never opened belongs to its caller, which decides whether to try again.
+          if (reconnect && journal) {
+            clearTimeout(retry);
+            retry = setTimeout(() => { void refresh().catch(() => undefined); }, Math.min(longestRetryMs, firstRetryMs * 2 ** failures++));
+          }
+          publish();
+          publishSelections();
+        }
       }
       throw error;
     }
@@ -154,6 +171,7 @@ export function createWorkbookRoomReplica(transport: WorkbookRoomTransport, opti
   async function close(): Promise<void> {
     if (isClosed()) return;
     status = "closed";
+    clearTimeout(retry);
     detach();
     detachPresence?.();
     try { transport.close(); } finally {

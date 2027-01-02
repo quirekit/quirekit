@@ -1,3 +1,4 @@
+import { classicMobileWidth } from "../../mobile/viewport";
 import { onBeforeUnmount, onMounted, ref, type Ref } from "vue";
 
 /**
@@ -14,7 +15,8 @@ export function useClassicEditorInsertCompactLayout(
 
   /** Updates the responsive recipe from one measured root width. */
   function measure(): void {
-    compact.value = resolveRoot().getBoundingClientRect().width < 768;
+    const root = resolveRoot();
+    compact.value = root.getBoundingClientRect().width < classicMobileWidth(root.ownerDocument.defaultView!);
   }
 
   onMounted(() => {

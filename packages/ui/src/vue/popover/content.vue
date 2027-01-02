@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQuireOverlayHost } from "../overlay-provider";
+import ModalNotices from "../toast/modal-notices.vue";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { computed, onMounted, ref, useAttrs } from "vue";
 import { Popover, usePopoverContext } from "@ark-ui/vue/popover";
@@ -91,6 +92,7 @@ function resolvePortalled(): boolean {
           data-part="content"
         >
           <slot />
+          <ModalNotices v-if="context.open && context.getContentProps()['aria-modal']" />
         </Popover.Content>
         <!-- Keep the positioning arrow outside the scrolling content so its tip is not clipped. -->
         <Popover.Arrow

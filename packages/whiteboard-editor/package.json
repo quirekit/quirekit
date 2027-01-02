@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/whiteboard-editor",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Vue whiteboard workspace and dialog built on the QuireKit whiteboard model and its native drawing engine.",
   "license": "MIT",
   "author": {
@@ -81,6 +81,7 @@
     "test:browser": "playwright test --config test-support/playwright.config.ts"
   },
   "dependencies": {
+    "@embedpdf/pdfium": "2.15.1",
     "@noble/hashes": "2.2.0",
     "@quirekit/drawing-geometry": "workspace:*",
     "@quirekit/whiteboard-core": "workspace:*",
@@ -90,6 +91,7 @@
     "@quirekit/ui": "workspace:*",
     "clipper2-ts": "3.0.1",
     "fflate": "0.8.3",
+    "pdf-lib": "1.17.1",
     "perfect-freehand": "1.2.3",
     "roughjs": "4.6.6",
     "uuid": "14.0.3",

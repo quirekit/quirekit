@@ -34,6 +34,8 @@ export const insertIconSvg = Object.freeze({
   figureCaption: icon('<rect x="4" y="3" width="16" height="11" rx="2"/><path d="m5 12 5-5 4 4 2-2 3 3M6 18h12M9 21h6"/>'),
   whiteboard: icon('<path d="M3 4h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM8 17l-2 4m10-4 2 4M7 12c1-5 3-5 4-2s3 3 6-2"/>'),
   textDiagram: icon('<path d="m5 3-3 4 3 4m5-8 3 4-3 4M7 14v3a2 2 0 0 0 2 2h5m-3-3 3 3-3 3"/><rect x="16" y="12" width="6" height="8" rx="1"/>'),
+  // The product mark as a face: its page outline speaks through the pen nib.
+  bot: icon('<path d="M17.6 17.6H8.2a4.7 4.7 0 0 1-4.7-4.7V8.2a4.7 4.7 0 0 1 4.7-4.7h4.7a4.7 4.7 0 0 1 4.7 4.7ZM8.4 9.3v2.4M12.7 9.3v2.4"/><path fill="currentColor" stroke="none" d="M15 19.2c2.7-.1 4.6.4 6.6 2.4c-2-2-2.5-3.9-2.4-6.6Z"/>'),
   documentOutline: icon('<path d="M4 6h.01M9 6h11M8 12h.01M13 12h7M8 18h.01M13 18h7"/>'),
   mindMap: icon('<rect x="2" y="9" width="7" height="6" rx="1.5"/><path d="M9 12h12M9 12c3 0 3-7 6-7h6M9 12c3 0 3 7 6 7h6"/>'),
   markdown: icon('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5.5 15.5v-7l3 3 3-3v7M17 8.5v7m-3-3 3 3 3-3"/>'),

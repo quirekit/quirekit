@@ -151,7 +151,8 @@ export class FileSession {
       })
     );
     board.choose("selection");
-    board.commit(updateScene(board.scene, cards), cards.map(card => card.id));
+    // Several new cards selected at once would hide their content under the selection color.
+    board.commit(updateScene(board.scene, cards), cards.length > 1 ? [] : cards.map(card => card.id));
     if (!target) board.fit();
   }
 

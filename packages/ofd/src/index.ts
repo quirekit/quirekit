@@ -79,7 +79,7 @@ export type { OFDPackageEntryData } from "./package";
 export { OFDAttachment, OFDColorSpace, OFDDrawParam, OFDFont, OFDImage } from "./resources";
 export { OFDMedia, identifyOFDMedia } from "./resources";
 export { digestOFDBytes } from "./resources/digest";
-export { inspectOFDFont } from "./text/font-evidence";
+export { digestOFDFont, inspectOFDFont } from "./text/font-evidence";
 export { ofdTextCodeAdvancesNaturally } from "./text/natural-advance";
 export type { OFDFontEvidence } from "./text/font-evidence";
 export type {

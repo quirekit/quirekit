@@ -18,7 +18,7 @@ export function BlockFiles(props: BlockHeaderProps) {
   const t = useBlockCopy();
   const items = embeddedFileMenu(blockFileMenu(locale,editable,busy), props.embedding);
   return <>
-    {props.embedding.fileMenu && !!items.length && <EditorUIFileMenu label={t("文件")} backLabel={t("返回文件菜单")} items={items} onSelect={session.select}/>}
+    {props.embedding.fileMenu && !!(items.length || props.embedding.fileItems) && <EditorUIFileMenu embedding={props.embedding} label={t("文件")} backLabel={t("返回文件菜单")} items={items} onSelect={session.select}/>}
     <input type="file" hidden ref={input} onChange={session.choose}/>
     {pending && <EditorToolDialog show locale={locale} size="small" title={t("替换当前正文？")} onClose={session.cancel}
       footer={<>

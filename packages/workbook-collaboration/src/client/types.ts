@@ -87,4 +87,6 @@ export interface WorkbookRoomClient {
 export interface WorkbookRoomClientOptions {
   /** Workbook calculation, commands and retained presentation matching the authoritative room. */
   readonly workbook?: Omit<WorkbookSessionOptions, "isEditable"> | undefined;
+  /** Whether an opened room keeps retrying after its connection drops. Defaults to true; access withdrawal is never retried. */
+  readonly reconnect?: boolean | undefined;
 }

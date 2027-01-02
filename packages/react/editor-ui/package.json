@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/editor-ui-react",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "React workspace controls, document commands and editor lifecycles.",
   "license": "MIT",
   "author": {

@@ -1,5 +1,5 @@
 import type { MindMapLayout } from "../model/types";
-import type { MindMapFlag, MindMapPerson, MindMapPriority, MindMapStar, MindMapSymbol, MindMapTag, MindMapTask } from "../details/types";
+import type { MindMapFlag, MindMapLabelColorsPatch, MindMapPerson, MindMapPriority, MindMapStar, MindMapSymbol, MindMapTag, MindMapTask } from "../details/types";
 
 /** One topic an Agent creates or changes, addressed by id. */
 export interface MindMapDiagramTopicPatch {
@@ -28,5 +28,6 @@ export interface MindMapDiagramPatch {
   /** Plain title of the embedding. */ readonly title?: string;
   /** Topics to create or change, applied in order. */ readonly topics?: readonly MindMapDiagramTopicPatch[];
   /** Topic ids to delete with their branches; the main topic cannot be deleted. */ readonly remove?: readonly string[];
+  /** Colour per label text across the map, or null to return a label to the default. */ readonly labelColors?: MindMapLabelColorsPatch;
   /** Whole-map layout. */ readonly layout?: MindMapLayout;
 }

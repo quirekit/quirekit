@@ -39,6 +39,7 @@ import {
   shapeSlotsIn,
   shapesInSlot,
 } from './_helpers.ts';
+import { replaceGroupContents } from './_group-contents.ts';
 import { getGroupTransform } from './shape-read-base.ts';
 
 /**
@@ -63,7 +64,12 @@ import { getGroupTransform } from './shape-read-base.ts';
  */
 export const groupShapes = (
   shapes: ReadonlyArray<SlideShapeData>,
-  opts: { name?: string } = {},
+  opts: {
+    /** Name for a new group. */
+    name?: string;
+    /** Replace the children of a sibling group while retaining its identity and frame. */
+    replace?: SlideShapeData;
+  } = {},
 ): SlideShapeData => {
   if (shapes.length < 2) {
     throw new Error('groupShapes: at least 2 shapes are required');
@@ -128,15 +134,24 @@ export const groupShapes = (
     children: elements,
   });
 
+  const target = opts.replace?.[SHAPE_ELEMENT];
+  if (target && opts.replace) {
+    const slot = slots.get(target);
+    if (opts.replace[SHAPE_SLIDE] !== slide || opts.replace[SHAPE_SNAPSHOT].kind !== 'group'
+        || !slot || seen.has(slot)) {
+      throw new Error('groupShapes: expected a separate sibling group');
+    }
+    replaceGroupContents(slide, target, grp);
+  }
   const insertAt = spTree.children.findIndex(
     (child) => child.kind === 'element' && seen.has(child),
   );
   spTree.children = spTree.children.filter((c) => c.kind !== 'element' || !seen.has(c));
-  spTree.children.splice(insertAt, 0, grp);
+  if (!target) spTree.children.splice(insertAt, 0, grp);
 
   commitSlideData(slide);
   rebuildShapesFromDocument(slide);
-  const created = slide[SLIDE_SHAPES].find((s) => s[SHAPE_ELEMENT] === grp);
+  const created = slide[SLIDE_SHAPES].find((s) => s[SHAPE_ELEMENT] === (target ?? grp));
   if (!created) throw new Error('groupShapes: post-condition failed');
   return created;
 };

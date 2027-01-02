@@ -15,6 +15,8 @@ const layer = mountPresenceLayer({
   view: editor.view,
   viewport: documentViewport,
   label: peer => peer.name,
+  // Optional: the element that holds the layer; the viewport's parent by default.
+  container: documentArea,
 })
 
 // The provider verifies identity, tracks active peers, maps positions and excludes this connection.

@@ -7,7 +7,8 @@ export type { WhiteboardWebAddress, WhiteboardDocument, WhiteboardScene, Whitebo
 export * from "./diagram";
 export type { WhiteboardPreviewActions, WhiteboardActionsHandle, WhiteboardActionsMount } from "./actions/types";
 export { whiteboardPreviewSize, whiteboardPreviewMessages } from "./preview";
-export type { WhiteboardPageInfo, WhiteboardPage, WhiteboardPageCollection } from "./types";
+export { whiteboardPdfRegion, whiteboardPdfSize } from "./pdf";
+export type { WhiteboardPdf, WhiteboardPdfPage, WhiteboardPageInfo, WhiteboardPage, WhiteboardPageCollection } from "./types";
 export { joinWhiteboardPages, whiteboardPages, whiteboardPageLimit, whiteboardExtension } from "./pages";
 export { whiteboardPlayback } from "./playback/timeline";
 export type { WhiteboardPlayback } from "./playback/types";

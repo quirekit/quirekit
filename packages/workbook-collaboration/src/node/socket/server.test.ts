@@ -1,7 +1,8 @@
 import { createServer } from "node:http";
-import { WorkbookValidationError, parseWorkbookRange, type WorkbookSnapshot } from "@quirekit/workbook";
+import type { Duplex } from "node:stream";
+import { WorkbookValidationError, formatWorkbookRange, parseWorkbookRange, type WorkbookSnapshot } from "@quirekit/workbook";
 import { expect, it } from "vitest";
-import { connectWorkbookRoom, createWorkbookSocketTransport, openWorkbookRoom, type WorkbookRoom } from "../../index";
+import { connectWorkbookRoom, createWorkbookSocketTransport, openWorkbookRoom, type WorkbookRoom, type WorkbookRoomParticipant } from "../../index";
 import { openSqliteWorkbookRoomStore } from "../sqlite";
 import { WorkbookSocketServer } from "./server";
 
@@ -147,3 +148,59 @@ it("admits distinct authorized room sockets and propagates saved edits and membe
     store.close();
   }
 }, 12_000);
+
+it("reconnects by itself and restores both selections, including one made while offline", async () => {
+  const store = openSqliteWorkbookRoomStore(":memory:");
+  store.create("orders", data);
+  const gateway = new WorkbookSocketServer({
+    acceptOrigin: origin => origin === undefined,
+    authenticate: (_room, credential) => ({ actorId: credential, tenantId: "orders-test" }),
+    openRoom: id => openWorkbookRoom({ id, store, term: store.acquire(id),
+      member: actor => ({ id: actor, name: actor, readable: true, writable: true }) })
+  });
+  const connections: Duplex[] = [];
+  let reachable = true;
+  const server = createServer();
+  server.on("upgrade", (request, socket, head) => {
+    connections.push(socket);
+    if (!reachable) socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
+    else if (!gateway.handleUpgrade(request, socket, head)) socket.destroy();
+  });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("No loopback workbook socket");
+  const url = "ws://127.0.0.1:" + address.port + "/workbook-collaboration";
+  /** @param credential - Participant to connect. @returns Its independent replica. */
+  const join = (credential: string) => connectWorkbookRoom(createWorkbookSocketTransport({ url, room: "orders", credential }));
+  const alice = await join("Alice"), aliceSocket = connections.at(-1)!;
+  const bob = await join("Bob");
+  const seen = { alice: "", bob: "" };
+  /** @param name - Observer. @returns Listener recording the other participant's range. */
+  const record = (name: keyof typeof seen) => (peers: readonly WorkbookRoomParticipant[]) => {
+    seen[name] = peers.map(peer => peer.selection ? formatWorkbookRange(peer.selection.range) : "none").join();
+  };
+  alice.subscribeSelections(record("alice"));
+  bob.subscribeSelections(record("bob"));
+  try {
+    alice.select(parseWorkbookRange("source", "A1"));
+    bob.select(parseWorkbookRange("source", "C3"));
+    await expect.poll(() => seen, { timeout: 5000 }).toEqual({ alice: "C3", bob: "A1" });
+    reachable = false;
+    aliceSocket.destroy();
+    await expect.poll(() => alice.state().status, { timeout: 8000 }).toBe("disconnected");
+    await expect.poll(() => seen, { timeout: 5000 }).toEqual({ alice: "", bob: "" });
+    alice.select(parseWorkbookRange("source", "D4"));
+    const edit = bob.workbook.prepare({ operationId: "offline-edit", baseRevision: bob.workbook.revision,
+      commands: [{ name: "setCells", target: parseWorkbookRange("source", "A2"), params: { value: 7 } }] });
+    await bob.workbook.commit(edit.id);
+    reachable = true;
+    await expect.poll(() => alice.state().status, { timeout: 8000 }).toBe("ready");
+    expect(alice.workbook.revision).toBe(1);
+    await expect.poll(() => seen, { timeout: 3000 }).toEqual({ alice: "C3", bob: "D4" });
+  } finally {
+    await Promise.all([alice.workbook.close(), bob.workbook.close()]);
+    await gateway.close();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    store.close();
+  }
+}, 20_000);

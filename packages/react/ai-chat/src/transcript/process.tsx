@@ -16,11 +16,12 @@ function StreamingText({ text, locale }: { text: string; locale: AiChatLocale })
   </div>;
 }
 
-/** @param props - Steps from one answer. @returns One disclosure with failures always visible beside it. */
-export function ProcessSteps({ sequence, locale }: { sequence: AiChatProcessSequence; locale: AiChatLocale }) {
+/** @param props - Steps from one answer, and whether they show while the reader has not chosen. @returns One disclosure with failures always visible beside it. */
+export function ProcessSteps({ sequence, locale, unfolded = false }: { sequence: AiChatProcessSequence; locale: AiChatLocale; unfolded?: boolean | undefined }) {
   const view = useMemo(() => chatProcessView(sequence, locale), [sequence, locale]);
   const time = useElapsed(view.work, locale);
-  const [open, show] = useState(false);
+  const [chosen, show] = useState<boolean>();
+  const open = chosen ?? unfolded;
   const [expanded, set] = useState(() => new Set<string>());
   const previous = useRef<string | undefined>(undefined);
   // Preserve other choices while following a new stream. A manual collapse survives its later tokens.

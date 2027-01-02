@@ -28,6 +28,7 @@ export interface WhiteboardEditorProps extends EditorSurfaceProps<WhiteboardDocu
   /** Recovery stays disabled until the host provides a stable identity. */ drafts?: WhiteboardDraftOptions | undefined;
   /** @param pending - A pending decision temporarily blocks host save. */ onDraftPending?: (pending:boolean) => void;
   /** Compact file menu for document embeds. */ embedded?: boolean;
+  /** Whether the bar under the board shows drawing tips. Defaults to true; zoom and view commands stay either way. */ hints?: boolean | undefined;
   /** Invalidates a saved snapshot without serializing each stroke. */ onChange?: () => void;
 }
 /** One embedding transaction. */

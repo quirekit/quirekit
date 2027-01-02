@@ -1,5 +1,13 @@
 # @quirekit/xlsx
 
+## 0.5.4
+
+### Patch Changes
+
+- Keep the automatic refresh setting for a merged table when you save and reopen an XLSX file after changing only that setting.
+
+  在 XLSX 文件中单独开启或关闭合并结果的「数据自动更新」后，保存并重新打开文件会保留所选设置。
+
 ## 0.5.3
 
 ## 0.5.2

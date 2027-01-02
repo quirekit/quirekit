@@ -1,5 +1,7 @@
 # @quirekit/extension-authoring
 
+## 0.5.4
+
 ## 0.5.3
 
 ## 0.5.2

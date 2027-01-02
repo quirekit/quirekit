@@ -45,6 +45,6 @@ export type { MindEditorRecoveryOptions, MindMapRecoveryState, MindMapRecoveryBi
 export { bindMindEditorDrafts } from "./runtime/drafts/controller";
 export { createMindEditorDrafts } from "./runtime/drafts/session";
 export type { MindEditorDrafts } from "./runtime/drafts/types";
-export { mindTopicKinds, mindTopicKindChoice, mindTopicLabels, mindTopicReferences, mindTopicImageSizes, mindTopicImageSize } from "./ui/details/choices";
+export { mindLabelColorChoices, mindLabelColorPatch, mindTopicKinds, mindTopicKindChoice, mindTopicLabels, mindTopicReferences, mindTopicImageSizes, mindTopicImageSize } from "./ui/details/choices";
 export { createMindSearch, createMindSearchState, mindSearchCommitted, mindSearchFeedback, mindSearchFieldName, mindSearchLabels, mindSearchResults, mindSearchScopes, mindSearchShortcut, mindSearchInsets, openMindSearch } from "./ui/search";
 export type { MindSearchHost, MindSearchScope, MindSearchState } from "./ui/search";

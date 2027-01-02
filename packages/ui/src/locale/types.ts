@@ -55,6 +55,7 @@ import type { Messages as BreadcrumbMessages } from "./components/breadcrumb";
 import type { Messages as DialogMessages } from "./components/dialog";
 import type { Messages as DrawerMessages } from "./components/drawer";
 import type { Messages as PopconfirmMessages } from "./components/popconfirm";
+import type { Messages as TourMessages } from "./components/tour";
 import type { Messages as PopoverMessages } from "./components/popover";
 import type { Messages as ToastMessages } from "./components/toast";
 import type { Messages as NavigationMenuMessages } from "./components/navigation-menu";
@@ -190,6 +191,8 @@ export interface QuireKitMessages {
   readonly drawer: DrawerMessages;
   /** Popconfirm. */
   readonly popconfirm: PopconfirmMessages;
+  /** Tour. */
+  readonly tour: TourMessages;
   /** Popover. */
   readonly popover: PopoverMessages;
   /** Toast. */

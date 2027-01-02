@@ -1,5 +1,17 @@
 # @quirekit/workbook-univer
 
+## 0.5.4
+
+### Patch Changes
+
+- Correct desktop Excel compatibility for financial and statistical calculations, complex numbers, currency and text. LINEST now returns all coefficients, and spilled errors stay distinct from text. Existing extension functions remain available.
+
+  修正与桌面 Excel 有差异的财务、统计、复数、货币及文本计算。LINEST 现在会返回全部系数，数组溢出时能区分错误值与同名文本。原有扩展函数继续可用。
+
+- Reduce rounding differences in forecast intervals, Student’s t probabilities and gamma values for half-integers.
+
+  减少预测区间、学生 t 分布概率和半整数伽马函数的舍入差异。
+
 ## 0.5.3
 
 ## 0.5.2

@@ -1,5 +1,7 @@
 # @quirekit/core
 
+## 0.5.4
+
 ## 0.5.3
 
 ### Patch Changes

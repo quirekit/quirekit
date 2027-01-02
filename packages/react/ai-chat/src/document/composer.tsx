@@ -92,7 +92,7 @@ export function DocumentComposer({ controller, state, locale, phone, prominent, 
         {queueButton}
       </> : disconnected ? options.providerSettings && <QuireButton size="xs" variant="ghost" aria-label={connect} leading={<QuireIcon name="link"/>}
         onClick={() => options.providerSettings?.open({theme, locale})}>{en && phone ? "Connect" : connect}</QuireButton>
-        : !!state.models.length && <AiChatModelSelect menuRef={tools.modelMenu} models={state.models} disabled={state.pending}
+        : options.modelSelection !== false && !!state.models.length && <AiChatModelSelect menuRef={tools.modelMenu} models={state.models} disabled={state.pending}
           pinned={state.pinnedModelIds} thinkingLevel={state.thinkingLevel} onThinking={level => controller.selectThinkingLevel(level)}
           onPin={(id, pinned) => controller.pinModel(id, pinned)} value={state.selectedModelId} onChange={id => controller.selectModel(id)}/>}
       {...(queue && !generating && {renderSubmit: () => queueButton})}

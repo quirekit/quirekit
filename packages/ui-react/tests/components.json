@@ -235,6 +235,7 @@
     "QuireTooltipContent",
     "QuireTooltipRoot",
     "QuireTooltipTrigger",
+    "QuireTour",
     "QuireTransfer",
     "QuireTreeSelect",
     "QuireTreeView",

@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { fileDirectory } from "@quirekit/editor-ui/controls";
+import { joinHostFileItems, selectHostFileItem } from "@quirekit/editor-ui/workspace";
 import { QuireIcon, QuireIconButton, QuireMenu, QuireThemeProvider, type QuireMenuProps } from "@quirekit/ui-react";
 import type { EditorFileMenuProps } from "./types";
 
 /** @param props - Commands, localized trigger and visibility. @returns One menu level at a time on touch devices. */
-export function EditorUIFileMenu({ label, items, onSelect, backLabel, open, onOpenChange, width, iconSize = 16, triggerProps }: EditorFileMenuProps) {
+export function EditorUIFileMenu({ label, items: own, embedding, onSelect, backLabel, open, onOpenChange, width, iconSize = 16, triggerProps }: EditorFileMenuProps) {
   const [visible, setVisible] = useState(false);
   const [compact, setCompact] = useState(false);
   const [path, setPath] = useState<string[]>([]);
   const focus = useRef<string | null>(null);
   const active = open ?? visible;
+  const items = joinHostFileItems(own, embedding);
   const directory = compact && active ? fileDirectory(items, path, backLabel ?? label) : undefined;
   const depth = directory?.depth ?? 0;
   useEffect(() => {
@@ -21,7 +23,7 @@ export function EditorUIFileMenu({ label, items, onSelect, backLabel, open, onOp
   function select(key: string) {
     if (directory?.depth && key === directory.back) setPath(path.slice(0, -1));
     else if (directory?.branches.has(key)) setPath([...path, key]);
-    else onSelect(key);
+    else if (!selectHostFileItem(key, embedding)) onSelect(key);
     focus.current = null;
   }
 

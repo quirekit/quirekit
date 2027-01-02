@@ -35,13 +35,14 @@ export function selectionViewport(midpoint: Point): Box {
 /**
  * @param items - Entire page or a one-time selection to reveal.
  * @param midpoint - Current surface center in CSS pixels.
+ * @param paper - Fixed visible crop when fitting an annotated page.
  * @param fitted - Whether to keep the whole page in view on later resizes.
  * @returns Camera for this view only.
  */
-export function fitCamera(items: readonly Item[], midpoint: Point, fitted: boolean): Camera {
-  if (!items.length) return { x: 0, y: 0, k: 1, fitted };
+export function fitCamera(items: readonly Item[], midpoint: Point, fitted: boolean, paper?: Box): Camera {
+  if (!paper && !items.length) return { x: 0, y: 0, k: 1, fitted };
   const view = fitted ? workspace(midpoint, false) : selectionViewport(midpoint),
-    box = area(items);
+    box = paper ?? area(items);
   const ratio = Math.min(Math.max(60, view.width) / (box.width || 1), Math.max(60, view.height) / (box.height || 1));
   const k = Math.min(1.5, Math.max(0.01, ratio));
   return { ...restoreCamera({ point: center(box), k }, center(view)), fitted };

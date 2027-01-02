@@ -5,6 +5,7 @@ import { openOFDSource } from "../preservation";
 import { readOFDScene } from "./read/document";
 import { OFDSceneReader } from "./reader";
 import * as graphics from "./read/graphics";
+import * as xml from "../preservation/xml/parse";
 
 /** Creates independent pages with shared resources and one template owner. @returns Native archive. */
 async function fixture(): Promise<Uint8Array> {
@@ -45,7 +46,12 @@ describe("retained source scenes", () => {
     const source = openOFDSource(await fixture()), reader = new OFDSceneReader(), first = source.objects[0]!;
     const initial = reader.read(source), id = String(source.nextObjectId(first.documentPath));
     const embedded = source.apply([{ type: "embed-font", documentPath: first.documentPath, id, name: "Fallback", data: Uint8Array.of(0, 1, 0, 0, 1, 2) }]);
+    const parse = vi.spyOn(xml, "parseSourceXml");
     const fonts = reader.read(embedded);
+    // New font declarations invalidate the scene but leave every page XML payload unchanged.
+    const parsed = parse.mock.calls.map(([, path]) => path);
+    expect(parsed).toContain(first.documentPath);
+    for (const page of source.pages) expect(parsed).not.toContain(page.path);
     expect(fonts.pages.every(page => page.fonts?.get(id)?.name === "Fallback")).toBe(true);
     fonts.pages.forEach((page, index) => expect(page).not.toBe(initial.pages[index]));
     expect(fonts).toEqual(readOFDScene(embedded));

@@ -27,7 +27,9 @@ export function readSceneSnapshot(
   previous?: SceneSnapshot
 ): SceneSnapshot {
   const changed = previous && new Set(source.changedEntriesSince(previous.source));
-  const xml = new Map<string, SourceElement>();
+  // A changed resource declaration can invalidate all scenes while page payloads stay identical.
+  // The reader only reuses byte objects for entries proven unchanged by the source.
+  const roots = previous?.roots ?? new WeakMap<Uint8Array, SourceElement>();
   const assets = new Map<string, Uint8Array | undefined>();
   const documents = new Map<string, string>();
   const pages = new Map<string, ScenePageSnapshot>();
@@ -122,7 +124,7 @@ export function readSceneSnapshot(
     pages: Object.freeze([...pages.values()].map(snapshot => snapshot.page)),
     diagnostics: Object.freeze(diagnostics)
   });
-  return { source, scene, documents, pages, assets };
+  return { source, scene, documents, pages, assets, roots };
 
   /**
    * Reuses the standard scene reader with a smaller archive budget and no nested signed documents.
@@ -195,16 +197,14 @@ export function readSceneSnapshot(
    * @returns Namespace-validated root.
    */
   function loadXml(path: string): SourceElement {
-    const existing = xml.get(path);
-    if (existing) {
-      return existing;
-    }
-
     const data = readEntry(path);
 
     if (!data) {
       throw new OFDSourceError(`预览资源缺失 ${path}。`);
     }
+    const existing = roots.get(data);
+    if (existing) return existing;
+
     // Pages and resources the editor wrote are well-formed by construction; content read from the package is checked.
     const root = parseSourceXml(data, path, source.isWrittenEntry(path)).root;
 
@@ -212,7 +212,7 @@ export function readSceneSnapshot(
       throw new OFDSourceError("预览资源的命名空间无效。");
     }
 
-    xml.set(path, root);
+    roots.set(data, root);
     return root;
   }
 }

@@ -334,3 +334,16 @@ test("read-only pins preserve their submitted code through paste and deletion", 
   expect(change).not.toHaveBeenCalled();
   expect(new FormData(form).get("pin")).toBe("0020");
 });
+
+test("places host content before a tag without selecting the tag on press", async () => {
+  const form = await render(<QuireTagsInput label="Tags" defaultValue={["P0"]} renderItemStart={({ value }) => <button className="dot">{value}</button>} />);
+  const preview = form.querySelector(".qk-tags-input__item-preview")!, dot = form.querySelector(".dot")!;
+  expect(preview.firstElementChild!.contains(dot)).toBe(true);
+  expect(dot.textContent).toBe("P0");
+  await act(async () => {
+    dot.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    dot.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+  });
+  expect(preview.hasAttribute("data-highlighted")).toBe(false);
+  expect(form.querySelector(".qk-tags-input__delete")).toBeTruthy();
+});

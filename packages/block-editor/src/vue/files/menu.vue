@@ -20,7 +20,7 @@ const session = createBlockFileSession(() => ({
 }), value => state.value = value);
 </script>
 <template>
-  <EditorUIFileMenu v-if="embedding.fileMenu && items.length" :label="t('文件')" :back-label="t('返回文件菜单')" :items="items" @select="session.select" />
+  <EditorUIFileMenu v-if="embedding.fileMenu && (items.length || embedding.fileItems)" :embedding="embedding" :label="t('文件')" :back-label="t('返回文件菜单')" :items="items" @select="session.select" />
   <input ref="input" hidden type="file" @change="session.choose" />
   <EditorToolDialog v-if="state.pending" open size="small" :title="t('替换当前正文？')" @update:open="!$event && session.cancel()">
     <p>{{ t("将使用「{name}」替换当前正文。可以撤销正文替换。", { name:state.pending.name }) }}</p>

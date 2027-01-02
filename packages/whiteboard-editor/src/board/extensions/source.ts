@@ -39,15 +39,17 @@ export function verifiedReferences(board: Board, original: TaskSource): TaskSour
  * @param board - 当前工作区。
  * @param target - 一段文字引用的所有对象。
  * @param live - 同一批次共用提交前的页面快照。
+ * @param pageId - 快照所属页，默认只允许当前页。
  * @returns 全部仍然匹配的原件，或整段失效的原因。
  */
 export function resolveSource(
   board: Board,
   target: TaskSource,
-  live = new Map(board.scene.elements.filter((item) => !item.isDeleted).map((item) => [item.id, item]))
+  live = new Map(board.scene.elements.filter((item) => !item.isDeleted).map((item) => [item.id, item])),
+  pageId = board.book.current.id
 ): Item[] | "changed" | "missing" {
   if (board.readOnly || board.options.document.id !== target.documentId ||
-      target.pageId !== board.book.current.id || !target.items.length) return "missing";
+      target.pageId !== pageId || !target.items.length) return "missing";
   const found = new Set<Item>();
   for (const original of target.items) {
     const item = live.get(original.id);
@@ -65,6 +67,18 @@ export function resolveSource(
  * @returns 校验所有原件后才改变选区。
  */
 export function revealSource(board: Board, target: TaskSource): "shown" | "changed" | "missing" {
+  const state = board.book.state;
+  if (state.pdf && target.pageId !== board.book.current.id) {
+    // A stale or foreign citation must leave the reader on their current page.
+    const index = state.pages.findIndex(page => page.id === target.pageId);
+    const page = state.pages[index];
+    if (!page || board.editing || board.dragging || board.composing) return "missing";
+    const elements: readonly Item[] = page.scene.elements;
+    const live = new Map(elements.filter(item => !item.isDeleted).map(item => [item.id, item]));
+    const checked = resolveSource(board, target, live, page.id);
+    if (typeof checked === "string") return checked;
+    board.transition(() => board.book.go(index), true);
+  }
   const items = resolveSource(board, target);
   if (typeof items === "string") return items;
   const ids = new Set(items.map((item) => item.id));

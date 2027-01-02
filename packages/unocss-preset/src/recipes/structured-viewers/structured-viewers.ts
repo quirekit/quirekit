@@ -10,10 +10,9 @@ export const structuredViewerStaticCss = `
 .qk-json-viewer__tree:focus-visible, .qk-diff-viewer__content:focus-visible { outline: 2px solid var(--qk-color-action-text); outline-offset: -2px; }
 .qk-json-viewer__tree { padding-block: .375rem; }
 .qk-json-viewer__summary, .qk-json-viewer__scalar, .qk-json-viewer__close, .qk-json-viewer__limit, .qk-json-viewer__more { min-height: 1.6rem; padding-inline-start: calc(.75rem + var(--qk-json-depth, 0) * 1.1rem); padding-inline-end: .75rem; }
-.qk-json-viewer__summary { display: flex; align-items: baseline; gap: .375rem; cursor: pointer; list-style: none; }
-.qk-json-viewer__summary::-webkit-details-marker { display: none; }
+.qk-json-viewer__summary { display: flex; width: 100%; align-items: baseline; gap: .375rem; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .qk-json-viewer__summary::before { content: '›'; display: inline-block; width: .75rem; flex: none; color: var(--qk-color-text-tertiary); transform: rotate(0deg); transition: transform .15s ease; }
-.qk-json-viewer__branch[open] > .qk-json-viewer__summary::before { transform: rotate(90deg); }
+.qk-json-viewer__branch[data-state="open"] > .qk-json-viewer__summary::before { transform: rotate(90deg); }
 .qk-json-viewer__summary:hover, .qk-json-viewer__summary:focus-visible, .qk-json-viewer__more:hover, .qk-json-viewer__more:focus-visible { color: var(--qk-color-action-text); }
 .qk-json-viewer__summary:focus-visible, .qk-json-viewer__more:focus-visible, .qk-diff-viewer__hunk-toggle:focus-visible, .qk-diff-viewer__reveal:focus-visible, .qk-json-viewer__expand-source:focus-visible, .qk-diff-viewer__expand-source:focus-visible { outline: 2px solid var(--qk-color-action-text); outline-offset: -2px; }
 .qk-json-viewer__scalar { display: flex; align-items: baseline; gap: .375rem; padding-inline-start: calc(1.5rem + var(--qk-json-depth, 0) * 1.1rem); }

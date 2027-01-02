@@ -1,7 +1,8 @@
 import { readMindMapDocument } from "../model/document";
 import type { MindMapDocument, MindMapNode } from "../model/types";
 import { readText } from "../model/validation";
-import { readMindMapLink } from "../details/validation";
+import { isMindMapLabel, readMindMapLink } from "../details/validation";
+import { withMindMapLabelColors } from "../details/label-colors/operations";
 import type { MindMapTopicDetails } from "../details/types";
 import type { MindMapAnnotation } from "../annotations/types";
 import { findMindMapMatches } from "./find";
@@ -20,11 +21,6 @@ function substitute(text: string, matches: readonly MindMapSearchMatch[], replac
 /** @param read - Validator that throws on refusal. @returns Whether the value is admitted. */
 function admitted(read: () => unknown): boolean {
   try { read(); return true; } catch { return false; }
-}
-
-/** @param label - Changed label. @returns Whether it is a valid label on its own. */
-function validLabel(label: string): boolean {
-  return !!label && label.length <= 64 && label.trim() === label && !/[\r\n\u0000-\u001f\u007f]/u.test(label);
 }
 
 /**
@@ -70,14 +66,20 @@ export function replaceMindMapMatches(document: MindMapDocument, query: MindMapS
     change(owner)[field] = next;
   }
 
+  const colors = new Map(Object.entries(document.labelColors ?? {}));
   // Labels change in order and stay distinct: a label that would repeat another keeps its text.
   for (const [owner, perLabel] of labelGroups) {
     const labels = [...original.get(owner)!.details!.labels!];
     for (const matches of perLabel) {
       const position = matches[0]!.label!, next = substitute(labels[position]!, matches, replacement);
-      if (!validLabel(next)) skip(matches, "invalid-label");
+      if (!isMindMapLabel(next)) skip(matches, "invalid-label");
       else if (labels.some((label, other) => other !== position && label === next)) skip(matches, "duplicate-label");
-      else labels[position] = next;
+      else {
+        // A renamed label keeps its colour unless the new text already has one.
+        const color = colors.get(labels[position]!);
+        if (color && !colors.has(next)) colors.set(next, color);
+        labels[position] = next;
+      }
     }
     change(owner).labels = labels;
   }
@@ -104,6 +106,7 @@ export function replaceMindMapMatches(document: MindMapDocument, query: MindMapS
     ...(document.floatingTopics ? { floatingTopics: document.floatingTopics.map(topic => ({ ...topic, root: rebuild(topic.root) })) } : {}),
     ...(document.annotations ? { annotations: document.annotations.map((annotation): MindMapAnnotation => captions.has(annotation.id) ? { ...annotation, text: captions.get(annotation.id)! } : annotation) } : {})
   }); } catch { return { document, replaced: 0, skipped: selected.map(match => ({ match, reason: "invalid-text" as const })) }; }
+  if (colors.size > Object.keys(document.labelColors ?? {}).length) next = withMindMapLabelColors(next, colors);
   return { document: next, replaced, skipped: sortSkips(skipped, selected) };
 }
 

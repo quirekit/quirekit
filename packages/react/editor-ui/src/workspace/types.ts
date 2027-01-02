@@ -66,6 +66,8 @@ export interface BookmarkListProps {
 export type EditorFileMenuProps = Pick<import("@quirekit/ui-react").QuireMenuProps,"open" | "onOpenChange" | "width"> & {
   label: string; backLabel?: string; onSelect: (value: string) => void;
   items: NonNullable<import("@quirekit/ui-react").QuireMenuProps["items"]>;
+  /** Embedding setting of the editor. Commands the host adds join the menu and return to the host. */
+  embedding?: Pick<import("@quirekit/editor-ui/workspace").ResolvedEditorEmbedding, "fileItems" | "onFileSelect"> | undefined;
   /** Size of the file icon requested by the surrounding title bar. */
   iconSize?: React.ComponentProps<typeof import("@quirekit/ui-react").QuireIcon>["size"];
   triggerProps?: Partial<React.ComponentProps<typeof import("@quirekit/ui-react").QuireIconButton>>;

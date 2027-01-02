@@ -70,7 +70,10 @@ export function writeXlsxPackage(
   const directoryChanged = source.baseline && !sameWorksheetDirectory(source.baseline.sheets, snapshot.sheets);
   const dashboardsChanged = !sameXlsxDashboards(source.baseline?.sheets, snapshot.sheets);
   const reconciliationRulesChanged = !sameXlsxReconciliationRules(source.baseline?.sheets, snapshot.sheets);
-  const workbookXml = writeInputs || viewsChanged || directoryChanged || printChanges.size || dashboardsChanged || reconciliationRulesChanged
+  const mergeRecipesChanged = !sameXlsxMergeRecipes(source.baseline?.tableMergeRecipes, snapshot.tableMergeRecipes);
+  // A settings-only edit must both acquire the workbook part and put it back without refreshing cell caches.
+  const workbookChanged = directoryChanged || printChanges.size > 0 || mergeRecipesChanged || dashboardsChanged || reconciliationRulesChanged;
+  const workbookXml = writeInputs || viewsChanged || workbookChanged
     ? parsePart(writePart(source.workbookXml), source.workbookPath) : undefined;
   const workbook = workbookXml && rootOf(workbookXml, spreadNs, "workbook");
   const paths = directoryChanged && workbook ? writeWorksheetDirectory(workbook, source, parts, snapshot.sheets) : source.sheetPaths;
@@ -111,7 +114,6 @@ export function writeXlsxPackage(
   if (styles && stylePath) parts[stylePath] = writePart(styles.document);
   if (!workbookXml || !workbook) return pack(parts);
   const addedView = viewsChanged && ensurePrimaryWorkbookView(workbook);
-  const mergeRecipesChanged = !sameXlsxMergeRecipes(source.baseline?.tableMergeRecipes, snapshot.tableMergeRecipes);
   if (mergeRecipesChanged) writeXlsxMergeRecipes(workbook, snapshot.sheets, snapshot.tableMergeRecipes ?? []);
   if (dashboardsChanged) writeXlsxDashboards(workbook, snapshot.sheets);
   if (reconciliationRulesChanged) writeXlsxReconciliationRules(workbook, snapshot.sheets);
@@ -119,7 +121,7 @@ export function writeXlsxPackage(
     if (printChanges.has(sheet.id)) writeXlsxPrintRanges(workbook, sheet, index, originals.get(sheet.origin?.sheetId ?? sheet.id));
   }
   if (!writeInputs) {
-    if (addedView || directoryChanged || printChanges.size || mergeRecipesChanged || dashboardsChanged || reconciliationRulesChanged) {
+    if (addedView || workbookChanged) {
       parts[source.workbookPath] = writePart(workbookXml);
     }
     return pack(parts);

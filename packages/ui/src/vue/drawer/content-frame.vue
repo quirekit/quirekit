@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { panelCloseClass } from "../../shared/controls";
+import ModalNotices from "../toast/modal-notices.vue";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { Drawer, useDrawerContext } from "@ark-ui/vue/drawer";
 import { computed, inject } from "vue";
@@ -76,6 +77,7 @@ const grabberVisible = computed(() => interaction.dragEnabled.value && (props.sh
           </slot>
           <div :class="['qk-drawer__body', side === 'bottom' && 'qk-drawer__body--bottom']" :style="bodyStyle"><slot /></div>
           <footer v-if="$slots.footer" :class="['qk-drawer__footer', side === 'bottom' && 'qk-drawer__footer--bottom']"><slot name="footer" /></footer>
+          <ModalNotices v-if="drawer.open" />
         </Drawer.Content>
       </Drawer.Positioner>
     </QuireThemePortal>

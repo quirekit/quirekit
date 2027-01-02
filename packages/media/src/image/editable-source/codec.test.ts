@@ -1,10 +1,20 @@
 import { zlibSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { embedQuireMediaEditableSource, extractQuireMediaEditableSource } from "./codec";
+import { encodePngChunk } from "./png";
+import { canResampleQuireMediaPng, embedQuireMediaEditableSource, extractQuireMediaEditableSource } from "./codec";
 
 const editableSource = { format: "quirekit.flowchart", version: 1, data: { title: "流程", nodes: [1, 2, 3] } };
 
 describe("editable source inside PNG renderings", () => {
+  it("only permits plain PNGs to be resampled as static images", () => {
+    const png = createPng();
+    const animation = encodePngChunk("acTL", new Uint8Array([0, 0, 0, 2, 0, 0, 0, 0]));
+    expect(canResampleQuireMediaPng(png)).toBe(true);
+    expect(canResampleQuireMediaPng(png.slice(0, 16))).toBe(false);
+    expect(canResampleQuireMediaPng(new Uint8Array([...png.slice(0, 33), ...animation, ...png.slice(33)]))).toBe(false);
+    expect(canResampleQuireMediaPng(embedQuireMediaEditableSource(png, editableSource))).toBe(false);
+  });
+
   it("round-trips the source and restores the original PNG bytes", () => {
     const png = createPng();
     const embedded = embedQuireMediaEditableSource(png, editableSource);

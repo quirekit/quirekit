@@ -147,7 +147,7 @@ export function Files(props: RibbonProps & {
   return <>
     <div className="qk-classic-editor__task-left">
       <nav className="qk-classic-editor__menu-bar qk-control-group" aria-label={message(locale,"documentMenus")}>
-        {embedding.fileMenu && !!items.length && <EditorUIFileMenu label={message(locale,"fileMenu")} backLabel={message(locale,"fileMenuBack")} items={items} onSelect={select}/>}
+        {embedding.fileMenu && !!(items.length || embedding.fileItems) && <EditorUIFileMenu embedding={embedding} label={message(locale,"fileMenu")} backLabel={message(locale,"fileMenuBack")} items={items} onSelect={select}/>}
       </nav>
       <input ref={input} type="file" hidden accept={accept} onChange={event => {
         const file = event.target.files?.[0];

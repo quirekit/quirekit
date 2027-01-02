@@ -172,6 +172,8 @@
 .qk-block-definitions { margin-block: 12px; }
 .qk-block-definitions dt { font-weight: 600; min-height: 1.5em; }
 .qk-block-definitions dt:has(> br:only-child)::before, .qk-block-definitions dt:empty::before { content: var(--qk-block-writing-placeholder, attr(data-placeholder)); color: var(--qk-color-text-placeholder); pointer-events: none; }
+/* Text still held by the input method already fills the empty block. */
+:is(.qk-block-writing-hint, .qk-block-definitions dt):has([data-qk-composition])::before { visibility: hidden; }
 .qk-block-definitions dd { margin: 4px 0 12px 24px; }
 .qk-block-definitions dd > p { margin-block: 4px; }
 .qk-block-date { font: inherit; line-height: 1.2; vertical-align: baseline; white-space: nowrap; }
@@ -271,6 +273,7 @@
 
 .qk-block-paragraph-settings { width: 280px; }
 .qk-block-editor[data-compact] .qk-editor-file-trigger { margin-inline: 0; }
+.qk-block-editor__header[data-embedded] { height: 44px; flex-basis: 44px; padding-inline: 16px; }
 .qk-block-editor[data-compact] .qk-block-editor__header { height: 48px; flex-basis: 48px; padding-inline: 4px; gap: 0; }
 .qk-block-editor[data-compact] :is(.qk-block-editor__identity, .qk-block-editor__actions) { gap: 0; }
 .qk-block-editor[data-compact] :is(.qk-block-editor__brand, .qk-block-editor__product, .qk-block-editor__filename, .qk-block-editor__header-divider) { display: none; }

@@ -116,21 +116,21 @@ function open(board: Board, trigger: HTMLButtonElement, inline: boolean): void {
   }
   if (!readOnly) {
     add({ value: "rename", label: t("重命名", "Rename"), icon: "edit" }, () => ask("rename"));
-    add(
+    if (!state.pdf) add(
       { value: "duplicate", label: t("复制页面", "Duplicate page"), icon: "files", disabled: pages.length >= whiteboardPageLimit },
       () => board.transition(() => book.change("duplicate", name.slice(0, 72) + t(" 副本", " copy")))
     );
   }
   add({ value: "playback", label: t("笔迹回放", "Replay strokes"), icon: "history" }, () => replayInk(board));
   add({value:"present",label:t("开始演示","Present"),icon:"presentation"}, () => presentBoard(board));
-  add({ value: "export", label: inline ? t("导出“" + name + "”", "Export “" + name + "”") : t("导出本页", "Export page"), icon: "download" }, () => {
+  add({ value: "export", label: state.pdf ? t("仅导出本页批注","Export page marks only") : inline ? t("导出“" + name + "”", "Export “" + name + "”") : t("导出本页", "Export page"), icon: "download" }, () => {
     downloadWhiteboardFile(
       board.owner,
       new Blob([JSON.stringify(book.current.scene)], { type: "application/json" }),
       name + ".excalidraw"
     );
   });
-  if (!readOnly) {
+  if (!readOnly && !state.pdf) {
     items.push({ kind: "separator", value: "danger", label: "" });
     add({ value: "remove", label: t("删除页面", "Delete page"), icon: "trash", danger: true, disabled: pages.length === 1 }, () =>
       ask("remove")

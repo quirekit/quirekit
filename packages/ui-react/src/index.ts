@@ -22,6 +22,8 @@ export type * from "./kbd/types";
 export * from "./popover/popover";
 export type * from "./popover/types";
 export * from "./popover/hover";
+export * from "./tour/tour";
+export type * from "./tour/types";
 export * from "./layout";
 export * from "./prose";
 export * from "./drawer/drawer";

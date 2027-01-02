@@ -7,6 +7,8 @@ import DrawerContent from "./content.vue";
 import DrawerContentFrame from "./content-frame.vue";
 
 const cleanups: Array<() => void> = [];
+/** @param content - Drawer surface. @returns Its visible rows, without the hidden marker that keeps notices reachable. */
+const rows = (content: HTMLElement) => [...content.children].filter(child => !child.hasAttribute("hidden"));
 afterEach(() => cleanups.splice(0).forEach(cleanup => cleanup()));
 
 it("places the private complete header outside the one scroll body and preserves search identity", async () => {
@@ -32,7 +34,7 @@ it("places the private complete header outside the one scroll body and preserves
   const content = host.querySelector<HTMLElement>(".qk-drawer__content")!;
   const header = content.querySelector<HTMLElement>("[data-task-header]");
   expect(header).not.toBeNull();
-  expect([...content.children]).toEqual([header, content.querySelector(".qk-drawer__body"), content.querySelector(".qk-drawer__footer")]);
+  expect(rows(content)).toEqual([header, content.querySelector(".qk-drawer__body"), content.querySelector(".qk-drawer__footer")]);
   expect(content.classList.contains("task-surface")).toBe(true);
   expect(content.style.maxHeight).toBe("480px");
   const input = header!.querySelector("input")!;
@@ -68,7 +70,7 @@ it("preserves public headerActions, footer, guarded close and the absence of a p
   cleanups.push(() => { app.unmount(); host.remove(); });
   await nextTick();
   const content = host.querySelector<HTMLElement>(".qk-drawer__content")!;
-  expect(content.children).toHaveLength(3);
+  expect(rows(content)).toHaveLength(3);
   expect(content.querySelector(".qk-drawer__title")?.textContent).toBe("Public title");
   expect(content.textContent).not.toContain("Unsupported header");
   expect(content.querySelector(".qk-drawer__header-actions")?.textContent).toContain("Header action");

@@ -79,10 +79,11 @@ it('takes every interface string from the active language', async () => {
   expect(host.textContent).toContain('2 items');
   expect(host.querySelector('[aria-label="JSON data view"]')).not.toBeNull();
   expect(host.querySelector('[aria-label="Copy JSON source"]')).not.toBeNull();
-  host.querySelector<HTMLDetailsElement>('.qk-json-viewer__branch .qk-json-viewer__branch')!.open = true;
-  host.querySelector('.qk-json-viewer__branch .qk-json-viewer__branch')!.dispatchEvent(new Event('toggle'));
+  const list = host.querySelector<HTMLButtonElement>('.qk-json-viewer__branch .qk-json-viewer__summary[aria-expanded="false"]')!;
+  list.click();
   await nextTick();
   expect(host.textContent).toContain('3 items');
+  expect(list.getAttribute('aria-expanded')).toBe('true');
   expect(host.textContent).toContain('Show 1 more');
   expect(host.textContent).toContain('Expand');
   expect(host.textContent).not.toMatch(/[\p{Script=Han}]/u);

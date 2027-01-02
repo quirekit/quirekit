@@ -68,6 +68,7 @@ export class LinearConnection {
     if (message.type === "submit") await this.room.submit(peer, message);
     else if (message.type === "pull") this.room.pull(peer, message);
     else if (message.type === "presence") this.room.presence(peer, message);
+    else if (message.type === "away") this.room.away(peer);
     else if (message.type === "leave") { this.room.leave(peer); this.peer = null; }
   }
 

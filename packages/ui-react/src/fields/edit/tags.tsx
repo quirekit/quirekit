@@ -12,7 +12,7 @@ export function QuireTagsInput(props: QuireTagsInputProps) {
   const { field } = useControl();
   const { label, size = defaultControlSize, width = "100%", value, defaultValue = [], description, errorText, placeholder, className,
     max = Infinity, delimiter = ",", addOnPaste = true, allowDuplicates = false, allowOverflow = false, editable = true,
-    blurBehavior = "clear", clearable = true, sanitizeValue = (v: string) => v.trim(), renderItem, renderMeta, renderMessage,
+    blurBehavior = "clear", clearable = true, sanitizeValue = (v: string) => v.trim(), renderItem, renderItemStart, renderMeta, renderMessage,
     disabled = field?.disabled ?? false, readOnly = field?.readOnly ?? false, required = field?.required ?? false,
     invalid = field?.invalid ?? false, onValueChange, onInputValueChange, onValueInvalid, ...rest } = props;
   const text = useQuireKitMessages("tagsInput");
@@ -57,6 +57,8 @@ export function QuireTagsInput(props: QuireTagsInputProps) {
                 value: tag, index, editing: state.editing, highlighted: state.highlighted,
                 remove: () => { if (!disabled && !readOnly) api.setValue(api.value.filter((_, i) => i !== index)); }
               }) : <>
+                {renderItemStart && <span className="qk-tags-input__item-start" onPointerDown={event => event.stopPropagation()}
+                  onMouseDown={event => event.stopPropagation()} onDoubleClick={event => event.stopPropagation()}>{renderItemStart({ value: tag, index })}</span>}
                 <TagsInput.ItemText className="qk-tags-input__item-text">{tag}</TagsInput.ItemText>
                 {!readOnly && <TagsInput.ItemDeleteTrigger className="qk-field-action qk-tags-input__delete"
                   // The tag's pointer guard must not cancel a touch click on its own remove button.

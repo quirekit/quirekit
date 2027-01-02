@@ -1,6 +1,6 @@
 {
   "name": "@quirekit/text-diagram",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Text diagram documents for Mermaid, PlantUML and Graphviz: versioned sources, Markdown fences and isolated rendering.",
   "license": "MIT",
   "author": {

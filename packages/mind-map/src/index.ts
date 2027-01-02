@@ -27,9 +27,11 @@ export { mindMapPreviewSource } from "./embed/preview";
 export type { MindMapCommit, MindMapCommitRequest, MindMapCommitResult, MindMapDraft } from "./draft/types";
 
 export { setMindMapTopicDetails } from "./details/operations";
+export { mindMapLabelColorNames } from "./details/label-colors/read";
+export { setMindMapLabelColors } from "./details/label-colors/operations";
 export { mindMapFlags, readMindMapDetails, readMindMapLink } from "./details/validation";
 export { mindMapMarkerFields, mindMapMarkerGroupOf, mindMapMarkerGroups, mindMapTopicMarkers } from "./details/markers";
-export type { MindMapFlag, MindMapTopicDetails, MindMapTopicImage, MindMapDetailsPatch, MindMapPriority, MindMapTag, MindMapTask, MindMapStar,
+export type { MindMapLabelColor, MindMapLabelColorName, MindMapLabelColors, MindMapLabelColorsPatch, MindMapFlag, MindMapTopicDetails, MindMapTopicImage, MindMapDetailsPatch, MindMapPriority, MindMapTag, MindMapTask, MindMapStar,
   MindMapPerson, MindMapSymbol, MindMapMarkerColor, MindMapMarkerGroup, MindMapMarkerField, MindMapMarkerGroupDefinition } from "./details/types";
 
 export { applyMindMapContent } from "./content/operations";

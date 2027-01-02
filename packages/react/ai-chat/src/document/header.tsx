@@ -1,10 +1,12 @@
+import type { ReactNode } from "react";
 import type { ChatDialog } from "../tools/types";
 import { ConversationSwitcher } from "../conversations/navigation";
 import { chatHeaderActions, chatTools, chatLayoutChoices, conversationLabels, type conversationPresentation, type AiChatController, type AiChatLocale, type AiChatLayout, type AiChatSnapshot } from "@quirekit/ai-chat/session";
 import { QuireMenu, QuireMenuSeparator, QuireMenuItem, QuireMenuRadioGroup, QuireMenuRadioItem, QuireMenuSubmenu, QuireIcon, QuireIconButton, QuireSpace, QuireTypography, defaultTheme, useQuireKitTheme } from "@quirekit/ui-react";
 
 /** @param props - Conversation controls and host dismissal. @returns The document's assistant title bar. */
-export function DocumentHeader({ controller, state, locale, phone, onClose, open, directory, layouts = [], onLayoutChange }: {
+export function DocumentHeader({ controller, state, locale, phone, onClose, open, directory, layouts = [], onLayoutChange, avatar }: {
+  avatar?: ReactNode;
   open: (dialog: ChatDialog) => void; directory: ReturnType<typeof conversationPresentation>; layouts?: readonly AiChatLayout[] | undefined; onLayoutChange?: ((value: AiChatLayout) => void) | undefined;
   controller: AiChatController; state: AiChatSnapshot; locale: AiChatLocale; phone: boolean; onClose?: (() => void) | undefined;
 }) {
@@ -19,6 +21,7 @@ export function DocumentHeader({ controller, state, locale, phone, onClose, open
     <QuireSpace className="qk-ai-chat__bar" block justify="between" gap={phone ? 0 : "inline"} wrap={false}>
       {phone && onClose && <QuireIconButton className="qk-ai-chat__back" variant="text" size="xl"
         label={en ? "Back to document" : "返回文档"} onClick={onClose}><QuireIcon name="chevronLeft" size={20}/></QuireIconButton>}
+      {avatar && !phone && <span className="qk-ai-chat__avatar">{avatar}</span>}
       {listed ? <QuireTypography as="h2" variant="control" className="qk-ai-chat__heading">{title}</QuireTypography>
         : state.conversations ? <ConversationSwitcher items={state.conversations} current={state.conversationId} pending={state.pending}
           controller={controller} locale={locale} title={title} label={switchLabel}/>

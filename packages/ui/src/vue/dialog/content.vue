@@ -4,6 +4,7 @@ import { useSurfaceDepth } from "../shared/surface/stack";
 import { panelCloseClass } from "../../shared/controls";
 import { dialogSurfaceDefaults } from "../../shared/defaults";
 import { dialogDimensions } from "../../shared/controls";
+import ModalNotices from "../toast/modal-notices.vue";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { computed, onMounted, ref, useAttrs, type StyleValue } from "vue";
 import { Dialog, useDialogContext } from "@ark-ui/vue/dialog";
@@ -106,6 +107,7 @@ onMounted(() => { mounted.value = true; });
             <slot name="status">{{ errorText }}</slot>
           </div>
           <footer v-if="$slots.footer" class="qk-dialog__footer"><slot name="footer" /></footer>
+          <ModalNotices v-if="dialog.open" />
           </component>
         </Dialog.Content>
       </Dialog.Positioner>

@@ -25,6 +25,7 @@ import {
   rebuildShapesFromDocument,
   requireSpTree,
 } from './_helpers.ts';
+import { collectShapeIds } from './_group-contents.ts';
 import { addMediaTimingNode, removeMediaTimingNodes } from './_media-timing.ts';
 import { planAnimationCopy } from './shape-animation.ts';
 import { planShapeAnimationRemoval } from './slide-animation-edit.ts';
@@ -332,18 +333,4 @@ export const removeShape = (shape: SlideShapeData): void => {
   removeMediaTimingNodes(slide, removedIds);
   commitSlideData(slide);
   rebuildShapesFromDocument(slide);
-};
-
-// Ids of `el` and every shape nested in it (a removed group takes its media
-// pictures with it), so no media time node is left targeting a shape id that
-// no longer exists.
-const collectShapeIds = (el: XmlElement, into: Set<number>): void => {
-  if (el.name.namespaceURI === NS.pml && el.name.localName === 'cNvPr') {
-    const id = Number.parseInt(getAttrValue(el, qname('', 'id', '')) ?? '', 10);
-    if (Number.isFinite(id)) into.add(id);
-    return;
-  }
-  for (const c of el.children) {
-    if (c.kind === 'element') collectShapeIds(c, into);
-  }
 };

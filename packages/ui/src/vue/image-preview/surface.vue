@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ModalNotices from "../toast/modal-notices.vue";
 import QuireThemePortal from "../theme-provider/portal.vue";
 import { Dialog } from '@ark-ui/vue/dialog';
 import { computed, nextTick, onMounted, ref, shallowRef, useSlots, watch } from 'vue';
@@ -109,6 +110,7 @@ watch(() => props.index, syncSelectedImage);
               <button v-for="(item, position) in items" :key="item.id" type="button" class="qk-image-preview__thumbnail" :data-index="position" :tabindex="position === index ? 0 : -1" :aria-current="position === index || undefined" :aria-label="labels.thumbnail(position + 1, item.title || item.alt)" @click="emit('select', position)" @keydown="thumbnailKey($event, position)"><img :src="item.thumbnail || item.src" alt="" loading="lazy" draggable="false" :style="item.background ? { backgroundColor: item.background } : undefined"></button>
             </nav>
           </footer>
+          <ModalNotices />
         </Dialog.Content>
       </PreviewThemeSurface>
     </QuireThemePortal>

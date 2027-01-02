@@ -20,12 +20,12 @@ export function chatTools(locale: AiChatLocale) {
 
 /**
  * @param options - Live host capabilities and connection state.
- * @returns Only recovery actions stay on the title bar while disconnected.
+ * @returns Pinned actions for the title bar and the rest for its menu; every action is a recovery step while disconnected.
  */
 export function chatHeaderActions(options: AiChatWorkspaceOptions) {
   const disconnected = options.providerStatus?.state === "local" || options.providerStatus?.state === "fallback";
   const actions = options.headerActions ?? [];
-  return { disconnected, pinned:disconnected ? actions : [], menu:disconnected ? [] : actions };
+  return { disconnected, pinned:actions.filter(action => disconnected || action.pinned), menu:disconnected ? [] : actions.filter(action => !action.pinned) };
 }
 
 /**
